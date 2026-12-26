@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme_mode_provider.dart';
 import 'package:studydeck_ai/shared/widgets/design_system.dart';
 import 'package:studydeck_ai/shared/widgets/theme_mode_picker.dart';
+import 'package:studydeck_ai/shared/widgets/studydeck_logo_header.dart';
+import 'package:studydeck_ai/shared/widgets/survey_progress_header.dart';
 
 double contrast(Color a, Color b) =>
     (math.max(a.computeLuminance(), b.computeLuminance()) + .05) /
@@ -79,6 +81,98 @@ void main() {
             .getString(ThemeModeController.preferenceKey),
         'system');
   });
+
+  for (final dark in [false, true]) {
+    for (final width in [320.0, 390.0]) {
+      testWidgets('resolved control colors contrast dark=$dark width=$width',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+        final colors = theme.colorScheme;
+        Widget host(Widget child) => MaterialApp(
+            theme: theme,
+            builder: (context, body) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+                child: body!),
+            home: Scaffold(body: child));
+        await tester.pumpWidget(host(ListView(children: [
+          PrimaryButton(
+              key: const ValueKey('loading-primary'), label: 'Đang lưu',
+              loading: true, onPressed: () {}),
+          SecondaryButton(
+              key: const ValueKey('loading-secondary'), label: 'Đang tải',
+              loading: true, onPressed: () {}),
+          SecondaryButton(
+              key: const ValueKey('destructive-active'),
+              label: 'Đăng xuất', destructive: true, onPressed: () {}),
+          const SecondaryButton(
+              key: ValueKey('destructive-disabled'),
+              label: 'Chưa khả dụng', destructive: true, onPressed: null),
+        ])));
+        // Spinners intentionally never settle; advance controls' finite
+        // animations while keeping their actual loading states visible.
+        await tester.pump(const Duration(milliseconds: 250));
+        Finder child(Finder parent, Finder widget) =>
+            find.descendant(of: parent, matching: widget);
+        Color fill(Finder control) =>
+            tester.widget<Material>(child(control, find.byType(Material))).color!;
+        for (final key in ['loading-primary', 'loading-secondary']) {
+          final control = find.byKey(ValueKey(key));
+          final spinner = tester.widget<CircularProgressIndicator>(
+              child(control, find.byType(CircularProgressIndicator)));
+          expect(fill(control), colors.surfaceContainerHighest);
+          expect(spinner.color, colors.onSurfaceVariant);
+          expect(contrast(spinner.color!, fill(control)), greaterThanOrEqualTo(3));
+        }
+        for (final active in [true, false]) {
+          final control = find.byKey(ValueKey(
+              active ? 'destructive-active' : 'destructive-disabled'));
+          final button = tester.widget<OutlinedButton>(
+              child(control, find.byType(OutlinedButton)));
+          final foreground = tester.widget<RichText>(
+              child(control, find.byType(RichText))).text.style!.color!;
+          expect(button.onPressed != null, active);
+          expect(fill(control),
+              active ? colors.errorContainer : colors.surfaceContainerHighest);
+          expect(foreground,
+              active ? colors.onErrorContainer : colors.onSurfaceVariant);
+          expect(contrast(foreground, fill(control)), greaterThanOrEqualTo(4.5));
+        }
+
+        await tester.pumpWidget(host(const Column(children: [
+          SurveyProgressHeader(currentStep: 2, onBack: null),
+        ])));
+        await tester.pumpAndSettle();
+        final caption = find.text('Câu hỏi 2 trên 4');
+        final captionColor = tester.widget<RichText>(
+            child(caption, find.byType(RichText))).text.style!.color!;
+        expect(captionColor, colors.primary);
+        expect(contrast(captionColor, theme.scaffoldBackgroundColor),
+            greaterThanOrEqualTo(4.5));
+
+        // Build the real header's asset-error callback with a synthetic error
+        // rather than changing the original logo or forcing asset failures.
+        final logo = tester.widget<Image>(find.byType(Image));
+        await tester.pumpWidget(host(Builder(
+            builder: (context) => logo.errorBuilder!(
+                context, StateError('fixture asset unavailable'), null))));
+        await tester.pumpAndSettle();
+        final fallback = find.byIcon(Icons.style);
+        final icon = tester.widget<Icon>(fallback);
+        final container = tester.element(fallback)
+            .findAncestorWidgetOfExactType<Container>()!;
+        final background = (container.decoration! as BoxDecoration).color!;
+        expect(icon.color, colors.onPrimary);
+        expect(background, colors.primary);
+        expect(contrast(icon.color!, background), greaterThanOrEqualTo(3));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final dark in [false, true]) {
     for (final width in [320.0, 390.0, 800.0]) {

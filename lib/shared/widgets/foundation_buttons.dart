@@ -69,7 +69,7 @@ class _ActionButton extends StatelessWidget {
               dimension: AppDimensions.iconSmall,
               child: CustomLoading(
                   strokeWidth: 2,
-                  color: outlined ? colors.primary : colors.onPrimary))
+                  color: colors.onSurfaceVariant))
         else if (icon != null)
           Icon(icon, size: AppDimensions.iconSmall),
         if (!loading) Text(label, textAlign: TextAlign.center),
@@ -83,7 +83,9 @@ class _ActionButton extends StatelessWidget {
           ? OutlinedButton(
               onPressed: loading ? null : onPressed,
               style: destructive
-                  ? OutlinedButton.styleFrom(foregroundColor: colors.error)
+                  ? OutlinedButton.styleFrom(
+                      backgroundColor: colors.errorContainer,
+                      foregroundColor: colors.onErrorContainer)
                   : null,
               child: child)
           : FilledButton(onPressed: loading ? null : onPressed, child: child),

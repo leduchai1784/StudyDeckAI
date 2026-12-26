@@ -156,6 +156,56 @@ void main() {
   }
 
 
+  for (final dark in [false, true]) {
+    for (final width in [320.0, 390.0]) {
+      testWidgets('Clear history dialog has readable action dark=$dark width=$width',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final storage = UserScopedStorage();
+        await storage.run(() async =>
+            (await storage.open()).setString(historyKey, invalidRows));
+        var calls = 0;
+        final gateway = AiGateway.forTesting(
+          userId: () => UserScope.instance.owner,
+          transport: (_, __) async {
+            calls++;
+            return const AiGatewayReply(500, {});
+          },
+        );
+        await render(tester,
+            dark: dark, scale: width == 320 ? 1.5 : 1,
+            ragAccessCheck: () async => false, testGateway: gateway);
+        await tester.tap(find.byTooltip('Hội thoại mới'));
+        await tester.pumpAndSettle();
+        final label = find.text('Xóa lịch sử');
+        final button = find.ancestor(
+            of: label, matching: find.byType(ElevatedButton));
+        final material = tester.widget<Material>(
+            find.descendant(of: button, matching: find.byType(Material)));
+        final rich = tester.widget<RichText>(
+            find.descendant(of: label, matching: find.byType(RichText)));
+        final colors = dark
+            ? AppTheme.darkTheme.colorScheme
+            : AppTheme.lightTheme.colorScheme;
+        final foreground = rich.text.style!.color!;
+        final background = material.color!;
+        expect(foreground, colors.onPrimary);
+        expect(background, colors.primary);
+        final a = foreground.computeLuminance();
+        final b = background.computeLuminance();
+        final contrast = a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+        expect(contrast, greaterThanOrEqualTo(4.5));
+        await tester.tap(find.text('Huỷ'));
+        await tester.pumpAndSettle();
+        expect(await storage.run(() async =>
+            (await storage.open()).getString(historyKey)), invalidRows);
+        expect(calls, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   test('Both Tutor modes reject oversized prompts before storage or transport',
       () async {
     final calls = <(String, String)>[];
