@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +42,7 @@ void main() {
     void Function(Object?)? onOpen,
     double width = 390,
     bool dark = false,
+    GlobalKey? shotKey,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -65,6 +70,18 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
+    if (shotKey != null && Platform.environment['AI_RULE_CAPTURE_DIR'] != null) {
+      await tester.runAsync(() async {
+        final font = FontLoader('BeVietnamPro');
+        for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+          font.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+        }
+        await font.load();
+        await (FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+            .load();
+      });
+    }
     await tester.pumpWidget(MaterialApp.router(
       theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       routerConfig: router,
@@ -72,7 +89,7 @@ void main() {
         data: MediaQuery.of(context).copyWith(
           textScaler: const TextScaler.linear(1.5),
         ),
-        child: child!,
+        child: RepaintBoundary(key: shotKey, child: child!),
       ),
     ));
     await tester.pumpAndSettle();
@@ -86,14 +103,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
+    final dir = Platform.environment['AI_RULE_CAPTURE_DIR'];
+    if (dir == null) return;
+    final layer = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final img = await layer.toImage(pixelRatio: 2);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$dir/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      img.dispose();
+    });
+  }
+
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       testWidgets('rule lookup and exact route at $width dark=$dark',
           (tester) async {
         var reads = 0, opens = 0;
         Object? extra;
+        final shotKey = GlobalKey();
+        final prefix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
         final router = await render(tester,
-            width: width, dark: dark, loader: (lease) async {
+            width: width, dark: dark, shotKey: shotKey, loader: (lease) async {
           expect(lease.owner, 'ai-rule-fixture');
           reads++;
           return _candidate('verified');
@@ -103,12 +134,17 @@ void main() {
         });
         expect(reads, 0); // No catalog lookup on simply viewing the detail.
         expect(find.textContaining('Xếp hạng do AI chưa khả dụng'), findsOneWidget);
+        await tester.ensureVisible(find.text('Tìm bài gợi ý'));
+        await tester.pumpAndSettle();
+        await capture(tester, shotKey, '$prefix-lookup');
         await tap(tester, 'Tìm bài gợi ý');
         expect(reads, 1);
         expect(find.text('Bài verified'), findsOneWidget);
         expect(find.text('Gợi ý theo chủ điểm hiện có.'), findsOneWidget);
         final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
         await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        await capture(tester, shotKey, '$prefix-result');
         final callback = tester.widget<FilledButton>(action).onPressed!;
         callback();
         callback();
