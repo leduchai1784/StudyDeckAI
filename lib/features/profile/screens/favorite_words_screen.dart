@@ -156,6 +156,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         'level': 'FAVORITES',
         'levelTitle': 'Từ vựng yêu thích',
         'customWords': <EduWord>[fresh.word],
+        'sourceLease': _lease,
         'mode': 'study',
       });
       if (current()) await _load();
