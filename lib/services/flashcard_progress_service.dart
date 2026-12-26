@@ -1532,6 +1532,70 @@ class FlashcardProgressService {
   static bool isPersonalQuizDeckId(String id) =>
       id == 'default_personal' || RegExp(r'^deck_[0-9]+$').hasMatch(id);
 
+  /// Resolves current names of actual private quiz identities without
+  /// initializing a default deck or altering any stored history/inventory.
+  /// An absent deck is labelled removed only when retained word membership
+  /// proves the same exact identity against a valid current inventory.
+  Future<Map<String, ({String? name, bool removed})>>
+      getPersonalQuizHistoryLabels(Set<String> deckIds) =>
+          _storage.run(() async {
+            final ids = deckIds.where(isPersonalQuizDeckId).toSet();
+            final labels = <String, ({String? name, bool removed})>{};
+            if (ids.isEmpty || _storage.lease.owner == null) return labels;
+            final prefs = await _storage.open();
+            final raw = prefs.getString(_customDecksKey);
+            if (raw == null) return labels;
+            final rows = jsonDecode(raw) as List;
+            if (rows.isEmpty) return labels;
+            final names = <String, String?>{};
+            for (final item in rows) {
+              if (item is! Map<String, dynamic> ||
+                  item['id'] is! String ||
+                  (item['id'] as String).trim().isEmpty ||
+                  names.containsKey(item['id'])) {
+                throw const FormatException('Invalid personal deck inventory');
+              }
+              final id = item['id'] as String;
+              final name = item['name'];
+              names[id] = name is String && name.trim().isNotEmpty
+                  ? name.trim() : null;
+            }
+            final unresolved = <String>{};
+            for (final id in ids) {
+              final exactAliases = names.keys.where(
+                  (other) => other.toUpperCase() == id.toUpperCase()).toList();
+              if (exactAliases.length == 1 && exactAliases.single == id) {
+                final name = names[id];
+                if (name != null) labels[id] = (name: name, removed: false);
+              } else if (exactAliases.isEmpty) {
+                unresolved.add(id);
+              }
+            }
+            if (unresolved.isEmpty) return labels;
+            try {
+              final words = await getCustomWords(strict: true);
+              for (final id in unresolved) {
+                final hasRetainedEvidence = words.any((word) {
+                  final actual = word.customDeckId ?? 'default_personal';
+                  if (actual == id) return true;
+                  final retired =
+                      'retired_word_${Uri.encodeComponent(id)}_${word.id}';
+                  if (actual == retired) return true;
+                  return actual.startsWith('${retired}_') &&
+                      RegExp(r'^[0-9]+$').hasMatch(
+                          actual.substring(retired.length + 1));
+                });
+                if (hasRetainedEvidence) {
+                  labels[id] = (name: null, removed: true);
+                }
+              }
+            } catch (_) {
+              // Verified current names remain usable. Corrupt or unavailable
+              // retained words cannot prove that a missing name was removed.
+            }
+            return labels;
+          });
+
   /// Private quizzes use this exact local deck and only real distinct meanings.
   /// The legacy quiz history namespace is case-insensitive, so ambiguous
   /// aliases or reserved catalog identities cannot produce a private receipt.
