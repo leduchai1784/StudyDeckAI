@@ -828,7 +828,8 @@ void main() {
       );
       await render(tester, dark: dark, ragAccessCheck: () async => false,
           testGateway: gateway);
-      final button = find.byTooltip('Hội thoại mới');
+      final button = find.byWidgetPredicate((widget) =>
+          widget is IconButton && widget.tooltip == 'Hội thoại mới');
       final icon = find.byIcon(Icons.add_comment_outlined);
       final active = IconTheme.of(tester.element(icon)).color;
       expect(active,
@@ -841,7 +842,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 25));
       }
       expect(calls, 1);
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
       expect(tester.widget<IconButton>(button).onPressed, isNull);
       expect(IconTheme.of(tester.element(icon)).color,
           (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme.onSurfaceVariant);
