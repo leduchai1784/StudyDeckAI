@@ -44,8 +44,8 @@ jobs:
           done
       - name: Existing reference entry and audio plugin fixture regressions
         run: |
-          flutter test --no-pub test/features/ielts_listening_practice_availability_test.dart
           flutter test --no-pub test/features/listening_cloud_screens_test.dart --plain-name 'ListeningHubScreen loads Cambridge volume and test detail'
+          flutter test --no-pub test/features/ielts_listening_practice_availability_test.dart
       - name: Upload synthetic widget fixture captures
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

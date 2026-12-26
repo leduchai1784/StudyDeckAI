@@ -140,8 +140,14 @@ void main() {
       await tester.pump();
       expect(calls, contains('resume'));
       expect(calls, isNot(contains('setSourceUrl')));
+      calls.clear();
       await tester.pumpWidget(const SizedBox.shrink());
+      // Disposal stops the native player immediately; allow the bounded
+      // asynchronous plugin release timeout to finish in the fake clock.
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      expect(calls, contains('stop'));
+      expect(tester.takeException(), isNull);
     }
   });
 

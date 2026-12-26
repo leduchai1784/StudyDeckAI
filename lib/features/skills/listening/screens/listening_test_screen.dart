@@ -65,6 +65,7 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
   final _tts = FlutterTts();
   final _complete = StreamController<void>.broadcast();
   final _failed = StreamController<void>.broadcast();
+  int _configurationGeneration = 0;
 
   _PluginReferenceSpeech() {
     _tts.setCompletionHandler(() {
@@ -81,8 +82,11 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
   Stream<void> get failed => _failed.stream;
   @override
   Future<void> prepare(String language, double speed) async {
+    final generation = ++_configurationGeneration;
     await _tts.setLanguage(language);
+    if (_configurationGeneration != generation) return;
     await _tts.setPitch(1.0);
+    if (_configurationGeneration != generation) return;
     await _tts.setSpeechRate(0.48 * speed);
   }
   @override
@@ -93,7 +97,10 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
     }
   }
   @override
-  Future<void> stop() async { await _tts.stop(); }
+  Future<void> stop() async {
+    _configurationGeneration++;
+    await _tts.stop();
+  }
   @override
   Future<void> dispose() async {
     await _complete.close();
@@ -151,6 +158,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   double _speed = 1;
   String _accent = 'en-GB';
   int _accentRevision = 0;
+  bool _rateBusy = false, _accentBusy = false;
   int _mediaGeneration = 0;
   ListeningReferenceAudio? _audio;
   ListeningReferenceSpeech? _speech;
@@ -330,10 +338,14 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         _invalidateMedia();
         setState(() {});
       } else {
+        setState(() => _starting = true);
         try {
           await _audio?.pause().timeout(const Duration(seconds: 3));
           if (_validMedia(generation, mode)) setState(() => _playing = false);
         } catch (_) { _mediaFailure(generation, mode); }
+        finally {
+          if (_validMedia(generation, mode)) setState(() => _starting = false);
+        }
       }
       return;
     }
@@ -436,29 +448,35 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   Future<void> _changeSpeed(double rate) async {
-    if (!_current || _starting) return;
+    if (!_current || _starting || _rateBusy) return;
+    _rateBusy = true;
     final previous = _speed;
     final generation = _mediaGeneration;
     final source = _source;
     setState(() => _speed = rate);
-    if (source == _Source.machine && _playing) {
-      _invalidateMedia();
-      setState(() {});
-    } else if (source == _Source.original && _audio != null) {
-      try {
-        await _audio!.setRate(rate).timeout(const Duration(seconds: 3));
-      } catch (_) {
-        if (mounted && _validMedia(generation, source)) {
-          setState(() => _speed = previous);
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            const SnackBar(content: Text('Không đổi được tốc độ phát.')));
+    try {
+      if (source == _Source.machine && _playing) {
+        _invalidateMedia();
+        setState(() {});
+      } else if (source == _Source.original && _audio != null) {
+        try {
+          await _audio!.setRate(rate).timeout(const Duration(seconds: 3));
+        } catch (_) {
+          if (mounted && _validMedia(generation, source) && _speed == rate) {
+            setState(() => _speed = previous);
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              const SnackBar(content: Text('Không đổi được tốc độ phát.')));
+          }
         }
       }
+    } finally {
+      _rateBusy = false;
     }
   }
 
   Future<void> _changeAccent(String accent) async {
-    if (!_current || _source != _Source.machine || _starting) return;
+    if (!_current || _source != _Source.machine || _starting || _accentBusy) return;
+    _accentBusy = true;
     _accentRevision++;
     if (_playing) _invalidateMedia();
     setState(() => _accent = accent);
@@ -467,7 +485,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       if (_current && _accent == accent) {
         await prefs.setString('studydeck_listening_accent', accent);
       }
-    } catch (_) {}
+    } catch (_) {
+      // The current session voice is usable even if its preference cannot save.
+    } finally {
+      _accentBusy = false;
+    }
   }
 
   String _speedLabel(double speed) => speed == 1 ? '1x' : '${speed}x';
@@ -789,8 +811,22 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       for (var i = 0; i < options.length; i++) (value: 'option:$i', label: options[i]),
     ];
     Widget input;
-    if (q.type == QuestionType.gapFill || options.isEmpty) {
+    if (q.type == QuestionType.gapFill) {
       input = _gap(id, q);
+      if (options.isNotEmpty) {
+        // A supplied word bank is reference content, not a guessed selection.
+        input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          input,
+          const SizedBox(height: 6),
+          for (final choice in options) Text(choice),
+        ]);
+      }
+    } else if (options.isEmpty) {
+      input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(q.questionText),
+        const SizedBox(height: 6),
+        const Text('Chưa có lựa chọn cho câu này.'),
+      ]);
     } else if (q.type == QuestionType.matching && verified != null) {
       input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(q.questionText),

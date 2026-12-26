@@ -207,6 +207,53 @@ void main() {
     }
   }
 
+  testWidgets('ordinary mobile keyboard layout retains the focused inline answer',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: ListeningTestScreen(
+      test: fixture(), audioFactory: AudioFixture.new,
+    )));
+    await tester.pumpAndSettle();
+    final phone = find.byKey(const ValueKey('reference-answer-0:0'));
+    await show(tester, phone);
+    await tester.enterText(phone, '00014');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 330);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(phone).controller!.text, '00014');
+    expect(tester.widget<TextField>(phone).focusNode!.hasFocus, true);
+    await show(tester, phone);
+    expect(phone.hitTestable(), findsOneWidget);
+    await tester.enterText(phone, '000145');
+    FocusManager.instance.primaryFocus?.unfocus();
+    tester.testTextInput.hide();
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(phone).controller!.text, '000145');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('missing choice options remain unknown and a gap word bank remains visible',
+      (tester) async {
+    final test = fixture(audio: false).copyWithSections([
+      ListeningSection(partNumber: 1, sectionTitle: 'Synthetic forms',
+        sectionInstruction: '', fullTranscript: '', questions: [
+          q(1, QuestionType.multipleChoice, 'Missing choices'),
+          q(2, QuestionType.gapFill, 'Bank: [2]', ['first word', 'second word']),
+        ]),
+    ]);
+    await tester.pumpWidget(MaterialApp(home: ListeningTestScreen(test: test)));
+    await tester.pumpAndSettle();
+    expect(find.text('Missing choices'), findsOneWidget);
+    expect(find.text('Chưa có lựa chọn cho câu này.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reference-answer-0:0')), findsNothing);
+    expect(find.text('first word'), findsOneWidget);
+    expect(find.text('second word'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reference-answer-0:1')), findsOneWidget);
+    expect(find.text('Đã làm: 0/2'), findsOneWidget);
+  });
+
   testWidgets('original failure never starts TTS; explicit source settings and full text',
       (tester) async {
     final audio = AudioFixture()..fail = true;
