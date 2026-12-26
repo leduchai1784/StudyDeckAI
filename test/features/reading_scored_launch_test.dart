@@ -284,4 +284,97 @@ void main() {
       await goBack();
     });
   }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Reading rechecks failed book readiness without duplicate RPC at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      server.denyContent = true;
+      final failedGate = Completer<void>();
+      server.heldContent = failedGate;
+      await tester.pumpWidget(MaterialApp(
+        theme: ThemeData.light(),
+        darkTheme: ThemeData.dark(),
+        themeMode: width == 320 ? ThemeMode.dark : ThemeMode.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: CloudReadingScreen(
+            service: _Catalog(), assessmentService: server.service),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cambridge IELTS 15'));
+      await tester.pumpAndSettle();
+      await waitForContentCalls(tester, 1);
+      final preview = find.text('Xem đề');
+      final before = tester.getRect(preview);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      failedGate.complete();
+      final retry = find.widgetWithText(SecondaryButton, 'Kiểm tra lại chấm điểm');
+      await waitFor(tester, retry);
+      expect(tester.getRect(preview), before);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+
+      // The same visible retry callback can arrive twice before a rebuild.
+      server.denyContent = false;
+      final gate = Completer<void>();
+      server.heldContent = gate;
+      final callback = tester.widget<SecondaryButton>(retry).onPressed!;
+      callback();
+      callback();
+      await tester.pump();
+      await waitForContentCalls(tester, 2);
+      expect(retry, findsNothing);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(tester.getRect(preview), before);
+      gate.complete();
+      await waitFor(tester, find.text('Làm đề 40 câu'));
+      expect(tester.getRect(preview), before);
+      expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('Home Reading direct preview can retry readiness in place',
+      (tester) async {
+    server.denyContent = true;
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(service: _Catalog(),
+          assessmentService: server.service, initialTestId: _item.id),
+    ));
+    await tester.pumpAndSettle();
+    final retry = find.widgetWithText(SecondaryButton, 'Kiểm tra lại chấm điểm');
+    await waitFor(tester, retry);
+    expect(find.textContaining('Đề chỉ xem'), findsOneWidget);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    await tester.tap(find.text('Câu hỏi'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Fixture prompt 1'), findsWidgets);
+    server.denyContent = false;
+    await tester.tap(retry);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    expect(find.textContaining('Fixture prompt 1'), findsWidgets);
+    expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('guest Reading view stays reference-only without readiness retry',
+      (tester) async {
+    UserScope.instance.selectForTesting(null);
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(service: _Catalog(),
+          assessmentService: server.service, initialTestId: _item.id),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Đề chỉ xem'), findsOneWidget);
+    expect(find.text('Kiểm tra lại chấm điểm'), findsNothing);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    expect(server.calls, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
 }
