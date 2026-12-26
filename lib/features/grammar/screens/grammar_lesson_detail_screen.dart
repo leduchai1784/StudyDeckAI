@@ -914,7 +914,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       SnackBar(
         content: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.check_circle_rounded,
               color: Colors.white,
               size: AppDimensions.iconSmall,
