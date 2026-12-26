@@ -65,8 +65,27 @@ class MaterialModuleProgress {
   final List<MaterialActivity> activities;
   final String? error;
   int get completed => activities.where((a) => a.finished).length;
+  int get unknownCount => activities
+      .where((a) => a.status == MaterialProgressStatus.unavailable)
+      .length;
+  int get knownCount => activities.length - unknownCount;
+
+  String get completionSummary {
+    if (error != null) return error!;
+    if (activities.isEmpty) return 'Chưa có dữ liệu theo dõi';
+    final known = knownCount;
+    if (known == 0) return 'Chưa xác định số học liệu đã hoàn thành';
+    final summary = '$completed/$known học liệu đã hoàn thành';
+    final unknown = activities.length - known;
+    return unknown == 0
+        ? '$summary trong phạm vi theo dõi'
+        : '$summary trong nhóm đã xác minh. $unknown học liệu chưa xác định.';
+  }
+
+  // Historical answer totals do not establish current material coverage.
   double? get fraction => error == null &&
           activities.isNotEmpty &&
+          unknownCount == 0 &&
           activities.every((a) => a.fraction != null)
       ? completed / activities.length
       : null;

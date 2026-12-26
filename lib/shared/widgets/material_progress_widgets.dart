@@ -105,19 +105,17 @@ class ModuleProgressCard extends StatelessWidget {
                         const Icon(Icons.chevron_right_rounded, size: 20),
                       ]),
                       const SizedBox(height: 12),
-                      Text(
-                          data.error ??
-                              (data.activities.isEmpty
-                                  ? 'Chưa có dữ liệu theo dõi'
-                                  : '${data.completed}/${data.activities.length} học liệu đã hoàn thành trong phạm vi theo dõi'),
+                      Text(data.completionSummary,
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
                               ?.copyWith(color: colors.onSurfaceVariant)),
-                      const SizedBox(height: 10),
-                      LearningProgressBar(
-                          value: data.fraction,
-                          color: area.foregroundFor(context)),
+                      if (data.unknownCount == 0) ...[
+                        const SizedBox(height: 10),
+                        LearningProgressBar(
+                            value: data.fraction,
+                            color: area.foregroundFor(context)),
+                      ],
                       if (data.fraction != null) ...[
                         const SizedBox(height: 6),
                         Align(
