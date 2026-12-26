@@ -17,6 +17,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
@@ -1027,6 +1028,9 @@ void main() {
           )
           .color;
       expect(optionColor(option.at(2)), AppColors.sky);
+      Color? statusColor() => (tester.widget<Container>(find.byKey(
+          const ValueKey('grammar-attempt-status'))).decoration as BoxDecoration).color;
+      expect(statusColor(), LearnHub.sky);
       expect(submit, findsNothing);
       await capture(tester, '${width.toInt()}dp-${scale}x-05-selected');
       expect(find.widgetWithText(AppBar, 'Xem tất cả'), findsOneWidget);
@@ -1062,6 +1066,7 @@ void main() {
       expect(tester.widget<GrammarAnswerOption>(option.at(2)).answered, isTrue);
       expect(optionColor(option.at(2)), const Color(0xFFFDE7E5));
       expect(optionColor(option.first), AppTheme.successContainer);
+      expect(statusColor(), AppTheme.successContainer);
       expect(find.text('Dùng quieter than.'), findsOneWidget);
       expect(
         await RoadmapProgressService().getAllCompletedLessonIds(),
@@ -1086,6 +1091,10 @@ void main() {
       expect(tester.getSize(summary), Size(width, height));
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Đúng 2/3 câu'), findsOneWidget);
+      expect(find.text('66,7% đúng'), findsOneWidget);
+      expect(find.text('Đã trả lời 3/3 câu'), findsOneWidget);
+      expect(tester.widget<LinearProgressIndicator>(find.byKey(
+          const ValueKey('grammar-result-accuracy'))).value, closeTo(2 / 3, .0001));
       await capture(tester, '${width.toInt()}dp-${scale}x-08-result');
       expect(find.text('Tổng kết bài tập'), findsOneWidget);
       final beforePractice = List.of(calls);
@@ -1184,6 +1193,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Đúng 3/3 câu'), findsOneWidget);
+    expect(find.text('100% đúng'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byKey(
+        const ValueKey('grammar-result-accuracy'))).value, 1);
     expect(find.text('Ôn câu sai'), findsNothing);
     await tap(tester, find.text('Về tab Bài tập'));
     expect(find.byType(GrammarLessonDetailScreen), findsOneWidget);
@@ -1192,6 +1204,97 @@ void main() {
       calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')),
       hasLength(1),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Zero correct summary remains zero despite all answers submitted',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    zeroCorrect = true;
+    final router = await open(tester, '/learning', const Size(320, 568), 1.5);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+    await settle(tester);
+    await toPractice(tester);
+    final options = find.byType(GrammarAnswerOption);
+    for (final (i, choice) in [2, 0, 0].indexed) {
+      await tap(tester, options.at(choice));
+      if (i < 2) await tap(tester, find.text('Câu tiếp theo'));
+    }
+    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(find.text('Đúng 0/3 câu'), findsOneWidget);
+    expect(find.text('0% đúng'), findsOneWidget);
+    expect(find.text('Đã trả lời 3/3 câu'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byKey(
+        const ValueKey('grammar-result-accuracy'))).value, 0);
+    final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((receipt.correct, receipt.total, receipt.count), (0, 3, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Open wrong review and summary hide prior owner without rewriting score',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    final router = await open(tester, '/learning', const Size(390, 844), 1.5);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_test'});
+    await settle(tester);
+    await toPractice(tester);
+    final options = find.byType(GrammarAnswerOption);
+    for (final (i, choice) in [2, 1, 2].indexed) {
+      await tap(tester, options.at(choice));
+      if (i < 2) await tap(tester, find.text('Câu tiếp theo'));
+    }
+    await tap(tester, find.text('Nộp bài để kiểm tra'));
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Câu tiếp theo'));
+    await tap(tester, find.text('Xem kết quả'));
+    expect(find.text('66,7% đúng'), findsOneWidget);
+    final prior = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((prior.correct, prior.total, prior.count), (2, 3, 1));
+    await tap(tester, find.text('Ôn câu sai'));
+    await tap(tester, options.first);
+    final firstOwner = owner;
+    Future<void> selectOwner(String next) async {
+      owner = next;
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+      await tester.runAsync(() => Supabase.instance.client.auth.setInitialSession(
+        jsonEncode({
+          'access_token': 'e30.$payload.test', 'refresh_token': 'test-refresh',
+          'token_type': 'bearer', 'expires_in': 3600,
+          'user': {
+            'id': owner, 'aud': 'authenticated', 'role': 'authenticated',
+            'email': 'navigation@example.test', 'created_at': '2026-01-01T00:00:00Z',
+            'app_metadata': {}, 'user_metadata': {'full_name': 'Test learner'},
+          },
+        }),
+      ));
+      await settle(tester);
+      expect(UserScope.instance.owner, next);
+    }
+    await selectOwner('$firstOwner-b');
+    expect(find.byKey(const ValueKey('grammar-wrong-review-screen')), findsNothing);
+    expect(options, findsNothing);
+    expect(find.text('Kiểm tra'), findsNothing);
+    expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Quay lại').last);
+    expect(find.byKey(const ValueKey('grammar-summary-screen')), findsNothing);
+    expect(find.text('Đúng 2/3 câu'), findsNothing);
+    expect(find.text('66,7% đúng'), findsNothing);
+    expect((await GrammarScoreRepository().readEvidence()).count, 0);
+    await tap(tester, find.byTooltip('Quay lại').last);
+    await selectOwner(firstOwner);
+    final retained = await GrammarScoreRepository().readEvidenceForLesson(
+        'grm_test', subtopicId: 'test-sub');
+    expect((retained.correct, retained.total, retained.count), (2, 3, 1));
+    expect(calls.where((p) => p.endsWith('/rpc/submit_assessment_answers')), hasLength(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -1330,6 +1433,7 @@ void main() {
         final firstScroll = find.byKey(const ValueKey('grammar-theory-scroll-progress-first'));
         final controller = tester.widget<SingleChildScrollView>(firstScroll).controller!;
         expect(controller.position.extentAfter, greaterThan(0));
+        await capture(tester, 'theory-${width.toInt()}-${scale}x-section');
 
         // Moving before seeing the end must not award a viewed checkpoint.
         await tap(tester, find.text('Mục tiếp'));
@@ -1351,6 +1455,7 @@ void main() {
         final selector = find.byKey(const ValueKey('grammar-theory-selector'));
         await tap(tester, selector);
         expect(find.text('Chọn mục lý thuyết'), findsOneWidget);
+        await capture(tester, 'theory-${width.toInt()}-${scale}x-selector');
         await tap(tester, find.byTooltip('Đóng'));
         expect(await viewed('progress-first'), isFalse);
         await tap(tester, selector);
@@ -1359,6 +1464,7 @@ void main() {
         expect(await viewed('progress-first'), isTrue);
         expect(find.text('Ví dụ số 3'), findsNothing);
         expect(find.text('Sang bài tập'), findsOneWidget);
+        await capture(tester, 'theory-${width.toInt()}-${scale}x-next');
 
         // Reopening preserves the actual viewed checkpoint; questions retain
         // their own navigation and no assessment submission occurred.
