@@ -1359,8 +1359,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                 ? (_wordCount / minWords).clamp(0.0, 1.0).toDouble()
                 : 0,
             minHeight: 6,
-            semanticsLabel: 'Số từ so với mục tiêu',
-            semanticsValue: '$_wordCount / $minWords từ',
+            semanticsLabel: 'Số từ so với mục tiêu: $_wordCount / $minWords từ',
             color: AppColors.of(context).primary,
             backgroundColor: AppColors.of(context).surfaceContainerHighest,
           ),
