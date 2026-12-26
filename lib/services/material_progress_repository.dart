@@ -202,9 +202,16 @@ class MaterialProgressRepository {
     }
     try {
       final exact = await _readExactReadingActivities();
-      // A test appears once. A verified server receipt takes precedence
-      // over a legacy local result of the same canonical exam.
-      readingActivities.addAll(exact.activities);
+      // A test appears once. Prefer a server receipt, but an answered
+      // retake must not erase a previously completed 40-question result.
+      for (final entry in exact.activities.entries) {
+        final prior = readingActivities[entry.key];
+        final priorComplete = prior?.finished == true &&
+            prior?.done == 40 && prior?.total == 40;
+        if (!priorComplete || entry.value.finished) {
+          readingActivities[entry.key] = entry.value;
+        }
+      }
       if (exact.uncertainIds.any((id) =>
           (readingActivities[id]?.done ?? 0) == 0)) {
         errors[MaterialModule.reading] =
@@ -456,9 +463,13 @@ class MaterialProgressRepository {
 
     // A positive score on an old receipt proves at least one answer but not
     // the exact number. Do not invent answered counts or current coverage.
-    final fullAnswered = full.where((row) => row.answeredCount != null
-        ? row.answeredCount! > 0
-        : row.correct > 0).firstOrNull;
+    // Cumulative activity coverage uses a confirmed full attempt if retained;
+    // later partial/blank retakes do not turn a completed exam into unfinished.
+    final fullAnswered =
+        full.where((row) => row.answeredCount == 40).firstOrNull ??
+        full.where((row) => row.answeredCount != null
+            ? row.answeredCount! > 0
+            : row.correct > 0).firstOrNull;
     if (fullAnswered != null) {
       activities[ReadingFullPracticeScore.testId] = activity(
         id: ReadingFullPracticeScore.testId,
@@ -470,6 +481,7 @@ class MaterialProgressRepository {
       uncertainIds.add(ReadingFullPracticeScore.testId);
     }
     final candidateAnswered =
+        candidate.where((row) => row.answered == 40).firstOrNull ??
         candidate.where((row) => row.answered > 0).firstOrNull;
     if (candidateAnswered != null) {
       activities[ReadingCam15ThreePin.testId] = activity(

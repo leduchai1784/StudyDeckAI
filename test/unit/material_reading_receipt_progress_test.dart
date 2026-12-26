@@ -119,6 +119,23 @@ void main() {
     expect(combined.singleWhere((a) => a.id == ReadingFullPracticeScore.testId)
         .done, 9);
 
+    // A subsequent partial retake never erases the completed receipt.
+    await exact.record(full(7, 40, 12));
+    await exact.record(full(8, 3, 0));
+    await three.record(candidate(9, 5, 0));
+    final retained = (await module(repo)).activities;
+    final fourCompleted = retained.singleWhere(
+        (a) => a.id == ReadingFullPracticeScore.testId);
+    final threeCompleted = retained.singleWhere(
+        (a) => a.id == ReadingCam15ThreePin.testId);
+    expect(fourCompleted.status, MaterialProgressStatus.completed);
+    expect(fourCompleted.done, 40);
+    expect(fourCompleted.updatedAt, DateTime.utc(2026, 12, 7));
+    expect(threeCompleted.status, MaterialProgressStatus.completed);
+    expect(threeCompleted.done, 40);
+    expect(threeCompleted.updatedAt, DateTime.utc(2026, 12, 4));
+    expect((await reading(repo)).completed, 3);
+
     final storage = UserScopedStorage();
     final prefs = await SharedPreferences.getInstance();
     final before = prefs.getString(storage.namespace!);
