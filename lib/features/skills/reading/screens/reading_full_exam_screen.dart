@@ -49,6 +49,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   var _part = 0;
   var _questionsOpen = false;
   var _busy = false;
+  final _viewOffsets = <String, double>{};
+  var _scroll = ScrollController(keepScrollOffset: false);
+  String get _viewIdentity => '$_part-$_questionsOpen';
 
   @override
   void initState() {
@@ -61,6 +64,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   @override
   void dispose() {
     widget.lease.scope.removeListener(_ownerChanged);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -341,7 +345,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                         Expanded(
                           child: FocusTraversalGroup(
                             child: ListView(
-                              key: PageStorageKey('reading-full-$_part-$_questionsOpen'),
+                              key: ValueKey('reading-full-$_viewIdentity'),
+                              controller: _scroll,
+                              primary: false,
                               padding: const EdgeInsets.all(12),
                               children: _questionsOpen
                                   ? [
@@ -420,17 +426,29 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
         ],
       );
 
-  void _selectTab(bool questions) {
-    if (_questionsOpen == questions) return;
+  void _switchView({required int part, required bool questions}) {
+    if (_part == part && _questionsOpen == questions) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _questionsOpen = questions);
+    final previous = _scroll;
+    if (previous.hasClients) _viewOffsets[_viewIdentity] = previous.offset;
+    setState(() {
+      _part = part;
+      _questionsOpen = questions;
+      _scroll = ScrollController(
+        initialScrollOffset: _viewOffsets[_viewIdentity] ?? 0,
+        keepScrollOffset: false,
+      );
+    });
+    // The previous list detaches on the next frame; never dispose a
+    // controller still used by the active Scrollable.
+    WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
   }
 
-  void _selectPart(int index) {
-    if (_part == index) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _part = index);
-  }
+  void _selectTab(bool questions) =>
+      _switchView(part: _part, questions: questions);
+
+  void _selectPart(int index) =>
+      _switchView(part: index, questions: _questionsOpen);
 
   Widget _tab(String label, bool selected, VoidCallback onTap,
       {Color color = LearnHub.sky}) => ChoiceChip(
@@ -447,6 +465,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     final selected = _part == index;
     final count = part.questions.where((q) => answers.containsKey(q.id)).length;
     return ChoiceChip(
+      key: ValueKey('reading-full-part-${index + 1}'),
       selected: selected,
       selectedColor: LearnHub.sky,
       showCheckmark: false,
@@ -940,13 +959,13 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
               ],
             ),
             Text('Đang xem ${_count(_filter)}/${ReadingFullExam.length} câu'),
+            if (_count(_filter) == 0)
+              const Text('Không có câu nào trong mục này.'),
             if (_incorrectCount > 0)
               SizedBox(width: double.infinity,
                 child: PrimaryButton(label: 'Ôn $_incorrectCount câu sai',
                     onPressed: () => _openReview(0, filter: _ReadingReviewFilter.incorrect))),
           ]),
-          if (_count(_filter) == 0)
-            const Text('Không có câu nào trong mục này.'),
           for (final (index, question) in _filtered.indexed)
             _ReadingPanel(children: [
               Material(
