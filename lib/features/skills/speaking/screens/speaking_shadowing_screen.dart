@@ -398,7 +398,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.of(context).primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.of(context).onPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.button),
               ),
@@ -625,7 +625,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             margin: const EdgeInsets.only(right: 14),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppTheme.tintIndigoBg,
+              color: AppColors.of(context).primaryContainer,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                   color: AppColors.of(context).primary.withValues(alpha: 0.2)),
@@ -944,7 +944,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                         ),
                         child: Icon(
                           _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                          color: Colors.white,
+                          color: _isRecording ? Colors.white : AppColors.of(context).onPrimary,
                           size: 34,
                         ),
                       ),
@@ -1002,10 +1002,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     ),
                     child: Text(
                       'Luyện lại câu này',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.of(context).onSurfaceVariant,
-                          ),
+                      style: TextStyle(
+                        fontSize: Theme.of(context).textTheme.titleSmall?.fontSize,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -1015,6 +1015,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                     onPressed: _busy ? null : _nextSentence,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.of(context).primary,
+                      foregroundColor: AppColors.of(context).onPrimary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
@@ -1025,10 +1026,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                       _currentIndex < totalSentences - 1
                           ? 'Câu tiếp theo'
                           : 'Hoàn tất bài luyện',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                      style: TextStyle(
+                        fontSize: Theme.of(context).textTheme.titleSmall?.fontSize,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),

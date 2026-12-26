@@ -15,6 +15,8 @@ import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_roulette_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_library_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/services/shadowing_audio_pilot.dart';
 
@@ -28,6 +30,81 @@ void main() {
     UserScope.instance.selectForTesting('fixture');
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Roulette and Shadowing catalog contrast $width $brightness',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final theme = brightness == Brightness.dark
+            ? AppTheme.darkTheme : AppTheme.lightTheme;
+        void readable(Color foreground, Color background, double minimum) {
+          final values = [foreground.computeLuminance(), background.computeLuminance()]..sort();
+          expect((values.last + 0.05) / (values.first + 0.05),
+              greaterThanOrEqualTo(minimum));
+        }
+        Color backgroundOf(Finder target) {
+          final boxes = tester.widgetList<Container>(find.ancestor(
+              of: target, matching: find.byType(Container)));
+          return boxes.map((box) => box.color ??
+              (box.decoration is BoxDecoration
+                  ? (box.decoration as BoxDecoration).color : null))
+              .whereType<Color>().first;
+        }
+        void textReadable(Finder target, Color background) {
+          readable(tester.widget<Text>(target).style!.color!, background, 4.5);
+        }
+        void buttonReadable(Finder label) {
+          final button = find.ancestor(of: label, matching: find.byType(ElevatedButton));
+          final style = tester.widget<ElevatedButton>(button).style!;
+          final bg = style.backgroundColor!.resolve({})!;
+          final actual = tester.widget<RichText>(find.descendant(of: label,
+              matching: find.byType(RichText))).text.style!.color!;
+          readable(actual, bg, 4.5);
+          readable(style.foregroundColor!.resolve({})!, bg, 3);
+        }
+        await tester.pumpWidget(MaterialApp(theme: theme,
+            home: const SpeakingRouletteScreen()));
+        await tester.pumpAndSettle();
+        buttonReadable(find.textContaining('Bốc Thẻ Câu Hỏi Khác'));
+        buttonReadable(find.text('Luyện Trả Lời Với AI'));
+        for (final part in ['Part 1', 'Part 2', 'Part 3']) {
+          final tab = find.text(part);
+          await tester.ensureVisible(tab);
+          await tester.tap(tab);
+          await tester.pumpAndSettle();
+          textReadable(tab, backgroundOf(tab));
+          final badge = find.textContaining('PART ${part.substring(5)} ');
+          textReadable(badge, backgroundOf(badge));
+          for (final chip in tester.widgetList<ActionChip>(find.byType(ActionChip))) {
+            final text = chip.label as Text;
+            if (chip.backgroundColor != null) {
+              readable(text.style!.color!, chip.backgroundColor!, 4.5);
+            }
+          }
+        }
+        await tester.pumpWidget(MaterialApp(theme: theme,
+            home: const SpeakingShadowingLibraryScreen()));
+        await tester.pumpAndSettle();
+        final selected = find.byWidgetPredicate((w) =>
+            w is ChoiceChip && w.selected);
+        var chip = tester.widget<ChoiceChip>(selected);
+        readable(chip.labelStyle!.color!, chip.selectedColor!, 4.5);
+        buttonReadable(find.text('Bắt đầu').first);
+        final filter = find.text('Hội thoại đời sống');
+        await tester.ensureVisible(filter);
+        await tester.tap(filter);
+        await tester.pumpAndSettle();
+        chip = tester.widget<ChoiceChip>(selected);
+        readable(chip.labelStyle!.color!, chip.selectedColor!, 4.5);
+        final category = find.text('HỘI THOẠI').first;
+        textReadable(category, backgroundOf(category));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
   test(
     'Audio bytes and reference reach only mock transport, no text fallback',
     () async {
@@ -195,7 +272,7 @@ void main() {
         });
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.lightTheme,
+            theme: width == 320 ? AppTheme.darkTheme : AppTheme.lightTheme,
             home: const SpeakingHubScreen(),
             builder: (_, child) => ValueListenableBuilder(
               valueListenable: capability,
@@ -216,6 +293,28 @@ void main() {
           await tester.pumpAndSettle();
         }
         final mic = find.byIcon(Icons.mic_rounded).last;
+        final micBox = tester.widgetList<Container>(find.ancestor(of: mic,
+            matching: find.byType(Container))).firstWhere((box) =>
+                box.decoration is BoxDecoration &&
+                (box.decoration as BoxDecoration).shape == BoxShape.circle);
+        final micBackground = (micBox.decoration as BoxDecoration).color!;
+        final micLuminances = [micBackground.computeLuminance(),
+            tester.widget<Icon>(mic).color!.computeLuminance()]..sort();
+        expect((micLuminances.last + 0.05) / (micLuminances.first + 0.05),
+            greaterThanOrEqualTo(3));
+        final next = find.text('Câu tiếp theo');
+        final nextButton = tester.widget<ElevatedButton>(find.ancestor(
+            of: next, matching: find.byType(ElevatedButton)));
+        final states = nextButton.onPressed == null ? {WidgetState.disabled} : <WidgetState>{};
+        final nextStyle = nextButton.style!;
+        final nextTheme = Theme.of(tester.element(next)).elevatedButtonTheme.style!;
+        final nextBackground = nextStyle.backgroundColor!.resolve(states) ??
+            nextTheme.backgroundColor!.resolve(states)!;
+        final nextForeground = nextStyle.foregroundColor!.resolve(states) ??
+            nextTheme.foregroundColor!.resolve(states)!;
+        final values = [nextBackground.computeLuminance(), nextForeground.computeLuminance()]..sort();
+        expect((values.last + 0.05) / (values.first + 0.05),
+            greaterThanOrEqualTo(4.5));
         Future<void> start(int count) async {
           await tester.ensureVisible(mic);
           await tester.tap(mic);
