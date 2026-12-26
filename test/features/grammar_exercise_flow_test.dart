@@ -231,6 +231,14 @@ void main() {
         ...first,
         'id': 'progress-first',
         'title': 'Phần luyện thứ nhất',
+        'theoryTables': [
+          {
+            'heading': 'Bảng kiểm tra nguồn',
+            'headers': ['Cột đầu', 'Cột cuối'],
+            'rows': [['Ô đầu nguồn', 'Ô cuối nguồn']],
+          },
+        ],
+        'examTips': ['Mẹo nguồn cuối'],
         'theoryRows': [
           for (final count in [1, 2, 3])
             {'title': 'Quy tắc $count', 'example': 'Ví dụ số $count'},
@@ -1262,11 +1270,11 @@ void main() {
 
       openLesson();
       await settle(tester);
-      expect(find.text('Ví dụ số 3'), findsNothing);
-      await tap(tester, find.text('Xem thêm ví dụ'));
       expect(find.text('Ví dụ số 3'), findsOneWidget);
-      await tap(tester, find.text('Thu gọn ví dụ'));
-      expect(find.text('Ví dụ số 3'), findsNothing);
+      expect(find.text('Ô cuối nguồn'), findsOneWidget);
+      expect(find.text('Mẹo nguồn cuối'), findsOneWidget);
+      expect(find.text('Xem thêm ví dụ'), findsNothing);
+      expect(find.text('Đánh dấu đã đọc'), findsNothing);
       await toPractice(tester);
       await tap(tester, choices.first);
       await tap(tester, find.text('Câu tiếp theo'));
@@ -1294,6 +1302,128 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  if (CloudLearningCatalog.enabled) {
+    for (final (width, height, scale) in const [
+      (320.0, 568.0, 1.5),
+      (390.0, 844.0, 2.0),
+    ]) {
+      testWidgets('Theory displays all source and checkpoint needs end + transition at $width',
+          (tester) async {
+        final router = await open(tester, '/learning', Size(width, height), scale);
+        void openLesson() => router.push('/grammar/lesson',
+            extra: {'lessonId': 'grm_multiple_sections'});
+        Future<bool> viewed(String id) async {
+          final storage = UserScopedStorage();
+          final raw = await storage.run(() async => (await storage.open())
+              .getString(GrammarStudyCheckpointRepository.draftKey('grm_multiple_sections')));
+          if (raw == null) return false;
+          return (jsonDecode(raw) as Map)[id]?['read'] == true;
+        }
+        openLesson();
+        await settle(tester);
+        expect(find.text('Ví dụ số 3'), findsOneWidget);
+        expect(find.text('Ô cuối nguồn'), findsOneWidget);
+        expect(find.text('Mẹo nguồn cuối'), findsOneWidget);
+        expect(find.text('Nội dung phần hai.'), findsNothing);
+        expect(await viewed('progress-first'), isFalse);
+        final firstScroll = find.byKey(const ValueKey('grammar-theory-scroll-progress-first'));
+        final controller = tester.widget<SingleChildScrollView>(firstScroll).controller!;
+        expect(controller.position.extentAfter, greaterThan(0));
+
+        // Moving before seeing the end must not award a viewed checkpoint.
+        await tap(tester, find.text('Mục tiếp'));
+        expect(find.text('Nội dung phần hai.'), findsOneWidget);
+        expect(await viewed('progress-first'), isFalse);
+        await tap(tester, find.text('Mục trước'));
+        expect(controller.position.pixels, 0);
+
+        // Actual scroll reaches the final source content. It is not a score,
+        // and scrolling alone never persists the viewed flag.
+        for (var i = 0; i < 20 && controller.position.extentAfter > .5; i++) {
+          await tester.drag(firstScroll, const Offset(0, -500));
+          await tester.pumpAndSettle();
+        }
+        expect(controller.position.extentAfter, lessThanOrEqualTo(.5));
+        expect(await viewed('progress-first'), isFalse);
+        expect((await GrammarScoreRepository().readEvidence()).count, 0);
+
+        final selector = find.byKey(const ValueKey('grammar-theory-selector'));
+        await tap(tester, selector);
+        expect(find.text('Chọn mục lý thuyết'), findsOneWidget);
+        await tap(tester, find.byTooltip('Đóng'));
+        expect(await viewed('progress-first'), isFalse);
+        await tap(tester, selector);
+        await tap(tester, find.byKey(const ValueKey('grammar-theory-progress-second')));
+        expect(find.text('Nội dung phần hai.'), findsOneWidget);
+        expect(await viewed('progress-first'), isTrue);
+        expect(find.text('Ví dụ số 3'), findsNothing);
+        expect(find.text('Sang bài tập'), findsOneWidget);
+
+        // Reopening preserves the actual viewed checkpoint; questions retain
+        // their own navigation and no assessment submission occurred.
+        router.pop();
+        await settle(tester);
+        openLesson();
+        await settle(tester);
+        expect(await viewed('progress-first'), isTrue);
+        expect(find.textContaining('Đã xem 1/2'), findsOneWidget);
+        await toPractice(tester);
+        expect(find.text('CÂU 1 / 3'), findsOneWidget);
+        expect(calls.where((path) => path.contains('assessment')), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('Theory selector hides old owner progress and cannot persist after switch',
+      (tester) async {
+    if (!CloudLearningCatalog.enabled) return;
+    final router = await open(tester, '/learning', const Size(390, 844), 1.5);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_multiple_sections'});
+    await settle(tester);
+    final firstOwner = owner;
+    final scroll = find.byKey(const ValueKey('grammar-theory-scroll-progress-first'));
+    final controller = tester.widget<SingleChildScrollView>(scroll).controller!;
+    for (var i = 0; i < 20 && controller.position.extentAfter > .5; i++) {
+      await tester.drag(scroll, const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
+    expect(controller.position.extentAfter, lessThanOrEqualTo(.5));
+    await tap(tester, find.byKey(const ValueKey('grammar-theory-selector')));
+    expect(find.text('Phần luyện thứ hai'), findsOneWidget);
+    Future<void> selectOwner(String next) async {
+      owner = next;
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+      await tester.runAsync(() => Supabase.instance.client.auth.setInitialSession(
+        jsonEncode({
+          'access_token': 'e30.$payload.test', 'refresh_token': 'test-refresh',
+          'token_type': 'bearer', 'expires_in': 3600,
+          'user': {
+            'id': owner, 'aud': 'authenticated', 'role': 'authenticated',
+            'email': 'navigation@example.test', 'created_at': '2026-01-01T00:00:00Z',
+            'app_metadata': {}, 'user_metadata': {'full_name': 'Test learner'},
+          },
+        }),
+      ));
+      await settle(tester);
+      expect(UserScope.instance.owner, next);
+    }
+    await selectOwner('$firstOwner-b');
+    expect(find.text('Phần luyện thứ hai'), findsNothing);
+    expect(find.byKey(const ValueKey('grammar-theory-progress-second')), findsNothing);
+    await tap(tester, find.byTooltip('Đóng'));
+    expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+    expect((await GrammarScoreRepository().readEvidence()).count, 0);
+    router.pop();
+    await settle(tester);
+    await selectOwner(firstOwner);
+    router.push('/grammar/lesson', extra: {'lessonId': 'grm_multiple_sections'});
+    await settle(tester);
+    expect(find.textContaining('Đã xem 0/2'), findsOneWidget);
+    expect((await GrammarScoreRepository().readEvidence()).count, 0);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final scenario in [(false, false, 320.0, false), (true, false, 390.0, false),
       (false, true, 390.0, false), (false, false, 390.0, true)]) {

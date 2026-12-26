@@ -65,7 +65,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   int _currentQuestionIndex = 0;
   final _questionPositions = <String, int>{};
   final _theoryRead = <String>{};
-  final _expandedExamples = <String>{};
+  final _theoryScroll = ScrollController(keepScrollOffset: false);
+  String? _theoryEndViewedId;
   final _contentIdentities = <String, String>{};
   final _draftStorage = UserScopedStorage();
   late final _checkpoint = GrammarStudyCheckpointRepository(
@@ -76,7 +77,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   bool _resumeUnavailable = false;
   bool _startUnavailable = false;
   bool _showExerciseTopics = false;
-  bool _theoryOpen = true;
 
   // subtopicId -> (questionIndex -> selectedOptionIndex)
   final Map<String, Map<int, int>> _subtopicAnswers = {};
@@ -391,12 +391,17 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     super.initState();
     _activeSubtopicIndex = widget.initialSubtopicIndex;
     _tabController = TabController(length: 2, vsync: this);
+    _theoryScroll.addListener(_observeTheoryEnd);
+    _draftStorage.lease.scope.addListener(_scopeChanged);
     _tabController.addListener(() {
       if (mounted) {
-        setState(() {});
         if (_tabController.index == 1) {
+          final viewed = _finishViewedTheory();
+          _theoryEndViewedId = null;
+          if (viewed) unawaited(_saveDraft());
           unawaited(_checkExactSection(_currentSubtopic));
         }
+        setState(() {});
       }
     });
     _loadLesson();
@@ -408,6 +413,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _isLoading = true;
       _loadError = false;
       _startUnavailable = false;
+      _theoryEndViewedId = null;
     });
     try {
       final fresh = widget.startSubtopicId != null &&
@@ -710,6 +716,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   @override
   void dispose() {
     _sessionTimer?.cancel();
+    _draftStorage.lease.scope.removeListener(_scopeChanged);
+    _theoryScroll.dispose();
     _tabController.dispose();
     _jumperScrollController.dispose();
     super.dispose();
@@ -784,7 +792,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   void _onSelectSubtopic(int index) {
-    if (_submitting || index < 0 || index >= _effectiveSubtopics.length) return;
+    if (!_draftStorage.lease.isCurrent || _submitting || index < 0 ||
+        index >= _effectiveSubtopics.length) {
+      return;
+    }
+    if (_tabController.index == 0 && index != _activeSubtopicIndex) {
+      _finishViewedTheory();
+    }
+    _theoryEndViewedId = null;
     setState(() {
       final previous = _currentSubtopic;
       if (previous != null) {
@@ -793,7 +808,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _submissionError = null;
       _activeSubtopicIndex = index;
       _currentQuestionIndex = _questionPositions[_currentSubtopic!.id] ?? 0;
-      _theoryOpen = true;
       _showExerciseTopics = false;
     });
     _scrollToActiveQuestion(_currentQuestionIndex);
@@ -924,7 +938,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   Widget build(BuildContext context) => StudyTimeRoutePhase(
         // Match the content collections this screen actually renders. Loading,
         // failed and empty lessons carry no observed learning time.
-        active: !_isLoading &&
+        active: _draftStorage.lease.isCurrent && !_isLoading &&
             !_loadError &&
             _lesson != null &&
             _effectiveSubtopics.any((section) =>
@@ -937,6 +951,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       );
 
   Widget _buildPage(BuildContext context) {
+    if (!_draftStorage.lease.isCurrent) {
+      return const LearningPage(
+        title: 'Bài học ngữ pháp',
+        showBackButton: true,
+        children: [LearningStatePanel(
+          kind: LearningStateKind.error,
+          title: 'Phiên đăng nhập đã thay đổi.',
+        )],
+      );
+    }
     if (_loadError) {
       return LearningPage(
         title: 'Bài học ngữ pháp',
@@ -1126,7 +1150,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   String _topicTitle(GrammarSubTopic sub) =>
       sub.title.replaceFirst(RegExp(r'\s*\(\d+\)\s*$'), '');
 
-  Widget _topicCard(GrammarSubTopic sub, int index, {required bool exercise}) {
+  Widget _topicCard(GrammarSubTopic sub, int index) {
     final active = _activeSubtopicIndex == index;
     final total = sub.questions.length;
     final answered = _subtopicAnswers[sub.id]?.length ?? 0;
@@ -1142,20 +1166,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          key: ValueKey(
-            exercise
-                ? 'grammar-practice-${sub.id}'
-                : 'grammar-theory-${sub.id}',
-          ),
+          key: ValueKey('grammar-practice-${sub.id}'),
           onTap: _submitting
               ? null
-              : () {
-                  if (!exercise && active) {
-                    setState(() => _theoryOpen = !_theoryOpen);
-                  } else {
-                    _onSelectSubtopic(index);
-                  }
-                },
+              : () => _onSelectSubtopic(index),
           child: Padding(
             padding: const EdgeInsets.all(AppSpace.s12),
             child: Row(
@@ -1179,17 +1193,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                       ),
                       const SizedBox(height: AppSpace.s4),
                       Text(
-                        exercise
-                            ? (total == 0
-                                  ? 'Không có bài tập'
-                                  : 'Đã làm $answered/$total câu')
-                            : (_theoryRead.contains(sub.id)
-                                  ? 'Đã đọc'
-                                  : 'Chưa đọc'),
+                        total == 0
+                            ? 'Không có bài tập'
+                            : 'Đã làm $answered/$total câu',
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: ink),
                       ),
-                      if (exercise && total > 0) ...[
+                      if (total > 0) ...[
                         const SizedBox(height: AppSpace.s8),
                         LinearProgressIndicator(
                           value: answered / total,
@@ -1205,11 +1215,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                 ),
                 const SizedBox(width: AppSpace.s8),
                 Icon(
-                  exercise
-                      ? Icons.chevron_right_rounded
-                      : active && _theoryOpen
-                      ? Icons.expand_less
-                      : Icons.expand_more,
+                  Icons.chevron_right_rounded,
                   color: ink,
                   size: 20,
                 ),
@@ -1227,38 +1233,209 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       Text('Tiến độ từng phần', style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: AppSpace.s12),
       for (final (index, sub) in _effectiveSubtopics.indexed)
-        _topicCard(sub, index, exercise: true),
+        _topicCard(sub, index),
     ],
   );
 
+  bool _hasTheory(GrammarSubTopic sub) =>
+      sub.theoryContent.any((value) => value.trim().isNotEmpty) ||
+      sub.theoryTables.any((table) =>
+          table.heading.trim().isNotEmpty ||
+          table.headers.any((value) => value.trim().isNotEmpty) ||
+          table.rows.any((row) => row.any((value) => value.trim().isNotEmpty))) ||
+      sub.theoryRows.any((row) =>
+          [row.title, row.formula, row.usage, row.example]
+              .any((value) => value.trim().isNotEmpty)) ||
+      sub.examTips.any((value) => value.trim().isNotEmpty);
+
+  void _scopeChanged() {
+    if (!mounted || _draftStorage.lease.isCurrent) return;
+    _theoryEndViewedId = null;
+    setState(() {});
+  }
+
+  void _observeTheoryEnd() {
+    final sub = _currentSubtopic;
+    if (!mounted ||
+        !_draftStorage.lease.isCurrent ||
+        _isLoading || _loadError ||
+        sub == null || !_hasTheory(sub) ||
+        _tabController.index != 0 ||
+        (_tabController.animation?.value ?? 1).abs() > .001 ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        !_theoryScroll.hasClients ||
+        _theoryScroll.positions.length != 1) {
+      return;
+    }
+    final position = _theoryScroll.position;
+    if (position.hasContentDimensions &&
+        position.viewportDimension > 0 &&
+        position.extentAfter <= .5) {
+      // Eager vertical layout includes all source content and the actual end.
+      // This is only session evidence; it never persists until a transition.
+      _theoryEndViewedId = sub.id;
+    }
+  }
+
+  bool _finishViewedTheory() {
+    final sub = _currentSubtopic;
+    if (sub == null ||
+        !_draftStorage.lease.isCurrent ||
+        _isLoading || _loadError ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        _theoryEndViewedId != sub.id ||
+        !_hasTheory(sub)) {
+      return false;
+    }
+    return _theoryRead.add(sub.id);
+  }
+
+  Future<void> _showTheorySections() async {
+    if (_submitting || !_draftStorage.lease.isCurrent) return;
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => ListenableBuilder(
+        listenable: _draftStorage.lease.scope,
+        builder: (context, _) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .72,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text('Chọn mục lý thuyết',
+                          style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                    IconButton(
+                      tooltip: 'Đóng',
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ]),
+                ),
+                if (!_draftStorage.lease.isCurrent)
+                  const Expanded(
+                    child: Center(child: Text('Phiên đăng nhập đã thay đổi.')),
+                  )
+                else
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      children: [
+                        for (final (index, sub) in _effectiveSubtopics.indexed)
+                          ListTile(
+                            key: ValueKey('grammar-theory-${sub.id}'),
+                            selected: index == _activeSubtopicIndex,
+                            leading: Text('${index + 1}'.padLeft(2, '0')),
+                            title: Text(_topicTitle(sub)),
+                            subtitle: Text(!_hasTheory(sub)
+                                ? 'Chưa có lý thuyết'
+                                : _theoryRead.contains(sub.id)
+                                    ? 'Đã xem'
+                                    : 'Chưa xem'),
+                            trailing: index == _activeSubtopicIndex
+                                ? const Icon(Icons.check_rounded)
+                                : null,
+                            onTap: () {
+                              if (_draftStorage.lease.isCurrent) {
+                                Navigator.pop(sheetContext, index);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || !_draftStorage.lease.isCurrent ||
+        _tabController.index != 0 || selected == null ||
+        selected == _activeSubtopicIndex) {
+      return;
+    }
+    _onSelectSubtopic(selected);
+  }
+
   Widget _buildTheoryTab() {
     final lesson = _lesson!;
-    return ListView(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
-        vertical: AppSpace.s16,
-      ),
+    final sub = _currentSubtopic;
+    if (sub == null) return const SizedBox.shrink();
+    final available = _effectiveSubtopics.where(_hasTheory).toList();
+    final viewed = available.where((item) => _theoryRead.contains(item.id)).length;
+    final text = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _currentSubtopic?.id == sub.id) _observeTheoryEnd();
+    });
+    final padding = AppSpace.pagePadding(MediaQuery.sizeOf(context).width);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(lesson.titleEn, style: Theme.of(context).textTheme.bodyLarge),
-        const SizedBox(height: AppSpace.s12),
-        Wrap(
-          spacing: AppSpace.s8,
-          children: [
-            Chip(label: Text(lesson.bandText)),
-            if (_isLessonCompleted) const Chip(label: Text('Đã hoàn thành')),
-          ],
+        Padding(
+          padding: EdgeInsets.fromLTRB(padding, 8, padding, 4),
+          child: OutlinedButton(
+            key: const ValueKey('grammar-theory-selector'),
+            onPressed: _submitting ? null : _showTheorySections,
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  'Mục ${_activeSubtopicIndex + 1}/${_effectiveSubtopics.length}'
+                  '${available.isEmpty ? ' · Chưa có lý thuyết' : ' · Đã xem $viewed/${available.length}'}',
+                  style: text.labelMedium,
+                ),
+              ),
+              const Icon(Icons.expand_more_rounded),
+            ]),
+          ),
         ),
-        const SizedBox(height: AppSpace.s12),
-        Text(
-          'Lý thuyết theo mục',
-          style: Theme.of(context).textTheme.titleLarge,
+        if (available.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: padding),
+            child: LinearProgressIndicator(
+              value: viewed / available.length,
+              minHeight: 5,
+              color: colors.primary,
+              backgroundColor: colors.outlineVariant,
+              semanticsLabel: 'Tiến độ xem lý thuyết',
+            ),
+          ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: ValueKey('grammar-theory-scroll-${sub.id}'),
+            controller: _theoryScroll,
+            padding: EdgeInsets.symmetric(horizontal: padding, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(lesson.titleEn, style: text.bodySmall),
+                const SizedBox(height: AppSpace.s8),
+                Text(_topicTitle(sub), style: text.headlineSmall),
+                const SizedBox(height: AppSpace.s8),
+                Wrap(
+                  spacing: AppSpace.s8,
+                  children: [
+                    Chip(label: Text(lesson.bandText)),
+                    if (_isLessonCompleted) const Chip(label: Text('Đã hoàn thành')),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s12),
+                if (!_hasTheory(sub))
+                  const Text('Mục này chưa có nội dung lý thuyết.'),
+                _buildTheoryContent(sub),
+                if (_hasTheory(sub))
+                  const Text('Hết nội dung mục',
+                      key: ValueKey('grammar-theory-end'),
+                      textAlign: TextAlign.center),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: AppSpace.s12),
-        for (final (index, sub) in _effectiveSubtopics.indexed) ...[
-          _topicCard(sub, index, exercise: false),
-          if (_activeSubtopicIndex == index && _theoryOpen)
-            _buildTheoryContent(sub),
-        ],
       ],
     );
   }
@@ -1283,8 +1460,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         ],
 
         // Theory Rows (Formulas / Usages)
-        if (subtopic.theoryRows.isNotEmpty &&
-            subtopic.theoryTables.isEmpty) ...[
+        if (subtopic.theoryRows.isNotEmpty) ...[
           _buildTheoryRowsSection(subtopic.theoryRows),
           _buildExamples(subtopic),
           const SizedBox(height: 14),
@@ -1330,17 +1506,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           const SizedBox(height: AppSpace.s16),
         ],
 
-        if (!_theoryRead.contains(subtopic.id))
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () {
-                setState(() => _theoryRead.add(subtopic.id));
-                _saveDraft();
-              },
-              child: const Text('Đánh dấu đã đọc'),
-            ),
-          ),
         const SizedBox(height: AppSpace.s16),
       ],
     );
@@ -1364,108 +1529,51 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Widget _buildTheoryTableCard(GrammarTheoryTable table) {
+    final text = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
+    // Each source row is an inline, stacked table record. No horizontally
+    // hidden columns: reaching the vertical end includes every source cell,
+    // even at 320dp or enlarged text.
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.of(context).primary, width: 1.5),
-      ),
+      padding: const EdgeInsets.all(14),
+      decoration: LearnHub.surface(context, depth: 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundOf(context),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(12),
-                topRight: Radius.circular(12),
+          Text(table.heading.isNotEmpty
+              ? table.heading : 'Bảng tổng hợp ngữ pháp',
+              style: text.titleMedium),
+          if (table.rows.isEmpty)
+            for (final header in table.headers)
+              Text(header, style: text.labelMedium),
+          for (final (rowIndex, row) in table.rows.indexed) ...[
+            const SizedBox(height: AppSpace.s8),
+            Container(
+              padding: const EdgeInsets.all(AppSpace.s12),
+              decoration: BoxDecoration(
+                color: rowIndex.isEven
+                    ? colors.surface : AppColors.backgroundOf(context),
+                border: Border.all(color: colors.outlineVariant),
+                borderRadius: BorderRadius.circular(AppRadius.small),
               ),
-              border: Border(
-                bottom: BorderSide(color: AppColors.of(context).outlineVariant),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < max(row.length, table.headers.length); i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpace.s8),
+                    if (i < table.headers.length && table.headers[i].isNotEmpty)
+                      Text(table.headers[i],
+                          style: text.labelMedium?.copyWith(
+                            color: colors.primary, fontWeight: FontWeight.bold)),
+                    if (i < row.length)
+                      Text(row[i], style: text.bodyMedium),
+                  ],
+                ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  table.heading.isNotEmpty
-                      ? table.heading
-                      : 'Bảng tổng hợp ngữ pháp',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpace.s8),
-                Text(
-                  'Vuốt ngang để đọc bảng',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: DataTable(
-              dataRowMinHeight: 48,
-              dataRowMaxHeight: double.infinity,
-              headingRowHeight:
-                  64 * MediaQuery.textScalerOf(context).scale(12) / 12,
-              headingRowColor: WidgetStateProperty.all(
-                AppColors.of(context).primaryContainer,
-              ),
-              headingTextStyle: Theme.of(context).textTheme.labelMedium!
-                  .copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).primary,
-                  ),
-              dataTextStyle: Theme.of(context).textTheme.bodySmall!
-                  .copyWith(color: AppColors.of(context).onSurface),
-              columnSpacing: 18,
-              horizontalMargin: 14,
-              columns: table.headers
-                  .map((h) => DataColumn(label: Text(h.isNotEmpty ? h : '-')))
-                  .toList(),
-              rows: table.rows.asMap().entries.map((entry) {
-                final int rIdx = entry.key;
-                final List<String> r = entry.value;
-                return DataRow(
-                  color: WidgetStateProperty.all(
-                    rIdx.isEven
-                        ? AppColors.of(context).surface
-                        : AppColors.backgroundOf(context),
-                  ),
-                  cells: List.generate(
-                    table.headers.length,
-                    (colIdx) => DataCell(
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: 80,
-                          maxWidth: 280,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Text(
-                            colIdx < r.length ? r[colIdx] : '-',
-                            style: Theme.of(context).textTheme.bodySmall!
-                                .copyWith(
-                                  fontWeight: colIdx == 0
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                  color: colIdx == 0
-                                      ? AppColors.of(context).onSurface
-                                      : AppColors.of(context).onSurface,
-                                ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -1545,7 +1653,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         .where((row) => row.example.trim().isNotEmpty)
         .toList();
     if (rows.isEmpty) return const SizedBox.shrink();
-    final open = _expandedExamples.contains(subtopic.id);
     final text = Theme.of(context).textTheme;
     return Container(
       width: double.infinity,
@@ -1555,23 +1662,11 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Ví dụ', style: text.titleSmall),
-          for (final row in open ? rows : rows.take(2)) ...[
+          for (final row in rows) ...[
             const SizedBox(height: AppSpace.s8),
             if (row.title.isNotEmpty) Text(row.title, style: text.labelMedium),
             Text(row.example, style: text.bodyMedium),
           ],
-          if (rows.length > 2)
-            TextButton.icon(
-              onPressed: () => setState(() {
-                if (open) {
-                  _expandedExamples.remove(subtopic.id);
-                } else {
-                  _expandedExamples.add(subtopic.id);
-                }
-              }),
-              icon: Icon(open ? Icons.remove : Icons.add),
-              label: Text(open ? 'Thu gọn ví dụ' : 'Xem thêm ví dụ'),
-            ),
         ],
       ),
     );
@@ -2182,7 +2277,45 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Widget _buildBottomBar(GrammarSubTopic? sub) {
-    if (sub == null || _tabController.index == 0 || _showExerciseTopics) {
+    if (sub != null && _tabController.index == 0) {
+      final index = _activeSubtopicIndex;
+      final hasNext = index + 1 < _effectiveSubtopics.length;
+      void moveTo(int target) {
+        if (_activeSubtopicIndex == index && _tabController.index == 0) {
+          _onSelectSubtopic(target);
+        }
+      }
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: index > 0 && !_submitting
+                    ? () => moveTo(index - 1) : null,
+                child: const Text('Mục trước', textAlign: TextAlign.center),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                onPressed: _submitting ? null : hasNext
+                    ? () => moveTo(index + 1)
+                    : () {
+                        if (_tabController.index == 0 &&
+                            _activeSubtopicIndex == index) {
+                          _tabController.animateTo(1);
+                        }
+                      },
+                child: Text(hasNext ? 'Mục tiếp' : 'Sang bài tập',
+                    textAlign: TextAlign.center),
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
+    if (sub == null || _showExerciseTopics) {
       return const SizedBox.shrink();
     }
     final questions = sub.questions;
