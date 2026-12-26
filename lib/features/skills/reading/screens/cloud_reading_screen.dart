@@ -634,9 +634,9 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             children: [
               if (table.header case final header?)
                 TableRow(children: [
-                  cell(Text(header.$1, style: TextStyle(color: LearnHub.ink)),
+                  cell(Text(header.$1, style: const TextStyle(color: LearnHub.ink)),
                       heading: true),
-                  cell(Text(header.$2, style: TextStyle(color: LearnHub.ink)),
+                  cell(Text(header.$2, style: const TextStyle(color: LearnHub.ink)),
                       heading: true),
                 ]),
               for (final row in table.rows)
@@ -676,6 +676,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
         );
     final compact = format.options.every((choice) => choice.value == choice.label);
     return Padding(
+      key: ValueKey('preview-question-$number'),
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

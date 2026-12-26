@@ -202,7 +202,9 @@ class ReadingPreviewTable {
     final body = table[1]!;
     if (RegExp(r'\b(?:rowspan|colspan)\s*=|<table\b',
             caseSensitive: false)
-        .hasMatch(body)) return null;
+        .hasMatch(body)) {
+      return null;
+    }
     final matches = RegExp(r'<tr\b[^>]*>([\s\S]*?)</tr>',
             caseSensitive: false)
         .allMatches(body)
@@ -229,7 +231,9 @@ class ReadingPreviewTable {
       if (cells.length != 2) return null;
       if (tr[1]!.replaceAll(RegExp(
               r'<(td|th)\b[^>]*>[\s\S]*?</\1>', caseSensitive: false), '')
-          .trim().isNotEmpty) return null;
+          .trim().isNotEmpty) {
+        return null;
+      }
       final label = ReadingPreviewFormat.plain(cells[0][2]);
       final answer = ReadingPreviewFormat.plain(cells[1][2]);
       if (label.isEmpty || answer.isEmpty) return null;

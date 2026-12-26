@@ -7,8 +7,11 @@ on:
       - 'lib/features/learning/widgets/learning_overview.dart'
       - 'test/features/learning_overview_search_test.dart'
       - 'lib/features/skills/reading/screens/cloud_reading_screen.dart'
+      - 'lib/features/skills/reading/models/reading_preview_format.dart'
       - 'test/features/cloud_reading_screen_test.dart'
       - 'test/features/reading_catalog_search_test.dart'
+      - 'test/features/reading_flow_test.dart'
+      - 'test/features/reading_scored_launch_test.dart'
       - '.github/workflows/learning-overview-search.yml'
 
 permissions:
@@ -37,14 +40,14 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Analyze catalog search UI and tests
-        run: flutter analyze --no-pub lib/features/learning/widgets/learning_overview.dart lib/features/skills/reading/screens/cloud_reading_screen.dart test/features/learning_overview_search_test.dart test/features/reading_catalog_search_test.dart
+        run: flutter analyze --no-pub lib/features/learning/widgets/learning_overview.dart lib/features/skills/reading/screens/cloud_reading_screen.dart lib/features/skills/reading/models/reading_preview_format.dart test/features/learning_overview_search_test.dart test/features/reading_catalog_search_test.dart test/features/cloud_reading_screen_test.dart test/features/reading_flow_test.dart test/features/reading_scored_launch_test.dart
       - name: Check unchanged learning grid and production Reading catalogue search
         run: |
           export LEARNING_SEARCH_CAPTURE_DIR="$RUNNER_TEMP/learning-search-capture"
           mkdir -p "$LEARNING_SEARCH_CAPTURE_DIR"
-          flutter test --no-pub test/features/learning_overview_search_test.dart test/features/reading_catalog_search_test.dart test/features/cloud_reading_screen_test.dart
+          flutter test --no-pub test/features/learning_overview_search_test.dart test/features/reading_catalog_search_test.dart test/features/cloud_reading_screen_test.dart test/features/reading_flow_test.dart test/features/reading_scored_launch_test.dart
           for width in 320 390; do
-            for frame in grid filtered reading-empty-search reading-restored; do
+            for frame in grid filtered reading-empty-search reading-restored reading-book; do
               test -s "$LEARNING_SEARCH_CAPTURE_DIR/$width-$frame.png"
             done
           done

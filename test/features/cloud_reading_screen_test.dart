@@ -272,10 +272,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.widgetWithText(ChoiceChip, 'ii. Libraries'),
-          100, scrollable: scroll);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'ii. Libraries'));
+      final heading = find.widgetWithText(ChoiceChip, 'ii. Libraries');
+      await tester.scrollUntilVisible(heading, 100, scrollable: scroll);
+      await Scrollable.ensureVisible(tester.element(heading), alignment: .5);
       await tester.pumpAndSettle();
+      expect(heading.hitTestable(), findsOneWidget);
+      await tester.tap(heading);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(heading).selected, isTrue);
       await tester.tap(find.text('Part 2'));
       await tester.pumpAndSettle();
       expect(find.text('Câu 5'), findsOneWidget);
@@ -296,7 +300,10 @@ void main() {
       expect(find.text('Xem trước · Không chấm điểm'), findsOneWidget);
       UserScope.instance.selectForTesting('reading-preview-b');
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(answer(1), -100, scrollable: p1Scroll);
+      if (answer(1).evaluate().isEmpty) {
+        await tester.scrollUntilVisible(answer(1), 100, scrollable: p1Scroll);
+      }
+      await tester.ensureVisible(answer(1));
       expect(find.text('nine'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

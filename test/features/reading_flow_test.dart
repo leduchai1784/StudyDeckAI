@@ -132,9 +132,21 @@ void main() {
       expect(find.text('Chỉ xem'), findsOneWidget);
       expect(find.text('Option A'), findsNothing);
       await tap(find.text('Part 1'));
-      expect(find.text('TRUE'), findsNWidgets(2));
-      final firstTrue = find.widgetWithText(ChoiceChip, 'TRUE').first;
-      final firstFalse = find.widgetWithText(ChoiceChip, 'FALSE').first;
+      final questions = find.byKey(const PageStorageKey('reading-questions-a'));
+      final questionScroll = find.descendant(
+          of: questions, matching: find.byType(Scrollable)).first;
+      Finder question(int number) =>
+          find.byKey(ValueKey('preview-question-$number'));
+      Finder choice(int number, String label) => find.descendant(
+        of: question(number),
+        matching: find.widgetWithText(ChoiceChip, label),
+      );
+      await tester.scrollUntilVisible(question(2), 100, scrollable: questionScroll);
+      expect(choice(2, 'TRUE'), findsOneWidget);
+      await tester.scrollUntilVisible(question(1), -100, scrollable: questionScroll);
+      expect(choice(1, 'TRUE'), findsOneWidget);
+      final firstTrue = choice(1, 'TRUE');
+      final firstFalse = choice(1, 'FALSE');
       await tap(firstFalse);
       expect(tester.widget<ChoiceChip>(firstFalse).selected, isTrue);
       await tap(firstTrue);
