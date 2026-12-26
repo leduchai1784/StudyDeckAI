@@ -169,10 +169,12 @@ void main() {
         expect(screen.level, deck);
         expect(timeObserver.active.value, isTrue);
         expect(screen.ieltsPractice, deck == 'IELTS_ENVIRONMENT');
-        // Non-CEFR catalog routes retain their previous visible controls.
+        // Legacy generic routes retain previous controls; IELTS uses the
+        // same truthful binary recall actions as approved CEFR practice.
         expect(screen.cefrPractice, isFalse);
         for (final label in ['Lặp lại', 'Khó', 'Tốt', 'Dễ']) {
-          expect(find.text(label), findsOneWidget);
+          expect(find.text(label), deck == 'IELTS_ENVIRONMENT'
+              ? findsNothing : findsOneWidget);
         }
         expect(find.byTooltip(topic['title'] as String), findsOneWidget);
         expect(find.textContaining('Từ vựng - '), findsNothing);
@@ -527,6 +529,173 @@ void main() {
     expect(find.text('Đúng 1/1'), findsOneWidget);
     expect(find.text('100%'), findsNothing);
     expect(find.text('Tỷ lệ đã nhớ'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('IELTS binary recall has no duplicate schedule controls at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+      addTearDown(tester.view.reset);
+      final words = [
+        for (var i = 0; i < 2; i++)
+          EduWord.fromJson({
+            'id': 100 + i,
+            'title': 'fixture-card-$i',
+            'viword': 'nghĩa thẻ $i',
+            'level': 'IELTS_ENVIRONMENT',
+          }),
+      ];
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/flashcard-review', extra: {
+                'level': 'IELTS_ENVIRONMENT',
+                'levelTitle': 'Environment',
+                'customWords': words,
+                'ieltsPractice': true,
+              }),
+              child: const Text('Mở bộ thẻ'),
+            ),
+          ),
+        ),
+        userRoutes.whereType<GoRoute>().singleWhere(
+              (route) => route.path == '/flashcard-review',
+            ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mở bộ thẻ'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FlashcardReviewScreen>(
+          find.byType(FlashcardReviewScreen)).ieltsPractice, isTrue);
+      expect(find.text('Chưa nhớ').hitTestable(), findsOneWidget);
+      expect(find.text('Đã nhớ').hitTestable(), findsOneWidget);
+      for (final label in [
+        'Lặp lại', 'Khó', 'Tốt', 'Dễ', '< 1 ngày', '3 ngày', '5 ngày', '8 ngày'
+      ]) {
+        expect(find.text(label), findsNothing, reason: 'Binary recall: $label');
+      }
+      final before = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('IELTS_ENVIRONMENT'));
+      expect(before, isEmpty);
+      await tester.tap(find.text('Chưa nhớ'));
+      await tester.pumpAndSettle();
+      final missed = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('IELTS_ENVIRONMENT'));
+      expect(missed!.keys, [100]);
+      expect(missed[100]!.isMastered, isFalse);
+      expect(find.text('Đang xem 2/2'), findsOneWidget);
+      await tester.tap(find.text('Đã nhớ'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      final after = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('IELTS_ENVIRONMENT'));
+      expect(after!.keys.toSet(), {100, 101});
+      expect(after[100]!.isMastered, isFalse);
+      expect(after[101]!.isMastered, isTrue);
+      final history = await tester.runAsync(() => VocabularyPracticeScoreRepository()
+          .readHistory(VocabularyPracticeKind.ielts));
+      expect(history, isEmpty, reason: 'Recall must not create a quiz receipt');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  Future<void> openIeltsRound(WidgetTester tester, {int startIndex = 0}) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1280);
+    addTearDown(tester.view.reset);
+    final words = [
+      EduWord.fromJson({'id': 100, 'title': 'apple', 'viword': 'quả táo', 'level': 'IELTS_ENVIRONMENT'}),
+      EduWord.fromJson({'id': 101, 'title': 'book', 'viword': 'quyển sách', 'level': 'IELTS_ENVIRONMENT'}),
+    ];
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, _) => Scaffold(
+          body: TextButton(
+            onPressed: () => context.push('/flashcard-review', extra: {
+              'level': 'IELTS_ENVIRONMENT',
+              'levelTitle': 'Environment',
+              'startIndex': startIndex,
+              'customWords': words,
+              'ieltsPractice': true,
+            }),
+            child: const Text('Mở bộ thẻ'),
+          ),
+        ),
+      ),
+      userRoutes.whereType<GoRoute>().singleWhere(
+        (route) => route.path == '/flashcard-review',
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mở bộ thẻ'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('IELTS repeated recall counts each word once and restart resets evidence',
+      (tester) async {
+    await openIeltsRound(tester);
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.widgetWithIcon(IconButton, AppIcons.back));
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.text('Đã nhớ'));
+    expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('150%'), findsNothing);
+    expect(find.text('2/2 từ đã ôn trong lượt'), findsOneWidget);
+    await tapRound(tester, find.text('Học lại'));
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.widgetWithIcon(IconButton, AppIcons.back));
+    await tapRound(tester, find.text('Chưa nhớ'));
+    await tapRound(tester, find.text('Đã nhớ'));
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('2/2 từ đã ôn trong lượt'), findsOneWidget);
+    expect(find.text('Ôn lại 1 từ chưa nhớ'), findsOneWidget);
+    final stats = await tester.runAsync(
+        () => FlashcardProgressService().getCardStats('IELTS_ENVIRONMENT'));
+    expect(stats!.keys.toSet(), {100, 101});
+    expect(stats[100]!.isMastered, isFalse);
+    expect(stats[101]!.isMastered, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('IELTS resumed round does not claim prior reviewed cards as this round',
+      (tester) async {
+    await tester.runAsync(() => FlashcardProgressService()
+        .updateCardAnswer('IELTS_ENVIRONMENT', 100, true));
+    await openIeltsRound(tester, startIndex: 1);
+    expect(find.text('Đang xem 2/2'), findsOneWidget);
+    await tapRound(tester, find.text('Đã nhớ'));
+    expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+    expect(find.text('1/2 từ đã ôn trong lượt'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    final stats = await tester.runAsync(
+        () => FlashcardProgressService().getCardStats('IELTS_ENVIRONMENT'));
+    expect(stats!.keys.toSet(), {100, 101});
+    expect(stats.values.every((stat) => stat.isMastered), isTrue);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
