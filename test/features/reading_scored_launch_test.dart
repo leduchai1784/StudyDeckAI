@@ -1,11 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
@@ -285,6 +290,18 @@ void main() {
     });
   }
 
+  Future<void> captureRetry(WidgetTester tester, GlobalKey shot, String name) async {
+    final capture = Platform.environment['LEARNING_SEARCH_CAPTURE_DIR'];
+    if (capture == null) return;
+    final boundary = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1);
+      final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+      await File('$capture/$name.png').writeAsBytes(data.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
   for (final width in [320.0, 390.0]) {
     testWidgets('Reading rechecks failed book readiness without duplicate RPC at $width',
         (tester) async {
@@ -294,13 +311,27 @@ void main() {
       server.denyContent = true;
       final failedGate = Completer<void>();
       server.heldContent = failedGate;
+      final shot = GlobalKey();
+      if (Platform.environment['LEARNING_SEARCH_CAPTURE_DIR'] != null) {
+        await tester.runAsync(() async {
+          final font = FontLoader('BeVietnamPro');
+          for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+            font.addFont(rootBundle
+                .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+          }
+          await font.load();
+          await (FontLoader('MaterialIcons')
+                ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+              .load();
+        });
+      }
       await tester.pumpWidget(MaterialApp(
-        theme: ThemeData.light(),
-        darkTheme: ThemeData.dark(),
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
         themeMode: width == 320 ? ThemeMode.dark : ThemeMode.light,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-          child: child!,
+          child: RepaintBoundary(key: shot, child: child!),
         ),
         home: CloudReadingScreen(
             service: _Catalog(), assessmentService: server.service),
@@ -317,6 +348,7 @@ void main() {
       await waitFor(tester, retry);
       expect(tester.getRect(preview), before);
       expect(find.text('Làm đề 40 câu'), findsNothing);
+      await captureRetry(tester, shot, '${width.toInt()}-reading-readiness-retry');
 
       // The same visible retry callback can arrive twice before a rebuild.
       server.denyContent = false;
@@ -334,6 +366,7 @@ void main() {
       await waitFor(tester, find.text('Làm đề 40 câu'));
       expect(tester.getRect(preview), before);
       expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
+      await captureRetry(tester, shot, '${width.toInt()}-reading-readiness-recovered');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
@@ -354,11 +387,42 @@ void main() {
     await tester.tap(find.text('Câu hỏi'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Fixture prompt 1'), findsWidgets);
+    final answer = find.byKey(ValueKey(
+        'preview-answer-1-${UserScope.instance.generation}'));
+    await tester.ensureVisible(answer);
+    await tester.enterText(answer, 'synthetic answer');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('synthetic answer'), findsOneWidget);
     server.denyContent = false;
+    await tester.ensureVisible(retry);
     await tester.tap(retry);
     await waitFor(tester, find.text('Làm đề 40 câu'));
     expect(find.textContaining('Fixture prompt 1'), findsWidgets);
+    expect(find.text('synthetic answer'), findsOneWidget);
     expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('old Reading retry callback is inert after account leaves',
+      (tester) async {
+    server.denyContent = true;
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(service: _Catalog(),
+          assessmentService: server.service, initialTestId: _item.id),
+    ));
+    await tester.pumpAndSettle();
+    final retry = find.widgetWithText(SecondaryButton, 'Kiểm tra lại chấm điểm');
+    await waitFor(tester, retry);
+    final callback = tester.widget<SecondaryButton>(retry).onPressed!;
+    UserScope.instance.selectForTesting(null);
+    await tester.pump();
+    callback();
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    expect(server.calls, ['get_reading_full_exam']);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
