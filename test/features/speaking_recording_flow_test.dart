@@ -157,8 +157,21 @@ void main() {
 
       expect(find.text('2 chủ đề · 21 câu'), findsOneWidget);
       expect(find.text('44 chủ đề · 196 câu'), findsOneWidget);
+      void expectReadable(Color foreground, Color background, double minimum,
+          String reason) {
+        final values = [foreground.computeLuminance(),
+          background.computeLuminance()]..sort();
+        expect((values.last + 0.05) / (values.first + 0.05),
+            greaterThanOrEqualTo(minimum), reason: '$width/$scale/$dark $reason');
+      }
+
       final cards = find.byType(CircleAvatar);
       expect(cards, findsNWidgets(6));
+      for (final avatar in tester.widgetList<CircleAvatar>(cards)) {
+        final icon = avatar.child! as Icon;
+        expectReadable(icon.color!, avatar.backgroundColor!, 3,
+            'Speaking hub badge ${icon.icon}');
+      }
       final heights = [
         for (final card in cards.evaluate())
           tester
@@ -251,6 +264,18 @@ void main() {
       await tester.ensureVisible(find.text('Ghi âm'));
       await tester.pumpAndSettle();
       expectMatchingAudioButtons(submitted: false);
+
+      void expectListenContrast({required bool disabled}) {
+        final listen = tester.widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Nghe câu hỏi'));
+        final states = <WidgetState>{if (disabled) WidgetState.disabled};
+        final style = listen.style!;
+        expect(listen.onPressed == null, disabled);
+        expectReadable(style.foregroundColor!.resolve(states)!,
+            style.backgroundColor!.resolve(states)!, 4.5, 'listen text/icon');
+      }
+
+      expectListenContrast(disabled: false);
       await frame('03-practice');
       await press('Ghi âm');
       expect(find.textContaining('Chưa có quyền micro'), findsOneWidget);
@@ -277,6 +302,7 @@ void main() {
       final submit = find.byKey(const ValueKey('speaking-save-answer'));
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(find.text('Nhận phản hồi AI'), findsNothing);
+      expectListenContrast(disabled: true);
       final stop = tester.widget<OutlinedButton>(
           find.widgetWithText(OutlinedButton, 'Dừng ghi âm'));
       final scheme = Theme.of(tester.element(submit)).colorScheme;
@@ -729,7 +755,28 @@ void main() {
       expect(find.text('selected-fixture.m4a'), findsOneWidget);
       expect(find.text('Đã chọn tệp âm thanh · Có thể nghe lại'), findsOneWidget);
       expect(find.text('Tệp âm thanh · Chưa rõ thời lượng'), findsOneWidget);
-      expect(find.text('00:00 / --:--'), findsOneWidget);
+      final audioTime = find.text('00:00 / --:--');
+      expect(audioTime, findsOneWidget);
+      final fixedPlayer = find.ancestor(
+        of: audioTime,
+        matching: find.byWidgetPredicate((widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color == const Color(0xFFF0FDF4)),
+      );
+      expect(fixedPlayer, findsOneWidget);
+      final playerBackground =
+          (tester.widget<Container>(fixedPlayer).decoration as BoxDecoration).color!;
+      expectReadable(tester.widget<Text>(audioTime).style!.color!,
+          playerBackground, 4.5, 'audio player elapsed time');
+      final sliderTheme = tester.widget<SliderTheme>(
+        find.ancestor(of: find.byType(Slider), matching: find.byType(SliderTheme))
+            .first,
+      ).data;
+      expectReadable(sliderTheme.inactiveTrackColor!, playerBackground, 3,
+          'audio player inactive track');
+      expectReadable(sliderTheme.activeTrackColor!, playerBackground, 3,
+          'audio player active track');
       expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
       await tester.enterText(find.byType(TextField), 'Private answer from account A.');
       tester.testTextInput.hide();

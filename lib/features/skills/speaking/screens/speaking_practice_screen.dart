@@ -1056,7 +1056,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
               label: Text(_isSpeaking ? 'Đang đọc…' : 'Nghe câu hỏi'),
               style: OutlinedButton.styleFrom(
+                backgroundColor: AppColors.of(context).surface,
                 foregroundColor: AppColors.of(context).onSurface,
+                disabledBackgroundColor:
+                    AppColors.of(context).surfaceContainerHighest,
+                disabledForegroundColor:
+                    AppColors.of(context).onSurfaceVariant,
                 side: BorderSide(color: AppColors.of(context).outline),
               ),
             ),
@@ -1348,7 +1353,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                         const RoundSliderThumbShape(enabledThumbRadius: 5),
                     trackHeight: 3,
                     activeTrackColor: const Color(0xFF16A34A),
-                    inactiveTrackColor: AppColors.of(context).outlineVariant,
+                    inactiveTrackColor: const Color(0xFF64748B),
                     thumbColor: const Color(0xFF16A34A),
                     overlayShape:
                         const RoundSliderOverlayShape(overlayRadius: 10),
@@ -1377,7 +1382,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                 '$posMin:$posSec / ${_audioDuration > Duration.zero ? '$durMin:$durSec' : '--:--'}',
                 style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.of(context).onSurfaceVariant),
+                    // Player surface is a fixed light tint in both themes.
+                    color: const Color(0xFF166534)),
               ),
             ],
           ),
