@@ -98,7 +98,15 @@ void main() {
           (word) => find.text(word).evaluate().isNotEmpty);
       final first = currentWord();
       final correct = _meanings[first]!;
-      final wrong = _meanings.entries.singleWhere((e) => e.key != first).value;
+      // The distractor pool includes catalog words when this deck has fewer
+      // than four entries. Select a wrong option that is actually rendered,
+      // rather than assuming the other personal meaning survived shuffling.
+      final optionRows = find.descendant(
+          of: find.byType(ListView), matching: find.byType(InkWell));
+      final wrong = tester.widgetList<InkWell>(optionRows).map((ink) {
+        final row = (ink.child! as Container).child! as Row;
+        return (row.children.whereType<Expanded>().single.child as Text).data!;
+      }).firstWhere((value) => value != correct);
       _checkOption(tester, correct, theme.colorScheme.surface);
       await tester.ensureVisible(find.text(wrong));
       await tester.tap(find.text(wrong));
