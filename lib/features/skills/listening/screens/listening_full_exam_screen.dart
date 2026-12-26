@@ -203,6 +203,9 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
         _duration = Duration.zero;
       });
     }
+    // stop() sets the SDK's desiredState synchronously, before awaiting any
+    // stream cancellation, so a delayed source preparation cannot resume.
+    final stopping = _stopPlayer(player);
     for (final subscription in subscriptions) {
       try {
         await subscription.cancel();
@@ -210,11 +213,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
         // Invalidated generation prevents stale playback UI updates.
       }
     }
-    try {
-      await player?.stop().timeout(const Duration(seconds: 1));
-    } catch (_) {
-      // Playback must not prevent navigation or submitting answers.
-    }
+    await stopping;
     try {
       await player?.dispose().timeout(const Duration(seconds: 1));
     } catch (_) {
@@ -226,6 +225,14 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     }
   }
 
+  Future<void> _stopPlayer(AudioPlayer? player) async {
+    try {
+      await player?.stop().timeout(const Duration(seconds: 1));
+    } catch (_) {
+      // Playback must not prevent navigation or submitting answers.
+    }
+  }
+
   Future<void> _play(String url) async {
     if (!_canPlay || _audioStarting) return;
     setState(() => _audioStarting = true);
@@ -234,9 +241,12 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     try {
       final part = _part;
       final reviewIndex = _reviewIndex;
-      await _stop();
+      final stopping = _stop();
+      final stopGeneration = _mediaGeneration;
+      await stopping;
       if (!mounted ||
           !_canPlay ||
+          stopGeneration != _mediaGeneration ||
           _part != part ||
           _reviewIndex != reviewIndex ||
           _exam?.sections[_part].audioUrl != url) {
@@ -697,12 +707,15 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
             const SizedBox(height: 4),
             for (var i = 0; i < wrong.length && i < 3; i++)
               _panel([
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Text('${wrong[i].number}'),
-                  title: Text(wrong[i].prompt),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openReview(wrongOnly: true, index: i),
+                Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Text('${wrong[i].number}'),
+                    title: Text(wrong[i].prompt),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openReview(wrongOnly: true, index: i),
+                  ),
                 ),
               ], compact: true),
             PrimaryButton(
