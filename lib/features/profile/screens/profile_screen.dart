@@ -33,7 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   GoRouter? _router;
   bool _visitedOtherTab = false;
   ProfileSnapshot? _data;
-  bool _quizRouteOpen = false;
+  bool _historyRouteOpen = false;
   bool _loading = true, _error = false, _saving = false;
   int _version = 0, _completedDeckVersion = 0, _quizHistoryVersion = 0;
   bool _checkingCompletedDecks = false, _quizHistoryRefreshPending = false;
@@ -186,17 +186,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<bool> _pushQuizHistory(String path) async {
-    if (_quizRouteOpen || !mounted || !_lease.isCurrent || _lease.owner == null) {
+  Future<bool> _pushHistoryRoute(String path) async {
+    if (_historyRouteOpen || !mounted || !_lease.isCurrent || _lease.owner == null) {
       return false;
     }
-    // Reserve both entry points before push, even across foundation rebuilds.
-    _quizRouteOpen = true;
+    // Reserve study-day and Quiz history entries before push, even across
+    // foundation rebuilds; competing callbacks cannot stack another route.
+    _historyRouteOpen = true;
     try {
       await context.push(path);
       return mounted && _lease.isCurrent;
     } finally {
-      _quizRouteOpen = false;
+      _historyRouteOpen = false;
     }
   }
 
@@ -370,7 +371,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 checkingCompletedDecks: _checkingCompletedDecks,
                                 onCompletedDeckRetry: _loadCompletedDeckCount,
                                 onActivityReturned: _load,
-                                pushQuizHistory: _pushQuizHistory,
+                                pushQuizHistory: _pushHistoryRoute,
+                                onStudyHistory: () async {
+                                  await _pushHistoryRoute('/profile/study-history');
+                                },
                                 onQuizHistoryReturned: _refreshQuizHistory,
                                 onTargetChanged: _setBand,
                                 onEdit: () async {
@@ -449,6 +453,7 @@ class ProfileFoundation extends StatelessWidget {
       this.onEdit,
       this.onActivityReturned,
       this.pushQuizHistory,
+      this.onStudyHistory,
       this.onQuizHistoryReturned,
       this.onCompletedDeckRetry,
       this.checkingCompletedDecks = false,
@@ -456,7 +461,7 @@ class ProfileFoundation extends StatelessWidget {
   final ProfileSnapshot data;
   final UserLease? lease;
   final ValueChanged<double?>? onTargetChanged;
-  final VoidCallback? onEdit;
+  final VoidCallback? onEdit, onStudyHistory;
   final Future<bool> Function(String path)? pushQuizHistory;
   final Future<void> Function()? onActivityReturned, onQuizHistoryReturned;
   final VoidCallback? onCompletedDeckRetry;
@@ -614,6 +619,17 @@ class ProfileFoundation extends StatelessWidget {
         ]),
       ),
       _section(context, 'Lịch sử học tập'),
+      Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: const Icon(Icons.event_note_outlined),
+          title: const Text('Lịch sử ngày học'),
+          subtitle: const Text('Những ngày có hoạt động đã lưu'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: lease?.isCurrent == false ? null : onStudyHistory,
+        ),
+      ),
+      const SizedBox(height: AppSpace.s8),
       Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -851,12 +867,28 @@ class ProfileFoundation extends StatelessWidget {
   void _showStudyDates(BuildContext context) {
     if (lease?.isCurrent == false) return;
     final calendar = StudyCalendarDates(data.studyDates, DateTime.now());
+    final hasRouter = GoRouter.maybeOf(context) != null;
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
-      builder: (context) => _currentScopeSheet(
-        StudyCalendarSheet(calendar: calendar),
-      ),
+      builder: (sheetContext) {
+        final sheet = _currentScopeSheet(
+          StudyCalendarSheet(calendar: calendar),
+        );
+        // The shell's system Back switches tabs. The visible calendar must
+        // close first without leaving Profile; plain Navigator fixtures use
+        // their ordinary modal Back behaviour.
+        if (!hasRouter) return sheet;
+        return BackButtonListener(
+          onBackButtonPressed: () async {
+            if (ModalRoute.of(sheetContext)?.isCurrent != true) return false;
+            Navigator.of(sheetContext).pop();
+            return true;
+          },
+          child: sheet,
+        );
+      },
     );
   }
 }

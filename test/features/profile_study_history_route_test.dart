@@ -1,0 +1,317 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/profile/screens/quiz_history_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/study_history_screen.dart';
+import 'package:studydeck_ai/features/profile/widgets/study_calendar.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/shared/widgets/learning_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const _datesKey = 'studydeck_active_dates_v1';
+const _deck = 'STUDY_HISTORY_FIXTURE';
+
+DateTime _day(int offset) {
+  final today = DateTime.now();
+  return DateTime(today.year, today.month, today.day + offset);
+}
+
+String _key(int offset) => StudyCalendarDates.key(_day(offset));
+Finder _row(String day) => find.byKey(ValueKey('study-history-$day'));
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  var requests = 0;
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'https://profile-history-fixture.invalid',
+      publishableKey: 'test-public',
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: false,
+        detectSessionInUri: false,
+      ),
+      httpClient: MockClient((_) async {
+        requests++;
+        return http.Response('{}', 503);
+      }),
+    );
+    UserScope.instance.attach(Supabase.instance.client);
+  });
+  tearDownAll(() => Supabase.instance.dispose());
+
+  Future<void> signIn(String owner, {bool seedName = true}) async {
+    final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+    await Supabase.instance.client.auth.setInitialSession(jsonEncode({
+      'access_token': 'e30.$payload.test',
+      'refresh_token': 'fixture-refresh',
+      'token_type': 'bearer',
+      'expires_in': 3600,
+      'user': {
+        'id': owner,
+        'aud': 'authenticated',
+        'role': 'authenticated',
+        'created_at': '2026-01-01T00:00:00Z',
+        'app_metadata': {},
+        'user_metadata': {},
+      },
+    }));
+    expect(UserScope.instance.owner, owner);
+    if (seedName) {
+      final storage = UserScopedStorage();
+      await storage.run(() async {
+        await (await storage.open()).setString('user_name', 'Fixture learner');
+      });
+    }
+  }
+
+  Future<void> dates(List<String> values) {
+    final storage = UserScopedStorage();
+    return storage.run(() async {
+      await (await storage.open()).setStringList(_datesKey, values);
+    });
+  }
+
+  Future<GoRouter> mount(WidgetTester tester, double width, String initial,
+      {bool settle = true}) async {
+    tester.view.physicalSize = Size(width, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = GoRouter(initialLocation: initial, routes: userRoutes);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      theme: AppTheme.lightTheme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+    ));
+    if (settle) await tester.pumpAndSettle();
+    return router;
+  }
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile study-day history keeps exact evidence at $width',
+        (tester) async {
+      final reviewed = _key(-1);
+      final recorded = _key(-3);
+      final browsingOnly = _key(0);
+      final future = _key(2);
+      await tester.runAsync(() async {
+        await signIn('study-days-$width');
+        final progress = FlashcardProgressService();
+        // Both checkpoints browse a deck today. Only A1 has a real review
+        // timestamp, and it is on a different saved day.
+        await progress.saveDeckCheckpoint('A1', wordIds: [101, 102], index: 0);
+        await progress.saveCardStats('A1', {
+          101: CardLearningStat(
+              wordId: 101, deckId: 'A1', correctCount: 1,
+              lastReviewedAt: _day(-1)),
+        });
+        await progress.saveDeckCheckpoint('B1', wordIds: [201], index: 0);
+        await dates([recorded, recorded, 'not-a-date', '2026-02-30', future]);
+        // A separate real-shaped Quiz fixture should stay on its own route.
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          await (await storage.open()).setString(
+            'studydeck_quiz_results_v1_$_deck',
+            jsonEncode([
+              QuizSession(
+                id: 'fixture-quiz',
+                deckId: _deck,
+                totalQuestions: 5,
+                correctAnswers: 3,
+                score: 60,
+                completedAt: _day(-3),
+              ).toJson(),
+            ]),
+          );
+        });
+      });
+      final router = await mount(tester, width, '/profile');
+      expect(find.text('Quiz $_deck'), findsOneWidget);
+      final storage = UserScopedStorage();
+      final prefs = await SharedPreferences.getInstance();
+      final original = prefs.getString(storage.namespace!);
+      final before = requests;
+
+      final entry = find.widgetWithText(ListTile, 'Lịch sử ngày học');
+      await tester.ensureVisible(entry);
+      await tester.pumpAndSettle();
+      final openDays = tester.widget<ListTile>(entry).onTap!;
+      final openQuiz = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Xem tất cả kết quả Quiz')).onPressed!;
+      // Two pre-frame callbacks must reserve one history destination.
+      openDays();
+      if (width == 320) {
+        openDays();
+      } else {
+        openQuiz();
+      }
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile/study-history');
+      expect(find.byType(StudyHistoryScreen), findsOneWidget);
+      expect(find.byType(QuizHistoryScreen), findsNothing);
+      expect(find.text('2 ngày đã lưu'), findsOneWidget);
+      expect(_row(reviewed), findsOneWidget);
+      expect(_row(recorded), findsOneWidget);
+      expect(_row(browsingOnly), findsNothing);
+      expect(_row(future), findsNothing);
+      expect(_row('2026-02-30'), findsNothing);
+      expect(_row('not-a-date'), findsNothing);
+      expect(tester.getTopLeft(_row(reviewed)).dy,
+          lessThan(tester.getTopLeft(_row(recorded)).dy));
+      expect(find.text('Quiz $_deck'), findsNothing);
+      expect(find.text('Đã ghi nhận hoạt động học'), findsNWidgets(2));
+      expect(prefs.getString(storage.namespace!), original);
+      expect(requests, before);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile');
+      expect(find.byType(StudyHistoryScreen), findsNothing);
+      await tap(tester, entry);
+      expect(_row(reviewed), findsOneWidget);
+      await tap(tester, find.byTooltip('Quay lại'));
+      expect(router.state.uri.path, '/profile');
+
+      // Calendar and Quiz remain separate, real destinations.
+      await tap(tester, find.text('Ngày hoạt động'));
+      expect(find.byType(StudyCalendarSheet), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(StudyCalendarSheet), findsNothing);
+      expect(router.state.uri.path, '/profile');
+      await tap(tester, find.text('Xem tất cả kết quả Quiz'));
+      expect(router.state.uri.path, '/profile/history');
+      expect(find.byType(QuizHistoryScreen), findsOneWidget);
+      expect(find.text('Quiz $_deck'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile');
+      expect(find.text('Quiz $_deck'), findsOneWidget);
+      expect(prefs.getString(storage.namespace!), original);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('History distinguishes a read failure from an empty ledger',
+      (tester) async {
+    final day = _key(-2);
+    await tester.runAsync(() async {
+      await signIn('study-days-read-retry');
+      final storage = UserScopedStorage();
+      await storage.run(() async {
+        await (await storage.open()).setString(_datesKey, 'wrong type');
+      });
+    });
+    await mount(tester, 390, '/profile/study-history');
+    expect(find.text('Chưa đọc được lịch sử ngày học'), findsOneWidget);
+    expect(find.text('Chưa có ngày học đã lưu'), findsNothing);
+
+    await dates([]);
+    final storage = UserScopedStorage();
+    final prefs = await SharedPreferences.getInstance();
+    final emptyBytes = prefs.getString(storage.namespace!);
+    await tap(tester, find.text('Thử lại'));
+    expect(find.text('Chưa có ngày học đã lưu'), findsOneWidget);
+    expect(find.text('Chưa đọc được lịch sử ngày học'), findsNothing);
+    expect(prefs.getString(storage.namespace!), emptyBytes);
+
+    await dates([day]);
+    final repairedBytes = prefs.getString(storage.namespace!);
+    await tap(tester, find.byTooltip('Tải lại lịch sử ngày học'));
+    expect(_row(day), findsOneWidget);
+    expect(find.text('1 ngày đã lưu'), findsOneWidget);
+    expect(prefs.getString(storage.namespace!), repairedBytes);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pending A→B→A and visible account switch expire the view',
+      (tester) async {
+    final day = _key(-1);
+    await tester.runAsync(() async {
+      await signIn('day-owner-a');
+      await dates([day]);
+    });
+    final storage = UserScopedStorage();
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final held = storage.run(() async {
+      entered.complete();
+      await release.future;
+    });
+    final rejected = expectLater(held, throwsA(isA<UserScopeException>()));
+    await entered.future;
+    try {
+      await mount(tester, 320, '/profile/study-history', settle: false);
+      expect(tester.widget<LearningStatePanel>(
+          find.byType(LearningStatePanel)).kind, LearningStateKind.loading);
+      expect(_row(day), findsNothing);
+      await tester.runAsync(() async {
+        await signIn('day-owner-b', seedName: false);
+        await signIn('day-owner-a', seedName: false);
+      });
+    } finally {
+      release.complete();
+      await rejected;
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(_row(day), findsNothing);
+    expect(find.byTooltip('Tải lại lịch sử ngày học'), findsNothing);
+
+    // A new route obtains a fresh lease and reads only the current account.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await mount(tester, 320, '/profile/study-history');
+    expect(_row(day), findsOneWidget);
+    await tester.runAsync(() => signIn('day-owner-b', seedName: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(_row(day), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await mount(tester, 390, '/profile/study-history');
+    expect(find.text('Chưa có ngày học đã lưu'), findsOneWidget);
+    expect(_row(day), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Guest direct entry does not read or show another owner days',
+      (tester) async {
+    await tester.runAsync(() async {
+      await signIn('prior-day-owner');
+      await dates([_key(-1)]);
+    });
+    UserScope.instance.blockForSignOut(Supabase.instance.client);
+    await tester.pump();
+    final before = requests;
+    await mount(tester, 390, '/profile/study-history');
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
+    expect(find.text('Chưa có ngày học đã lưu'), findsNothing);
+    expect(find.byTooltip('Tải lại lịch sử ngày học'), findsNothing);
+    expect(_row(_key(-1)), findsNothing);
+    expect(requests, before);
+    expect(tester.takeException(), isNull);
+  });
+}
