@@ -7,6 +7,7 @@ on:
       - 'lib/features/skills/writing/models/writing_translation_model.dart'
       - 'lib/features/skills/writing/data/writing_translation_repository.dart'
       - 'test/features/writing_translation_architecture_test.dart'
+      - 'test/features/writing_translation_scroll_test.dart'
       - 'test/features/writing_flow_test.dart'
       - '.github/workflows/writing-translation-ui.yml'
 permissions:
@@ -33,12 +34,12 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Analyze translation screens and regression fixtures
-        run: flutter analyze --no-pub lib/features/skills/writing/screens/writing_translation_hub_screen.dart lib/features/skills/writing/screens/writing_translation_topics_screen.dart lib/features/skills/writing/screens/writing_translation_practice_screen.dart lib/features/skills/writing/models/writing_translation_model.dart lib/features/skills/writing/data/writing_translation_repository.dart test/features/writing_translation_architecture_test.dart test/features/writing_flow_test.dart
+        run: flutter analyze --no-pub lib/features/skills/writing/screens/writing_translation_hub_screen.dart lib/features/skills/writing/screens/writing_translation_topics_screen.dart lib/features/skills/writing/screens/writing_translation_practice_screen.dart lib/features/skills/writing/models/writing_translation_model.dart lib/features/skills/writing/data/writing_translation_repository.dart test/features/writing_translation_architecture_test.dart test/features/writing_translation_scroll_test.dart test/features/writing_flow_test.dart
       - name: Verify real translation source fixtures and scoped receipts (offline)
         run: |
           export WRITING_TRANSLATION_UI_CAPTURE_DIR="$RUNNER_TEMP/writing-translation-ui"
           mkdir -p "$WRITING_TRANSLATION_UI_CAPTURE_DIR"
-          flutter test --no-pub test/features/writing_translation_architecture_test.dart test/features/writing_translation_test.dart test/features/writing_flow_test.dart
+          flutter test --no-pub test/features/writing_translation_architecture_test.dart test/features/writing_translation_scroll_test.dart test/features/writing_translation_test.dart test/features/writing_flow_test.dart
           for width in 320 390; do
             for mode in light dark; do
               for frame in hub topics paragraph comparison summary; do

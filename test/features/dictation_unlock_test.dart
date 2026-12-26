@@ -305,6 +305,15 @@ void main() {
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
+      ElevatedButton check() => tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Kiểm tra câu trả lời'));
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'First wrong.');
+      await tester.pumpAndSettle();
+      expect(check().enabled, isFalse);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
       await tap(find.text('Thử nghe lại'));
       expect(recorded, hasLength(2));
       expect(spoken, isEmpty);
@@ -313,17 +322,145 @@ void main() {
       expect(find.textContaining('Giọng đọc hệ thống'), findsOneWidget);
       expect(find.byTooltip('Cài đặt giọng đọc'), findsOneWidget);
       expect(find.textContaining('Chưa phát được'), findsNothing);
-      expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      expect(check().enabled, isTrue);
+      await tap(find.text('Kiểm tra câu trả lời'));
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       rejectTts = true;
-      await tap(find.text('Sau'));
+      await tap(find.text('Câu tiếp theo'));
       expect(spoken.last, 'Second sentence.');
       expect(find.text('Chưa phát được giọng đọc hệ thống.'), findsOneWidget);
       expect(find.text('Dùng giọng đọc hệ thống'), findsNothing);
+      await tester.enterText(field, 'Second sentence.');
+      await tester.pumpAndSettle();
+      expect(check().enabled, isFalse);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
       rejectTts = false;
       await tap(find.text('Thử nghe lại'));
       expect(spoken.last, 'Second sentence.');
       expect(find.textContaining('Chưa phát được'), findsNothing);
+      expect(check().enabled, isTrue);
+      await tap(find.text('Kiểm tra câu trả lời'));
+      await tap(find.text('Hoàn thành bài tập'));
+      await tap(find.text('Xem kết quả'));
+      expect(find.text('2/2'), findsOneWidget);
+      final history = await tester.runAsync(() => DictationScoreRepository().readHistory());
+      expect(history, hasLength(1));
+      final original = history!.single;
+      expect(original.checkedCount, 2);
+      expect(original.exactCount, 1);
+      final review = find.text('Luyện lại 1 câu cần ôn');
+      await tester.scrollUntilVisible(review.hitTestable(), 100,
+          scrollable: find.descendant(of: find.byType(ListView),
+              matching: find.byType(Scrollable)));
+      await tap(review);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã kiểm tra: 0/1'), findsOneWidget);
+      expect(find.text('Chưa phát được bản thu của câu này.'), findsOneWidget);
+      await tester.enterText(field, 'First sentence.');
+      await tester.pumpAndSettle();
+      expect(check().enabled, isFalse);
+      await tap(find.text('Dùng giọng đọc hệ thống'));
+      expect(check().enabled, isTrue);
+      await tap(find.text('Kiểm tra câu trả lời'));
+      await tap(find.text('Hoàn thành bài tập'));
+      await tap(find.text('Xem kết quả'));
+      expect(find.text('1/1'), findsOneWidget);
+      final afterReview = await tester.runAsync(
+          () => DictationScoreRepository().readHistory());
+      expect(afterReview!.map((score) => score.toJson()), [original.toJson()]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Stale successful recording cannot unlock a failed next sentence at $width',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('dictation-stale-audio-owner');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final spoken = <String>[];
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('flutter_tts'), (call) async {
+        if (call.method == 'speak') {
+          final args = call.arguments;
+          spoken.add((args is Map ? args['text'] : args) as String);
+        }
+        return 1;
+      });
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers.global/events'), (_) async => null);
+      messenger.setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers'), (call) async {
+        if (call.method == 'create') {
+          final id = (call.arguments as Map)['playerId'];
+          messenger.setMockMethodCallHandler(
+              MethodChannel('xyz.luan/audioplayers/events/$id'), (_) async => null);
+        }
+        return null;
+      });
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      final old = Completer<void>();
+      final requests = <String>[];
+      addTearDown(() { if (!old.isCompleted) old.complete(); });
+      const exercise = DictationExercise(
+        id: 'stale-recording', title: 'Practice', bandLevel: '',
+        sourceTopic: '', durationMinutes: 1,
+        sentences: [
+          DictationSentence(sentenceNumber: 1, targetText: 'First sentence.',
+              audioUrl: 'https://audio.invalid/one'),
+          DictationSentence(sentenceNumber: 2, targetText: 'Second sentence.',
+              audioUrl: 'https://audio.invalid/two'),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: ListeningDictationScreen(
+          exercise: exercise,
+          stopRecordedAudio: () async {},
+          playRecordedAudio: (url, _) async {
+            requests.add(url);
+            if (url.endsWith('/one')) {
+              await old.future;
+            } else {
+              throw StateError('fixture media failed');
+            }
+          },
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(requests, ['https://audio.invalid/one']);
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tap(find.text('Sau'));
+      expect(find.text('Chưa phát được bản thu của câu này.'), findsOneWidget);
+      expect(requests, ['https://audio.invalid/one', 'https://audio.invalid/two']);
+      old.complete();
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Second sentence.');
+      await tester.pumpAndSettle();
+      expect(tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Kiểm tra câu trả lời')).enabled,
+          isFalse);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+      expect(spoken, isEmpty);
+      await tap(find.text('Kết thúc'));
+      await tap(find.text('Xem kết quả'));
+      expect(find.text('Chưa kiểm tra câu nào'), findsOneWidget);
+      expect(await tester.runAsync(() => DictationScoreRepository().readHistory()), isEmpty);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -449,6 +586,8 @@ void main() {
       await tap(find.text('Trước'));
       expect(find.textContaining('Câu 1/2'), findsOneWidget);
       expect(progress().value, 0);
+      await tap(find.byTooltip('Phát câu nghe'));
+      expect(find.text('Nghe câu trước khi kiểm tra.'), findsNothing);
       final field = find.byType(TextField);
       final check = find.text('Kiểm tra câu trả lời');
       ElevatedButton button() => tester
