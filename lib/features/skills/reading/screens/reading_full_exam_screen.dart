@@ -403,8 +403,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
           key: key,
           value: total > 0 ? answered / total : 0,
           minHeight: 6,
-          color: LearnHub.green,
-          backgroundColor: colors.outlineVariant,
+          color: colors.primary,
+          backgroundColor: colors.brightness == Brightness.dark
+              ? colors.surfaceContainerHighest : colors.outlineVariant,
           borderRadius: BorderRadius.circular(8),
           // Keep Flutter's native numeric semantics value; the exact count
           // is supplied as the accessible label, not an invalid range value.
@@ -915,8 +916,11 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
                     backgroundColor: LearnHub.mint),
             ],
           ),
-          LinearProgressIndicator(value: widget.score / ReadingFullExam.length,
-              color: LearnHub.green),
+          LinearProgressIndicator(
+              key: const ValueKey('reading-full-score-progress'),
+              value: widget.score / ReadingFullExam.length,
+              color: _readingReviewFill(colors),
+              backgroundColor: colors.surfaceContainerHighest),
           Text.rich(TextSpan(children: [
             TextSpan(text: 'Sai $_incorrectCount', style: TextStyle(color: colors.error)),
             const TextSpan(text: ' • '),
@@ -1012,8 +1016,11 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
       padding: const EdgeInsets.all(12),
       children: [
         Text('${_reviewIndex! + 1}/${_filtered.length}'),
-        LinearProgressIndicator(value: (_reviewIndex! + 1) / _filtered.length,
-            color: LearnHub.green),
+        LinearProgressIndicator(
+            key: const ValueKey('reading-full-focused-progress'),
+            value: (_reviewIndex! + 1) / _filtered.length,
+            color: _readingReviewFill(Theme.of(context).colorScheme),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest),
         const SizedBox(height: 12),
         _reviewQuestion(context, question),
         SecondaryButton(label: 'Xem đoạn bài đọc',
@@ -1105,6 +1112,11 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     ]);
   }
 }
+
+// Success green retains the approved hue while distinguishing the filled bar
+// from the track in each theme (>=3:1 non-text contrast).
+Color _readingReviewFill(ColorScheme colors) => colors.brightness == Brightness.dark
+    ? LearnHub.green : const Color(0xff137142);
 
 class _ReadingPanel extends StatelessWidget {
   const _ReadingPanel({required this.children});
