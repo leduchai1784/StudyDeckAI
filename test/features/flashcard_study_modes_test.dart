@@ -447,6 +447,71 @@ void main() {
       });
     }
 
+    for (final width in [320.0, 390.0]) {
+      testWidgets('CEFR listening has two truthful playback actions at $width',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        addTearDown(tester.view.reset);
+        final rates = <double>[];
+        final answers = <bool>[];
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: FlashcardListeningView(
+              word: sampleWord,
+              cefrLayout: true,
+              onAnswer: answers.add,
+              onPlayAudio: rates.add,
+            ),
+          ),
+        ));
+        await tester.pump();
+        expect(rates, [0.5]);
+        final waveform = find.byIcon(Icons.graphic_eq_rounded);
+        await tester.ensureVisible(waveform);
+        await tester.tap(waveform, warnIfMissed: false);
+        await tester.pump();
+        expect(rates, [0.5], reason: 'Decorative waveform must not play twice');
+        expect(find.text('Nghe 1.0x'), findsNothing);
+        expect(find.text('Chậm 0.75x'), findsNothing);
+        final normal = find.text('Nghe');
+        final slow = find.text('Nghe chậm');
+        expect(normal, findsOneWidget);
+        expect(slow, findsOneWidget);
+        await tester.ensureVisible(normal);
+        await tester.tap(normal);
+        await tester.pump();
+        await tester.ensureVisible(slow);
+        await tester.tap(slow);
+        await tester.pump();
+        expect(rates, [0.5, 0.5, 0.35]);
+        expect(answers, isEmpty);
+        await tester.tap(find.byTooltip('Gợi ý'));
+        await tester.pump();
+        expect(find.text('Mùa xuân'), findsOneWidget);
+        await tester.enterText(find.byType(TextField),
+            width == 320 ? 'spring' : 'winter');
+        await tester.pump();
+        await tester.ensureVisible(find.text('Kiểm tra'));
+        await tester.tap(find.text('Kiểm tra'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(rates.last, 0.5);
+        expect(answers, isEmpty);
+        await tester.tap(find.text('Tiếp tục'));
+        await tester.pump();
+        expect(answers, [width == 320]);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
     testWidgets('Plays audio and validates listening input with 3D flip and continue button', (tester) async {
       bool? isCorrect;
       double? playedRate;
