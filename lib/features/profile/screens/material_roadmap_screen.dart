@@ -213,6 +213,15 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<void> _open(String path, {Object? extra}) async {
+    if (path == '/flashcard-review') {
+      if (!mounted || !_lease.isCurrent || extra is! Map<String, dynamic>) {
+        return;
+      }
+      // All roadmap vocabulary actions (resume, timebox, due in either
+      // overview) share this dispatch. The source owner must survive the
+      // asynchronous router mount, even when no raw words are passed.
+      extra = {...extra, 'sourceLease': _lease};
+    }
     if (widget.agentFocused &&
         (!mounted || !_lease.isCurrent || _focusedRouteOpening)) {
       return;
