@@ -85,7 +85,9 @@ class _ActionButton extends StatelessWidget {
               style: destructive
                   ? OutlinedButton.styleFrom(
                       backgroundColor: colors.errorContainer,
-                      foregroundColor: colors.onErrorContainer)
+                      foregroundColor: colors.onErrorContainer,
+                      disabledBackgroundColor: colors.surfaceContainerHighest,
+                      disabledForegroundColor: colors.onSurfaceVariant)
                   : null,
               child: child)
           : FilledButton(onPressed: loading ? null : onPressed, child: child),

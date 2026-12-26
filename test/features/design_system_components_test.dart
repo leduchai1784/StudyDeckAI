@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme_mode_provider.dart';
 import 'package:studydeck_ai/shared/widgets/design_system.dart';
 import 'package:studydeck_ai/shared/widgets/theme_mode_picker.dart';
-import 'package:studydeck_ai/shared/widgets/studydeck_logo_header.dart';
 import 'package:studydeck_ai/shared/widgets/survey_progress_header.dart';
 
 double contrast(Color a, Color b) =>
