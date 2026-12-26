@@ -275,7 +275,23 @@ void main() {
       final field = find.byKey(const ValueKey('listening-full-answer-1'));
       await waitFor(tester, () => field.evaluate().isNotEmpty);
       expect(find.text('Đã trả lời 0/40 câu'), findsOneWidget);
+      expect(find.text('Part 1'), findsOneWidget);
+      expect(find.text('Part 4'), findsOneWidget);
       await frame('practice');
+      // Open settings without touching the media plugin or the fixture URL.
+      final callCountBeforeSettings = server.calls.length;
+      await tester.tap(find.byTooltip('Cài đặt âm thanh'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tốc độ'), findsOneWidget);
+      expect(find.text('Giọng đọc máy'), findsNothing);
+      await tester.tap(find.text('1.25x'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(
+          find.widgetWithText(ChoiceChip, '1.25x')).selected, true);
+      await frame('settings');
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      expect(server.calls.length, callCountBeforeSettings);
       await tester.ensureVisible(field);
       await tester.enterText(field,'fixture');
       await tester.pump();
@@ -301,6 +317,8 @@ void main() {
       expect(server.submissions[1],server.submissions[0]);
       expect(server.submissions[0],{questionId(1):'fixture',questionId(2):'A'});
       expect(find.text('Sai 1 • Bỏ trống 38'),findsOneWidget);
+      expect(find.text('2.5%'), findsOneWidget);
+      expect(find.text('Đã trả lời 2/40 câu'), findsOneWidget);
       await waitFor(tester, () => find.text('Tải lại đáp án').evaluate().isNotEmpty);
       await tester.tap(find.text('Tải lại đáp án'));
       await tester.pump();
@@ -308,13 +326,78 @@ void main() {
       expect(server.calls.where((c)=>c=='begin_listening_full_exam'),hasLength(1));
       expect(find.text('Đúng 1/40 câu'),findsOneWidget);
       await frame('summary');
+      // The review is a separate, read-only view of the validated receipt.
+      final callsBeforeReview = server.calls.length;
+      final wrong = find.text('Ôn 1 câu sai');
+      await tester.ensureVisible(wrong);
+      await tester.tap(wrong);
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+      expect(find.text('A. Option one'), findsOneWidget);
+      expect(find.text('B. Option two'), findsOneWidget);
+      expect(find.text('1/1'), findsOneWidget);
+      expect(find.byTooltip('Nghe âm thanh gốc'), findsOneWidget);
+      await frame('review');
+      await tester.tap(find.text('Về tổng kết'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+      final all = find.text('Xem lại tất cả');
+      await tester.ensureVisible(all);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Câu 1'), findsOneWidget);
+      expect(find.text('1/40'), findsOneWidget);
+      await tester.tap(find.text('Câu tiếp theo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+      expect(find.text('2/40'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+      expect(server.calls.length, callsBeforeReview);
+      // Review must not introduce a new submit, receipt or review request.
+      expect(server.submissions, hasLength(2));
+      final wrongAgain = find.text('Ôn 1 câu sai');
+      await tester.ensureVisible(wrongAgain);
+      await tester.tap(wrongAgain);
+      await tester.pumpAndSettle();
       UserScope.instance.selectForTesting('other-synthetic-user');
       await tester.pump();
       expect(find.text('Đúng 1/40 câu'),findsNothing);
+      expect(find.text('Part 1 · Câu 2'), findsNothing);
+      expect(find.byTooltip('Nghe âm thanh gốc'), findsNothing);
       expect(find.textContaining('Cần phiên đăng nhập hiện tại'),findsOneWidget);
       expect(tester.takeException(),isNull);
     });
   }
+  testWidgets('scored Listening at 320dp large text can open and close settings',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await open(tester);
+    final entry = find.text('Làm bài chấm điểm (40 câu)');
+    await waitFor(tester, () => entry.evaluate().isNotEmpty);
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await waitFor(tester, () => find.text('Part 1').evaluate().isNotEmpty);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final settings = find.byTooltip('Cài đặt âm thanh');
+    await tester.scrollUntilVisible(settings, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.text('Tốc độ'), findsOneWidget);
+    expect(find.text('Giọng đọc máy'), findsNothing);
+    await tester.tap(find.byTooltip('Đóng'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(server.submissions, isEmpty);
+  });
   test('own evidence zero is not missing and account switch denies access', () async {
     final repository = ListeningFullExamRepository(server.client);
     final evidence = await repository.evidence();
