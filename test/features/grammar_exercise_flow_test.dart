@@ -1163,38 +1163,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  for (final width in [320.0, 390.0]) {
-    for (final brightness in Brightness.values) {
-      testWidgets('Grammar lesson progress contrast $width $brightness',
-          (tester) async {
-        final router = await open(tester, '/learning', Size(width, 844), 1,
-            theme: brightness == Brightness.dark
-                ? AppTheme.darkTheme : AppTheme.lightTheme);
-        router.push('/grammar/lesson', extra: {'lessonId': 'grm_multiple_sections'});
-        await settle(tester);
-        await tap(tester, find.text('Lý thuyết').first);
-        expect(find.byKey(const ValueKey('grammar-theory-selector')), findsOneWidget);
-        void readable(LinearProgressIndicator indicator) {
-          final foreground = indicator.color ?? indicator.valueColor!.value!;
-          final values = [foreground.computeLuminance(),
-            indicator.backgroundColor!.computeLuminance()]..sort();
-          expect((values.last + 0.05) / (values.first + 0.05),
-              greaterThanOrEqualTo(3));
-        }
-        final theory = find.byWidgetPredicate((widget) =>
-            widget is LinearProgressIndicator &&
-                widget.semanticsLabel == 'Tiến độ xem lý thuyết');
-        readable(tester.widget<LinearProgressIndicator>(theory));
-        await toPractice(tester);
-        final exercise = find.byWidgetPredicate((widget) =>
-            widget is LinearProgressIndicator &&
-                widget.semanticsLabel == 'Tiến độ trả lời');
-        readable(tester.widget<LinearProgressIndicator>(exercise));
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
-
   testWidgets('All-correct summary returns to the lesson with no retry', (
     tester,
   ) async {
@@ -1439,9 +1407,22 @@ void main() {
       (320.0, 568.0, 1.5),
       (390.0, 844.0, 2.0),
     ]) {
-      testWidgets('Theory displays all source and checkpoint needs end + transition at $width',
+      for (final brightness in Brightness.values) {
+      testWidgets('Theory displays all source and checkpoint needs end + transition at $width $brightness',
           (tester) async {
-        final router = await open(tester, '/learning', Size(width, height), scale);
+        final router = await open(tester, '/learning', Size(width, height), scale,
+            theme: brightness == Brightness.dark ? AppTheme.darkTheme : AppTheme.lightTheme);
+        void readableProgress(String label) {
+          final finder = find.byWidgetPredicate((widget) =>
+              widget is LinearProgressIndicator && widget.semanticsLabel == label);
+          expect(finder, findsOneWidget);
+          final indicator = tester.widget<LinearProgressIndicator>(finder);
+          final foreground = indicator.color ?? indicator.valueColor!.value!;
+          final values = [foreground.computeLuminance(),
+              indicator.backgroundColor!.computeLuminance()]..sort();
+          expect((values.last + 0.05) / (values.first + 0.05),
+              greaterThanOrEqualTo(3));
+        }
         void openLesson() => router.push('/grammar/lesson',
             extra: {'lessonId': 'grm_multiple_sections'});
         Future<bool> viewed(String id) async {
@@ -1454,6 +1435,7 @@ void main() {
         openLesson();
         await settle(tester);
         expect(find.text('Ví dụ số 3'), findsOneWidget);
+        readableProgress('Tiến độ xem lý thuyết');
         expect(find.text('Ô cuối nguồn'), findsOneWidget);
         expect(find.text('Mẹo nguồn cuối'), findsOneWidget);
         expect(find.text('Nội dung phần hai.'), findsNothing);
@@ -1461,7 +1443,7 @@ void main() {
         final firstScroll = find.byKey(const ValueKey('grammar-theory-scroll-progress-first'));
         final controller = tester.widget<SingleChildScrollView>(firstScroll).controller!;
         expect(controller.position.extentAfter, greaterThan(0));
-        await capture(tester, 'theory-${width.toInt()}-${scale}x-section');
+        if (brightness == Brightness.light) await capture(tester, 'theory-${width.toInt()}-${scale}x-section');
 
         // Moving before seeing the end must not award a viewed checkpoint.
         await tap(tester, find.text('Mục tiếp'));
@@ -1483,7 +1465,7 @@ void main() {
         final selector = find.byKey(const ValueKey('grammar-theory-selector'));
         await tap(tester, selector);
         expect(find.text('Chọn mục lý thuyết'), findsOneWidget);
-        await capture(tester, 'theory-${width.toInt()}-${scale}x-selector');
+        if (brightness == Brightness.light) await capture(tester, 'theory-${width.toInt()}-${scale}x-selector');
         await tap(tester, find.byTooltip('Đóng'));
         expect(await viewed('progress-first'), isFalse);
         await tap(tester, selector);
@@ -1492,7 +1474,7 @@ void main() {
         expect(await viewed('progress-first'), isTrue);
         expect(find.text('Ví dụ số 3'), findsNothing);
         expect(find.text('Sang bài tập'), findsOneWidget);
-        await capture(tester, 'theory-${width.toInt()}-${scale}x-next');
+        if (brightness == Brightness.light) await capture(tester, 'theory-${width.toInt()}-${scale}x-next');
 
         // Reopening preserves the actual viewed checkpoint; questions retain
         // their own navigation and no assessment submission occurred.
@@ -1504,9 +1486,11 @@ void main() {
         expect(find.textContaining('Đã xem 1/2'), findsOneWidget);
         await toPractice(tester);
         expect(find.text('CÂU 1 / 3'), findsOneWidget);
+        readableProgress('Tiến độ trả lời');
         expect(calls.where((path) => path.contains('assessment')), isEmpty);
         expect(tester.takeException(), isNull);
       });
+      }
     }
   }
 
