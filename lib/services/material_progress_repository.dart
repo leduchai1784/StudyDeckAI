@@ -214,12 +214,18 @@ class MaterialProgressRepository {
               id: attempt.id,
               module: MaterialModule.listening,
               title: 'Phân biệt âm IPA · ${attempt.categoryId}',
+              // A finished original can predate questions added to the pair.
+              // Retain its entry, but leave current coverage to the IPA screen.
               status: attempt.completed
-                  ? MaterialProgressStatus.completed
+                  ? MaterialProgressStatus.unavailable
                   : MaterialProgressStatus.inProgress,
-              done: attempt.answers.length,
-              total: attempt.questionIds.length,
-              position: attempt.cursor + 1,
+              done: attempt.completed ? null : attempt.answers.length,
+              total: attempt.completed ? null : attempt.questionIds.length,
+              position: attempt.completed ? null : attempt.cursor + 1,
+              note: attempt.completed
+                  ? 'Lượt đã lưu: ${attempt.answers.length}/${attempt.questionIds.length} câu đã làm. '
+                      'Chưa xác định tiến độ của cặp âm hiện tại.'
+                  : null,
               updatedAt: attempt.completedAt ?? attempt.startedAt,
               ipaCategoryId: attempt.categoryId,
               syncLabel: ipa.message(attempt.id)));
@@ -370,14 +376,9 @@ class MaterialProgressRepository {
           if (ipa.localError != null) {
             return const RoadmapSectionProgress.readFailed();
           }
-          final ids = ipa.attempts
-              .where((attempt) => attempt.completed && attempt.parentId == null)
-              .map((attempt) => attempt.categoryId)
-              .toSet();
-          return RoadmapSectionProgress.count(
-            RoadmapProgressUnit.soundPairs,
-            ids.length,
-          );
+          // Local receipts describe past attempts, not the current catalog.
+          // Keep read failures distinct and never preload pairs for this view.
+          return const RoadmapSectionProgress.notTracked();
         } finally {
           ipa.dispose();
         }
