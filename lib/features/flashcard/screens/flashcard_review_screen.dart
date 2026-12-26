@@ -20,6 +20,7 @@ import '../../../shared/widgets/material_progress_widgets.dart';
 import '../../../core/storage/user_scope.dart';
 import '../deck_words.dart';
 import 'cefr_vocabulary_practice_screen.dart';
+import '../models/cefr_round_evidence.dart';
 import 'ielts_vocabulary_practice_screen.dart';
 import '../widgets/flashcard_study_card.dart';
 import '../widgets/cefr_exercise_controls.dart';
@@ -65,6 +66,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   final TtsService _ttsService = TtsService();
   final _lease = UserScope.instance.capture();
   final Set<int> _answeredWordIds = {};
+  final _cefrRoundEvidence = CefrRoundEvidence();
   List<EduWord> _words = [];
   List<EduWord> _originalDeckWords = [];
   final List<EduWord> _unmasteredWords = [];
@@ -271,6 +273,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               .where((s) => s.lastReviewedAt != null)
               .map((s) => s.wordId));
         _unmasteredWords.clear();
+        _cefrRoundEvidence.clear();
         _starredWordIds.clear();
         _starredWordIds.addAll(favIds);
         _isFrontVietnamese = savedFrontVi;
@@ -303,6 +306,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _words = [];
         _originalDeckWords = [];
         _answeredWordIds.clear();
+        _cefrRoundEvidence.clear();
         _isLoading = false;
         _loadError = true;
       });
@@ -386,6 +390,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       }
 
       final currentWord = _words[_currentIndex];
+      final responseMode = widget.cefrPractice
+          ? _getEffectiveStudyMode(_currentIndex)
+          : null;
       await _progressService.recordStudyResponse(
         word: currentWord,
         deckId: widget.level,
@@ -400,6 +407,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       );
       if (!mounted || !_lease.isCurrent) return;
       _answeredWordIds.add(currentWord.id);
+      if (responseMode != null) {
+        _cefrRoundEvidence.record(currentWord.id, responseMode, isMastered);
+      }
       if (!isMastered) {
         if (!_unmasteredWords.any((word) => word.id == currentWord.id)) {
           _unmasteredWords.add(currentWord);
@@ -485,6 +495,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     setState(() {
       _words = List.from(_originalDeckWords);
       _unmasteredWords.clear();
+      _cefrRoundEvidence.clear();
       _currentIndex = 0;
       _mixedModeOffset = Random().nextInt(_mixedEligibleModes.length);
       _isFlipped = false;
@@ -524,6 +535,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     setState(() {
       _words = toReview;
       _unmasteredWords.clear();
+      _cefrRoundEvidence.clear();
       _currentIndex = 0;
       _isFlipped = false;
       _masteredCount = 0;
@@ -739,6 +751,11 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
     if (widget.cefrPractice) {
       final text = Theme.of(context).textTheme;
+      final counts = _cefrRoundEvidence.summarize(_words.map((word) => word.id));
+      final single = counts.length == 1 &&
+              _currentStudyMode != FlashcardStudyMode.mixed
+          ? counts.single
+          : null;
       return Align(
         alignment: Alignment.topCenter,
         child: SingleChildScrollView(
@@ -777,44 +794,15 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   ),
                 ),
                 const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _cefrResultMetric(
-                            'Đã nhớ', '$_masteredCount', LearnHub.mint)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: _cefrResultMetric(
-                            'Cần ôn', '$_reviewCount', LearnHub.peach)),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 8,
-                  children: [
-                    Text('Tỷ lệ đã nhớ', style: text.bodyMedium),
-                    Text('$percent%', style: text.titleSmall),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: (percent / 100).clamp(0.0, 1.0).toDouble(),
-                    minHeight: 8,
-                    color: LearnHub.green,
-                    backgroundColor: AppColors.of(context).outlineVariant,
-                    semanticsLabel: 'Tỷ lệ đã nhớ',
-                  ),
-                ),
+                ..._cefrRoundResults(context, counts, single, total),
                 const SizedBox(height: 22),
                 if (_unmasteredWords.isNotEmpty) ...[
                   ElevatedButton.icon(
                     onPressed: _reviewUnmasteredOnly,
                     style: cefrHubButtonStyle(context),
                     icon: const Icon(Icons.replay_rounded),
-                    label: Text('Ôn lại ${_unmasteredWords.length} từ chưa nhớ',
+                    label: Text(
+                        'Ôn lại ${_unmasteredWords.length} từ ${single?.mode == FlashcardStudyMode.flipCard ? 'chưa nhớ' : 'cần ôn'}',
                         textAlign: TextAlign.center),
                   ),
                   const SizedBox(height: 8),
@@ -996,6 +984,120 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       ),
     );
   }
+
+  List<Widget> _cefrRoundResults(
+    BuildContext context,
+    List<CefrRoundModeCount> counts,
+    CefrRoundModeCount? single,
+    int total,
+  ) {
+    final text = Theme.of(context).textTheme;
+    final answered = counts.fold(0, (sum, count) => sum + count.answered);
+    return [
+      Text('$answered/$total từ đã ôn trong lượt', style: text.titleSmall),
+      const SizedBox(height: 12),
+      if (counts.isEmpty)
+        const Text('Chưa có đáp án đã kiểm tra trong lượt này.')
+      else if (single != null) ...[
+        if (single.mode == FlashcardStudyMode.pronunciation)
+          Text('Đã chấm ${single.answered} từ', style: text.bodyMedium),
+        Row(children: [
+          Expanded(
+            child: _cefrResultMetric(
+                switch (single.mode) {
+                  FlashcardStudyMode.flipCard => 'Đã nhớ',
+                  FlashcardStudyMode.pronunciation => 'Đạt',
+                  _ => 'Đúng',
+                },
+                '${single.passed}', LearnHub.mint),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _cefrResultMetric(
+                switch (single.mode) {
+                  FlashcardStudyMode.flipCard => 'Cần ôn',
+                  FlashcardStudyMode.pronunciation => 'Chưa đạt',
+                  _ => 'Sai',
+                },
+                '${single.answered - single.passed}', LearnHub.peach),
+          ),
+        ]),
+        if (single.mode != FlashcardStudyMode.pronunciation) ...[
+          const SizedBox(height: 18),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              Text(
+                single.mode == FlashcardStudyMode.flipCard
+                    ? 'Tỷ lệ đã nhớ'
+                    : 'Tỷ lệ đúng',
+                style: text.bodyMedium,
+              ),
+              Text('${(100 * single.passed / single.answered).round()}%',
+                  style: text.titleSmall),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: single.passed / single.answered,
+              minHeight: 8,
+              color: LearnHub.green,
+              backgroundColor: AppColors.of(context).outlineVariant,
+              semanticsLabel: single.mode == FlashcardStudyMode.flipCard
+                  ? 'Tỷ lệ đã nhớ trong lượt'
+                  : 'Tỷ lệ đúng trong lượt',
+            ),
+          ),
+        ],
+      ] else ...[
+        Text('Theo lần trả lời cuối của từng từ', style: text.bodySmall),
+        const SizedBox(height: 8),
+        for (final count in counts)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DecoratedBox(
+              decoration: LearnHub.surface(context, depth: 0),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(_cefrModeName(count.mode),
+                        style: text.titleSmall),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      switch (count.mode) {
+                        FlashcardStudyMode.flipCard =>
+                          'Đã nhớ ${count.passed}/${count.answered}',
+                        FlashcardStudyMode.pronunciation =>
+                          'Đạt ${count.passed}/${count.answered} đã chấm',
+                        _ => 'Đúng ${count.passed}/${count.answered}',
+                      },
+                      style: text.bodySmall,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+      ],
+    ];
+  }
+
+  String _cefrModeName(FlashcardStudyMode mode) => switch (mode) {
+        FlashcardStudyMode.flipCard => 'Thẻ ghi nhớ',
+        FlashcardStudyMode.quiz => 'Luyện từ',
+        FlashcardStudyMode.typing => 'Gõ từ',
+        FlashcardStudyMode.listening => 'Luyện nghe',
+        FlashcardStudyMode.cloze => 'Điền từ',
+        FlashcardStudyMode.pronunciation => 'Phát âm',
+        FlashcardStudyMode.mixed => 'Tổng hợp',
+      };
 
   Widget _cefrResultMetric(String label, String value, Color tint) {
     final text = Theme.of(context).textTheme;
@@ -1266,28 +1368,27 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-
-            // Row 2: SM-2 Spaced Repetition Interval Options (4 boxes bo 6px)
-            Row(
-              children: [
-                _buildSm2Box('Lặp lại', '< 1 ngày', const Color(0xFFD32F2F),
-                    () => _answerCard(false),
-                    cefrTint: LearnHub.peach),
-                const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Khó', '3 ngày', AppColors.of(context).onSurface,
-                    () => _answerCard(false),
-                    cefrTint: LearnHub.gold),
-                const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Tốt', '5 ngày', AppColors.of(context).primary,
-                    () => _answerCard(true),
-                    cefrTint: LearnHub.sky),
-                const SizedBox(width: AppSpace.s8),
-                _buildSm2Box('Dễ', '8 ngày', AppColors.of(context).onSurface,
-                    () => _answerCard(true),
-                    cefrTint: LearnHub.mint),
-              ],
-            ),
+            // CEFR records a binary recall result. Four hard-coded intervals
+            // would imply separate scheduling outcomes that this UI does not
+            // submit. Keep the existing legacy non-CEFR layout unchanged.
+            if (!widget.cefrPractice) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _buildSm2Box('Lặp lại', '< 1 ngày', const Color(0xFFD32F2F),
+                      () => _answerCard(false)),
+                  const SizedBox(width: AppSpace.s8),
+                  _buildSm2Box('Khó', '3 ngày', AppColors.of(context).onSurface,
+                      () => _answerCard(false)),
+                  const SizedBox(width: AppSpace.s8),
+                  _buildSm2Box('Tốt', '5 ngày', AppColors.of(context).primary,
+                      () => _answerCard(true)),
+                  const SizedBox(width: AppSpace.s8),
+                  _buildSm2Box('Dễ', '8 ngày', AppColors.of(context).onSurface,
+                      () => _answerCard(true)),
+                ],
+              ),
+            ],
           ] else if (widget.cefrPractice) ...[
             _buildCefrExerciseNavigation(total),
           ] else ...[
@@ -1501,39 +1602,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   Widget _buildSm2Box(
-      String label, String time, Color timeColor, VoidCallback onTap,
-      {required Color cefrTint}) {
-    if (widget.cefrPractice) {
-      return Expanded(
-        child: DecoratedBox(
-          decoration: LearnHub.surface(context,
-              color: cefrTint, radius: AppRadius.button, depth: 2),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _savingAnswer ? null : onTap,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
-                child: Column(children: [
-                  Text(label,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelMedium!
-                          .copyWith(color: LearnHub.ink)),
-                  const SizedBox(height: 2),
-                  Text(time,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          color: LearnHub.ink, fontWeight: FontWeight.bold)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+      String label, String time, Color timeColor, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
         onTap: onTap,

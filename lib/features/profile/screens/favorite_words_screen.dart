@@ -84,7 +84,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
           _words = matched
               .where((match) => currentIds.contains(match.word.id))
               .toList();
-          if (_words.isEmpty) {
+          if (_ids.isEmpty) {
             _search.clear();
             _limit = 40;
           }
@@ -127,7 +127,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           if (!stars.contains(id)) _ids.remove(id);
           _words = _words.where((match) => match.word.id != id).toList();
-          if (_words.isEmpty) {
+          if (_ids.isEmpty) {
             _search.clear();
             _limit = 40;
           }
@@ -143,7 +143,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           _ids.remove(id);
           _words = _words.where((match) => match.word.id != id).toList();
-          if (_words.isEmpty) {
+          if (_ids.isEmpty) {
             _search.clear();
             _limit = 40;
           }
@@ -190,7 +190,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         setState(() {
           _ids.remove(word.id);
           _words = _words.where((match) => match.word.id != word.id).toList();
-          if (_words.isEmpty) {
+          if (_ids.isEmpty) {
             _search.clear();
             _limit = 40;
           }
@@ -247,7 +247,9 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
                   onPressed: _saving.isEmpty && !_opening ? _load : null,
                   child: const Text('Tải lại danh sách')),
             if (_opening) const Text('Đang kiểm tra nguồn học…'),
-            if (_words.isNotEmpty) ...[
+            // An unresolved catalog is not an empty favorites ledger. Keep
+            // the visible query through temporary access/source loss.
+            if (_ids.isNotEmpty) ...[
               TextField(
                   controller: _search,
                   decoration: InputDecoration(
@@ -263,7 +265,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
                               }),
                               icon: const Icon(Icons.close_rounded))),
                   onChanged: (_) => setState(() => _limit = 40)),
-              if (_query.isNotEmpty) ...[
+              if (_words.isNotEmpty && _query.isNotEmpty) ...[
                 const SizedBox(height: AppSpace.s8),
                 Text('${words.length} kết quả'),
               ],
@@ -272,17 +274,17 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
             if (words.isEmpty)
               LearningStatePanel(
                   kind: LearningStateKind.empty,
-                  title: _query.isEmpty
+                  title: _words.isEmpty
                       ? unresolved > 0
                           ? 'Chưa xác nhận được từ đã lưu'
                           : 'Chưa có từ yêu thích để hiển thị'
                       : 'Không tìm thấy từ',
-                  message: _query.isEmpty
+                  message: _words.isEmpty
                       ? unresolved > 0
                           ? 'Tải lại để kiểm tra nguồn học hiện tại.'
                           : 'Chạm biểu tượng trái tim trong thư viện từ vựng để lưu từ.'
                       : 'Thử từ khóa khác.'),
-            if (words.isEmpty && _query.isEmpty && _authorized)
+            if (_words.isEmpty && _authorized)
               OutlinedButton(
                   onPressed: () => context.go('/learning/vocabulary'),
                   child: const Text('Mở thư viện từ vựng')),

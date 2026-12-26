@@ -14,6 +14,7 @@ import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart'
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_catalog_browser.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
@@ -168,6 +169,11 @@ void main() {
         expect(screen.level, deck);
         expect(timeObserver.active.value, isTrue);
         expect(screen.ieltsPractice, deck == 'IELTS_ENVIRONMENT');
+        // Non-CEFR catalog routes retain their previous visible controls.
+        expect(screen.cefrPractice, isFalse);
+        for (final label in ['Lặp lại', 'Khó', 'Tốt', 'Dễ']) {
+          expect(find.text(label), findsOneWidget);
+        }
         expect(find.byTooltip(topic['title'] as String), findsOneWidget);
         expect(find.textContaining('Từ vựng - '), findsNothing);
         expect(screen.customWords!.map((w) => w.id), [100, 101]);
@@ -324,6 +330,206 @@ void main() {
       router.dispose();
     });
   }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('CEFR binary recall has no duplicate schedule controls at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+      addTearDown(tester.view.reset);
+      final words = [
+        for (var i = 0; i < 2; i++)
+          EduWord.fromJson({
+            'id': 100 + i,
+            'title': 'fixture-card-$i',
+            'viword': 'nghĩa thẻ $i',
+            'level': 'A1',
+          }),
+      ];
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/flashcard-review', extra: {
+                'level': 'A1',
+                'levelTitle': 'CEFR A1',
+                'customWords': words,
+                'cefrPractice': true,
+              }),
+              child: const Text('Mở bộ thẻ'),
+            ),
+          ),
+        ),
+        userRoutes.whereType<GoRoute>().singleWhere(
+              (route) => route.path == '/flashcard-review',
+            ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mở bộ thẻ'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FlashcardReviewScreen>(
+          find.byType(FlashcardReviewScreen)).cefrPractice, isTrue);
+      expect(find.text('Chưa nhớ').hitTestable(), findsOneWidget);
+      expect(find.text('Đã nhớ').hitTestable(), findsOneWidget);
+      for (final label in [
+        'Lặp lại', 'Khó', 'Tốt', 'Dễ', '< 1 ngày', '3 ngày', '5 ngày', '8 ngày'
+      ]) {
+        expect(find.text(label), findsNothing, reason: 'Binary recall: $label');
+      }
+      final before = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('A1'));
+      expect(before, isEmpty);
+      await tester.tap(find.text('Chưa nhớ'));
+      await tester.pumpAndSettle();
+      final missed = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('A1'));
+      expect(missed!.keys, [100]);
+      expect(missed[100]!.isMastered, isFalse);
+      expect(find.text('Đang xem 2/2'), findsOneWidget);
+      await tester.tap(find.text('Đã nhớ'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      final after = await tester.runAsync(
+          () => FlashcardProgressService().getCardStats('A1'));
+      expect(after!.keys.toSet(), {100, 101});
+      expect(after[100]!.isMastered, isFalse);
+      expect(after[101]!.isMastered, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  Future<void> openCefrRound(WidgetTester tester, {int startIndex = 0}) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1280);
+    addTearDown(tester.view.reset);
+    final words = [
+      EduWord.fromJson({'id': 100, 'title': 'apple', 'viword': 'quả táo', 'level': 'A1'}),
+      EduWord.fromJson({'id': 101, 'title': 'book', 'viword': 'quyển sách', 'level': 'A1'}),
+    ];
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, _) => Scaffold(
+          body: TextButton(
+            onPressed: () => context.push('/flashcard-review', extra: {
+              'level': 'A1',
+              'levelTitle': 'CEFR A1',
+              'startIndex': startIndex,
+              'customWords': words,
+              'cefrPractice': true,
+            }),
+            child: const Text('Mở bộ thẻ'),
+          ),
+        ),
+      ),
+      userRoutes.whereType<GoRoute>().singleWhere(
+        (route) => route.path == '/flashcard-review',
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mở bộ thẻ'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapRound(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('CEFR repeated recall counts each word once and restart resets evidence',
+      (tester) async {
+    await openCefrRound(tester);
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.widgetWithIcon(IconButton, AppIcons.back));
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.text('Đã nhớ'));
+    expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('150%'), findsNothing);
+    expect(find.text('2/2 từ đã ôn trong lượt'), findsOneWidget);
+    await tapRound(tester, find.text('Học lại'));
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.widgetWithIcon(IconButton, AppIcons.back));
+    await tapRound(tester, find.text('Chưa nhớ'));
+    await tapRound(tester, find.text('Đã nhớ'));
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('2/2 từ đã ôn trong lượt'), findsOneWidget);
+    expect(find.text('Ôn lại 1 từ chưa nhớ'), findsOneWidget);
+    final stats = await tester.runAsync(
+        () => FlashcardProgressService().getCardStats('A1'));
+    expect(stats!.keys.toSet(), {100, 101});
+    expect(stats[100]!.isMastered, isFalse);
+    expect(stats[101]!.isMastered, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('CEFR resumed round does not claim prior reviewed cards as this round',
+      (tester) async {
+    await tester.runAsync(() => FlashcardProgressService()
+        .updateCardAnswer('A1', 100, true));
+    await openCefrRound(tester, startIndex: 1);
+    expect(find.text('Đang xem 2/2'), findsOneWidget);
+    await tapRound(tester, find.text('Đã nhớ'));
+    expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+    expect(find.text('1/2 từ đã ôn trong lượt'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    final stats = await tester.runAsync(
+        () => FlashcardProgressService().getCardStats('A1'));
+    expect(stats!.keys.toSet(), {100, 101});
+    expect(stats.values.every((stat) => stat.isMastered), isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('CEFR switching from recall to typing reports modes without aggregate score',
+      (tester) async {
+    await openCefrRound(tester);
+    await tapRound(tester, find.text('Đã nhớ'));
+    await tapRound(tester, find.text('Đổi chế độ'));
+    await tapRound(tester, find.text('Gõ từ'));
+    final start = find.text('Bắt đầu với Gõ từ');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    // Typing has a repeating cursor until an actual answer is checked.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'book');
+    await tester.pump();
+    await tester.tap(find.text('Kiểm tra'));
+    await tester.pumpAndSettle();
+    await tapRound(tester, find.text('Tiếp tục'));
+    expect(find.text('Hoàn thành lượt học'), findsOneWidget);
+    expect(find.text('2/2 từ đã ôn trong lượt'), findsOneWidget);
+    expect(find.text('Thẻ ghi nhớ'), findsOneWidget);
+    expect(find.text('Đã nhớ 1/1'), findsOneWidget);
+    expect(find.text('Gõ từ'), findsOneWidget);
+    expect(find.text('Đúng 1/1'), findsOneWidget);
+    expect(find.text('100%'), findsNothing);
+    expect(find.text('Tỷ lệ đã nhớ'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('IELTS offline does not invent progress or offer study',
       (tester) async {

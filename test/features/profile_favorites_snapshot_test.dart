@@ -176,4 +176,80 @@ void main() {
       expect(await FlashcardProgressService().getFavoriteWordIds(), isEmpty);
     });
   }
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Favorites retains query when all saved IDs become unresolved at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final progress = FlashcardProgressService();
+      for (final id in [101, 102, 999]) {
+        await progress.toggleFavoriteWordId(id);
+      }
+
+      var reads = 0;
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: FavoriteWordsScreen(loadCatalog: () async {
+          reads++;
+          // A valid empty source snapshot is different from a removed star
+          // or a successful search with zero matching confirmed words.
+          if (reads == 2) return [];
+          return _catalog();
+        }),
+      ));
+      await tester.pumpAndSettle();
+      final input = find.byType(TextField);
+      await tester.ensureVisible(input);
+      await tester.enterText(input, '  KEPT  ');
+      await tester.pumpAndSettle();
+      expect(find.text('1 kết quả'), findsOneWidget);
+      expect(find.text('Kept favorite'), findsOneWidget);
+      expect(find.text('Old favorite'), findsNothing);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      final retry = find.text('Tải lại danh sách');
+      Future<void> refresh() async {
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pumpAndSettle();
+      }
+
+      await refresh();
+      expect(reads, 2);
+      expect(find.text('3 từ đã lưu'), findsOneWidget);
+      expect(find.textContaining('3 từ đã lưu chưa xác nhận'), findsOneWidget);
+      expect(find.text('Chưa xác nhận được từ đã lưu'), findsOneWidget);
+      expect(find.text('Không tìm thấy từ'), findsNothing);
+      expect(find.text('0 kết quả'), findsNothing);
+      expect(find.text('Kept favorite'), findsNothing);
+      expect(tester.widget<TextField>(input).controller!.text, '  KEPT  ');
+      expect(await progress.getFavoriteWordIds(), {101, 102, 999});
+
+      await refresh();
+      expect(reads, 3);
+      expect(tester.widget<TextField>(input).controller!.text, '  KEPT  ');
+      expect(find.text('1 kết quả'), findsOneWidget);
+      expect(find.text('Kept favorite'), findsOneWidget);
+      expect(find.text('Old favorite'), findsNothing);
+      final clear = find.byTooltip('Xóa tìm kiếm');
+      await tester.ensureVisible(clear);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+      expect(find.text('Old favorite'), findsOneWidget);
+      expect(find.text('Kept favorite'), findsOneWidget);
+      expect(await progress.getFavoriteWordIds(), {101, 102, 999});
+      expect(reads, 3);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
 }
