@@ -163,6 +163,7 @@ void main() {
           await mount(t, view);
           checkAction(t, 'Kiểm tra', false);
           await t.enterText(find.byType(TextField), 'sxxxxx');
+          await t.pump();
           await t.pump(const Duration(milliseconds: 500));
           checkAction(t, 'Kiểm tra', true);
           if (kind == 'typing') {
