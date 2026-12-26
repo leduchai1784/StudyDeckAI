@@ -37,6 +37,17 @@ class _FailFirstWrite extends InMemorySharedPreferencesStore {
   }
 }
 
+double _contrast(Color foreground, Color background) {
+  final f = foreground.computeLuminance() + 0.05;
+  final b = background.computeLuminance() + 0.05;
+  return f > b ? f / b : b / f;
+}
+
+void _readable(Color foreground, Color background, String label) {
+  expect(_contrast(foreground, background), greaterThanOrEqualTo(4.5),
+      reason: '$label: $foreground on $background');
+}
+
 void main() {
   useWritingTranslationFixture();
   final boundary = GlobalKey();
@@ -61,7 +72,8 @@ void main() {
   tearDown(() => UserScope.instance.selectForTesting(null));
 
   for (final width in [320.0, 390.0]) {
-    Future<void> mount(WidgetTester t, Widget home) async {
+    Future<void> mount(WidgetTester t, Widget home,
+        {ThemeMode mode = ThemeMode.light}) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = Size(width, width == 320 ? 640 : 844);
       addTearDown(t.view.reset);
@@ -70,6 +82,8 @@ void main() {
           child: MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: mode,
               builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context).copyWith(
                       textScaler: TextScaler.linear(width == 320 ? 1.6 : 1)),
@@ -119,6 +133,67 @@ void main() {
       await t.tap(send);
       await t.tap(send);
       await t.pumpAndSettle();
+    }
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('Translation hint, jump and comparison contrast $width $mode',
+          (t) async {
+        final exercise = WritingTranslationExercise.fromJson({
+          'exercise_id': 'buoc1-theme-fixture',
+          'title': 'Hai câu luyện viết',
+          'sentences': [
+            {'vi': 'Tôi học.', 'answer': 'I study.'},
+            {'vi': 'Tôi đọc.', 'answer': 'I read.'},
+          ],
+        });
+        await mount(t, WritingTranslationPracticeScreen(exercise: exercise),
+            mode: mode);
+        await t.pumpAndSettle();
+        Color fill(Finder box) =>
+            (t.widget<Container>(box).decoration! as BoxDecoration).color!;
+        Color ink(Finder box) => t.widget<Text>(
+            find.descendant(of: box, matching: find.byType(Text)).first
+          ).style!.color!;
+        final hint = find.byKey(const ValueKey('writing-hint-word-0'));
+        expect(hint, findsOneWidget);
+        _readable(ink(hint), fill(hint), 'masked hint');
+        await t.ensureVisible(hint);
+        await t.tap(hint);
+        await t.pumpAndSettle();
+        _readable(ink(hint), fill(hint), 'revealed hint');
+        final maskedAgain = find.byKey(const ValueKey('writing-hint-word-1'));
+        _readable(ink(maskedAgain), fill(maskedAgain), 'remaining masked hint');
+        await tap(t, '1/2');
+        final current = find.byKey(const ValueKey('writing-sentence-jump-0'));
+        _readable(ink(current), fill(current), 'current sentence');
+        await t.tap(current);
+        await t.pumpAndSettle();
+        // Non-matching response is only a comparison, not a failure score.
+        await submit(t, 'A different translation.');
+        expect(find.textContaining('Đối chiếu'), findsOneWidget);
+        final reference = find.byType(SelectableText);
+        expect(reference, findsOneWidget);
+        final comparison = find.ancestor(
+            of: reference,
+            matching: find.byWidgetPredicate(
+                (w) => w is Container && w.key is GlobalKey));
+        expect(comparison, findsOneWidget);
+        final referenceInk = t.widget<SelectableText>(reference).style!.color!;
+        final referenceBackground = fill(comparison);
+        _readable(referenceInk, referenceBackground, 'reference answer');
+        _readable(
+            t.widget<Text>(find.text('Bản dịch tham khảo')).style!.color!,
+            referenceBackground, 'reference label');
+        _readable(
+            t.widget<Text>(find.text('A different translation.')).style!.color!,
+            referenceBackground, 'typed comparison');
+        await tap(t, 'Làm lại');
+        await submit(t, exercise.sentences.first.answer);
+        expect(find.textContaining('khớp bản dịch'), findsOneWidget);
+        _readable(t.widget<SelectableText>(reference).style!.color!,
+            fill(comparison), 'matching reference');
+        expect(t.takeException(), isNull);
+      });
     }
 
     testWidgets('Translation advances one sentence on rapid taps at $width',
