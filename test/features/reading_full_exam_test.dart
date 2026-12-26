@@ -264,6 +264,15 @@ void main() {
     });
   }
 
+  void expectProgressContrast(LinearProgressIndicator bar) {
+    expect(bar.color, isNotNull);
+    expect(bar.backgroundColor, isNotNull);
+    final fill = bar.color!.computeLuminance();
+    final track = bar.backgroundColor!.computeLuminance();
+    final ratio = fill > track ? (fill + .05) / (track + .05) : (track + .05) / (fill + .05);
+    expect(ratio, greaterThanOrEqualTo(3));
+  }
+
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
     testWidgets('40-question Reading follows server grade, scope and review at $width (${dark ? 'dark' : 'light'})',
@@ -294,6 +303,8 @@ void main() {
     void expectProgress(int global, int part, int partTotal, int partNumber) {
       expect(progress('total').value, global / 40);
       expect(progress('part').value, part / partTotal);
+      expectProgressContrast(progress('total'));
+      expectProgressContrast(progress('part'));
       expect(progress('total').semanticsValue, isNull);
       expect(progress('part').semanticsValue, isNull);
       expect(progress('total').semanticsLabel,
@@ -350,6 +361,8 @@ void main() {
     expect(find.text('Tổng kết Reading'), findsOneWidget);
     expect(find.text('Đúng 3/40 câu'), findsOneWidget);
     expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
+    expectProgressContrast(tester.widget<LinearProgressIndicator>(
+        find.byKey(const ValueKey('reading-full-score-progress'))));
     await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
     await waitFor(tester, find.text('Tải lại đáp án'));
     expect(find.text('Ôn đáp án'), findsNothing);
@@ -370,6 +383,8 @@ void main() {
     }
     await reviewQuestion(1);
     expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+    expectProgressContrast(tester.widget<LinearProgressIndicator>(
+        find.byKey(const ValueKey('reading-full-focused-progress'))));
     expect(find.text('Đáp án: TRUE'), findsOneWidget);
     await tap(find.text('Xem đoạn bài đọc'));
     expect(find.text('Public practice passage 1.'), findsOneWidget);
