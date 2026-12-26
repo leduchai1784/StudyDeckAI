@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/storage/user_scope.dart';
 import '../../../models/vocabulary_catalog.dart';
@@ -55,11 +54,13 @@ class IeltsVocabularyTopicCard extends StatefulWidget {
     required this.summary,
     required this.catalog,
     required this.reads,
+    required this.onOpenDetails,
   });
 
   final VocabularyTopicSummary summary;
   final CloudLearningCatalog catalog;
   final IeltsTopicReadQueue reads;
+  final Future<bool> Function(VocabularyTopicSummary) onOpenDetails;
 
   @override
   State<IeltsVocabularyTopicCard> createState() =>
@@ -157,11 +158,13 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
     _openingDetails = true;
     final summary = widget.summary;
     final catalog = widget.catalog;
+    var opened = false;
     try {
-      await context.push('/ielts-topic', extra: summary);
+      opened = await widget.onOpenDetails(summary);
     } finally {
       _openingDetails = false;
-      if (mounted &&
+      if (opened &&
+          mounted &&
           identical(summary, widget.summary) &&
           catalog == widget.catalog) {
         _refresh();
