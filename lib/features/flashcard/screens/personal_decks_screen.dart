@@ -143,7 +143,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     try {
       await context.push<bool>(
         '/create-flashcard',
-        extra: {'preselectedDeckId': deckId},
+        extra: {'preselectedDeckId': deckId, 'personalLease': _lease},
       );
       // Creating a deck from the add-word form may persist even if the form
       // is later cancelled. Always refresh this exact account on return.
@@ -153,41 +153,21 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     }
   }
 
-  Future<void> _reviewDeck(UserCustomDeck deck, List<EduWord> words) async {
+  Future<void> _openDeck(UserCustomDeck deck) async {
     if (!_authorized || _navigating || _editing || _isLoading) return;
-    if (words.isEmpty) {
-      await _navigateToAddWord(deck.id);
-      return;
-    }
     setState(() => _navigating = true);
     try {
-      // Re-read the exact source rather than entering on the displayed
-      // snapshot if a different view changed its membership.
       final decks = await _progressService.getCustomDecks(strict: true);
-      final freshDeck = decks.where((item) => item.id == deck.id).firstOrNull;
-      final fresh = (await _progressService.getCustomWords(strict: true))
-          .where((word) => (word.customDeckId ?? 'default_personal') == deck.id)
-          .toList();
       if (!mounted || !_authorized ||
           ModalRoute.of(context)?.isCurrent != true) return;
-      if (freshDeck == null || fresh.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Bộ thẻ đã thay đổi. Hãy kiểm tra lại danh sách.'),
-        ));
+      if (!decks.any((item) => item.id == deck.id)) {
         await _loadDecksAndWords();
         return;
       }
-      await context.push(
-        '/flashcard-review',
-        extra: {
-          'level': 'PERSONAL',
-          'personalDeckId': freshDeck.id,
-          'personalLease': _lease,
-          'levelTitle': freshDeck.name,
-          'mode': 'study',
-          'customWords': fresh,
-        },
-      );
+      await context.push('/personal-decks/detail', extra: {
+        'deckId': deck.id,
+        'personalLease': _lease,
+      });
       if (mounted && _authorized) await _loadDecksAndWords();
     } catch (_) {
       if (mounted && _authorized) {
@@ -391,15 +371,12 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   final deckIconFill = deckTint(deckColor, surface, .15);
                                   final deckBadgeFill = deckTint(deckColor, surface, .12);
 
-                                  return Container(
-                                    decoration: BoxDecoration(
-                                      color: AppColors.of(context).surface,
-                                      borderRadius:
-                                          BorderRadius.circular(AppRadius.card),
-                                      border: Border.all(
-                                          color: AppColors.of(context)
-                                              .outlineVariant),
-                                    ),
+                                  return Card(
+                                    child: InkWell(
+                                      key: ValueKey('personal-open-${deck.id}'),
+                                      onTap: _editing || _navigating
+                                          ? null : () => _openDeck(deck),
+                                      borderRadius: BorderRadius.circular(AppRadius.card),
                                     child: Padding(
                                       padding: const EdgeInsets.all(16.0),
                                       child: Column(
@@ -462,6 +439,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                   ],
                                                 ),
                                               ),
+                                              const Icon(Icons.chevron_right),
                                               PopupMenuButton<String>(
                                                 icon: Icon(Icons.more_vert,
                                                     size:
@@ -573,53 +551,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                               ),
                                             ],
                                           ],
-                                          const SizedBox(height: 14),
-
-                                          // Actions Row: [ Học bộ này ] + [ + Thêm từ ]
-                                          LearningGrid(
-                                            compact: true,
-                                            children: [
-                                              if (words.isNotEmpty)
-                                              ElevatedButton.icon(
-                                                onPressed: _editing || _navigating ? null : () =>
-                                                    _reviewDeck(deck, words),
-                                                icon: const Icon(
-                                                    Icons.play_arrow_rounded,
-                                                    size: AppDimensions
-                                                        .iconSmall),
-                                                label: const Text('Học bộ này'),
-                                                style: ElevatedButton.styleFrom(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        vertical: 10)),
-                                              ),
-                                              OutlinedButton.icon(
-                                                onPressed: _editing || _navigating ? null : () =>
-                                                    _navigateToAddWord(deck.id),
-                                                icon: const Icon(Icons.add,
-                                                    size: AppDimensions
-                                                        .iconExtraSmall),
-                                                label: const Text('Thêm từ'),
-                                                style: OutlinedButton.styleFrom(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      vertical: 10,
-                                                      horizontal: 12),
-                                                  side: BorderSide(
-                                                      color:
-                                                          AppColors.of(context)
-                                                              .outlineVariant),
-                                                  shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              AppRadius
-                                                                  .button)),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
                                         ],
                                       ),
+                                    ),
                                     ),
                                   );
                                 },

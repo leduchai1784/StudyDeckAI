@@ -1,0 +1,261 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+
+const _wordsKey = 'studydeck_custom_flashcards_v1';
+const _ownerKey = 'user:private-detail-owner:private:v1';
+
+Future<String> _seed() async {
+  final service = FlashcardProgressService();
+  final deck = await service.createCustomDeck(name: 'Fixture private deck');
+  await service.addCustomWord(
+      title: 'Alpha', viword: 'Nghĩa Alpha', example: 'Alpha example.',
+      transcription: '/ælfə/', customDeckId: deck.id);
+  await service.addCustomWord(
+      title: 'Beta', viword: 'Nghĩa Beta', customDeckId: deck.id);
+  return deck.id;
+}
+
+Future<GlobalKey> _mount(WidgetTester tester, double width, bool dark) async {
+  tester.view.physicalSize = Size(width, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(
+    initialLocation: '/personal-decks',
+    routes: userRoutes.whereType<GoRoute>().where((route) =>
+        ['/personal-decks', '/personal-decks/detail', '/create-flashcard',
+         '/deck-quiz', '/flashcard-review'].contains(route.path)).toList(),
+  );
+  addTearDown(router.dispose);
+  final key = GlobalKey();
+  await tester.pumpWidget(RepaintBoundary(
+    key: key,
+    child: MaterialApp.router(
+      routerConfig: router,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return key;
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _capture(WidgetTester tester, GlobalKey surface, String label) async {
+  const path = String.fromEnvironment('PERSONAL_DECK_CAPTURE_DIR');
+  if (path.isEmpty) return;
+  await tester.runAsync(() async {
+    final boundary = surface.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1.5);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    await File('$path/$label.png').writeAsBytes(png!.buffer.asUint8List());
+    image.dispose();
+  });
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final fonts = FontLoader('BeVietnamPro');
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      fonts.addFont(rootBundle.load(
+        'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+    }
+    await fonts.load();
+    await (FontLoader('MaterialIcons')
+        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  });
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('private-detail-owner');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (_) async => 1);
+  });
+  tearDown(() {
+    UserScope.instance.selectForTesting(null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
+  });
+
+  test('exact edit and retire retain original identity, unrelated bytes and receipts', () async {
+    final deck = await _seed();
+    final service = FlashcardProgressService();
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      final rows = jsonDecode(prefs.getString(_wordsKey)!) as List;
+      (rows.first as Map)['future_metadata'] = {'keep': 42};
+      await prefs.setString(_wordsKey, jsonEncode(rows));
+    });
+    final beforeEdit = (await service.getWordsForCustomDeck(deck)).first;
+    await service.updateCustomWord(
+        deckId: deck, expected: beforeEdit, title: beforeEdit.title,
+        viword: 'Edited meaning', transcription: '', description: '',
+        videscription: '', example: '');
+    final edited = (await service.getWordsForCustomDeck(deck)).first;
+    expect(edited.id, beforeEdit.id);
+    expect(edited.viword, 'Edited meaning');
+    await expectLater(service.updateCustomWord(
+        deckId: deck, expected: beforeEdit, title: 'Stale', viword: 'stale',
+        transcription: '', description: '', videscription: '', example: ''),
+        throwsStateError);
+    final current = await service.getPersonalQuizWords(deck);
+    final answers = [
+      (word: current.first, correct: false),
+      (word: current.last, correct: true),
+    ];
+    final session = QuizSession(
+        id: 'fixture-private-round', deckId: deck, totalQuestions: 2,
+        correctAnswers: 1, score: 50, completedAt: DateTime.utc(2026));
+    await service.recordPersonalQuizResult(session, answers);
+    final prefs = await SharedPreferences.getInstance();
+    final receiptBytes = prefs.getString(_ownerKey);
+    await service.recordPersonalQuizResult(session, answers);
+    expect(prefs.getString(_ownerKey), receiptBytes);
+    expect((await service.getQuizSessions(deck)).single.score, 50);
+    final stats = (await service.getCardStats(deck)).map((id, stat) => MapEntry(id, stat.toJson()));
+    await service.toggleFavoriteWordId(edited.id);
+    await service.saveDeckCheckpoint('PERSONAL', wordIds: current.map((w) => w.id).toList(),
+        personalDeckId: deck, index: 0);
+    expect(await service.getPersonalResume(deck), current.first.id);
+    await service.removeCustomWordFromDeck(deck, edited);
+    expect(await service.getPersonalResume(deck), isNull);
+    expect((await service.getWordsForCustomDeck(deck)).single.id, current.last.id);
+    expect((await service.getCustomWords()).map((w) => w.id), contains(edited.id));
+    expect(await service.getFavoriteWordIds(), contains(edited.id));
+    expect((await service.getQuizSessions(deck)).single.id, session.id);
+    expect((await service.getCardStats(deck)).map((id, stat) => MapEntry(id, stat.toJson())), stats);
+    final rows = await storage.run(() async =>
+        jsonDecode((await storage.open()).getString(_wordsKey)!) as List);
+    expect((rows.first as Map)['future_metadata'], {'keep': 42});
+    expect(await service.getPersonalQuizWords(deck), isEmpty);
+  });
+
+  testWidgets('private detail, edit, real quiz receipt, wrong review and retirement', (tester) async {
+    final deck = await _seed();
+    final service = FlashcardProgressService();
+    final surface = await _mount(tester, 320, false);
+    await _tap(tester, find.byKey(ValueKey('personal-open-$deck')));
+    expect(find.text('2 thẻ từ vựng'), findsOneWidget);
+    expect(find.text('Học bộ này'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'alpha');
+    await tester.pumpAndSettle();
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Beta'), findsNothing);
+    await _tap(tester, find.byTooltip('Xóa tìm kiếm'));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final alpha = (await service.getWordsForCustomDeck(deck))
+        .singleWhere((word) => word.title == 'Alpha');
+    await _tap(tester, find.byKey(ValueKey('personal-word-detail-${alpha.id}')));
+    expect(find.text('Alpha example.'), findsOneWidget);
+    expect(find.byTooltip('Nghe phát âm'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Đóng'));
+    await _tap(tester, find.byTooltip('Quản lý Alpha'));
+    await _tap(tester, find.text('Sửa từ'));
+    expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, 'Alpha');
+    await tester.ensureVisible(find.byType(TextField).at(1));
+    await tester.enterText(find.byType(TextField).at(1), 'Nghĩa Alpha mới');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await _capture(tester, surface, 'edit-320-light');
+    await _tap(tester, find.byKey(const ValueKey('personal-word-save')));
+    expect(find.text('Nghĩa Alpha mới'), findsOneWidget);
+    expect((await service.getWordsForCustomDeck(deck))
+        .singleWhere((word) => word.title == 'Alpha').id, alpha.id);
+    await _capture(tester, surface, 'detail-320-light');
+
+    // Starting and leaving a partial round never creates a score/receipt.
+    await _tap(tester, find.text('Kiểm tra'));
+    expect(find.text('Câu 1 / 2'), findsOneWidget);
+    await _tap(tester, find.text('Nghĩa Beta'));
+    expect(await service.getQuizSessions(deck), isEmpty);
+    expect(await service.getCardStats(deck), isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('2 thẻ từ vựng'), findsOneWidget);
+    expect(await service.getQuizSessions(deck), isEmpty);
+
+    await _tap(tester, find.text('Kiểm tra'));
+    String current() => find.text('Alpha').evaluate().isNotEmpty ? 'Alpha' : 'Beta';
+    String meaning(String word) => word == 'Alpha' ? 'Nghĩa Alpha mới' : 'Nghĩa Beta';
+    final first = current();
+    final correct = meaning(first);
+    final wrong = meaning(first == 'Alpha' ? 'Beta' : 'Alpha');
+    await _tap(tester, find.text(wrong));
+    expect(find.text('Đã trả lời 1/2'), findsOneWidget);
+    expect(await service.getQuizSessions(deck), isEmpty);
+    await _capture(tester, surface, 'quiz-320-light');
+    await _tap(tester, find.text('Câu tiếp theo'));
+    expect(find.text('Câu 2 / 2'), findsOneWidget);
+    await _tap(tester, find.text(meaning(current())));
+    await _tap(tester, find.text('Xem kết quả kiểm tra'));
+    expect(find.text('Điểm số / 100'), findsOneWidget);
+    expect((await service.getQuizSessions(deck)).single.score, 50);
+    await _capture(tester, surface, 'summary-320-light');
+    await _tap(tester, find.text('Ôn câu sai'));
+    expect(find.text('Bạn chọn: $wrong'), findsOneWidget);
+    expect(find.text('Đáp án: $correct'), findsOneWidget);
+    await _capture(tester, surface, 'review-320-light');
+    await _tap(tester, find.byTooltip('Đóng'));
+    expect(await service.getQuizSessions(deck), hasLength(1));
+    await _tap(tester, find.text('Quay về bộ thẻ'));
+    expect(find.text('Nghĩa Alpha mới'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Quản lý Alpha'));
+    await _tap(tester, find.text('Bỏ khỏi bộ thẻ'));
+    expect(find.textContaining('kết quả học cũ vẫn được giữ'), findsOneWidget);
+    await _tap(tester, find.text('Bỏ khỏi bộ thẻ'));
+    expect(find.text('Alpha'), findsNothing);
+    expect(find.text('1 thẻ từ vựng'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Kiểm tra')).onPressed, isNull);
+    expect(await service.getQuizSessions(deck), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark detail and stale private quiz/account switch', (tester) async {
+    final deck = await _seed();
+    final surface = await _mount(tester, 390, true);
+    await _tap(tester, find.byKey(ValueKey('personal-open-$deck')));
+    await _capture(tester, surface, 'detail-390-dark');
+    await _tap(tester, find.text('Kiểm tra'));
+    await _tap(tester, find.text('Nghĩa Alpha'));
+    await _capture(tester, surface, 'quiz-390-dark');
+    UserScope.instance.selectForTesting('another-owner');
+    await tester.pumpAndSettle();
+    expect(find.text('Tài khoản đã thay đổi'), findsOneWidget);
+    expect(find.text('Nghĩa Alpha'), findsNothing);
+    expect(find.text('Câu tiếp theo'), findsNothing);
+    expect(await FlashcardProgressService().getAllQuizSessions(), isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
+    expect(find.text('Alpha'), findsNothing);
+    UserScope.instance.selectForTesting('private-detail-owner');
+    await tester.pumpAndSettle();
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
+    expect(await FlashcardProgressService().getQuizSessions(deck), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1443,6 +1443,184 @@ class FlashcardProgressService {
     });
   }
 
+  /// Resolve a private card by exact deck + ID and unchanged content.
+  /// A favorite ID alone cannot establish private ownership.
+  Future<({List<dynamic> rows, int index, List<EduWord> words})>
+      _editablePersonalCard(String deckId, EduWord expected) async {
+    final decks = await getCustomDecks(strict: true);
+    if (!decks.any((deck) => deck.id == deckId) ||
+        (expected.customDeckId ?? 'default_personal') != deckId) {
+      throw StateError('Personal deck no longer exists');
+    }
+    final words = await getCustomWords(strict: true);
+    final index = words.indexWhere((word) =>
+        word.id == expected.id &&
+        (word.customDeckId ?? 'default_personal') == deckId);
+    if (index == -1 ||
+        jsonEncode(words[index].toJson()) != jsonEncode(expected.toJson())) {
+      throw StateError('Personal card changed');
+    }
+    final raw = (await _storage.open()).getString(_customWordsKey);
+    if (raw == null) throw StateError('Missing personal word inventory');
+    return (rows: jsonDecode(raw) as List, index: index, words: words);
+  }
+
+  Future<void> updateCustomWord({
+    required String deckId,
+    required EduWord expected,
+    required String title,
+    required String viword,
+    required String transcription,
+    required String description,
+    required String videscription,
+    required String example,
+  }) =>
+      _storage.run(() async {
+        if (title.trim().isEmpty || viword.trim().isEmpty) {
+          throw const FormatException('Empty personal word or meaning');
+        }
+        final card = await _editablePersonalCard(deckId, expected);
+        final row = Map<String, dynamic>.from(card.rows[card.index] as Map);
+        final acf = Map<String, dynamic>.from(row['acf'] as Map? ?? {});
+        final updated = {
+          'viword': viword.trim(),
+          'transcription': transcription.trim(),
+          'description': description.trim(),
+          'videscription': videscription.trim(),
+          'example': example.trim(),
+        };
+        // Preserve every unrelated field and the exact historical identity.
+        // Both legacy direct fields and ACF fields must agree when cleared.
+        row.addAll(updated);
+        acf.addAll(updated);
+        row['title'] = title.trim();
+        row['acf'] = acf;
+        card.rows[card.index] = row;
+        await (await _storage.open()).setString(
+            _customWordsKey, jsonEncode(card.rows));
+      });
+
+  /// Retire one card from its visible deck, like deleting deck metadata does.
+  /// The word/favorite and historical evidence remain on the device; only the
+  /// current membership and an affected presentation checkpoint change.
+  Future<void> removeCustomWordFromDeck(String deckId, EduWord expected) =>
+      _storage.run(() async {
+        final card = await _editablePersonalCard(deckId, expected);
+        final decks = await getCustomDecks(strict: true);
+        final base = 'retired_word_${Uri.encodeComponent(deckId)}_${expected.id}';
+        var retiredId = base;
+        var suffix = 0;
+        while (decks.any((deck) => deck.id == retiredId) ||
+            card.words.any((word) =>
+                word.customDeckId == retiredId && word.id == expected.id)) {
+          retiredId = '${base}_${++suffix}';
+        }
+        final row = Map<String, dynamic>.from(card.rows[card.index] as Map);
+        final acf = Map<String, dynamic>.from(row['acf'] as Map? ?? {});
+        row['custom_deck_id'] = retiredId;
+        acf['custom_deck_id'] = retiredId;
+        row['acf'] = acf;
+        card.rows[card.index] = row;
+        final prefs = await _storage.open();
+        await prefs.setString(_customWordsKey, jsonEncode(card.rows));
+        if (prefs.getInt(_personalResumeKey(deckId)) == expected.id) {
+          await prefs.remove(_personalResumeKey(deckId));
+          await prefs.remove(_personalResumeTimeKey(deckId));
+        }
+      });
+
+  /// Private quizzes use this exact local deck and only real distinct meanings.
+  /// The legacy quiz history namespace is case-insensitive, so ambiguous
+  /// aliases or reserved catalog identities cannot produce a private receipt.
+  Future<List<EduWord>> getPersonalQuizWords(String deckId) =>
+      _storage.run(() async {
+        final decks = await getCustomDecks(strict: true);
+        final key = deckId.toUpperCase();
+        const reserved = {
+          'PERSONAL', 'FAVORITES', 'SM2_REVIEW', 'IELTS',
+          'SAMPLE_LIBRARY', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2',
+        };
+        final all = await getCustomWords(strict: true);
+        if (reserved.contains(key) ||
+            !decks.any((deck) => deck.id == deckId) ||
+            decks.where((deck) => deck.id.toUpperCase() == key).length != 1 ||
+            all.any((word) {
+              final id = word.customDeckId ?? 'default_personal';
+              return id.toUpperCase() == key && id != deckId;
+            })) {
+          throw StateError('Private quiz identity is unavailable');
+        }
+        final words = all.where((word) =>
+            (word.customDeckId ?? 'default_personal') == deckId &&
+            word.title.trim().isNotEmpty && word.viword.trim().isNotEmpty)
+            .toList();
+        final titles = <String, int>{};
+        for (final word in words) {
+          final title = word.title.trim().toLowerCase();
+          titles[title] = (titles[title] ?? 0) + 1;
+        }
+        final eligible = words.where((word) =>
+            titles[word.title.trim().toLowerCase()] == 1).toList();
+        if (eligible.map((word) => word.viword.trim()).toSet().length < 2) {
+          return [];
+        }
+        return eligible;
+      });
+
+  /// Commit one complete private quiz and its exact answers atomically.
+  /// A retry is idempotent; corrupt or mismatched history is never replaced.
+  Future<void> recordPersonalQuizResult(
+      QuizSession session, List<({EduWord word, bool correct})> answers) =>
+      _storage.run(() async {
+        final current = await getPersonalQuizWords(session.deckId);
+        if (session.id.trim().isEmpty ||
+            answers.length < 2 || answers.length > 15 ||
+            answers.length != session.totalQuestions ||
+            answers.where((answer) => answer.correct).length != session.correctAnswers ||
+            !session.score.isFinite ||
+            (session.score - session.correctAnswers / answers.length * 100).abs() > 1e-8 ||
+            answers.map((answer) => answer.word.id).toSet().length != answers.length ||
+            answers.any((answer) => !current.any((word) =>
+                jsonEncode(word.toJson()) == jsonEncode(answer.word.toJson())))) {
+          throw const FormatException('Invalid private quiz receipt');
+        }
+        final prefs = await _storage.open();
+        final key = '$_quizResultsPrefix${session.deckId.toUpperCase()}';
+        final raw = prefs.getString(key);
+        final rows = raw == null ? <dynamic>[] : jsonDecode(raw) as List;
+        for (final item in rows) {
+          final row = item as Map<String, dynamic>;
+          if (row['id'] is! String || row['deck_id'] != session.deckId ||
+              row['total_questions'] is! int || row['correct_answers'] is! int ||
+              row['score'] is! num || row['completed_at'] is! String ||
+              DateTime.tryParse(row['completed_at'] as String) == null) {
+            throw const FormatException('Invalid private quiz history');
+          }
+          final saved = QuizSession.fromJson(row);
+          if (saved.totalQuestions <= 0 ||
+              saved.correctAnswers < 0 || saved.correctAnswers > saved.totalQuestions ||
+              !saved.score.isFinite || saved.score < 0 || saved.score > 100 ||
+              (saved.score - saved.correctAnswers / saved.totalQuestions * 100).abs() > .500000001) {
+            throw const FormatException('Invalid private quiz history');
+          }
+          if (saved.id == session.id) {
+            if (jsonEncode(saved.toJson()) != jsonEncode(session.toJson())) {
+              throw const FormatException('Conflicting private quiz receipt');
+            }
+            return;
+          }
+        }
+        // Validate the entire existing stat store before the legacy writer
+        // reads it tolerantly. This transaction either commits all or none.
+        await getCardStats(session.deckId, strict: true, verifyAnswers: true);
+        for (final answer in answers) {
+          await updateCardAnswer(session.deckId, answer.word.id, answer.correct);
+        }
+        rows.insert(0, session.toJson());
+        await prefs.setString(key, jsonEncode(rows.take(20).toList()));
+        await recordTodayStudyActivity();
+      });
+
   Future<Set<int>> getFavoriteWordIds() async {
     return _storage.run(() async {
       final prefs = await _storage.open();

@@ -20,11 +20,13 @@ import '../deck_words.dart';
 class DeckQuizScreen extends StatefulWidget {
   final String deckId;
   final String deckTitle;
+  final UserLease? personalLease;
 
   const DeckQuizScreen({
     super.key,
     required this.deckId,
     required this.deckTitle,
+    this.personalLease,
   });
 
   @override
@@ -48,7 +50,13 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
   final UserLease _lease = UserScope.instance.capture();
-  bool get _current => mounted && _lease.isCurrent;
+  bool get _private => widget.personalLease != null;
+  bool get _authorized => _lease.isCurrent &&
+      (!_private || (widget.personalLease!.owner != null &&
+          widget.personalLease!.isCurrent &&
+          widget.personalLease!.owner == _lease.owner &&
+          widget.personalLease!.generation == _lease.generation));
+  bool get _current => mounted && _authorized;
 
   bool _isLoading = true;
   bool _loadError = false;
@@ -61,6 +69,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   bool _isQuizFinished = false;
   bool _savingResult = false;
   Timer? _autoAdvance;
+  final _privateAnswers = <int, int>{};
+  QuizSession? _pendingPrivateReceipt;
 
   @override
   void initState() {
@@ -79,10 +89,14 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   }
 
   void _scopeChanged() {
-    if (!mounted || _lease.isCurrent) return;
+    if (!mounted || _authorized) return;
     _autoAdvance?.cancel();
     _ttsService.stop();
-    setState(() {});
+    setState(() {
+      _questions = [];
+      _privateAnswers.clear();
+      _pendingPrivateReceipt = null;
+    });
   }
 
   Future<void> _generateQuiz() async {
@@ -94,11 +108,15 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     });
     try {
       final upperKey = widget.deckId.toUpperCase();
-      final grouped = await _eduwordsService
-          .fetchWordsByLevel()
-          .timeout(const Duration(seconds: 20));
+      final grouped = _private
+          ? <String, List<EduWord>>{}
+          : await _eduwordsService.fetchWordsByLevel()
+              .timeout(const Duration(seconds: 20));
       if (!_current) return;
-      final words = wordsForDeck(grouped, upperKey);
+      final words = _private
+          ? await _progressService.getPersonalQuizWords(widget.deckId)
+          : wordsForDeck(grouped, upperKey);
+      if (!_current) return;
 
       if (words.isEmpty) {
         if (_current) {
@@ -118,7 +136,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         }
       }
       // Also include other levels as distractors if deck has few words
-      if (allMeanings.length < 4) {
+      if (!_private && allMeanings.length < 4) {
         grouped.forEach((_, list) {
           for (final w in list) {
             if (w.viword.isNotEmpty && !allMeanings.contains(w.viword)) {
@@ -162,6 +180,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
           _selectedAnswerIndex = null;
           _hasAnswered = false;
           _correctAnswers = 0;
+          _privateAnswers.clear();
+          _pendingPrivateReceipt = null;
           _isQuizFinished = false;
           _isLoading = false;
         });
@@ -193,10 +213,17 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     setState(() {
       _selectedAnswerIndex = optionIndex;
       _hasAnswered = true;
+      if (_private) _privateAnswers[displayedIndex] = optionIndex;
       if (isCorrect) {
         _correctAnswers++;
       }
     });
+
+    if (_private) {
+      // A private round uses one atomic receipt and explicit confirmation.
+      // No partial or repeated score is written for an unfinished round.
+      return;
+    }
 
     // Update card learning stat
     _progressService.updateCardAnswer(
@@ -237,8 +264,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     final total = _questions.length;
     final double score = total > 0 ? (_correctAnswers / total) * 100 : 0.0;
 
-    final session = QuizSession(
-      id: 'quiz_${DateTime.now().millisecondsSinceEpoch}',
+    final session = _pendingPrivateReceipt ?? QuizSession(
+      id: 'quiz_${DateTime.now().microsecondsSinceEpoch}',
       deckId: widget.deckId,
       totalQuestions: total,
       correctAnswers: _correctAnswers,
@@ -247,10 +274,21 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     );
 
     try {
-      await _progressService.recordQuizResult(session);
+      if (_private) {
+        _pendingPrivateReceipt ??= session;
+        await _progressService.recordPersonalQuizResult(session, [
+          for (final entry in _privateAnswers.entries)
+            (
+              word: _questions[entry.key].word,
+              correct: entry.value == _questions[entry.key].correctIndex,
+            ),
+        ]);
+      } else {
+        await _progressService.recordQuizResult(session);
+      }
       if (_current) setState(() => _isQuizFinished = true);
     } catch (_) {
-      if (mounted && _lease.isCurrent) {
+      if (_current) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Chưa lưu được kết quả. Vui lòng thử lại.'),
         ));
@@ -265,14 +303,14 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     // The route itself can contain a loader, a retry, no questions or a
     // score-only summary. None are actual quiz practice.
     return StudyTimeRoutePhase(
-      active: _lease.isCurrent && !_isLoading && !_loadError &&
+      active: _authorized && !_isLoading && !_loadError &&
           !_savingResult && !_isQuizFinished && _questions.isNotEmpty,
       child: _buildQuizPage(context),
     );
   }
 
   Widget _buildQuizPage(BuildContext context) {
-    if (!_lease.isCurrent) {
+    if (!_authorized) {
       return const LearningPage(
         title: 'Kiểm tra từ vựng',
         showBackButton: true,
@@ -293,7 +331,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
             LearningStatePanel(
                 kind: LearningStateKind.error,
                 onRetry: () {
-                  CloudLearningCatalog.instance.clearCache();
+                  if (!_private) CloudLearningCatalog.instance.clearCache();
                   _generateQuiz();
                 }),
           ]);
@@ -320,8 +358,10 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
           child: _isLoading
               ? const Center(child: CustomLoading())
               : _questions.isEmpty
-                  ? const Center(
-                      child: Text('Không đủ từ vựng để tạo bài kiểm tra.'))
+                  ? Center(
+                      child: Text(_private
+                          ? 'Cần ít nhất hai từ có nghĩa khác nhau.'
+                          : 'Không đủ từ vựng để tạo bài kiểm tra.'))
                   : _isQuizFinished
                       ? _buildQuizResultView()
                       : _buildQuizActiveView()),
@@ -330,9 +370,11 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
   // Active Quiz View
   Widget _buildQuizActiveView() {
+    if (_private) return _buildPrivateQuestion();
     final currentQ = _questions[_currentIndex];
     final displayedIndex = _currentIndex;
-    final progressVal = (displayedIndex + 1) / _questions.length;
+    final progressVal = (_private ? _privateAnswers.length : displayedIndex + 1) /
+        _questions.length;
 
     return SafeArea(
       child: Padding(
@@ -353,7 +395,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                       ),
                 ),
                 Text(
-                  'Đúng: $_correctAnswers',
+                  _private ? 'Đã trả lời ${_privateAnswers.length}/${_questions.length}'
+                      : 'Đúng: $_correctAnswers',
                   style: Theme.of(context).textTheme.titleSmall!.copyWith(
                         fontWeight: FontWeight.w600,
                         color: LearningArea.vocabulary.foregroundFor(context),
@@ -588,6 +631,188 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     );
   }
 
+  Widget _buildPrivateQuestion() {
+    final colors = AppColors.of(context);
+    final question = _questions[_currentIndex];
+    final index = _currentIndex;
+    final type = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Text('Câu ${index + 1} / ${_questions.length}',
+                          style: type.titleSmall),
+                      Text('Đã trả lời ${_privateAnswers.length}/${_questions.length}'),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.s8),
+                  LinearProgressIndicator(
+                      value: _privateAnswers.length / _questions.length,
+                      semanticsLabel: 'Tiến độ trả lời'),
+                  const SizedBox(height: AppSpace.s12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpace.s16),
+                      child: Column(children: [
+                        Text(question.word.title,
+                            style: type.titleLarge, textAlign: TextAlign.center),
+                        if (question.word.formattedTranscription.isNotEmpty)
+                          Text(question.word.formattedTranscription,
+                            style: AppTheme.ipaStyle(context: context, fontSize: 16)),
+                        IconButton(
+                          tooltip: 'Nghe phát âm',
+                          icon: const Icon(Icons.volume_up_rounded),
+                          onPressed: () {
+                            if (_current) _ttsService.speak(question.word.title);
+                          },
+                        ),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s12),
+                  Text('Chọn nghĩa tiếng Việt đúng', style: type.titleSmall),
+                  const SizedBox(height: AppSpace.s8),
+                  for (final (optionIndex, option) in question.options.indexed) ...[
+                    Builder(builder: (context) {
+                      final correct = _hasAnswered && optionIndex == question.correctIndex;
+                      final wrong = _hasAnswered &&
+                          optionIndex == _selectedAnswerIndex && !correct;
+                      final fill = correct
+                          ? LearningArea.vocabulary.backgroundFor(context)
+                          : wrong ? colors.errorContainer : colors.surface;
+                      final ink = correct
+                          ? LearningArea.vocabulary.foregroundFor(context)
+                          : wrong ? colors.onErrorContainer : colors.onSurface;
+                      return Semantics(
+                        button: true,
+                        selected: optionIndex == _selectedAnswerIndex,
+                        child: InkWell(
+                          onTap: _hasAnswered ? null : () => _selectAnswer(index, optionIndex),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSpace.s12),
+                            decoration: BoxDecoration(
+                              color: fill,
+                              borderRadius: BorderRadius.circular(AppRadius.card),
+                              border: Border.all(color: correct || wrong ? ink : colors.outline),
+                            ),
+                            child: Row(children: [
+                              Text(String.fromCharCode(65 + optionIndex),
+                                  style: type.titleSmall?.copyWith(color: ink)),
+                              const SizedBox(width: AppSpace.s12),
+                              Expanded(child: Text(option,
+                                  style: type.bodyLarge?.copyWith(color: ink))),
+                              if (correct || wrong)
+                                Icon(correct ? Icons.check_circle : Icons.cancel,
+                                    color: ink, size: AppDimensions.iconSmall),
+                            ]),
+                          ),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: AppSpace.s8),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpace.s8),
+            FilledButton(
+              onPressed: !_hasAnswered || _savingResult
+                  ? null : () => _goToNextQuestion(index),
+              child: Text(_savingResult
+                  ? 'Đang lưu…'
+                  : index + 1 == _questions.length
+                      ? 'Xem kết quả kiểm tra' : 'Câu tiếp theo'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showWrongAnswers() async {
+    if (!_private || !_current || !_isQuizFinished) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => ListenableBuilder(
+        listenable: UserScope.instance,
+        builder: (context, _) {
+          final colors = AppColors.of(context);
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .8),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.s16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Expanded(child: Text(
+                        _authorized ? 'Ôn câu sai' : 'Tài khoản đã thay đổi',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      )),
+                      IconButton(
+                        tooltip: 'Đóng',
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ]),
+                    if (_authorized)
+                      Flexible(child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final entry in _privateAnswers.entries)
+                            if (entry.value != _questions[entry.key].correctIndex)
+                              Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(AppSpace.s12),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(_questions[entry.key].word.title,
+                                          style: Theme.of(context).textTheme.titleMedium),
+                                      const SizedBox(height: AppSpace.s8),
+                                      Container(
+                                        padding: const EdgeInsets.all(AppSpace.s8),
+                                        color: colors.errorContainer,
+                                        child: Text('Bạn chọn: ${_questions[entry.key].options[entry.value]}',
+                                            style: TextStyle(color: colors.onErrorContainer)),
+                                      ),
+                                      const SizedBox(height: AppSpace.s4),
+                                      Container(
+                                        padding: const EdgeInsets.all(AppSpace.s8),
+                                        color: LearningArea.vocabulary.backgroundFor(context),
+                                        child: Text('Đáp án: ${_questions[entry.key].options[_questions[entry.key].correctIndex]}',
+                                            style: TextStyle(color: LearningArea.vocabulary.foregroundFor(context))),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                        ],
+                      )),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   // Quiz Result View
   Widget _buildQuizResultView() {
     final total = _questions.length;
@@ -738,6 +963,17 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               ),
               const SizedBox(height: 30),
 
+              if (_private && _correctAnswers < total) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _showWrongAnswers,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: const Text('Ôn câu sai'),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.s12),
+              ],
               // 2 Action Buttons
               SizedBox(
                 width: double.infinity,
