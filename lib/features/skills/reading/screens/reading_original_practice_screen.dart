@@ -29,6 +29,35 @@ class _ReadingOriginalPracticeScreenState
   int _question = 0;
   bool _questionsOpen = false;
   bool _submitting = false;
+  final _viewOffsets = <String, double>{};
+  var _scroll = ScrollController(keepScrollOffset: false);
+  String get _viewIdentity => _questionsOpen ? 'question-$_question' : 'passage';
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _switchView({required bool questions, required int index}) {
+    if (_questionsOpen == questions && _question == index) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final previous = _scroll;
+    if (previous.hasClients) _viewOffsets[_viewIdentity] = previous.offset;
+    setState(() {
+      _questionsOpen = questions;
+      _question = index;
+      _scroll = ScrollController(
+        initialScrollOffset: _viewOffsets[_viewIdentity] ?? 0,
+        keepScrollOffset: false,
+      );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+  }
+
+  void _selectTab(bool questions) => _switchView(questions: questions, index: _question);
+
+  void _selectQuestion(int index) => _switchView(questions: true, index: index);
 
   Future<void> _submit() async {
     if (_submitting || widget.ownerLease?.isCurrent == false) return;
@@ -89,7 +118,7 @@ class _ReadingOriginalPracticeScreenState
           SafeArea(top: false, child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
             child: PrimaryButton(label: 'Sang câu hỏi',
-                onPressed: () => setState(() => _questionsOpen = true)),
+                onPressed: () => _selectTab(true)),
           )),
       appBar: AppBar(
         title: const Text('Luyện đọc có chấm'),
@@ -151,11 +180,13 @@ class _ReadingOriginalPracticeScreenState
         labelStyle: _questionsOpen == questionsTab
             ? const TextStyle(color: LearnHub.ink)
             : null,
-        onSelected: (_) => setState(() => _questionsOpen = questionsTab),
+        onSelected: (_) => _selectTab(questionsTab),
       );
 
   Widget _passage(BuildContext context) => ListView(
-        key: const PageStorageKey('reading-original-passage-scroll'),
+        key: const ValueKey('reading-original-passage-scroll'),
+        controller: _scroll,
+        primary: false,
         padding: const EdgeInsets.all(16),
         children: [
           _OriginalPanel(
@@ -176,7 +207,9 @@ class _ReadingOriginalPracticeScreenState
     final question = ReadingOriginalPractice.questions[index];
     return ListView(
       // Preserve question scroll when switching to the passage and back.
-      key: PageStorageKey('reading-original-question-$index'),
+      key: ValueKey('reading-original-question-$index'),
+      controller: _scroll,
+      primary: false,
       padding: const EdgeInsets.all(16),
       children: [
 
@@ -236,7 +269,7 @@ class _ReadingOriginalPracticeScreenState
                       label: 'Câu trước',
                       onPressed: index == 0
                           ? null
-                          : () => setState(() => _question = index - 1),
+                          : () => _selectQuestion(index - 1),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -245,7 +278,7 @@ class _ReadingOriginalPracticeScreenState
                       label: index == total - 1 ? 'Nộp bài' : 'Câu tiếp',
                       onPressed: index == total - 1
                           ? _submit
-                          : () => setState(() => _question = index + 1),
+                          : () => _selectQuestion(index + 1),
                     ),
                   ),
                 ],
