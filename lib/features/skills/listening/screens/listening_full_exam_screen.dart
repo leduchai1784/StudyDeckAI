@@ -398,6 +398,10 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
                         label: Text(_rateLabel(rate)),
                         selected: _playbackRate == rate,
                         selectedColor: LearnHub.sky,
+                        disabledColor: _playbackRate == rate ? LearnHub.sky : null,
+                        labelStyle: _playbackRate == rate ?
+                            const TextStyle(color: LearnHub.ink) : null,
+                        checkmarkColor: _playbackRate == rate ? LearnHub.ink : null,
                         onSelected: _canPlay ? (_) async {
                           await _setRate(rate);
                           if (context.mounted) setSheetState(() {});
@@ -564,6 +568,8 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
               label: Text('Part ${i + 1}'),
               selected: _part == i,
               selectedColor: LearnHub.sky,
+              labelStyle: _part == i ? const TextStyle(color: LearnHub.ink) : null,
+              checkmarkColor: _part == i ? LearnHub.ink : null,
               onSelected: (_) => _switchPart(i),
             ),
         ],
@@ -641,6 +647,10 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
                   label: Text(option.label),
                   selected: _answers[question.id] == option.value,
                   selectedColor: LearnHub.sky,
+                  disabledColor: _answers[question.id] == option.value ? LearnHub.sky : null,
+                  labelStyle: _answers[question.id] == option.value ?
+                      const TextStyle(color: LearnHub.ink) : null,
+                  checkmarkColor: _answers[question.id] == option.value ? LearnHub.ink : null,
                   onSelected: _frozen != null || _busy
                       ? null
                       : (selected) => setState(() {
