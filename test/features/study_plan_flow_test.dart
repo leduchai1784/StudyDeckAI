@@ -200,10 +200,18 @@ void main() {
         await tester.ensureVisible(queue);
         await tester.tap(queue);
         await tester.pumpAndSettle();
+        final lease = reviewArgs?['sourceLease'];
+        expect(lease, isA<UserLease>());
+        final source = lease as UserLease;
+        expect(source.scope, same(UserScope.instance));
+        expect(source.owner, 'due-retry-fixture');
+        expect(source.generation, UserScope.instance.generation);
+        expect(source.isCurrent, isTrue);
         expect(reviewArgs, {
           'level': 'SM2_REVIEW',
           'levelTitle': 'Ôn đến hạn',
           'mode': 'smart_review',
+          'sourceLease': source,
         });
       }
       expect(tester.takeException(), isNull);
