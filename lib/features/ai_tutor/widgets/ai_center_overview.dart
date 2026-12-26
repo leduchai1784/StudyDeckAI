@@ -26,6 +26,11 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   bool _checkingConnection = false, _checkingRag = false, _opening = false;
   String? _connectionMessage;
   UserLease? _ragLease;
+  int _ragRequest = 0;
+
+  bool get _canCheckRag => widget.ragAccessCheck != null ||
+      (const bool.fromEnvironment('ENABLE_TUTOR_RAG') &&
+          tutorRagProductionHost(Uri.base));
 
   @override
   void initState() {
@@ -43,26 +48,40 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   Future<void> _refreshRagAccess() async {
     if (!mounted) return;
     final lease = _scope.capture();
+    final request = ++_ragRequest;
+    final canCheck = lease.owner != null && _canCheckRag;
     setState(() {
       _ragLease = null;
-      _checkingRag = lease.owner != null;
+      _checkingRag = canCheck;
     });
-    if (lease.owner == null) return;
+    if (!canCheck) return;
     var granted = false;
     try {
       granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
     } catch (_) {
       // A failed capability read never grants access or invokes chat.
     }
-    if (!mounted || !lease.isCurrent) return;
+    if (!mounted || !lease.isCurrent || request != _ragRequest) return;
     setState(() {
       _checkingRag = false;
       _ragLease = granted ? lease : null;
     });
   }
 
+  Future<void> _retryRagAccess(UserLease lease) async {
+    if (!mounted || !lease.isCurrent || lease.owner == null ||
+        !_canCheckRag || _checkingRag || _ragLease?.isCurrent == true ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    await _refreshRagAccess();
+  }
+
   Future<void> _open(String path, {UserLease? ragLease}) async {
-    if (!mounted || _opening || ragLease?.isCurrent == false) return;
+    if (!mounted || _opening || ragLease?.isCurrent == false ||
+        (ragLease != null && !identical(_ragLease, ragLease))) {
+      return;
+    }
     final lease = ragLease ?? _scope.capture();
     if (!lease.isCurrent) return;
     _opening = true;
@@ -109,6 +128,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     final available = _ai.isAvailable;
     final ragLease = _ragLease;
     final ragAvailable = ragLease?.isCurrent == true;
+    final retryLease = _scope.capture();
     return LearningPage(title: 'StudyDeck AI', showAppBar: false, children: [
       LearningPageHeader(
         title: 'StudyDeck AI',
@@ -208,6 +228,14 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
             ),
           ),
       ),
+                  if (_canCheckRag && retryLease.owner != null &&
+                      !ragAvailable && !_checkingRag)
+                    TextButton.icon(
+                      onPressed: () => _retryRagAccess(retryLease),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Kiểm tra lại quyền học liệu',
+                          textAlign: TextAlign.center),
+                    ),
                 ]),
           )),
       const LearningSection('Học tập cá nhân hóa'),
