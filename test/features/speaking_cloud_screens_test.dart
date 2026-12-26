@@ -1,6 +1,9 @@
 import 'speaking_cloud_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_part1_compulsory_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_part2_3_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_part1_topics_screen.dart';
 
@@ -32,4 +35,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Speaking catalog CTA, empty and detailed contrast $width $brightness',
+          (tester) async {
+        unavailable = false;
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final theme = brightness == Brightness.dark
+            ? AppTheme.darkTheme : AppTheme.lightTheme;
+        void readable(Color foreground, Color background, double minimum) {
+          final values = [foreground.computeLuminance(), background.computeLuminance()]..sort();
+          expect((values.last + 0.05) / (values.first + 0.05),
+              greaterThanOrEqualTo(minimum));
+        }
+        Color backgroundOf(Finder target) {
+          final boxes = tester.widgetList<Container>(find.ancestor(
+              of: target, matching: find.byType(Container)));
+          return boxes.map((box) => box.color ??
+              (box.decoration is BoxDecoration
+                  ? (box.decoration as BoxDecoration).color : null))
+              .whereType<Color>().first;
+        }
+        Future<void> mount(Widget screen) async {
+          await tester.runAsync(() async {
+            await tester.pumpWidget(MaterialApp(theme: theme, home: screen));
+            await SpeakingForecastRepository.ensureLoaded();
+          });
+          await tester.pumpAndSettle();
+        }
+        for (final screen in [const SpeakingPart1CompulsoryScreen(),
+            const SpeakingPart1TopicsScreen(), const SpeakingPart23Screen()]) {
+          await mount(screen);
+          final cta = find.text('Luyện tập').first;
+          final button = find.ancestor(of: cta, matching: find.byType(ElevatedButton));
+          final style = tester.widget<ElevatedButton>(button).style!;
+          final background = style.backgroundColor!.resolve({})!;
+          readable(tester.widget<Text>(cta).style!.color!, background, 4.5);
+          readable(style.foregroundColor!.resolve({})!, background, 3);
+          if (screen is SpeakingPart23Screen) {
+            final detail = find.text('Chi tiết').first;
+            await tester.ensureVisible(detail);
+            await tester.tap(detail);
+            await tester.pumpAndSettle();
+            final question = find.text('Q. ').first;
+            await tester.ensureVisible(question);
+            readable(tester.widget<Text>(question).style!.color!, backgroundOf(question), 4.5);
+          }
+          if (screen is! SpeakingPart1CompulsoryScreen) {
+            final search = find.byType(TextField);
+            await tester.ensureVisible(search);
+            await tester.enterText(search, 'not-a-speaking-topic');
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            final empty = find.textContaining('Không tìm thấy chủ đề nào');
+            readable(tester.widget<Text>(empty).style!.color!, backgroundOf(empty), 4.5);
+          }
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      });
+    }
+  }
+
 }

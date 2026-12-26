@@ -8,6 +8,7 @@ on:
       - 'lib/core/storage/user_scope.dart'
       - 'lib/core/storage/scoped_temporary_files.dart'
       - 'test/features/speaking_recording_flow_test.dart'
+      - 'test/features/speaking_cloud_screens_test.dart'
       - '.github/workflows/speaking-session.yml'
 
 permissions:
@@ -35,6 +36,8 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
+      - name: Verify catalog contrast fixtures
+        run: flutter test --no-pub test/features/speaking_cloud_screens_test.dart
       - name: Exercise actual widget with fake platform media and capture
         run: |
           export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/speaking-capture"
