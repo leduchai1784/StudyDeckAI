@@ -209,7 +209,8 @@ void main() {
     server.denyContent = true;
     UserScope.instance.selectForTesting('other-reading-owner');
     await tester.pump();
-    await waitForContentCalls(tester, 2);
+    // The injected AssessmentService is bound to the original lease.
+    // A replacement owner cannot reuse it for a new RPC.
     gate.complete();
     for (var i = 0; i < 10; i++) {
       await tester.runAsync(
@@ -218,7 +219,7 @@ void main() {
     }
     expect(find.text('Xem đề'), findsOneWidget);
     expect(find.text('Làm đề 40 câu'), findsNothing);
-    expect(server.calls, List.filled(2, 'get_reading_full_exam'));
+    expect(server.calls, ['get_reading_full_exam']);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

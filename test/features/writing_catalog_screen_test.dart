@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
 
@@ -14,7 +15,107 @@ WritingPrompt item(String id, WritingTaskType type) => WritingPrompt(
     title: id,
     promptText: 'Prompt for $id',
     sampleEssayBand8: 'Study reference');
+
+double _ratio(Color a, Color b) {
+  final x = a.computeLuminance() + 0.05;
+  final y = b.computeLuminance() + 0.05;
+  return x > y ? x / y : y / x;
+}
+
+void _readable(Color foreground, Color background, String label) {
+  expect(_ratio(foreground, background), greaterThanOrEqualTo(4.5),
+      reason: '$label: $foreground on $background');
+}
+
 void main() {
+  for (final width in [320.0, 390.0]) {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('Writing filters, categories and action contrast at $width $mode',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        const problem = WritingPrompt(
+          id: 'Problem task',
+          taskType: WritingTaskType.task2,
+          category: WritingCategory.problemSolution,
+          categoryLabel: 'Problem solution',
+          title: 'Problem task',
+          promptText: 'Prompt for problem',
+          sampleEssayBand8: 'Reference',
+        );
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(width == 320 ? 1.5 : 1)),
+            child: child!,
+          ),
+          home: WritingTestsListScreen(loadPrompts: () async => [
+            item('Opinion task', WritingTaskType.task2),
+            item('Map task', WritingTaskType.task1),
+            problem,
+          ]),
+        ));
+        await tester.pumpAndSettle();
+        Color boxFill(Finder box) =>
+            (tester.widget<Container>(box).decoration! as BoxDecoration).color!;
+        Color boxText(Finder box) => tester.widget<Text>(
+            find.descendant(of: box, matching: find.byType(Text)).first
+          ).style!.color!;
+        final track = find.byKey(const ValueKey('writing-task-tabs-track'));
+        final all = find.byKey(const ValueKey('writing-task-tab-0'));
+        final task2 = find.byKey(const ValueKey('writing-task-tab-2'));
+        _readable(boxText(all), boxFill(all), 'selected tab');
+        _readable(boxText(task2), boxFill(track), 'unselected tab');
+        // A fixed light foreground on a fixed light badge failed in dark mode.
+        for (final id in ['Opinion task', 'Map task', 'Problem task']) {
+          final tag = find.byKey(ValueKey('writing-prompt-category-$id'));
+          expect(tag, findsOneWidget);
+          _readable(boxText(tag), boxFill(tag), 'category $id');
+        }
+        await tester.tap(task2);
+        await tester.pumpAndSettle();
+        _readable(boxText(task2), boxFill(task2), 'selected Task 2');
+        final categoryAll =
+            find.byKey(const ValueKey('writing-category-all'));
+        final selectedChip = tester.widget<ChoiceChip>(categoryAll);
+        expect(selectedChip.selected, isTrue);
+        _readable(selectedChip.labelStyle!.color!, selectedChip.selectedColor!,
+            'active category');
+        final opinion =
+            find.byKey(const ValueKey('writing-category-opinion'));
+        final unselectedChip = tester.widget<ChoiceChip>(opinion);
+        _readable(unselectedChip.labelStyle!.color!,
+            unselectedChip.backgroundColor!, 'inactive category');
+        await tester.ensureVisible(opinion);
+        await tester.tap(opinion);
+        await tester.pumpAndSettle();
+        expect(find.text('Problem task'), findsNothing);
+        final filtered = tester.widget<ChoiceChip>(opinion);
+        expect(filtered.selected, isTrue);
+        _readable(filtered.labelStyle!.color!, filtered.selectedColor!,
+            'filtered category');
+        final actionLabel = find.text('Vào viết bài');
+        final button = find.ancestor(
+          of: actionLabel,
+          matching: find.byWidgetPredicate((w) => w is ElevatedButton),
+        );
+        final style = tester.widget<ElevatedButton>(button).style!;
+        final background = style.backgroundColor!.resolve({})!;
+        _readable(tester.widget<Text>(actionLabel).style!.color!, background,
+            'action label');
+        _readable(style.foregroundColor!.resolve({})!, background,
+            'action foreground');
+        final icon = tester.widget<Icon>(
+            find.descendant(of: button, matching: find.byIcon(Icons.edit_rounded)));
+        _readable(icon.color!, background, 'action icon');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   for (final width in [320.0, 390.0]) {
     testWidgets('aligns the Writing duration and action at ${width.toInt()}dp',
         (tester) async {

@@ -21,14 +21,15 @@ void main() {
   });
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('weekly flames and monthly navigation at $width 200% text',
+    for (final dark in [false, true]) {
+    testWidgets('weekly flames and monthly navigation at $width 200% text, dark=$dark',
         (tester) async {
       tester.view.physicalSize = Size(width, 760);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: const TextScaler.linear(2),
@@ -58,6 +59,7 @@ void main() {
       expect(find.descendant(of: mark, matching: find.text('31')), findsOneWidget);
       expect(find.descendant(of: mark,
           matching: find.byIcon(Icons.local_fire_department_outlined)), findsOneWidget);
+      _expectDayContrast(tester, studyDay, '31');
       expect(find.byKey(const ValueKey('study-day-2027-01-03')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Lịch'));
@@ -67,6 +69,7 @@ void main() {
       expect(inSheet(find.text('Tháng 1/2027')), findsOneWidget);
       expect(inSheet(find.text('1 ngày học trong tháng')), findsOneWidget);
       expect(inSheet(find.byIcon(Icons.local_fire_department_outlined)), findsOneWidget);
+      _expectDayContrast(tester, inSheet(find.byKey(const ValueKey('study-day-2027-01-01'))), '1');
       final nextMonth = find.byWidgetPredicate(
           (widget) => widget is IconButton && widget.tooltip == 'Tháng sau');
       expect(tester.widget<IconButton>(nextMonth).onPressed, isNull);
@@ -83,6 +86,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
     });
+    }
   }
 
   testWidgets('zero dates still open calendar from whole activity stat',
@@ -123,4 +127,22 @@ void main() {
     expect(sheet, findsNothing);
     expect(tester.takeException(), isNull);
   });
+}
+
+void _expectDayContrast(WidgetTester tester, Finder day, String number) {
+  final decoration = tester.widget<Container>(day).decoration! as BoxDecoration;
+  final fill = decoration.color!;
+  final flame = tester.widget<Icon>(find.descendant(
+      of: day, matching: find.byIcon(Icons.local_fire_department_outlined)));
+  final numeral = tester.widget<Text>(find.descendant(
+      of: day, matching: find.text(number)));
+  expect(_contrast(flame.color!, fill), greaterThanOrEqualTo(3));
+  expect(_contrast(numeral.style!.color!, fill), greaterThanOrEqualTo(4.5));
+  expect(_contrast(numeral.style!.color!, flame.color!), greaterThanOrEqualTo(4.5));
+}
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return x >= y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
 }
