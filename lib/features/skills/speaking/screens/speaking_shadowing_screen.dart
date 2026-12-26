@@ -653,8 +653,12 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     if (_busy || !_current) return;
     await _stopNativeAudio();
     await _ttsReady;
-    if (!mounted || !_current || _busy ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+    if (!mounted) {
+      return;
+    }
+    if (!_current || _busy || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
