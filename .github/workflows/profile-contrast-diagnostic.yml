@@ -22,8 +22,8 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      - name: Analyze deck slice sources and tests
-        run: flutter analyze --no-pub lib/features/flashcard/screens/personal_decks_screen.dart lib/features/flashcard/screens/create_flashcard_screen.dart lib/features/flashcard/screens/deck_detail_screen.dart lib/features/flashcard/screens/deck_quiz_screen.dart lib/features/flashcard/widgets/personal_deck_palette.dart test/features/personal_decks_account_scope_test.dart test/features/deck_detail_progress_test.dart test/features/deck_quiz_contrast_test.dart
-      - name: Exercise deck fixtures
+      - name: Analyze form boundary slice sources and tests
+        run: flutter analyze --no-pub lib/features/flashcard/screens/personal_decks_screen.dart lib/features/flashcard/screens/create_flashcard_screen.dart test/features/personal_deck_form_contrast_test.dart
+      - name: Exercise actual form boundary routes
         if: always()
-        run: flutter test --no-pub test/features/personal_decks_account_scope_test.dart test/features/deck_detail_progress_test.dart test/features/deck_quiz_contrast_test.dart
+        run: flutter test --no-pub test/features/personal_deck_form_contrast_test.dart
