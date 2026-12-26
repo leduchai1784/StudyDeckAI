@@ -76,8 +76,11 @@ void main() {
           ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
         .load();
   });
-  for (final width in [320, 390]) {
-    testWidgets('Reading tile to local review and back at $width dp',
+  for (final (width, scale, dark) in [
+    (320, 1.0, false), (390, 1.0, false),
+    (320, 1.5, true), (390, 1.5, true),
+  ]) {
+    testWidgets('Reading tile to local review and back at $width dp $scale dark=$dark',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize =
@@ -92,7 +95,11 @@ void main() {
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
           routerConfig: router));
       await tester.pumpAndSettle();
       Future<void> tap(Finder finder) async {
@@ -107,78 +114,78 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       await tap(find.text('Đọc hiểu'));
-      const title = 'Cambridge 10 · Test 1';
-      await tap(find.text(title));
+      const book = 'Cambridge IELTS 10';
+      await tap(find.text(book));
+      await tap(find.text('Xem đề'));
       expect(find.textContaining('In May'), findsOneWidget);
       expect(find.text('The garden is near a river.'), findsNothing);
       await tap(find.text('Part 3'));
       expect(tester.getTopLeft(find.text('Passage 3: Part 3')).dy,
-          lessThan(260));
+          lessThan(360));
       expect(
           tester.widget<ChoiceChip>(
               find.widgetWithText(ChoiceChip, 'Part 3')).selected,
           isTrue);
       await tap(find.text('Câu hỏi'));
-      expect(find.text('Part 3'), findsNothing);
+      expect(find.text('Part 3'), findsOneWidget);
       expect(find.textContaining('In May'), findsNothing);
-      expect(find.text('TRUE'), findsNWidgets(2));
-      await tap(find.byType(ChoiceChip).at(1));
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected,
-          isTrue);
-      await tap(find.byType(ChoiceChip).first);
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(1)).selected,
-          isFalse);
-      await tap(find.text('Bài đọc'));
+      expect(find.text('Chỉ xem'), findsOneWidget);
+      expect(find.text('Option A'), findsNothing);
       await tap(find.text('Part 1'));
-      await tap(find.text('Câu hỏi'));
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
-          isTrue);
+      final questions = find.byKey(const PageStorageKey('reading-questions-a'));
       final questionScroll = find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      ).first;
-      for (final number in [3, 4]) {
-        final title = 'Câu $number';
-        await tester.scrollUntilVisible(
-          find.text(title), 100, scrollable: questionScroll,
-        );
-        final question = find.ancestor(
-          of: find.text(title),
-          matching: find.byWidgetPredicate((widget) =>
-              widget is Column &&
-              widget.children.any((child) => child is Text && child.data == title)),
-        );
-        expect(find.descendant(of: question, matching: find.text('Chỉ xem')),
-            findsOneWidget);
-        expect(find.descendant(of: question, matching: find.byType(ChoiceChip)),
-            findsNothing);
-        expect(find.text('Option A'), findsNothing);
-      }
-      await tester.scrollUntilVisible(
-        find.text('Câu 1'), -100, scrollable: questionScroll,
+          of: questions, matching: find.byType(Scrollable)).first;
+      Finder question(int number) =>
+          find.byKey(ValueKey('preview-question-$number'));
+      Finder choice(int number, String label) => find.descendant(
+        of: question(number),
+        matching: find.widgetWithText(ChoiceChip, label),
       );
+      await tester.scrollUntilVisible(question(2), 100, scrollable: questionScroll);
+      expect(choice(2, 'TRUE'), findsOneWidget);
+      await tester.scrollUntilVisible(question(1), -100, scrollable: questionScroll);
+      expect(choice(1, 'TRUE'), findsOneWidget);
+      final firstTrue = choice(1, 'TRUE');
+      final firstFalse = choice(1, 'FALSE');
+      await tap(firstFalse);
+      expect(tester.widget<ChoiceChip>(firstFalse).selected, isTrue);
+      await tap(firstTrue);
+      expect(tester.widget<ChoiceChip>(firstFalse).selected, isFalse);
+      await tap(find.text('Bài đọc'));
+      await tap(find.text('Part 2'));
+      await tap(find.text('Câu hỏi'));
+      expect(find.text('Câu 3'), findsOneWidget);
+      expect(find.text('Chỉ xem'), findsOneWidget);
+      expect(find.text('Option A'), findsNothing);
+      await tap(find.text('Part 1'));
+      expect(tester.widget<ChoiceChip>(firstTrue).selected, isTrue);
       await tap(find.text('Xem lại lựa chọn'));
       expect(find.text('Lựa chọn của bạn'), findsOneWidget);
       expect(find.textContaining('Tổng kết'), findsNothing);
       expect(find.text('1/2'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('Câu chỉ xem'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Chưa trả lời'), 100,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('Chưa trả lời'), findsOneWidget);
       expect(find.text('Nộp bài'), findsNothing);
       await tap(find.text('Xem lại câu hỏi'));
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+      expect(tester.widget<ChoiceChip>(firstTrue).selected,
           isTrue);
       await tap(find.text('Xem lại lựa chọn'));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+      expect(tester.widget<ChoiceChip>(firstTrue).selected,
           isTrue);
       await tap(find.text('Xem lại lựa chọn'));
       await tap(find.text('Về danh sách đề'));
+      expect(find.text('Xem đề'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
       expect(find.byType(TextField), findsOneWidget);
-      await tap(find.text(title));
+      await tap(find.text(book));
+      await tap(find.text('Xem đề'));
       await tap(find.text('Câu hỏi'));
-      expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).first).selected,
+      expect(tester.widget<ChoiceChip>(firstTrue).selected,
           isFalse);
       expect(tester.takeException(), isNull);
     });

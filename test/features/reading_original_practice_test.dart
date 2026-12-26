@@ -2,14 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/reading_original_practice_screen.dart';
 
 import 'cloud_reading_screen_test.dart' show FixtureReadingService;
 
 void main() {
+  void expectContrast(LinearProgressIndicator bar) {
+    expect(bar.color, isNotNull);
+    expect(bar.backgroundColor, isNotNull);
+    final fill = bar.color!.computeLuminance();
+    final track = bar.backgroundColor!.computeLuminance();
+    final contrast = fill > track ? (fill + .05) / (track + .05) : (track + .05) / (fill + .05);
+    expect(contrast, greaterThanOrEqualTo(3));
+  }
+
   for (final width in [320.0, 390.0]) {
-    testWidgets('catalog Reading practice is scored and retryable at $width',
+    for (final dark in [false, true]) {
+    testWidgets('catalog Reading practice is scored and retryable at $width (dark=$dark)',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -17,10 +28,11 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final service = FixtureReadingService()..fail = width == 320;
       await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         home: CloudReadingScreen(service: service),
         builder: (_, child) => MediaQuery(
           data: MediaQueryData.fromView(tester.view).copyWith(
-            textScaler: TextScaler.linear(width == 320 ? 1.4 : 1.0),
+            textScaler: const TextScaler.linear(1.5),
           ),
           child: child!,
         ),
@@ -29,7 +41,7 @@ void main() {
       if (service.fail) {
         expect(find.text('Không thể tải danh sách Reading.'), findsOneWidget);
       } else {
-        expect(find.text('Cambridge 10 · Test 1'), findsOneWidget);
+        expect(find.text('Cambridge IELTS 10'), findsOneWidget);
       }
 
       Future<void> tap(Finder finder) async {
@@ -52,13 +64,28 @@ void main() {
 
       await tap(find.byKey(const ValueKey('reading-original-entry')));
       expect(find.text('A library for bicycles'), findsOneWidget);
+      final passageList = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+      await tester.drag(find.byType(ListView), const Offset(0, -280));
+      await tester.pumpAndSettle();
+      final passageOffset = tester.state<ScrollableState>(passageList).position.pixels;
+      if (tester.state<ScrollableState>(passageList).position.maxScrollExtent > 0) {
+        expect(passageOffset, greaterThan(0));
+      }
       await tap(find.byKey(const ValueKey('reading-original-questions')));
       final correct =
           find.byKey(const ValueKey('reading-original-answer-0-1'));
       final wrong = find.byKey(const ValueKey('reading-original-answer-1-0'));
       await tapInList(correct);
-      expect(tester.widget<ChoiceChip>(correct).selected, isTrue);
+      final selected = tester.widget<ChoiceChip>(correct);
+      expect(selected.selected, isTrue);
+      expect(selected.selectedColor, AppColors.sky);
+      expect(selected.checkmarkColor, AppColors.ink);
+      expectContrast(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)));
       await tap(find.byKey(const ValueKey('reading-original-passage')));
+      expect(tester.state<ScrollableState>(passageList).position.pixels,
+          closeTo(passageOffset, 5));
+      tester.state<ScrollableState>(passageList).position.jumpTo(0);
+      await tester.pumpAndSettle();
       expect(find.text('A library for bicycles'), findsOneWidget);
       expect(find.textContaining('Đáp án:'), findsNothing);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
@@ -81,18 +108,29 @@ void main() {
       expect(find.text('Tổng kết bài đọc'), findsOneWidget);
       expect(find.text('Đúng 1/6 câu'), findsOneWidget);
       expect(find.text('Sai 1 • Bỏ trống 4'), findsOneWidget);
+      expect(find.text('17%'), findsOneWidget);
+      expectContrast(tester.widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('reading-original-score-progress'))));
+      Future<void> openReview(int index) async =>
+          tapInList(find.byKey(ValueKey('reading-original-review-question-$index')));
+      await openReview(0);
       expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+      expectContrast(tester.widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('reading-original-focused-progress'))));
       expect(find.text('Đáp án: Twelve'), findsOneWidget);
-      final listScroll = find
-          .descendant(
-              of: find.byType(ListView), matching: find.byType(Scrollable))
-          .first;
-      await tester.scrollUntilVisible(find.text('Câu 2 · Sai'), 120,
-          scrollable: listScroll);
+      await tapInList(find.text('Xem đoạn bài đọc'));
+      expect(find.text('A library for bicycles'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
+      expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
+      await openReview(1);
+      expect(find.text('Câu 2 · Sai'), findsOneWidget);
       expect(find.text('Đáp án: The bicycle key'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Câu 6 · Bỏ trống'), 120,
-          scrollable: listScroll);
+      await tap(find.byTooltip('Quay lại'));
+      await openReview(5);
+      expect(find.text('Câu 6 · Bỏ trống'), findsOneWidget);
       expect(find.text('Đáp án: Không có thông tin'), findsOneWidget);
+      await tap(find.byTooltip('Quay lại'));
       await tapInList(find.text('Luyện lại'));
       expect(find.text('A library for bicycles'), findsOneWidget);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
@@ -104,6 +142,7 @@ void main() {
       expect(find.byKey(const ValueKey('reading-original-entry')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+    }
   }
 
   testWidgets('native keyboard traversal can select a Reading option',

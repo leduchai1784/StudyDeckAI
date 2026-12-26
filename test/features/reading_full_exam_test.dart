@@ -8,7 +8,9 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/reading_full_exam_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_full_exam.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
@@ -90,7 +92,7 @@ class _FixtureCatalog extends ReadingCatalogService {
               'id': _id(n),
               'question_number': n,
               'question_type': _type(n),
-              'question_text': 'Public prompt $n',
+              'question_text': n == 2 ? 'Public prompt 2 ____ end.' : 'Public prompt $n',
               'group_html': '<p>Public instructions for part $part.</p>',
             },
         ],
@@ -140,7 +142,7 @@ class _Server {
               {
                 'id': _id(n),
                 'number': n,
-                'prompt': 'Public prompt $n',
+                'prompt': n == 2 ? 'Public prompt 2 ____ end.' : 'Public prompt $n',
                 'type': _type(n),
                 'options': _options(n),
                 if (mode == 'leak' && n == 1) 'answer': 'SYNTHETIC',
@@ -234,13 +236,12 @@ void main() {
     expect(finder, findsWidgets);
   }
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {bool dark = false}) async {
     await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         home: CloudReadingScreen(
             service: _FixtureCatalog(paired: server.mode == 'paired'),
-            assessmentService: server.service)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cambridge 15 · Test 4'));
+            assessmentService: server.service, initialTestId: _item.id)));
     await tester.pumpAndSettle();
   }
 
@@ -261,13 +262,23 @@ void main() {
     });
   }
 
+  void expectProgressContrast(LinearProgressIndicator bar) {
+    expect(bar.color, isNotNull);
+    expect(bar.backgroundColor, isNotNull);
+    final fill = bar.color!.computeLuminance();
+    final track = bar.backgroundColor!.computeLuminance();
+    final ratio = fill > track ? (fill + .05) / (track + .05) : (track + .05) / (fill + .05);
+    expect(ratio, greaterThanOrEqualTo(3));
+  }
+
   for (final width in [320.0, 390.0]) {
-    testWidgets('40-question Reading follows server grade, scope and review at $width',
+    for (final dark in [false, true]) {
+    testWidgets('40-question Reading follows server grade, scope and review at $width (${dark ? 'dark' : 'light'})',
         (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 740);
     addTearDown(tester.view.reset);
-    await open(tester);
+    await open(tester, dark: dark);
     await waitFor(tester, find.text('Làm đề 40 câu'));
     expect(server.calls, ['get_reading_full_exam']);
 
@@ -290,6 +301,8 @@ void main() {
     void expectProgress(int global, int part, int partTotal, int partNumber) {
       expect(progress('total').value, global / 40);
       expect(progress('part').value, part / partTotal);
+      expectProgressContrast(progress('total'));
+      expectProgressContrast(progress('part'));
       expect(progress('total').semanticsValue, isNull);
       expect(progress('part').semanticsValue, isNull);
       expect(progress('total').semanticsLabel,
@@ -310,17 +323,20 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     expectProgress(2, 2, 13, 1);
-    await tap(find.text('Phần 2'));
+    await tap(find.byKey(const ValueKey('reading-full-part-2')));
     expectProgress(2, 0, 13, 2);
     await tap(option(14, 'YES'));
-    await tester.scrollUntilVisible(option(15, 'A'), 140, scrollable: list);
+    final matching = find.byKey(const ValueKey('reading-full-answer-15-dropdown'));
+    await tester.scrollUntilVisible(matching, 140, scrollable: list);
     await tester.pumpAndSettle();
-    await tap(option(15, 'A'));
+    await tap(matching);
+    await tap(option(15, 'A').last);
+    expect(tester.widget<DropdownButton<String>>(matching).value, 'A');
     await tap(find.text('Bài đọc'));
     expect(find.text('Public practice passage 2.'), findsOneWidget);
     await tap(find.text('Câu hỏi'));
     expectProgress(4, 2, 13, 2);
-    await tap(find.text('Phần 3'));
+    await tap(find.byKey(const ValueKey('reading-full-part-3')));
     expectProgress(4, 0, 14, 3);
     await tap(option(27, 'D'));
     // A partially selected two-answer item does not count as answered.
@@ -343,45 +359,63 @@ void main() {
     expect(find.text('Tổng kết Reading'), findsOneWidget);
     expect(find.text('Đúng 3/40 câu'), findsOneWidget);
     expect(find.text('Sai 2 • Bỏ trống 35'), findsOneWidget);
+    expectProgressContrast(tester.widget<LinearProgressIndicator>(
+        find.byKey(const ValueKey('reading-full-score-progress'))));
     await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
     await waitFor(tester, find.text('Tải lại đáp án'));
     expect(find.text('Ôn đáp án'), findsNothing);
     expect(find.text('Cần ôn (37)'), findsNothing);
     await tap(find.text('Tải lại đáp án'));
     await waitFor(tester, find.text('Ôn đáp án'));
-    await tester.scrollUntilVisible(find.text('Đáp án: TRUE'), 120, scrollable: list);
-    await tester.pumpAndSettle();
-    expect(find.text('Đáp án: TRUE'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Đúng 3/40 câu'), -160, scrollable: list);
-    await tester.pumpAndSettle();
     final rpcCalls = List<String>.of(server.calls);
+    expect(find.text('7.5%'), findsOneWidget);
     expect(find.text('Tất cả (40)'), findsOneWidget);
     expect(find.text('Câu sai (2)'), findsOneWidget);
     expect(find.text('Bỏ trống (35)'), findsOneWidget);
     expect(find.text('Cần ôn (37)'), findsOneWidget);
+    Future<void> reviewQuestion(int n) async {
+      final target = find.byKey(ValueKey('reading-review-question-$n'));
+      await tester.scrollUntilVisible(target, 100, scrollable: list);
+      await tester.pumpAndSettle();
+      await tap(target);
+    }
+    await reviewQuestion(1);
+    expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+    expectProgressContrast(tester.widget<LinearProgressIndicator>(
+        find.byKey(const ValueKey('reading-full-focused-progress'))));
+    expect(find.text('Đáp án: TRUE'), findsOneWidget);
+    await tap(find.text('Xem đoạn bài đọc'));
+    expect(find.text('Public practice passage 1.'), findsOneWidget);
+    await tap(find.byTooltip('Quay lại'));
+    expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+    await tap(find.byTooltip('Quay lại'));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-incorrect')),
+        -160, scrollable: list);
+    await tester.pumpAndSettle();
     await tap(find.byKey(const ValueKey('reading-review-incorrect')));
     expect(find.text('Đang xem 2/40 câu'), findsOneWidget);
-    expect(find.text('Câu 1 · Đúng'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Câu 2 · Sai'), 120, scrollable: list);
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('reading-review-question-1')), findsNothing);
+    await reviewQuestion(2);
     expect(find.text('Câu 2 · Sai'), findsOneWidget);
     expect(find.text('Bạn chọn: river'), findsOneWidget);
     expect(find.text('Đáp án: bridge'), findsOneWidget);
+    await tap(find.byTooltip('Quay lại'));
     await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-unanswered')),
         -160, scrollable: list);
     await tester.pumpAndSettle();
     await tap(find.byKey(const ValueKey('reading-review-unanswered')));
     expect(find.text('Đang xem 35/40 câu'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Câu 3 · Bỏ trống'), 120, scrollable: list);
-    await tester.pumpAndSettle();
+    await reviewQuestion(3);
+    expect(find.text('Câu 3 · Bỏ trống'), findsOneWidget);
     expect(find.text('Câu 2 · Sai'), findsNothing);
-    expect(find.text('Bạn chưa trả lời câu này.'), findsWidgets);
+    expect(find.text('Bạn chưa trả lời câu này.'), findsOneWidget);
+    await tap(find.byTooltip('Quay lại'));
     await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-needsReview')),
         -160, scrollable: list);
     await tester.pumpAndSettle();
     await tap(find.byKey(const ValueKey('reading-review-needsReview')));
     expect(find.text('Đang xem 37/40 câu'), findsOneWidget);
-    expect(find.text('Câu 1 · Đúng'), findsNothing);
+    expect(find.byKey(const ValueKey('reading-review-question-1')), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('reading-review-all')),
         -160, scrollable: list);
     await tester.pumpAndSettle();
@@ -411,6 +445,7 @@ void main() {
     expect(find.text('Phiên học đã thay đổi. Hãy quay lại.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     });
+    }
   }
 
   for (final width in [320.0, 390.0]) {
@@ -435,7 +470,7 @@ void main() {
       await tap(find.text('Làm đề 40 câu'));
       await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
       await tap(find.text('Câu hỏi'));
-      await tap(find.text('Phần 3'));
+      await tap(find.byKey(const ValueKey('reading-full-part-3')));
       for (final value in ['D', 'A', 'B']) {
         expect(option(value).hitTestable(), findsOneWidget);
       }
@@ -483,6 +518,68 @@ void main() {
     });
   }
 
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Reading large text, keyboard and stored tab/part scroll $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        addTearDown(tester.view.reset);
+        final payload = await tester.runAsync(() => server.service.getFullReadingContent(_item.id));
+        final exam = ReadingFullExam.parse(_item, _FixtureCatalog._parts, payload!);
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: ReadingFullExamScreen(exam: exam, service: server.service,
+              lease: UserScope.instance.capture()),
+        ));
+        await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          await tester.tap(finder.hitTestable());
+          await tester.pumpAndSettle();
+        }
+        await tap(find.text('Sang câu hỏi'));
+        final list = find.descendant(of: find.byType(ListView),
+            matching: find.byType(Scrollable)).first;
+        final field = find.byKey(const ValueKey('reading-full-answer-2'));
+        await tester.scrollUntilVisible(field, 120, scrollable: list);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Public prompt 2 '), findsOneWidget);
+        await tester.ensureVisible(field);
+        await tester.tap(field);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+        await tester.enterText(field, 'bridge');
+        await tester.pumpAndSettle();
+        expect(find.text('Nộp đề'), findsNothing);
+        expect(field.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        tester.view.resetViewInsets();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        final later = find.byKey(const ValueKey('reading-full-answer-8-TRUE'));
+        await tester.scrollUntilVisible(later, 160, scrollable: list);
+        await tester.pumpAndSettle();
+        final countBefore = tester.state<ScrollableState>(list).position.pixels;
+        expect(countBefore, greaterThan(0));
+        await tap(find.text('Bài đọc'));
+        await tap(find.text('Câu hỏi'));
+        expect(tester.state<ScrollableState>(list).position.pixels, closeTo(countBefore, 5));
+        await tap(find.byKey(const ValueKey('reading-full-part-2')));
+        await tap(find.byKey(const ValueKey('reading-full-part-1')));
+        expect(tester.state<ScrollableState>(list).position.pixels, closeTo(countBefore, 5));
+        await tester.scrollUntilVisible(field, -130, scrollable: list);
+        expect(tester.widget<TextFormField>(field).initialValue, 'bridge');
+        expect(tester.takeException(), isNull);
+        expect(server.answers, isNull);
+      });
+    }
+  }
+
   Future<void> submitBlank(WidgetTester tester, double width) async {
     server.mode = 'blank';
     server.failReviewOnce = false;
@@ -495,6 +592,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tester.tap(find.text('Sang câu hỏi'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nộp đề'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));

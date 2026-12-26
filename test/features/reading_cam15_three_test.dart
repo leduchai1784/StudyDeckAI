@@ -418,6 +418,7 @@ void main() {
     await tap(find.text('Làm đề 40 câu'));
     await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
     server.mode = 'wrong-result';
+    await tap(find.text('Sang câu hỏi'));
     await tap(find.text('Nộp đề'));
     await tap(find.descendant(
         of: find.byType(AlertDialog), matching: find.text('Nộp đề')));
@@ -455,6 +456,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tester.tap(find.text('Sang câu hỏi'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nộp đề'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -568,7 +571,7 @@ void main() {
       await tap(find.text('Làm đề 40 câu'));
       await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
       await tap(find.text('Câu hỏi'));
-      await tap(find.text('Phần 2'));
+      await tap(find.byKey(const ValueKey('reading-full-part-2')));
       final list = find
           .descendant(
               of: find.byType(ListView), matching: find.byType(Scrollable))
@@ -577,18 +580,36 @@ void main() {
           find.byKey(ValueKey('reading-full-answer-$n-$value'));
       Future<void> choose(int n, String value) async {
         final target = option(n, value);
-        await tester.scrollUntilVisible(target, 180,
-            scrollable: list, maxScrolls: 150);
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(target);
-        await tap(target);
-        expect(tester.widget<FilterChip>(target).selected, isTrue);
-        expect((tester.widget<FilterChip>(target).label as Text).data,
-            startsWith('$value · '));
+        final dropdown = find.byKey(ValueKey('reading-full-answer-$n-dropdown'));
+        // The fixture's Roman and shared matching banks retain their verified
+        // values. Open the matching dropdown; single choice remains a chip.
+        final type = server.fixture.questions[n - 1]['type'];
+        if (type == 'matching-info' || type == 'matching-heading') {
+          await tester.scrollUntilVisible(dropdown, 180,
+              scrollable: list, maxScrolls: 150);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(dropdown);
+          await tap(dropdown);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(target.last);
+          await tap(target.last);
+          final selected = tester.widget<DropdownButton<String>>(dropdown);
+          expect(selected.value, value);
+          final item = selected.items!.firstWhere((i) => i.value == value);
+          expect(((item.child as Padding).child as Text).data, startsWith('$value · '));
+        } else {
+          await tester.scrollUntilVisible(target, 180,
+              scrollable: list, maxScrolls: 150);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(target);
+          await tap(target);
+          expect(tester.widget<FilterChip>(target).selected, isTrue);
+          expect((tester.widget<FilterChip>(target).label as Text).data, startsWith('$value · '));
+        }
       }
 
       await choose(14, 'i');
-      await tap(find.text('Phần 3'));
+      await tap(find.byKey(const ValueKey('reading-full-part-3')));
       await choose(27, 'A');
       await choose(28, 'B');
       expect(find.text('Đã trả lời 3/40 câu'), findsOneWidget);

@@ -53,7 +53,7 @@ class _SpeakingShadowingLibraryScreenState
             margin: const EdgeInsets.only(right: 14),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: AppTheme.tintIndigoBg,
+              color: AppColors.of(context).primaryContainer,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                   color: AppColors.of(context).primary.withValues(alpha: 0.2)),
@@ -105,7 +105,7 @@ class _SpeakingShadowingLibraryScreenState
                                     ? FontWeight.bold
                                     : FontWeight.normal,
                                 color: isSelected
-                                    ? Colors.white
+                                    ? AppColors.of(context).onPrimary
                                     : AppColors.of(context).onSurfaceVariant,
                               ),
                       shape: RoundedRectangleBorder(
@@ -199,7 +199,7 @@ class _SpeakingShadowingLibraryScreenState
                         fontWeight: FontWeight.bold,
                         color: isIelts
                             ? AppColors.of(context).primary
-                            : const Color(0xFF16A34A),
+                            : const Color(0xFF166534),
                       ),
                 ),
               ),
@@ -282,7 +282,7 @@ class _SpeakingShadowingLibraryScreenState
                 label: const Text('Bắt đầu'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.of(context).primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.of(context).onPrimary,
                   elevation: 0,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

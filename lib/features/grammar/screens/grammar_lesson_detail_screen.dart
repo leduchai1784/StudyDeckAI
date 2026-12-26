@@ -914,15 +914,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       SnackBar(
         content: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.check_circle_rounded,
-              color: AppColors.of(context).surface,
+              color: Colors.white,
               size: AppDimensions.iconSmall,
             ),
             const SizedBox(width: AppSpace.s8),
             Expanded(
               child: Text(
                 'Đã hoàn thành bài ${lesson.titleEn}. Tiến độ đã được ghi nhận.',
+                style: const TextStyle(color: Colors.white),
               ),
             ),
           ],
@@ -1402,7 +1403,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               value: viewed / available.length,
               minHeight: 5,
               color: colors.primary,
-              backgroundColor: colors.outlineVariant,
+              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? colors.surfaceContainerHighest : colors.outlineVariant,
               semanticsLabel: 'Tiến độ xem lý thuyết',
             ),
           ),
@@ -1839,7 +1841,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
               value: answers.length / questions.length,
               semanticsLabel: 'Tiến độ trả lời',
               minHeight: 5,
-              backgroundColor: AppColors.of(context).outlineVariant,
+              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.of(context).surfaceContainerHighest
+                  : AppColors.of(context).outlineVariant,
               valueColor: AlwaysStoppedAnimation<Color>(
                 AppColors.of(context).primary,
               ),

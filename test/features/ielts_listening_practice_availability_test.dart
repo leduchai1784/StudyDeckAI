@@ -38,13 +38,13 @@ const _fixture = ListeningTest(
 void main() {
   late String events;
   final calls = <String>[];
-  Future<void> emit(String event) async {
+  Future<void> emit(String event, [Object value = true]) async {
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
       events,
       const StandardMethodCodec().encodeSuccessEnvelope({
         'event': event,
-        'value': true,
+        'value': value,
       }),
       null,
     );
@@ -117,6 +117,10 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      await emit('audio.onDuration', 20000);
+      // Position polling while genuinely playing schedules frames; drive a
+      // bounded frame, then deliver the platform completion event.
+      await tester.pump(const Duration(milliseconds: 100));
       await emit('audio.onComplete');
       await tester.pumpAndSettle();
       calls.clear();
@@ -127,14 +131,23 @@ void main() {
       expect(find.text('Chỉ xem'), findsOneWidget);
       await emit('audio.onComplete');
       await tester.pumpAndSettle();
+      calls.clear();
       await tester.tap(find.byTooltip('Lùi 5s'));
       await tester.pumpAndSettle();
+      expect(calls, contains('seek'));
       calls.clear();
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
-      expect(calls, contains('seek'));
+      expect(calls, contains('resume'));
+      expect(calls, isNot(contains('setSourceUrl')));
+      calls.clear();
       await tester.pumpWidget(const SizedBox.shrink());
+      // Disposal stops the native player immediately; allow the bounded
+      // asynchronous plugin release timeout to finish in the fake clock.
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      expect(calls, contains('stop'));
+      expect(tester.takeException(), isNull);
     }
   });
 
@@ -157,11 +170,10 @@ void main() {
       await tester.ensureVisible(practice);
       await tester.tap(practice);
       await tester.pumpAndSettle();
-      expect(find.text('Customer Name: [1]'), findsOneWidget);
+      expect(find.text('Customer Name:'), findsOneWidget);
       expect(find.text('Chỉ xem'), findsOneWidget);
-      expect(find.byTooltip('Tốc độ phát'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Cài đặt âm thanh'), findsNothing);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
       expect(find.textContaining('chưa có audio'), findsOneWidget);
       expect(calls, isNot(contains('resume')));
       final field = find.byType(TextField).first;
