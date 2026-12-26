@@ -48,28 +48,37 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
   int? _countsGeneration;
   bool? _wasCurrent;
   VocabularyTopicSummary? _lastVisitedCefr;
-  bool _openingCefrEntry = false;
+  bool _openingTopicEntry = false;
 
-  void _openCefrEntry(VocabularyTopicSummary topic) {
-    if (!mounted || _openingCefrEntry) return;
+  bool _reserveTopicEntry() {
+    if (!mounted || _openingTopicEntry) return false;
     final router = GoRouter.of(context);
     final source = GoRouterState.of(context).matchedLocation;
     if (router.routerDelegate.currentConfiguration.last.matchedLocation !=
         source) {
-      return;
+      return false;
     }
+    // The first visible catalog tile owns the outgoing frame. This also
+    // prevents a competing IELTS card from opening a different topic.
+    _openingTopicEntry = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openingTopicEntry = false;
+    });
+    return true;
+  }
+
+  void _openCefrEntry(VocabularyTopicSummary topic) {
+    if (!_reserveTopicEntry()) return;
     // The CEFR loader replaces itself with the study screen. A second tap
-    // from the old catalog frame must neither open another level nor leave
-    // an extra loader behind when the learner returns.
-    _openingCefrEntry = true;
+    // must not leave an extra loader behind when the learner returns.
     _lastVisitedCefr = topic;
-    try {
-      router.push<void>('/ielts-topic', extra: topic);
-    } finally {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _openingCefrEntry = false;
-      });
-    }
+    GoRouter.of(context).push<void>('/ielts-topic', extra: topic);
+  }
+
+  Future<bool> _openIeltsEntry(VocabularyTopicSummary topic) async {
+    if (!_reserveTopicEntry()) return false;
+    await GoRouter.of(context).push<void>('/ielts-topic', extra: topic);
+    return true;
   }
 
   void _accountChanged() {
@@ -402,6 +411,7 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                     summary: topic,
                     catalog: _catalog,
                     reads: _ieltsReads,
+                    onOpenDetails: _openIeltsEntry,
                   )
                 : ConstrainedBox(
                     constraints: BoxConstraints(minHeight: minLevelHeight),
