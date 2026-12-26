@@ -26,6 +26,7 @@ class LearningOverview extends StatefulWidget {
 class _LearningOverviewState extends State<LearningOverview> {
   final _search = TextEditingController();
   String _query = '';
+  bool _openingEntry = false;
   @override
   void dispose() {
     _search.dispose();
@@ -254,6 +255,33 @@ class _LearningOverviewState extends State<LearningOverview> {
         ],
       ];
 
+  void _openEntry(_LearningEntry item) {
+    if (_openingEntry || !mounted) return;
+    final router = GoRouter.of(context);
+    final source = GoRouterState.of(context).matchedLocation;
+    // The Learning tab is retained underneath its child routes. A tap from
+    // that old frame must not open a second route (even a different tile).
+    if (router.routerDelegate.currentConfiguration.last.matchedLocation !=
+        source) {
+      return;
+    }
+    _openingEntry = true;
+    try {
+      if (pathways.contains(item)) {
+        router.go(item.route);
+      } else {
+        router.push<void>(item.route);
+      }
+    } finally {
+      // Cover the frame before the router publishes its destination. Do not
+      // retain a pending push Future as a lock: a tab reset or browser go()
+      // can replace the stack without popping that Future.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openingEntry = false;
+      });
+    }
+  }
+
   Widget _tile(_LearningEntry item, {bool stacked = false}) => HubTile(
         stacked: stacked,
         title: item.title,
@@ -265,12 +293,6 @@ class _LearningOverviewState extends State<LearningOverview> {
           LearningArea.vocabulary || LearningArea.reading => LearnHub.mint,
           LearningArea.listening => LearnHub.sky,
         },
-        onTap: () {
-          if (pathways.contains(item)) {
-            context.go(item.route);
-          } else {
-            context.push(item.route);
-          }
-        },
+        onTap: () => _openEntry(item),
       );
 }
