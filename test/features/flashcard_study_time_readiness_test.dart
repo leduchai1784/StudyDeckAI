@@ -176,11 +176,11 @@ void main() {
     // Actual study-mode chooser; covered learning must stop collecting time.
     await tester.tap(find.text('Đổi chế độ'));
     await tester.pumpAndSettle();
-    expect(find.text('Chọn phương pháp học bạn muốn'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cefr-mode-sheet')), findsOneWidget);
     expect(observer.active.value, isFalse);
     await clock.advance(tester, 10);
     Navigator.of(tester.element(
-        find.text('Chọn phương pháp học bạn muốn'))).pop();
+        find.byKey(const ValueKey('cefr-mode-sheet')))).pop();
     await tester.pumpAndSettle();
     expect(observer.active.value, isTrue);
     await clock.advance(tester, 5);

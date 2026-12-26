@@ -52,6 +52,29 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
     }
   }
 
+  /// CEFR presentation copy only; the shared enum and legacy titles stay put.
+  String get cefrTitle => switch (this) {
+        FlashcardStudyMode.flipCard => 'Thẻ ghi nhớ',
+        FlashcardStudyMode.typing => 'Gõ từ',
+        FlashcardStudyMode.quiz => 'Luyện từ',
+        FlashcardStudyMode.listening => 'Luyện nghe',
+        FlashcardStudyMode.cloze => 'Điền từ',
+        FlashcardStudyMode.pronunciation => 'Phát âm',
+        FlashcardStudyMode.mixed => 'Tổng hợp',
+      };
+
+  String cefrDescription({required bool web}) => switch (this) {
+        FlashcardStudyMode.flipCard => 'Lật thẻ, tự nhớ nghĩa',
+        FlashcardStudyMode.typing => 'Gõ từ tiếng Anh',
+        FlashcardStudyMode.quiz => 'Quiz · Chọn nghĩa',
+        FlashcardStudyMode.listening => 'Nghe và gõ từ',
+        FlashcardStudyMode.cloze => 'Hoàn thành câu',
+        FlashcardStudyMode.pronunciation => web
+            ? 'Thu âm, nghe lại'
+            : 'Chỉ hiện điểm khi chấm được',
+        FlashcardStudyMode.mixed => 'Nhiều dạng luyện tập',
+      };
+
   String get shortLabel {
     switch (this) {
       case FlashcardStudyMode.flipCard:
@@ -168,8 +191,8 @@ class FlashcardModeBottomBar extends StatelessWidget {
     final effectiveIcon = currentMode.icon;
     final labelText =
         (currentMode == FlashcardStudyMode.mixed && currentSubMode != null)
-            ? 'Đang học: Tổng hợp • ${_getSubModeName(currentSubMode!)}'
-            : 'Đang học: ${currentMode.shortLabel}';
+            ? 'Đang học: Tổng hợp • ${cefrLayout ? currentSubMode!.cefrTitle : _getSubModeName(currentSubMode!)}'
+            : 'Đang học: ${cefrLayout ? currentMode.cefrTitle : currentMode.shortLabel}';
 
     final modeIcon = Container(
       width: 42,

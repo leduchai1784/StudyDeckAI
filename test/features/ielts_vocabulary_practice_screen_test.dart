@@ -118,14 +118,26 @@ void main() {
         );
         final first = questions.first;
         final second = questions.last;
+        final played = <String>[];
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.lightTheme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                  textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
             home: IeltsVocabularyPracticeScreen(
               deckTitle: 'Môi trường',
               deckId: 'environment-topic',
               words: words,
               random: Random(17),
+              playWord: (value) async {
+                played.add(value);
+                if (width == 320 && played.length == 1) {
+                  throw StateError('Fixture playback unavailable');
+                }
+              },
             ),
           ),
         );
@@ -148,12 +160,20 @@ void main() {
         );
         await tap(correct);
         await tap(first.options[1 - first.correctIndex]);
+        final beforeCheckBottom = tester
+            .getBottomLeft(find.widgetWithText(FilledButton, 'Nộp đáp án'))
+            .dy;
         expect(find.byIcon(Icons.check_circle_outline), findsNothing);
         expect(find.byIcon(Icons.cancel_outlined), findsNothing);
         await tap('Nộp đáp án');
         expect(find.text('Nộp đáp án'), findsNothing);
         expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
         expect(find.byIcon(Icons.cancel_outlined), findsOneWidget);
+        final afterCheckBottom = tester
+            .getBottomLeft(find.widgetWithText(FilledButton, 'Tiếp tục'))
+            .dy;
+        expect(afterCheckBottom, closeTo(beforeCheckBottom, 1));
+        expect(find.text('Tiếp tục').hitTestable(), findsOneWidget);
         expect(
           tester
               .widget<LinearProgressIndicator>(
@@ -168,13 +188,38 @@ void main() {
         expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
         await tap('Tổng kết');
         expect(find.text('Đúng 1 / 2'), findsOneWidget);
+        expect(find.text('50% chính xác'), findsOneWidget);
+        expect(find.text('Sai 1 câu'), findsOneWidget);
         expect(find.text('Đã lưu điểm lượt đầu trên thiết bị.'), findsOneWidget);
+        final audio =
+            find.byKey(ValueKey('ielts-review-audio-${first.word.id}'));
+        await tester.ensureVisible(audio);
+        await tester.pumpAndSettle();
+        expect(audio.hitTestable(), findsOneWidget);
+        expect(find.text(first.word.title), findsOneWidget);
+        expect(find.text(correct), findsOneWidget);
+        expect(find.text(second.word.title), findsNothing);
+        await tester.tap(audio);
+        await tester.pumpAndSettle();
+        expect(played, [first.word.title]);
+        if (width == 320) {
+          expect(find.text('Chưa phát được âm thanh. Vui lòng thử lại.'),
+              findsOneWidget);
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(audio);
+          await tester.pumpAndSettle();
+          expect(audio.hitTestable(), findsOneWidget);
+          await tester.tap(audio);
+          await tester.pumpAndSettle();
+          expect(played, [first.word.title, first.word.title]);
+        }
         final original = await tester.runAsync(() =>
             VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
         expect(original!.single.deckId, 'environment-topic');
         expect(original.single.correct, 1);
         expect(original.single.total, 2);
-        await tap('Luyện lại từ sai (1)');
+        await tap('Ôn sai (1)');
         expect(find.text('Câu 1 / 1'), findsOneWidget);
         expect(find.text(first.word.title), findsOneWidget);
         expect(find.text(second.word.title), findsNothing);
@@ -183,16 +228,35 @@ void main() {
         await tap('Nộp đáp án');
         await tap('Tổng kết');
         expect(find.text('Đúng 1 / 1'), findsOneWidget);
+        expect(find.text('100% chính xác'), findsOneWidget);
+        expect(find.text('Sai 0 câu'), findsOneWidget);
         expect(find.text('Lượt đầu: 1 / 2'), findsOneWidget);
         final afterRetry = await tester.runAsync(() =>
             VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
         expect(afterRetry!.single.attemptId, original.single.attemptId);
         expect(afterRetry.single.correct, 1);
+
+        // Học lại reuses the original questions, but remains a review.
+        await tap('Học lại');
+        expect(find.text('Câu 1 / 2'), findsOneWidget);
+        expect(find.text(first.word.title), findsOneWidget);
+        await tap(first.options[first.correctIndex]);
+        await tap('Nộp đáp án');
+        await tap('Tiếp tục');
+        expect(find.text(second.word.title), findsOneWidget);
+        await tap(second.options[second.correctIndex]);
+        await tap('Nộp đáp án');
+        await tap('Tổng kết');
+        expect(find.text('Đúng 2 / 2'), findsOneWidget);
+        expect(find.text('Lượt đầu: 1 / 2'), findsOneWidget);
+        final afterAll = await tester.runAsync(() =>
+            VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.ielts));
+        expect(afterAll!.single.toJson(), original.single.toJson());
         UserScope.instance.selectForTesting('other-learner');
         await tester.pumpAndSettle();
         expect(find.text('Phiên luyện đã kết thúc vì tài khoản thay đổi.'), findsOneWidget);
         expect(find.text('Lượt đầu: 1 / 2'), findsNothing);
-        expect(find.textContaining('Luyện lại từ sai'), findsNothing);
+        expect(find.textContaining('Ôn sai'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

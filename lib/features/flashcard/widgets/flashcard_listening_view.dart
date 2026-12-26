@@ -199,6 +199,20 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     );
   }
 
+  Widget _waveform(BuildContext context) => Container(
+        width: widget.cefrLayout ? 56 : 72,
+        height: widget.cefrLayout ? 56 : 72,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+        child: Icon(
+          Icons.graphic_eq_rounded,
+          size: widget.cefrLayout ? 30 : 38,
+          color: AppColors.of(context).primary,
+        ),
+      );
+
   // --- MẶT TRƯỚC (Front: Tai nghe sóng âm, nút tốc độ & Dấu gạch chân nhập chính tả) ---
   Widget _buildCardFront(BuildContext context) {
     final targetWord = widget.word.title.trim();
@@ -246,7 +260,39 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
       padding: const EdgeInsets.all(18),
       child: Column(
         children: [
-          // Header: Tag Luyện nghe chính tả + Gợi ý nghĩa
+          // Keep the CEFR header bounded at narrow/large-text widths.
+          if (widget.cefrLayout)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.headphones_rounded,
+                      size: AppDimensions.iconSmall,
+                      color: AppColors.of(context).primary),
+                  const SizedBox(width: AppSpace.s8),
+                  Expanded(
+                    child: Text(
+                      'Luyện nghe chính tả',
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.of(context).primary,
+                          ),
+                    ),
+                  ),
+                ]),
+                if (_showMeaningHint) ...[
+                  const SizedBox(height: AppSpace.s4),
+                  Text(
+                    _displayLabel(widget.word.displayMeaning),
+                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.of(context).primary,
+                        ),
+                  ),
+                ],
+              ],
+            )
+          else
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -297,24 +343,17 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Icon Tai nghe phát sóng âm lớn
-                    InkWell(
-                      onTap: () => _play(_lastRate),
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(AppRadius.button),
-                        ),
-                        child: Icon(
-                          Icons.graphic_eq_rounded,
-                          size: 38,
-                          color: AppColors.of(context).primary,
-                        ),
+                    // CEFR has only the two explicit playback controls.
+                    // Keep the waveform as a decorative visual, not a third
+                    // action. Legacy non-CEFR replay remains unchanged.
+                    if (widget.cefrLayout)
+                      ExcludeSemantics(child: _waveform(context))
+                    else
+                      InkWell(
+                        onTap: () => _play(_lastRate),
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        child: _waveform(context),
                       ),
-                    ),
 
                     const SizedBox(height: 14),
 
@@ -327,7 +366,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                           onPressed: () => _play(0.5), // Chuẩn 1.0x
                           icon: const Icon(Icons.volume_up_rounded,
                               size: AppDimensions.iconSmall),
-                          label: const Text('Nghe 1.0x'),
+                          label: Text(widget.cefrLayout ? 'Nghe' : 'Nghe 1.0x'),
                           style: widget.cefrLayout
                               ? cefrHubButtonStyle(context)
                               : ElevatedButton.styleFrom(
@@ -348,7 +387,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                           onPressed: () => _play(0.35), // Chậm 0.75x
                           icon: const Icon(Icons.slow_motion_video_rounded,
                               size: AppDimensions.iconSmall),
-                          label: const Text('Chậm 0.75x'),
+                          label: Text(widget.cefrLayout
+                              ? 'Nghe chậm'
+                              : 'Chậm 0.75x'),
                           style: widget.cefrLayout
                               ? cefrHubButtonStyle(context, tint: LearnHub.sky)
                               : OutlinedButton.styleFrom(
