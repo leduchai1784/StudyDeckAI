@@ -20,6 +20,8 @@ class PersonalDecksScreen extends StatefulWidget {
 class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   final _lease = UserScope.instance.capture();
   final FlashcardProgressService _progressService = FlashcardProgressService();
+  bool get _authorized => _lease.owner != null && _lease.isCurrent;
+  int _readVersion = 0;
 
   bool _isLoading = true;
   bool _loadError = false;
@@ -38,11 +40,33 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_scopeChanged);
     _loadDecksAndWords();
   }
 
+  void _scopeChanged() {
+    if (!mounted || _authorized) return;
+    ++_readVersion;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    setState(() {
+      _decks = [];
+      _wordsByDeck = {};
+      _isLoading = false;
+      _loadError = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    ++_readVersion;
+    UserScope.instance.removeListener(_scopeChanged);
+    super.dispose();
+  }
+
   Future<void> _loadDecksAndWords() async {
-    if (!mounted) return;
+    if (!mounted || !_authorized) return;
+    final version = ++_readVersion;
+    bool current() => mounted && _authorized && version == _readVersion;
     setState(() {
       _isLoading = true;
       _loadError = false;
@@ -51,7 +75,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     try {
       final service = _progressService;
       final decks = await service.getCustomDecks();
+      if (!current()) return;
       final allCustomWords = await service.getCustomWords();
+      if (!current()) return;
 
       final Map<String, List<EduWord>> map = {};
       for (final deck in decks) {
@@ -60,7 +86,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
             .toList();
       }
 
-      if (mounted) {
+      if (current()) {
         setState(() {
           _decks = decks;
           _wordsByDeck = map;
@@ -68,7 +94,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (current()) {
         setState(() {
           _isLoading = false;
           _loadError = true;
@@ -78,6 +104,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   }
 
   Future<void> _showCreateDeckSheet([UserCustomDeck? deckToEdit]) async {
+    if (!_authorized) return;
     final nameController = TextEditingController(text: deckToEdit?.name ?? '');
     final descController =
         TextEditingController(text: deckToEdit?.description ?? '');
@@ -93,7 +120,11 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(
+        return ListenableBuilder(
+          listenable: UserScope.instance,
+          builder: (context, _) {
+            if (!_authorized) return _expiredSheet(ctx);
+            return StatefulBuilder(
           builder: (context, setSheetState) {
             return Padding(
                 padding: EdgeInsets.only(
@@ -295,7 +326,8 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                         child: ElevatedButton(
                           onPressed: () async {
                             final name = nameController.text.trim();
-                            if (name.isEmpty) return;
+                            final description = descController.text.trim();
+                            if (name.isEmpty || !_authorized) return;
 
                             Navigator.pop(ctx);
 
@@ -304,17 +336,18 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                               if (deckToEdit == null) {
                                 await service.createCustomDeck(
                                   name: name,
-                                  description: descController.text.trim(),
+                                  description: description,
                                   colorValue: selectedColor,
                                 );
                               } else {
                                 final all = await service.getCustomDecks();
+                                if (!_authorized) return;
                                 final idx = all
                                     .indexWhere((d) => d.id == deckToEdit.id);
                                 if (idx != -1) {
                                   all[idx] = deckToEdit.copyWith(
                                     name: name,
-                                    description: descController.text.trim(),
+                                    description: description,
                                     colorValue: selectedColor,
                                   );
                                   await service.saveCustomDecks(all);
@@ -322,7 +355,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                               }
                               await _loadDecksAndWords();
                             } catch (_) {
-                              if (mounted) {
+                              if (mounted && _authorized) {
                                 ScaffoldMessenger.of(this.context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
@@ -357,23 +390,37 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                   ),
                 ));
           },
+            );
+          },
         );
       },
     );
   }
 
+  Widget _expiredSheet(BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Phiên đăng nhập đã thay đổi.'),
+            TextButton(onPressed: () => Navigator.pop(context),
+                child: const Text('Đóng')),
+          ]),
+        ),
+      );
+
   Future<void> _navigateToAddWord([String? deckId]) async {
+    if (!_authorized) return;
     final res = await context.push<bool>(
       '/create-flashcard',
       extra: {'preselectedDeckId': deckId},
     );
-    if (res == true) {
+    if (res == true && mounted && _authorized) {
       _loadDecksAndWords();
     }
   }
 
   void _reviewDeck(UserCustomDeck deck, List<EduWord> words) {
-    if (!_lease.isCurrent) return;
+    if (!_authorized) return;
     if (words.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -404,10 +451,19 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
   }
 
   Future<void> _confirmDeleteDeck(UserCustomDeck deck) async {
+    if (!_authorized) return;
     final words = _wordsByDeck[deck.id] ?? [];
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => ListenableBuilder(
+        listenable: UserScope.instance,
+        builder: (context, _) => !_authorized
+            ? AlertDialog(
+                content: const Text('Phiên đăng nhập đã thay đổi.'),
+                actions: [TextButton(onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Đóng'))],
+              )
+            : AlertDialog(
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.hero)),
         title: Text('Xoá bộ thẻ "${deck.name}"?'),
@@ -432,15 +488,16 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
             child: const Text('Xoá'),
           ),
         ],
+            ),
       ),
     );
 
-    if (confirmed == true) {
+    if (confirmed == true && mounted && _authorized) {
       try {
         await _progressService.deleteCustomDeck(deck.id);
         await _loadDecksAndWords();
       } catch (_) {
-        if (mounted) {
+        if (mounted && _authorized) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content:
@@ -481,12 +538,14 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
             icon: Icon(Icons.create_new_folder_outlined,
                 color: AppColors.of(context).primary),
             tooltip: 'Tạo Deck mới',
-            onPressed: () => _showCreateDeckSheet(),
+            onPressed: _authorized ? () => _showCreateDeckSheet() : null,
           ),
         ],
       ),
       body: ResponsiveContent(
-          child: _isLoading
+          child: !_authorized
+              ? const LearningStatePanel(kind: LearningStateKind.unauthorized)
+              : _isLoading
               ? const Center(child: CustomLoading())
               : _loadError
                   ? LearningStatePanel(
@@ -501,11 +560,11 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Quick Action Buttons
-                            Row(
+                            // Use the shared responsive grid for large text.
+                            LearningGrid(
+                              compact: true,
                               children: [
-                                Expanded(
-                                  child: ElevatedButton.icon(
+                                ElevatedButton.icon(
                                     onPressed: () => _showCreateDeckSheet(),
                                     icon: const Icon(Icons.add_rounded,
                                         size: AppDimensions.iconSmall),
@@ -523,10 +582,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                               AppRadius.button)),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: OutlinedButton.icon(
+                                OutlinedButton.icon(
                                     onPressed: () => _navigateToAddWord(),
                                     icon: Icon(Icons.post_add_rounded,
                                         size: AppDimensions.iconSmall,
@@ -552,7 +608,6 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                               AppRadius.button)),
                                     ),
                                   ),
-                                ),
                               ],
                             ),
                             const SizedBox(height: 22),
