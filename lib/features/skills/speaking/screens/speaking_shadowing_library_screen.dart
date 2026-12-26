@@ -1,8 +1,10 @@
-import '../../../../app/routes/study_time_tracking.dart';
-import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import '../data/speaking_shadowing_data.dart';
 import '../models/speaking_shadowing_model.dart';
 import 'speaking_shadowing_screen.dart';
@@ -17,280 +19,138 @@ class SpeakingShadowingLibraryScreen extends StatefulWidget {
 
 class _SpeakingShadowingLibraryScreenState
     extends State<SpeakingShadowingLibraryScreen> {
-  int _selectedFilterIndex = 0;
-
-  final List<Map<String, String>> _filters = [
-    {'key': 'all', 'label': 'Tất cả chủ đề'},
-    {'key': 'ielts_speaking', 'label': 'IELTS Band 8.0'},
-    {'key': 'conversation', 'label': 'Hội thoại đời sống'},
+  static const _filters = [
+    (key: 'all', label: 'Tất cả'),
+    (key: 'ielts_speaking', label: 'IELTS Speaking'),
+    (key: 'conversation', label: 'Hội thoại đời sống'),
   ];
+  int _filter = 0;
+  bool _launching = false;
+
+  Future<void> _open(ShadowingExercise exercise) async {
+    if (_launching || exercise.sentences.isEmpty) return;
+    setState(() => _launching = true);
+    try {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => SpeakingShadowingScreen(exercise: exercise),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _launching = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    const allExercises = SpeakingShadowingData.allExercises;
-    List<ShadowingExercise> displayed = allExercises;
-
-    final filterKey = _filters[_selectedFilterIndex]['key']!;
-    if (filterKey != 'all') {
-      displayed = allExercises.where((e) => e.category == filterKey).toList();
-    }
-
+    const all = SpeakingShadowingData.allExercises;
+    final selectedKey = _filters[_filter].key;
+    final displayed = selectedKey == 'all'
+        ? all
+        : all.where((item) => item.category == selectedKey).toList();
+    final sentenceCount =
+        displayed.fold<int>(0, (sum, item) => sum + item.sentences.length);
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
         leading: const AppBackButton(),
-        title: Text(
-          'Luyện Ngữ Điệu Shadowing',
-          style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.of(context).onSurface,
-              ),
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.of(context).primaryContainer,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                  color: AppColors.of(context).primary.withValues(alpha: 0.2)),
-            ),
-            child: Wrap(
-              runSpacing: AppSpace.s8,
-              children: [
-                Icon(Icons.record_voice_over_rounded,
-                    size: AppDimensions.iconExtraSmall,
-                    color: AppColors.of(context).primary),
-                const SizedBox(width: 5),
-                Text(
-                  '${allExercises.length} Chủ đề',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).primary,
-                      ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        title: const Text('Luyện Shadowing'),
       ),
       body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            // Filter Chips
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Wrap(
-                runSpacing: AppSpace.s8,
-                children: List.generate(_filters.length, (idx) {
-                  final isSelected = _selectedFilterIndex == idx;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(_filters[idx]['label']!),
-                      selected: isSelected,
-                      onSelected: (_) =>
-                          setState(() => _selectedFilterIndex = idx),
-                      selectedColor: AppColors.of(context).primary,
-                      backgroundColor: AppColors.of(context).surface,
-                      labelStyle:
-                          Theme.of(context).textTheme.bodySmall!.copyWith(
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: isSelected
-                                    ? AppColors.of(context).onPrimary
-                                    : AppColors.of(context).onSurfaceVariant,
-                              ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        side: BorderSide(
-                          color: isSelected
-                              ? AppColors.of(context).primary
-                              : AppColors.of(context).outlineVariant,
-                        ),
-                      ),
-                      showCheckmark: false,
-                    ),
-                  );
-                }),
-              ),
-            ),
-            const SizedBox(height: AppSpace.s16),
-
-            // Section Title
             Wrap(
-              runSpacing: AppSpace.s8,
-              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                Wrap(
-                  runSpacing: AppSpace.s8,
-                  children: [
-                    Text('🎙️', style: Theme.of(context).textTheme.bodyLarge!),
-                    const SizedBox(width: 6),
-                    Text(
-                      'BÀI TẬP SHADOWING',
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.of(context).onSurfaceVariant,
-                            letterSpacing: 0.6,
-                          ),
+                for (var i = 0; i < _filters.length; i++)
+                  ChoiceChip(
+                    label: Text(_filters[i].label),
+                    selected: _filter == i,
+                    selectedColor: colors.primary,
+                    backgroundColor: colors.surface,
+                    labelStyle: type.bodySmall?.copyWith(
+                      color: _filter == i ? colors.onPrimary : colors.onSurface,
+                      fontWeight:
+                          _filter == i ? FontWeight.bold : FontWeight.normal,
                     ),
-                  ],
-                ),
-                Text(
-                  '${displayed.length} bài tập',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall!
-                      .copyWith(color: AppColors.of(context).onSurfaceVariant),
-                ),
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _filter = i),
+                  ),
               ],
             ),
-            const SizedBox(height: 10),
-
-            // Exercises List
-            ...displayed.map((exercise) => _buildExerciseCard(exercise)),
-            const SizedBox(height: 28),
+            const SizedBox(height: 14),
+            Text('${displayed.length} bài tập · $sentenceCount câu',
+                style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+            const SizedBox(height: 8),
+            if (displayed.isEmpty) const Text('Chưa có bài trong mục này.'),
+            for (final exercise in displayed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _card(exercise),
+              ),
           ],
         ),
-      )),
+      ),
     );
   }
 
-  Widget _buildExerciseCard(ShadowingExercise exercise) {
-    final bool isIelts = exercise.category == 'ielts_speaking';
-
+  Widget _card(ShadowingExercise exercise) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final ielts = exercise.category == 'ielts_speaking';
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.of(context).outline, width: 1.5),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
+      padding: const EdgeInsets.all(12),
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Tags
           Wrap(
-            runSpacing: AppSpace.s8,
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isIelts
-                      ? AppColors.of(context).primaryContainer
-                      : const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  isIelts ? 'IELTS SPEAKING' : 'HỘI THOẠI',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isIelts
-                            ? AppColors.of(context).primary
-                            : const Color(0xFF166534),
-                      ),
-                ),
+                    color: ielts ? LearnHub.sky : LearnHub.mint,
+                    borderRadius: BorderRadius.circular(6)),
+                child: Text(ielts ? 'IELTS SPEAKING' : 'HỘI THOẠI',
+                    style: type.labelMedium?.copyWith(
+                        fontWeight: FontWeight.bold, color: LearnHub.ink)),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  exercise.bandTarget,
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                ),
-              ),
-              Text(
-                '${exercise.sentences.length} câu luyện',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall!
-                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
-              ),
+              Text('${exercise.sentences.length} câu luyện',
+                  style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
             ],
           ),
+          const SizedBox(height: 9),
+          Text(exercise.title, style: type.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold, color: colors.onSurface)),
           const SizedBox(height: 10),
-
-          // Title
-          Text(
-            exercise.title,
-            style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurface,
-                ),
-          ),
-          const SizedBox(height: AppSpace.s4),
-
-          // Description
-          Text(
-            exercise.description,
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color: AppColors.of(context).onSurfaceVariant,
-                  height: 1.35,
-                ),
-          ),
-          const SizedBox(height: AppSpace.s12),
-          Divider(height: 1, color: AppColors.of(context).surfaceContainerHigh),
-          const SizedBox(height: AppSpace.s12),
-
-          // Bottom Action
-          Wrap(
-            runSpacing: AppSpace.s8,
-            children: [
-              Icon(Icons.mic_none_rounded,
-                  size: AppDimensions.iconExtraSmall,
-                  color: AppColors.of(context).onSurfaceVariant),
-              const SizedBox(width: AppSpace.s4),
-              Text(
-                'Ghi âm giọng nói thực tế',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall!
-                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
-              ),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      settings: activeStudyRouteSettings,
-                      builder: (context) =>
-                          SpeakingShadowingScreen(exercise: exercise),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.play_arrow_rounded,
-                    size: AppDimensions.iconExtraSmall),
-                label: const Text('Bắt đầu'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.of(context).primary,
-                  foregroundColor: AppColors.of(context).onPrimary,
-                  elevation: 0,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton.icon(
+              onPressed: _launching || exercise.sentences.isEmpty
+                  ? null
+                  : () => _open(exercise),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text('Bắt đầu',
+                  style: type.labelLarge?.copyWith(color: colors.onPrimary)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+                minimumSize: const Size(0, 44),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button),
                 ),
               ),
-            ],
+            ),
           ),
         ],
       ),

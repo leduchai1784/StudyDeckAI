@@ -100,7 +100,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
 
   Future<void> _open(FavoriteWordMatch selected) async {
     if (!_lease.isCurrent || _opening || _fetching ||
-        _saving.contains(selected.word.id)) {
+        _saving.isNotEmpty) {
       return;
     }
     final version = _requestVersion;
@@ -207,6 +207,110 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
     }
   }
 
+  Widget _searchField() => TextField(
+        controller: _search,
+        enabled: !_loading && !_opening && !_error,
+        decoration: InputDecoration(
+          labelText: 'Tìm từ đã lưu',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _search.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Xóa tìm kiếm',
+                  onPressed: () => setState(() {
+                    _search.clear();
+                    _limit = 40;
+                  }),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+        ),
+        onChanged: (_) => setState(() => _limit = 40),
+      );
+
+  Widget _wordCard(FavoriteWordMatch match) {
+    final word = match.word;
+    final busy = _opening || _saving.contains(word.id);
+    final openBusy = _opening || _saving.isNotEmpty;
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final detail = [
+      word.formattedTranscription,
+      word.formattedPartOfSpeech,
+    ].where((part) => part.isNotEmpty).join(' · ');
+    return Card(
+      key: ValueKey('favorite-word-${word.id}'),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              key: ValueKey('favorite-open-${word.id}'),
+              onTap: openBusy ? null : () => _open(match),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.s12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(word.title, style: type.titleMedium),
+                    if (detail.isNotEmpty) ...[
+                      const SizedBox(height: AppSpace.s4),
+                      Text(detail,
+                          style: type.bodyMedium
+                              ?.copyWith(color: colors.onSurfaceVariant)),
+                    ],
+                    if (word.displayMeaning.isNotEmpty) ...[
+                      const SizedBox(height: AppSpace.s4),
+                      Text(word.displayMeaning, style: type.bodyMedium),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.s4),
+            child: IconButton(
+              tooltip: 'Bỏ yêu thích ${word.title}',
+              onPressed: busy ? null : () => _remove(word),
+              icon: _saving.contains(word.id)
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(Icons.favorite_rounded,
+                      color: busy ? colors.onSurfaceVariant : colors.primary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _unresolvedPanel(int count, {required bool all}) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (all) ...[
+                Text('Chưa xác nhận được từ đã lưu',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpace.s4),
+              ],
+              Text(
+                  '$count từ đã lưu chưa xác nhận được nguồn hoặc quyền học hiện tại.'),
+              const SizedBox(height: AppSpace.s4),
+              const Text('Mục yêu thích vẫn được giữ lại.'),
+              TextButton(
+                onPressed: _saving.isEmpty && !_opening ? _load : null,
+                child: const Text('Tải lại danh sách'),
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final words = _authorized
@@ -218,96 +322,82 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         : <FavoriteWordMatch>[];
     final unresolved = _ids.length - _words.length;
     return LearningPage(
-        title: 'Từ vựng yêu thích',
-        showBackButton: true,
-        onRefresh: _authorized && _saving.isEmpty && !_opening
-            ? _load
-            : null,
-        children: [
-          const Text('Từ đã lưu trên thiết bị này. Chạm một từ để học lại.'),
-          const SizedBox(height: AppSpace.s16),
-          if (!_authorized)
-            const LearningStatePanel(kind: LearningStateKind.unauthorized)
-          else if (_loading)
+      title: 'Từ vựng yêu thích',
+      showBackButton: true,
+      onRefresh: _authorized && _saving.isEmpty && !_opening && !_loading
+          ? _load
+          : null,
+      children: [
+        if (!_authorized)
+          const LearningStatePanel(kind: LearningStateKind.unauthorized)
+        else ...[
+          if (!_loading && !_error) ...[
+            Text('${_ids.length} từ đã lưu',
+                style: Theme.of(context).textTheme.titleMedium),
+            Text('Trên thiết bị này',
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: AppSpace.s12),
+          ],
+          // Keep the search field in place during a refresh, but never show
+          // unverified word content from the previous snapshot.
+          if (_ids.isNotEmpty) ...[
+            _searchField(),
+            const SizedBox(height: AppSpace.s12),
+          ],
+          if (_loading)
             const LearningStatePanel(kind: LearningStateKind.loading)
           else if (_error)
             LearningStatePanel(
-                kind: LearningStateKind.error,
-                message: 'Chưa xác nhận được nguồn của các từ đã lưu. Yêu thích vẫn được giữ nguyên.',
-                onRetry: _load)
+              kind: LearningStateKind.error,
+              message:
+                  'Chưa xác nhận được nguồn của các từ đã lưu. Yêu thích vẫn được giữ nguyên.',
+              onRetry: _load,
+            )
           else ...[
-            Text('${_ids.length} từ đã lưu',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpace.s8),
-            if (unresolved > 0)
-              Text(
-                  '$unresolved từ đã lưu chưa xác nhận được nguồn hoặc quyền học hiện tại. Mục yêu thích vẫn được giữ lại.'),
-            if (unresolved > 0)
-              TextButton(
-                  onPressed: _saving.isEmpty && !_opening ? _load : null,
-                  child: const Text('Tải lại danh sách')),
-            if (_opening) const Text('Đang kiểm tra nguồn học…'),
-            // An unresolved catalog is not an empty favorites ledger. Keep
-            // the visible query through temporary access/source loss.
-            if (_ids.isNotEmpty) ...[
-              TextField(
-                  controller: _search,
-                  decoration: InputDecoration(
-                      labelText: 'Tìm từ đã lưu',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _search.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Xóa tìm kiếm',
-                              onPressed: () => setState(() {
-                                _search.clear();
-                                _limit = 40;
-                              }),
-                              icon: const Icon(Icons.close_rounded))),
-                  onChanged: (_) => setState(() => _limit = 40)),
-              if (_words.isNotEmpty && _query.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.s8),
-                Text('${words.length} kết quả'),
-              ],
-              const SizedBox(height: AppSpace.s12),
+            if (_opening) ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: AppSpace.s4),
+              const Text('Đang kiểm tra nguồn học…'),
+              const SizedBox(height: AppSpace.s8),
             ],
-            if (words.isEmpty)
-              LearningStatePanel(
-                  kind: LearningStateKind.empty,
-                  title: _words.isEmpty
-                      ? unresolved > 0
-                          ? 'Chưa xác nhận được từ đã lưu'
-                          : 'Chưa có từ yêu thích để hiển thị'
-                      : 'Không tìm thấy từ',
-                  message: _words.isEmpty
-                      ? unresolved > 0
-                          ? 'Tải lại để kiểm tra nguồn học hiện tại.'
-                          : 'Chạm biểu tượng trái tim trong thư viện từ vựng để lưu từ.'
-                      : 'Thử từ khóa khác.'),
-            if (_words.isEmpty && _authorized)
+            if (_words.isNotEmpty && _query.isNotEmpty) ...[
+              Text('${words.length} kết quả'),
+              const SizedBox(height: AppSpace.s8),
+            ],
+            if (unresolved > 0) ...[
+              _unresolvedPanel(unresolved, all: _words.isEmpty),
+              const SizedBox(height: AppSpace.s8),
+            ],
+            if (_ids.isEmpty) ...[
+              const LearningStatePanel(
+                kind: LearningStateKind.empty,
+                title: 'Chưa có từ yêu thích để hiển thị',
+                message:
+                    'Chạm biểu tượng trái tim trong thư viện từ vựng để lưu từ.',
+              ),
+              const SizedBox(height: AppSpace.s12),
               OutlinedButton(
-                  onPressed: () => context.go('/learning/vocabulary'),
-                  child: const Text('Mở thư viện từ vựng')),
-            for (final match in words.take(_limit))
-              Card(
-                  child: ListTile(
-                      title: Text(match.word.title),
-                      subtitle: Text(match.word.displayMeaning),
-                      trailing: IconButton(
-                          tooltip: 'Bỏ yêu thích ${match.word.title}',
-                          onPressed: _saving.contains(match.word.id) || _opening
-                              ? null
-                              : () => _remove(match.word),
-                          icon: Icon(Icons.favorite_rounded,
-                              color: AppColors.of(context).primary)),
-                      onTap: _opening || _saving.contains(match.word.id)
-                          ? null
-                          : () => _open(match))),
+                onPressed: () => context.go('/learning/vocabulary'),
+                child: const Text('Mở thư viện từ vựng'),
+              ),
+            ] else if (_words.isNotEmpty && words.isEmpty)
+              const LearningStatePanel(
+                kind: LearningStateKind.empty,
+                title: 'Không tìm thấy từ',
+                message: 'Thử từ khóa khác.',
+              ),
+            for (final match in words.take(_limit)) ...[
+              _wordCard(match),
+              const SizedBox(height: AppSpace.s4),
+            ],
             if (words.length > _limit)
               OutlinedButton(
-                  onPressed: () => setState(() => _limit += 40),
-                  child: const Text('Xem thêm từ')),
+                onPressed: () => setState(() => _limit += 40),
+                child: const Text('Xem thêm từ'),
+              ),
           ],
-        ]);
+        ],
+      ],
+    );
   }
 }
