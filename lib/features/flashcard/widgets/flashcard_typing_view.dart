@@ -467,9 +467,9 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                 } else {
                                   slotBg = const Color(0xFFFFEBEA);
                                   slotBorder = Border.all(
-                                      color: const Color(0xFFD32F2F),
+                                      color: AppTheme.error,
                                       width: 1.5);
-                                  textColor = const Color(0xFFD32F2F);
+                                  textColor = AppTheme.error;
                                 }
                               } else if (isCurrent) {
                                 if (_focusNode.hasFocus) {
@@ -799,7 +799,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
           Icon(
             isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
             size: AppDimensions.iconSmall,
-            color: isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
+            color: isCorrect ? AppTheme.tintGreenText : AppTheme.error,
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
@@ -811,7 +811,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                     fontWeight: FontWeight.bold,
                     color: isCorrect
                         ? AppTheme.tintGreenText
-                        : const Color(0xFFD32F2F),
+                        : AppTheme.error,
                   ),
             ),
           ),

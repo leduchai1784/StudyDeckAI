@@ -704,7 +704,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
           Icon(
             isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
             size: AppDimensions.iconSmall,
-            color: isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
+            color: isCorrect ? AppTheme.tintGreenText : AppTheme.error,
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
@@ -716,7 +716,7 @@ class _FlashcardClozeViewState extends State<FlashcardClozeView>
                     fontWeight: FontWeight.bold,
                     color: isCorrect
                         ? AppTheme.tintGreenText
-                        : const Color(0xFFD32F2F),
+                        : AppTheme.error,
                   ),
             ),
           ),

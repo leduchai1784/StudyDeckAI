@@ -319,12 +319,12 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                       } else if (isWrong) {
                         bgColor = const Color(0xFFFFEBEA);
                         border = Border.all(
-                            color: const Color(0xFFD32F2F), width: 1.5);
-                        textColor = const Color(0xFFD32F2F);
-                        badgeBg = const Color(0xFFD32F2F);
+                            color: AppTheme.error, width: 1.5);
+                        textColor = AppTheme.error;
+                        badgeBg = AppTheme.error;
                         badgeTextColor = Colors.white;
                         trailingIcon = const Icon(Icons.cancel_rounded,
-                            color: Color(0xFFD32F2F),
+                            color: AppTheme.error,
                             size: AppDimensions.iconSmall);
                       }
 
@@ -606,7 +606,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
             _isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
             size: AppDimensions.iconSmall,
             color:
-                _isCorrect ? AppTheme.tintGreenText : const Color(0xFFD32F2F),
+                _isCorrect ? AppTheme.tintGreenText : AppTheme.error,
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
@@ -616,7 +616,7 @@ class _FlashcardQuizViewState extends State<FlashcardQuizView>
                     fontWeight: FontWeight.bold,
                     color: _isCorrect
                         ? AppTheme.tintGreenText
-                        : const Color(0xFFD32F2F),
+                        : AppTheme.error,
                   ),
             ),
           ),
