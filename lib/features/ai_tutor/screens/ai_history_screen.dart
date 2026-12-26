@@ -136,7 +136,8 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
         ]);
   }
 
-  String _date(DateTime time) {
+  String _date(DateTime? time) {
+    if (time == null) return 'Chưa rõ thời gian';
     final local = time.toLocal();
     String pad(int value) => value.toString().padLeft(2, '0');
     return '${pad(local.day)}/${pad(local.month)}/${local.year} · ${pad(local.hour)}:${pad(local.minute)}';

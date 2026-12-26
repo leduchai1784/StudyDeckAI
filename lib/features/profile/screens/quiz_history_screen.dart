@@ -17,6 +17,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   final _lease = UserScope.instance.capture();
   final _service = FlashcardProgressService();
   List<QuizSession> _sessions = const [];
+  Map<String, ({String? name, bool removed})> _privateLabels = const {};
   bool _loading = true, _error = false;
   bool _fetching = false, _opening = false;
   int _limit = 30;
@@ -30,7 +31,12 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   }
 
   void _scopeChanged() {
-    if (mounted && !_lease.isCurrent) setState(() => _sessions = const []);
+    if (mounted && !_lease.isCurrent) {
+      setState(() {
+        _sessions = const [];
+        _privateLabels = const {};
+      });
+    }
   }
 
   @override
@@ -48,7 +54,19 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     });
     try {
       final sessions = await _service.getAllQuizSessions();
-      if (mounted && _lease.isCurrent) setState(() => _sessions = sessions);
+      var labels = <String, ({String? name, bool removed})>{};
+      try {
+        labels = await _service.getPersonalQuizHistoryLabels(
+            sessions.map((session) => session.deckId).toSet());
+      } catch (_) {
+        // Unavailable display metadata must not hide valid score receipts.
+      }
+      if (mounted && _lease.isCurrent) {
+        setState(() {
+          _sessions = sessions;
+          _privateLabels = labels;
+        });
+      }
     } catch (_) {
       if (mounted && _lease.isCurrent) setState(() => _error = true);
     } finally {
@@ -67,6 +85,17 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     } finally {
       if (mounted && _canRead) setState(() => _opening = false);
     }
+  }
+
+  String _quizTitle(QuizSession session) {
+    final label = _privateLabels[session.deckId];
+    if (label?.removed == true) return 'Quiz · Bộ thẻ đã bỏ';
+    final name = label?.name;
+    if (name != null) return 'Quiz · $name';
+    if (FlashcardProgressService.isPersonalQuizDeckId(session.deckId)) {
+      return 'Quiz · Chưa xác minh tên bộ thẻ';
+    }
+    return 'Quiz ${session.deckId}';
   }
 
   String _date(DateTime date) =>
@@ -124,7 +153,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                 child: const Text('Xem lịch sử Quiz')),
           ] else if (detail) ...[
             LearningPageHeader(
-                title: 'Quiz ${selected!.deckId}',
+                title: _quizTitle(selected!),
                 description: _date(selected.completedAt)),
             const SizedBox(height: AppSpace.s24),
             Card(
@@ -168,7 +197,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
             for (final session in sessions.take(_limit))
               Card(
                   child: ListTile(
-                      title: Text('Quiz ${session.deckId}'),
+                      title: Text(_quizTitle(session)),
                       subtitle: Text(
                           '${_date(session.completedAt)} · ${session.correctAnswers}/${session.totalQuestions} câu đúng'),
                       trailing: const Icon(Icons.chevron_right_rounded),
