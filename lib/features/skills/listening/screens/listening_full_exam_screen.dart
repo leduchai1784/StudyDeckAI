@@ -527,7 +527,7 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
                           child: PrimaryButton(
                             label: _reviewIndex! + 1 == _reviewQuestions(_exam!).length
                                 ? 'Về tổng kết' : 'Câu tiếp theo',
-                            onPressed: _nextReview,
+                            onPressed: _reviewNextAction(),
                           ),
                         ),
                       ),
@@ -700,15 +700,27 @@ class _ListeningFullExamScreenState extends State<ListeningFullExamScreen> {
     });
   }
 
-  void _nextReview() {
-    final index = _reviewIndex;
-    if (!_current || index == null || _review == null || _exam == null) return;
-    final questions = _reviewQuestions(_exam!);
-    if (index + 1 >= questions.length) {
-      _backToSummary();
-    } else {
-      _openReview(wrongOnly: _reviewOnlyWrong, index: index + 1);
-    }
+  VoidCallback _reviewNextAction() {
+    final displayedIndex = _reviewIndex;
+    final displayedWrongOnly = _reviewOnlyWrong;
+    return () {
+      // An old button can still receive a second tap before the next frame.
+      // Only the displayed question may advance or stop its audio.
+      if (!_current ||
+          displayedIndex == null ||
+          _reviewIndex != displayedIndex ||
+          _reviewOnlyWrong != displayedWrongOnly ||
+          _review == null ||
+          _exam == null) {
+        return;
+      }
+      final questions = _reviewQuestions(_exam!);
+      if (displayedIndex + 1 >= questions.length) {
+        _backToSummary();
+      } else {
+        _openReview(wrongOnly: displayedWrongOnly, index: displayedIndex + 1);
+      }
+    };
   }
 
   Widget _result(ListeningFullExam exam, int score) {
