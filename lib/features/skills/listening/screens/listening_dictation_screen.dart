@@ -22,12 +22,14 @@ class ListeningDictationScreen extends StatefulWidget {
 
   /// Low-level stop dependency for a deterministic media-race widget test.
   final Future<void> Function()? stopRecordedAudio;
+  final Future<void> Function(String url, double speed)? playRecordedAudio;
 
   const ListeningDictationScreen({
     super.key,
     this.exercise,
     this.isWrongReview = false,
     this.stopRecordedAudio,
+    this.playRecordedAudio,
   });
 
   @override
@@ -47,7 +49,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   int _currentIndex = 0;
   bool _isPlaying = false;
+  bool _isSlow = false;
+  bool _accentChanged = false;
   int _playbackGeneration = 0;
+  String? _audioError;
+  DictationSentence? _failedSentence;
+  bool _failedSlow = false;
+  bool _failedWasTts = false;
+  final _ttsOverrides = <DictationSentence>{};
+  bool _isTts(DictationSentence sentence) =>
+      sentence.audioUrl?.trim().isNotEmpty != true ||
+      _ttsOverrides.contains(sentence);
   bool _showHint = false;
   bool _isChecked = false;
   bool _isRevealed = false;
@@ -93,7 +105,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     if (_exercise.sentences.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _playCurrentSentence(isSlow: false);
+          _playCurrentSentence(isSlow: _isSlow);
         }
       });
     } else {
@@ -131,7 +143,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         }
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !_current) return;
       setState(() {
         _loadError = 'Không thể tải nội dung bài chép chính tả từ máy chủ.';
         _isLoadingDetail = false;
@@ -149,6 +161,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _revealedIndices.clear();
       _evidence.clear();
       _originalScore = null;
+      _audioError = null;
+      _failedSentence = null;
+      _ttsOverrides.clear();
       _inputController.clear();
     });
     unawaited(_stopAllAudio());
@@ -169,7 +184,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString('studydeck_listening_accent');
-      if (saved != null && (saved == 'en-GB' || saved == 'en-US')) {
+      if (!_accentChanged && saved != null && (saved == 'en-GB' || saved == 'en-US')) {
         _selectedAccent = saved;
       }
 
@@ -178,10 +193,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       await _flutterTts.setSpeechRate(0.46);
 
       _flutterTts.setCompletionHandler(() {
-        if (mounted) setState(() => _isPlaying = false);
-      });
-      _flutterTts.setErrorHandler((_) {
-        if (mounted) setState(() => _isPlaying = false);
+        if (mounted && _current) setState(() => _isPlaying = false);
       });
     } catch (_) {
       // Graceful fallback if TTS fails on specific hardware
@@ -241,46 +253,157 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       {required bool isSlow}) async {
     final generation = ++_playbackGeneration;
     final speed = isSlow ? 0.75 : 1.0;
+    final useTts = _isTts(sentence);
+    if (mounted && _current) setState(() {
+      _audioError = null;
+      _failedSentence = null;
+    });
     await _stopAllAudio(generation: generation);
     if (!_isActivePlayback(generation)) return;
 
-    if (sentence.audioUrl != null && sentence.audioUrl!.trim().isNotEmpty) {
+    if (!useTts) {
       try {
-        await _audioPlayer.setPlaybackRate(speed);
-        if (!_isActivePlayback(generation)) return;
-        await _audioPlayer.play(UrlSource(sentence.audioUrl!.trim()));
+        final url = sentence.audioUrl!.trim();
+        if (widget.playRecordedAudio != null) {
+          await widget.playRecordedAudio!(url, speed);
+        } else {
+          await _audioPlayer.setPlaybackRate(speed);
+          if (!_isActivePlayback(generation)) return;
+          await _audioPlayer.play(UrlSource(url));
+        }
         if (_isActivePlayback(generation)) {
           setState(() => _isPlaying = true);
         }
         return;
       } catch (_) {
-        // Fall back only if this is still the requested sentence.
+        // A failed recording must not silently become synthetic speech.
+        _markAudioFailure(sentence, isSlow: isSlow, wasTts: false,
+            generation: generation);
+        return;
       }
     }
 
     if (_isActivePlayback(generation)) {
-      await _speakTts(sentence.targetText,
-          isSlow: isSlow, generation: generation);
+      await _speakTts(sentence, isSlow: isSlow, generation: generation);
     }
   }
 
-  Future<void> _speakTts(String text,
+  void _markAudioFailure(DictationSentence sentence, {
+    required bool isSlow,
+    required bool wasTts,
+    required int generation,
+  }) {
+    if (!_isActivePlayback(generation)) return;
+    setState(() {
+      _isPlaying = false;
+      _audioError = wasTts
+          ? 'Chưa phát được giọng đọc hệ thống.'
+          : 'Chưa phát được bản thu của câu này.';
+      _failedSentence = sentence;
+      _failedSlow = isSlow;
+      _failedWasTts = wasTts;
+    });
+  }
+
+  Future<void> _speakTts(DictationSentence sentence,
       {required bool isSlow, required int generation}) async {
     if (!_isActivePlayback(generation)) return;
     try {
       await _flutterTts.stop();
       if (!_isActivePlayback(generation)) return;
-      setState(() => _isPlaying = true);
-      await _flutterTts.setLanguage(_selectedAccent);
+      final language = await _flutterTts.setLanguage(_selectedAccent);
       if (!_isActivePlayback(generation)) return;
+      if (language == false || language == 0) {
+        throw StateError('Speech language unavailable');
+      }
       await _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46);
       if (!_isActivePlayback(generation)) return;
-      await _flutterTts.speak(text);
-    } catch (_) {
-      if (_isActivePlayback(generation)) {
-        setState(() => _isPlaying = false);
+      setState(() => _isPlaying = true);
+      _flutterTts.setErrorHandler((_) => _markAudioFailure(
+          sentence, isSlow: isSlow, wasTts: true, generation: generation));
+      final result = await _flutterTts.speak(sentence.targetText);
+      if (result == false || result == 0) {
+        _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
+            generation: generation);
       }
+    } catch (_) {
+      _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
+          generation: generation);
     }
+  }
+
+  Widget _audioFailure() {
+    final sentence = _failedSentence;
+    if (_audioError == null || sentence == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpace.s8),
+        Semantics(
+          liveRegion: true,
+          child: Text(_audioError!,
+              style: TextStyle(color: AppColors.of(context).error)),
+        ),
+        Wrap(
+          spacing: AppSpace.s8,
+          children: [
+            TextButton(
+                onPressed: () => _playSentence(sentence, isSlow: _failedSlow),
+                child: const Text('Thử nghe lại')),
+            if (!_failedWasTts)
+              TextButton(
+                onPressed: () {
+                  setState(() => _ttsOverrides.add(sentence));
+                  unawaited(_playSentence(sentence, isSlow: _failedSlow));
+                },
+                child: const Text('Dùng giọng đọc hệ thống'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showVoiceSettings() async {
+    final next = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Expanded(child: Text('Giọng đọc máy',
+                    style: Theme.of(ctx).textTheme.titleLarge)),
+                IconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close_rounded)),
+              ]),
+              for (final entry in const [('en-GB', 'Anh–Anh'), ('en-US', 'Anh–Mỹ')])
+                ListTile(
+                  title: Text(entry.$2),
+                  trailing: _selectedAccent == entry.$1
+                      ? const Icon(Icons.check_rounded) : null,
+                  onTap: () => Navigator.pop(ctx, entry.$1),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (next == null || !mounted || !_current || next == _selectedAccent) return;
+    await _stopAllAudio();
+    if (!mounted || !_current) return;
+    setState(() {
+      _accentChanged = true;
+      _selectedAccent = next;
+      _audioError = null;
+      _failedSentence = null;
+    });
   }
 
   void _checkAnswer() {
@@ -348,7 +471,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _originalFeedback.remove(_currentIndex);
       _revealedIndices.remove(_currentIndex);
     });
-    _playCurrentSentence(isSlow: false);
+    _playCurrentSentence(isSlow: _isSlow);
     _unfocus();
   }
 
@@ -367,7 +490,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         _currentIndex = index;
         _loadSentenceState();
       });
-      _playCurrentSentence(isSlow: false);
+      _playCurrentSentence(isSlow: _isSlow);
       _unfocus();
     }
   }
@@ -650,6 +773,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
+      bottomNavigationBar: _practiceFooter(displayedIndex, totalSentences),
       appBar: AppBar(
         backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
@@ -659,12 +783,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           children: [
             Text(
               _exercise.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.of(context).onSurface),
             ),
             Text(
-              'Câu ${_currentIndex + 1}/$totalSentences • ${_exercise.bandLevel}',
+              'Câu ${_currentIndex + 1}/$totalSentences',
               style: Theme.of(context)
                   .textTheme
                   .bodySmall!
@@ -711,13 +837,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                (currentSentence.audioUrl?.trim().isNotEmpty ?? false)
-                    ? 'Tự luyện · Âm thanh từ bài học'
-                    : 'Tự luyện · Giọng đọc hệ thống (TTS)',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: AppSpace.s8),
               // 1. Horizontal Sentence Quick Jump Bar
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -855,84 +974,58 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Play button
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _isTts(currentSentence)
+                                  ? 'Giọng đọc hệ thống · ${_selectedAccent == 'en-GB' ? 'Anh–Anh' : 'Anh–Mỹ'}'
+                                  : 'Bản thu của bài học',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                          if (_isTts(currentSentence))
+                            IconButton(
+                              tooltip: 'Cài đặt giọng đọc',
+                              onPressed: _showVoiceSettings,
+                              icon: const Icon(Icons.settings_outlined),
+                            ),
+                          _DictationHintButton(
+                            visible: _showHint,
+                            onPressed: () => setState(() => _showHint = !_showHint),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpace.s8),
                       IconButton(
                         tooltip: 'Phát câu nghe',
-                        onPressed: () => _playCurrentSentence(isSlow: false),
+                        onPressed: () => _playCurrentSentence(isSlow: _isSlow),
                         style: _dictationControlStyle(context, LearnHub.sky),
                         icon: Icon(
-                          _isPlaying
-                              ? Icons.volume_up_rounded
-                              : Icons.play_arrow_rounded,
+                          _isPlaying ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
                           color: LearnHub.ink,
                           size: AppDimensions.iconLarge,
                         ),
                       ),
                       const SizedBox(height: AppSpace.s8),
-                      Text(
-                        'Chạm nút để nghe câu phát âm',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: AppColors.of(context).onSurfaceVariant,
-                            ),
-                      ),
-                      const SizedBox(height: AppSpace.s12),
-
-                      // Helper Controls Row (Flexible to prevent any overflow)
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: AppSpace.s8,
+                        runSpacing: AppSpace.s8,
                         children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () =>
-                                  _playCurrentSentence(isSlow: false),
-                              icon: const Icon(
-                                Icons.replay_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: LearnHub.ink,
-                              ),
-                              label: Text(
-                                'Nghe 1.0x',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: LearnHub.ink,
-                                    ),
-                              ),
-                              style: _dictationControlStyle(context, LearnHub.sky),
-                            ),
+                          ChoiceChip(
+                            label: const Text('1.0x'),
+                            selected: !_isSlow,
+                            onSelected: (_) => setState(() => _isSlow = false),
                           ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () =>
-                                  _playCurrentSentence(isSlow: true),
-                              icon: const Icon(
-                                Icons.slow_motion_video_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: LearnHub.ink,
-                              ),
-                              label: Text(
-                                'Chậm 0.75x',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: LearnHub.ink,
-                                    ),
-                              ),
-                              style: _dictationControlStyle(context, LearnHub.sky),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _DictationHintButton(
-                              visible: _showHint,
-                              onPressed: () =>
-                                  setState(() => _showHint = !_showHint),
-                            ),
+                          ChoiceChip(
+                            label: const Text('0.75x'),
+                            selected: _isSlow,
+                            onSelected: (_) => setState(() => _isSlow = true),
                           ),
                         ],
                       ),
+                      _audioFailure(),
 
                       // Hint box
                       if (_showHint) ...[
@@ -948,7 +1041,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            currentSentence.hint,
+                            currentSentence.effectiveHint,
                             style: Theme.of(context)
                                 .textTheme
                                 .labelMedium!
@@ -1148,25 +1241,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               ),
               const SizedBox(height: 10),
 
-              if (!_isChecked)
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _inputController.text.trim().isEmpty
-                          ? null
-                          : _checkAnswer,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.of(context).primary,
-                        foregroundColor: AppColors.of(context).onPrimary,
-                        minimumSize: const Size(0, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.button),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text('Kiểm tra câu trả lời'),
-                    ),
-                  ),
 
                 // 6. Reveal Mode Banner
               if (_isRevealed) ...[
@@ -1242,27 +1316,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 ),
               ],
 
-              if (_isRevealed)
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _resetCurrentSentence,
-                      icon: const Icon(Icons.replay_rounded),
-                      label: const Text('Làm lại'),
-                    ),
-                    const SizedBox(width: AppSpace.s8),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: displayedIndex < totalSentences - 1
-                            ? () => _moveFrom(displayedIndex, 1)
-                            : _showFinishConfirmation,
-                        child: Text(displayedIndex < totalSentences - 1
-                            ? 'Câu tiếp theo'
-                            : 'Hoàn thành bài tập'),
-                      ),
-                    ),
-                  ],
-                ),
 
               // 7. Feedback & Word Diff Box (When checked)
               if (_isChecked && !_isRevealed) ...[
@@ -1352,34 +1405,6 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: _resetCurrentSentence,
-                        icon: const Icon(Icons.replay_rounded),
-                        label: const Text('Làm lại'),
-                      ),
-                      const SizedBox(width: AppSpace.s8),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: displayedIndex < totalSentences - 1
-                              ? () => _moveFrom(displayedIndex, 1)
-                              : _showFinishConfirmation,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF007D53),
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 48),
-                          ),
-                          child: Text(
-                            _currentIndex < totalSentences - 1
-                                ? 'Câu tiếp theo'
-                                : 'Hoàn thành bài tập',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
 
               ],
               const SizedBox(height: AppSpace.s32),
@@ -1387,6 +1412,54 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ),
         ),
       )),
+    );
+  }
+
+  Widget _practiceFooter(int displayedIndex, int total) {
+    final colors = AppColors.of(context);
+    final canCheck = _inputController.text.trim().isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s16),
+              child: Row(children: [
+                if (_isChecked) ...[
+                  OutlinedButton(
+                    onPressed: _resetCurrentSentence,
+                    child: const Text('Làm lại'),
+                  ),
+                  const SizedBox(width: AppSpace.s8),
+                ],
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _isChecked
+                        ? displayedIndex < total - 1
+                            ? () => _moveFrom(displayedIndex, 1)
+                            : _showFinishConfirmation
+                        : canCheck ? _checkAnswer : null,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      backgroundColor: _isChecked
+                          ? const Color(0xFF007D53) : colors.primary,
+                      foregroundColor: _isChecked ? Colors.white : colors.onPrimary,
+                    ),
+                    child: Text(_isChecked
+                        ? (displayedIndex < total - 1
+                            ? 'Câu tiếp theo' : 'Hoàn thành bài tập')
+                        : 'Kiểm tra câu trả lời', textAlign: TextAlign.center),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1468,11 +1541,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           // 1. Header Card with score
-          const Text(
-              'Kết quả tự luyện trên thiết bị · Không phải điểm đánh giá chính thức.'),
-          const SizedBox(height: AppSpace.s8),
-          const Text('Độ khớp từ tính trên lần kiểm tra đầu tiên của mỗi câu đã kiểm tra. '
-              'Câu chưa kiểm tra, xem đáp án hoặc luyện lại không tăng điểm.'),
+          const Text('Tự luyện · Không phải điểm đánh giá chính thức.'),
           const SizedBox(height: AppSpace.s8),
           Container(
             padding: const EdgeInsets.all(20),
@@ -1570,7 +1639,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ),
           const SizedBox(height: AppSpace.s16),
 
+          const Text('Điểm dựa trên lần kiểm tra đầu tiên; xem đáp án và luyện lại không tăng điểm.'),
+          const SizedBox(height: AppSpace.s8),
           _scoreStatus(),
+          _audioFailure(),
           const SizedBox(height: AppSpace.s16),
 
           // 2. Action Buttons Section
