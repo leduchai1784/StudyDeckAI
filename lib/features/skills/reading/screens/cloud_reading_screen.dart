@@ -891,6 +891,8 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   Widget _scoreSlot(ReadingCatalogItem item) {
     final ready = _bookReady[item.id];
     final failure = _bookFailures[item.id];
+    final pending = _bookChecked.contains(item.id) &&
+        ready == null && failure == null;
     // Keep the same position for checking, retry and verified scoring.
     // No dormant score button or invented eligibility for a failed check.
     return LayoutBuilder(builder: (context, bounds) {
@@ -931,12 +933,17 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                     ? null
                     : () => _openScoredExam(candidate: ready, item: item),
               )
-            : failure == null
-                ? null
-                : SecondaryButton(
+            : failure != null
+                ? SecondaryButton(
                     label: 'Kiểm tra lại chấm điểm',
                     onPressed: () => _retryBookScoring(item, failure),
-                  ),
+                  )
+                : pending
+                    ? Center(
+                        child: Text('Đang kiểm tra…',
+                            style: theme.textTheme.bodySmall),
+                      )
+                    : null,
       );
     });
   }

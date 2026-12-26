@@ -359,6 +359,12 @@ void main() {
       callback();
       await tester.pump();
       await waitForContentCalls(tester, 2);
+      // The held response cannot finish; give the newly pending card its
+      // complete frame before asserting visible state.
+      expect(server.heldContent, isNull);
+      expect(gate.isCompleted, isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text('Đang kiểm tra…'), findsOneWidget);
       expect(retry, findsNothing);
       expect(find.text('Làm đề 40 câu'), findsNothing);
       expect(tester.getRect(preview), before);
