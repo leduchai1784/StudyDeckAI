@@ -40,6 +40,8 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Observe return from a child even if the initial catalog load failed.
+    final routeIsCurrent = ModalRoute.isCurrentOf(context);
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
@@ -59,6 +61,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
         padding: EdgeInsets.all(
             AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
         child: FutureBuilder<void>(
+          key: ValueKey(routeIsCurrent),
           future: _catalog,
           builder: (context, _) {
             // A catalog retry can succeed after the hub's initial load failed.

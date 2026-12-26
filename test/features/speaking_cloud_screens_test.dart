@@ -49,8 +49,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 chủ đề · 21 câu'), findsNothing);
     expect(find.text('44 chủ đề · 196 câu'), findsNothing);
+    // Start the Navigator future in the widget test zone. Catalog transport
+    // alone needs real async, not the route-result continuation.
+    await tester.tap(find.text('Part 1 · Luyện theo chủ đề'));
     await tester.runAsync(() async {
-      await tester.tap(find.text('Part 1 · Luyện theo chủ đề'));
       await tester.pump();
       try {
         await SpeakingForecastRepository.ensureLoaded();
@@ -64,8 +66,15 @@ void main() {
       await SpeakingForecastRepository.ensureLoaded();
     });
     await tester.pumpAndSettle();
+    expect(SpeakingForecastRepository.getAllTopics(), hasLength(112));
+    expect(find.text('44 chủ đề · Quý 3/2026'), findsOneWidget);
     await tester.tap(find.byTooltip('Quay lại'));
     await tester.pumpAndSettle();
+    // Flush the real async route completion as well, then render the rebuild.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.byType(SpeakingPart1TopicsScreen), findsNothing);
+    expect(find.byType(SpeakingHubScreen), findsOneWidget);
     expect(find.text('2 chủ đề · 21 câu'), findsOneWidget);
     expect(find.text('44 chủ đề · 196 câu'), findsOneWidget);
     expect(tester.takeException(), isNull);
