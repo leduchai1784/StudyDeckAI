@@ -55,13 +55,28 @@ void main() {
 
       await tap(find.byKey(const ValueKey('reading-original-entry')));
       expect(find.text('A library for bicycles'), findsOneWidget);
+      final passageList = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+      await tester.drag(find.byType(ListView), const Offset(0, -280));
+      await tester.pumpAndSettle();
+      final passageOffset = tester.state<ScrollableState>(passageList).position.pixels;
+      if (tester.state<ScrollableState>(passageList).position.maxScrollExtent > 0) {
+        expect(passageOffset, greaterThan(0));
+      }
       await tap(find.byKey(const ValueKey('reading-original-questions')));
       final correct =
           find.byKey(const ValueKey('reading-original-answer-0-1'));
       final wrong = find.byKey(const ValueKey('reading-original-answer-1-0'));
       await tapInList(correct);
-      expect(tester.widget<ChoiceChip>(correct).selected, isTrue);
+      final selected = tester.widget<ChoiceChip>(correct);
+      expect(selected.selected, isTrue);
+      expect(selected.selectedColor, AppColors.sky);
+      expect(selected.checkmarkColor, AppColors.ink);
       await tap(find.byKey(const ValueKey('reading-original-passage')));
+      expect(tester.state<ScrollableState>(passageList).position.pixels,
+          closeTo(passageOffset, 5));
+      await tester.state<ScrollableState>(passageList).position.animateTo(0,
+          duration: const Duration(milliseconds: 100), curve: Curves.linear);
+      await tester.pumpAndSettle();
       expect(find.text('A library for bicycles'), findsOneWidget);
       expect(find.textContaining('Đáp án:'), findsNothing);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
