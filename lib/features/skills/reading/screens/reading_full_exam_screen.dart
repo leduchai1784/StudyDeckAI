@@ -839,12 +839,22 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
     });
   }
 
-  void _nextReview() {
-    if (_reviewIndex == null || !widget.lease.isCurrent) return;
+  void _nextReview(int? displayedIndex, _ReadingReviewFilter displayedFilter) {
+    // Two taps from the same rendered question can arrive before the next
+    // question paints. The old callback must not skip a question or finish
+    // the review early, even though the mutable index has already advanced.
+    if (displayedIndex == null ||
+        _reviewIndex != displayedIndex ||
+        _filter != displayedFilter ||
+        _passageOpen ||
+        _review == null ||
+        !widget.lease.isCurrent) {
+      return;
+    }
     setState(() {
       _passageOpen = false;
-      _reviewIndex = _reviewIndex! + 1 < _filtered.length
-          ? _reviewIndex! + 1 : null;
+      _reviewIndex = displayedIndex + 1 < _filtered.length
+          ? displayedIndex + 1 : null;
     });
   }
 
@@ -855,6 +865,8 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
   @override
   Widget build(BuildContext context) {
     final current = widget.lease.isCurrent && widget.lease.owner != null;
+    final displayedReviewIndex = _reviewIndex;
+    final displayedReviewFilter = _filter;
     final detail = current && _reviewIndex != null && _review != null;
     final question = detail ? _filtered[_reviewIndex!] : null;
     return PopScope(
@@ -877,7 +889,8 @@ class _ReadingFullResultState extends State<_ReadingFullResult> {
                   child: PrimaryButton(
                     label: _reviewIndex! + 1 == _filtered.length
                         ? 'Về tổng kết' : 'Câu tiếp theo',
-                    onPressed: _nextReview,
+                    onPressed: () => _nextReview(
+                        displayedReviewIndex, displayedReviewFilter),
                   ),
                 ),
               )
