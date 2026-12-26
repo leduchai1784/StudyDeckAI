@@ -1,6 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -252,4 +255,80 @@ void main() {
     });
   }
 
+
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Favorite cards show verified vocabulary and keep search during refresh ($width, $dark)',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final progress = FlashcardProgressService();
+      await progress.toggleFavoriteWordId(101);
+      await progress.toggleFavoriteWordId(102);
+      final pending = Completer<List<Map<String, dynamic>>>();
+      var reads = 0;
+      final surfaceKey = GlobalKey();
+      await tester.pumpWidget(RepaintBoundary(
+        key: surfaceKey,
+        child: MaterialApp(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: FavoriteWordsScreen(loadCatalog: () async {
+          reads++;
+          return reads == 2 ? pending.future : _catalog();
+        }),
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text('2 từ đã lưu'), findsOneWidget);
+      expect(find.text('/wɜːd/ · n.'), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('favorite-open-101')), findsOneWidget);
+      expect(find.byTooltip('Bỏ yêu thích Old favorite'), findsOneWidget);
+      const capture = String.fromEnvironment('PERSONAL_LIBRARY_CAPTURE_DIR');
+      if (capture.isNotEmpty) {
+        await tester.runAsync(() async {
+          final boundary = surfaceKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+          final image = await boundary.toImage(pixelRatio: 1.5);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File('$capture/favorites-${width.toInt()}-${dark ? 'dark' : 'light'}.png')
+              .writeAsBytes(png!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+      final input = find.byType(TextField);
+      await tester.enterText(input, 'Kept');
+      await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Kept favorite'), findsOneWidget);
+      expect(find.text('Old favorite'), findsNothing);
+      final refresh = tester.widget<RefreshIndicator>(
+        find.byType(RefreshIndicator),
+      ).onRefresh();
+      await tester.pump();
+      expect(tester.widget<TextField>(input).controller!.text, 'Kept');
+      expect(tester.widget<TextField>(input).enabled, isFalse);
+      expect(find.text('Kept favorite'), findsNothing);
+      pending.complete(_catalog());
+      await refresh;
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, 'Kept');
+      expect(tester.widget<TextField>(input).enabled, isTrue);
+      expect(find.text('Kept favorite'), findsOneWidget);
+      final remove = find.byTooltip('Bỏ yêu thích Kept favorite');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(await progress.getFavoriteWordIds(), {101});
+      expect(find.text('Kept favorite'), findsNothing);
+      expect(find.text('Không tìm thấy từ'), findsOneWidget);
+      expect(find.text('Mở thư viện từ vựng'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

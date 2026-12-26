@@ -1,0 +1,56 @@
+name: Personal library fixtures
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/features/profile/screens/favorite_words_screen.dart'
+      - 'lib/features/flashcard/screens/personal_decks_screen.dart'
+      - 'lib/features/flashcard/screens/create_flashcard_screen.dart'
+      - 'lib/features/flashcard/screens/deck_quiz_screen.dart'
+      - 'test/features/profile_favorites_snapshot_test.dart'
+      - 'test/features/favorite_words_eligibility_test.dart'
+      - 'test/features/personal_deck*.dart'
+      - '.github/workflows/personal-library.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-library-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    name: Personal library state and visual fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Check current favorite source, search, removal, and visual fixtures
+        run: |
+          capture="$RUNNER_TEMP/personal-library-capture"
+          mkdir -p "$capture"
+          flutter test --no-pub --dart-define=PERSONAL_LIBRARY_CAPTURE_DIR="$capture" test/features/profile_favorites_snapshot_test.dart test/features/favorite_words_eligibility_test.dart
+          test -s "$capture/favorites-320-light.png"
+          test -s "$capture/favorites-390-dark.png"
+      - name: Check personal deck forms, ownership, and resume fixtures
+        run: flutter test --no-pub test/features/personal_deck_form_contrast_test.dart test/features/personal_decks_account_scope_test.dart test/features/personal_deck_resume_test.dart test/features/deck_quiz_contrast_test.dart
+      - name: Upload synthetic Flutter fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: personal-library-fixtures-${{ github.sha }}
+          path: ${{ runner.temp }}/personal-library-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
