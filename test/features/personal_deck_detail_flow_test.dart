@@ -175,6 +175,17 @@ void main() {
     expect(await service.getAllQuizSessions(), isEmpty);
   });
 
+  test('private quiz requires case-insensitive distinct actual meanings', () async {
+    final service = FlashcardProgressService();
+    final deck = await service.createCustomDeck(name: 'Case fixture');
+    await service.addCustomWord(title: 'One', viword: 'Một', customDeckId: deck.id);
+    await service.addCustomWord(title: 'Single', viword: 'một', customDeckId: deck.id);
+    expect(await service.getPersonalQuizWords(deck.id), isEmpty);
+    await service.addCustomWord(title: 'Two', viword: 'Hai', customDeckId: deck.id);
+    expect(await service.getPersonalQuizWords(deck.id), hasLength(3));
+    expect(await service.getQuizSessions(deck.id), isEmpty);
+  });
+
   testWidgets('private detail, edit, real quiz receipt, wrong review and retirement', (tester) async {
     final deck = await _seed();
     final service = FlashcardProgressService();

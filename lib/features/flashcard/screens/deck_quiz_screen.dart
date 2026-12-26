@@ -138,10 +138,16 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       }
 
       // Collect distractors pool
+      String meaningKey(String value) => _private
+          ? value.trim().toLowerCase()
+          : value;
       final List<String> allMeanings = [];
       for (final w in words) {
         if (w.viword.isNotEmpty) {
-          allMeanings.add(w.viword);
+          if (!_private || !allMeanings.any((value) =>
+              meaningKey(value) == meaningKey(w.viword))) {
+            allMeanings.add(w.viword);
+          }
         }
       }
       // Also include other levels as distractors if deck has few words
@@ -166,7 +172,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         final Set<String> distractorSet = {correctAnswer};
 
         final otherMeanings =
-            allMeanings.where((m) => m != correctAnswer).toList()..shuffle(rng);
+            allMeanings.where((m) => meaningKey(m) != meaningKey(correctAnswer))
+                .toList()..shuffle(rng);
         for (final m in otherMeanings) {
           distractorSet.add(m);
           if (distractorSet.length == 4) break;
@@ -670,6 +677,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
           children: [
             Expanded(
               child: ListView(
+                key: ValueKey('private-question-$index'),
                 children: [
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
@@ -893,7 +901,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               const SizedBox(height: 18),
 
               Text(
-                isPass ? 'Xuất sắc! 🎉' : 'Hoàn thành bài kiểm tra! 💪',
+                _private ? 'Hoàn thành bài kiểm tra' :
+                    isPass ? 'Xuất sắc! 🎉' : 'Hoàn thành bài kiểm tra! 💪',
                 style: Theme.of(context).textTheme.headlineSmall!.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColors.of(context).onSurface,
@@ -901,7 +910,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                isPass
+                _private ? '$total câu · Kết quả luyện tập của lượt này.' : isPass
                     ? 'Bạn đã ghi nhớ rất tốt từ vựng của bộ thẻ này.'
                     : 'Hãy ôn tập thêm các từ chưa nhớ để củng cố trí nhớ nhé.',
                 textAlign: TextAlign.center,
@@ -929,7 +938,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     Column(
                       children: [
                         Text(
-                          '${score.toInt()}',
+                          _private ? score.toStringAsFixed(score == score.roundToDouble() ? 0 : 1) : '${score.toInt()}',
                           style: Theme.of(context)
                               .textTheme
                               .headlineLarge!
