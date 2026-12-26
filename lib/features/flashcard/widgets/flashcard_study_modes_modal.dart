@@ -2,7 +2,6 @@ import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'cefr_exercise_controls.dart';
 import '../../../app/theme.dart';
 import 'flashcard_mode_bottom_bar.dart';
 
@@ -190,8 +189,8 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                 .floor()
                 .clamp(1, 2)
                 .toInt();
-            final extent = (columns == 2 ? 116.0 : 100.0) * scale;
-            final modes = FlashcardStudyMode.values;
+            final extent = (columns == 2 ? 128.0 : 122.0) * scale;
+            const modes = FlashcardStudyMode.values;
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -261,9 +260,23 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                     widget.onSelectMode(_selectedMode);
                     Navigator.of(context).pop(_selectedMode);
                   },
-                  style: cefrHubButtonStyle(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.of(context).primary,
+                    foregroundColor: AppColors.of(context).onPrimary,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
+                    elevation: 0,
+                    alignment: Alignment.center,
+                  ),
                   child: Text('Bắt đầu với ${_title(_selectedMode)}',
-                      textAlign: TextAlign.center),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                          color: AppColors.of(context).onPrimary)),
                 ),
               ],
             );
