@@ -84,7 +84,7 @@ void main() {
   }
 
   Future<GoRouter> mount(WidgetTester tester, double width, String initial,
-      {bool settle = true}) async {
+      {bool settle = true, bool dark = false}) async {
     tester.view.physicalSize = Size(width, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -93,7 +93,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
       routerConfig: router,
-      theme: AppTheme.lightTheme,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: const TextScaler.linear(1.5)),
@@ -112,14 +112,15 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Profile study-day history keeps exact evidence at $width',
+    for (final dark in [false, true]) {
+    testWidgets('Profile study-day history keeps exact evidence at $width, dark=$dark',
         (tester) async {
       final reviewed = _key(-1);
       final recorded = _key(-3);
       final browsingOnly = _key(0);
       final future = _key(2);
       await tester.runAsync(() async {
-        await signIn('study-days-$width');
+        await signIn('study-days-$width-$dark');
         final progress = FlashcardProgressService();
         // Both checkpoints browse a deck today. Only A1 has a real review
         // timestamp, and it is on a different saved day.
@@ -149,7 +150,7 @@ void main() {
           );
         });
       });
-      final router = await mount(tester, width, '/profile');
+      final router = await mount(tester, width, '/profile', dark: dark);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       final storage = UserScopedStorage();
       final prefs = await SharedPreferences.getInstance();
@@ -175,6 +176,10 @@ void main() {
       expect(find.byType(QuizHistoryScreen), findsNothing);
       expect(find.text('2 ngày đã lưu'), findsOneWidget);
       expect(_row(reviewed), findsOneWidget);
+      final flame = tester.widget<Icon>(find.descendant(of: _row(reviewed),
+          matching: find.byIcon(Icons.local_fire_department_outlined)));
+      final scheme = (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme;
+      expect(_contrast(flame.color!, scheme.surface), greaterThanOrEqualTo(3));
       expect(_row(recorded), findsOneWidget);
       expect(_row(browsingOnly), findsNothing);
       expect(_row(future), findsNothing);
@@ -214,6 +219,7 @@ void main() {
       expect(prefs.getString(storage.namespace!), original);
       expect(tester.takeException(), isNull);
     });
+    }
   }
 
   testWidgets('History distinguishes a read failure from an empty ledger',
@@ -314,4 +320,10 @@ void main() {
     expect(requests, before);
     expect(tester.takeException(), isNull);
   });
+}
+
+double _contrast(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return x >= y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
 }

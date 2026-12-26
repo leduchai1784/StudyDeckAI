@@ -135,8 +135,8 @@ class _StudyHistoryScreenState extends State<StudyHistoryScreen> {
               Card(
                 child: ListTile(
                   key: ValueKey('study-history-$day'),
-                  leading: const Icon(Icons.local_fire_department_outlined,
-                      color: AppTheme.tintAmberText),
+                  leading: Icon(Icons.local_fire_department_outlined,
+                      color: LearningArea.grammar.foregroundFor(context)),
                   title: Text(_displayDate(day), style: type.titleMedium),
                   subtitle: const Text('Đã ghi nhận hoạt động học'),
                 ),
