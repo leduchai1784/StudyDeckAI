@@ -501,6 +501,47 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
+    testWidgets(
+        'Flashcard state rejects expired source before initialization at $width',
+        (tester) async {
+      final source = UserScope.instance.capture();
+      final a = owner;
+      final prefs = await SharedPreferences.getInstance();
+      final aKey = UserScopedStorage().namespace!;
+      final beforeA = prefs.getString(aKey);
+      await switchHomeOwner(tester, 'pre-mount-$testCase');
+      final bKey = UserScopedStorage().namespace!;
+      final beforeB = prefs.getString(bKey);
+      expect(source.isCurrent, isFalse);
+      calls.clear();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: FlashcardReviewScreen(
+          level: 'A2',
+          levelTitle: 'Private stale label',
+          startIndex: 1,
+          sourceLease: source,
+        ),
+      ));
+      await settle(tester);
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect(find.text('Private stale label'), findsNothing);
+      expect(find.text('A2 word 1'), findsNothing);
+      expect(calls, isEmpty);
+      expect(prefs.getString(aKey), beforeA);
+      expect(prefs.getString(bKey), beforeB);
+      expect(await FlashcardProgressService().getDeckProgress('A2'), isNull);
+      expect(tester.takeException(), isNull);
+      await switchHomeOwner(tester, a);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(prefs.getString(aKey), beforeA);
+    });
+
     for (final due in [false, true]) {
       for (final returnToA in [false, true]) {
         testWidgets(
@@ -572,7 +613,9 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(router.canPop(), isTrue);
           router.pop();
-          await settle(tester);
+          // The fixture router deliberately lacks the app's root account
+          // rekey. Let navigation finish, not the stale Home loading state.
+          await tester.pump(const Duration(milliseconds: 400));
           expect(router.routeInformationProvider.value.uri.path, '/');
 
           // Actual app rekeys its router on every auth generation. Re-create
