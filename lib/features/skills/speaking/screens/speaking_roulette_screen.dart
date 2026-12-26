@@ -96,7 +96,9 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
     try {
       await _stopAudio();
       if (!mounted || !launchLease.isCurrent ||
-          ModalRoute.of(context)?.isCurrent != true) return;
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
       final topic = SpeakingTopic(
         id: 'roulette_${card.id}',
         quarter: 'Q3-2026',
