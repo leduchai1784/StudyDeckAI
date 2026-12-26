@@ -34,7 +34,7 @@ Future<GlobalKey> _mount(WidgetTester tester, double width, bool dark) async {
   final router = GoRouter(
     initialLocation: '/personal-decks',
     routes: userRoutes.whereType<GoRoute>().where((route) =>
-        ['/personal-decks', '/create-flashcard'].contains(route.path)).toList(),
+        ['/personal-decks', '/personal-decks/detail', '/create-flashcard'].contains(route.path)).toList(),
   );
   addTearDown(router.dispose);
   final key = GlobalKey();
@@ -269,7 +269,8 @@ void main() {
     final service = FlashcardProgressService();
     final target = await service.createCustomDeck(name: 'Selected deck');
     await _mount(tester, 390, false);
-    await _tap(tester, find.text('Thêm từ').first);
+    await _tap(tester, find.text('Selected deck'));
+    await _tap(tester, find.byTooltip('Thêm từ'));
     await tester.enterText(find.byType(TextField).at(0), 'Retained draft');
     await tester.enterText(find.byType(TextField).at(1), 'Nghĩa thử');
     await tester.pumpAndSettle();

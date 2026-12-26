@@ -26,6 +26,7 @@ import '../../features/flashcard/screens/create_flashcard_screen.dart';
 import '../../features/flashcard/screens/deck_detail_screen.dart';
 import '../../features/flashcard/screens/deck_quiz_screen.dart';
 import '../../features/flashcard/screens/personal_decks_screen.dart';
+import '../../features/flashcard/screens/personal_deck_words_screen.dart';
 import '../../models/edu_word.dart';
 import '../../features/ai_tutor/screens/ai_tutor_chat_screen.dart';
 import '../../features/ai_tutor/screens/ai_tool_detail_screen.dart';
@@ -409,6 +410,7 @@ List<RouteBase> get userRoutes => [
           return DeckQuizScreen(
             deckId: extra.text('deckId')!,
             deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
+            personalLease: extra.value<UserLease>('personalLease'),
           );
         },
       ),
@@ -418,12 +420,30 @@ List<RouteBase> get userRoutes => [
           final extra = RouteArguments(state.extra);
           return CreateFlashcardScreen(
             preselectedDeckId: extra.text('preselectedDeckId'),
+            editWord: extra.value<EduWord>('editWord'),
+            personalLease: extra.value<UserLease>('personalLease'),
           );
         },
       ),
       GoRoute(
         path: '/personal-decks',
         builder: (context, state) => const PersonalDecksScreen(),
+      ),
+      GoRoute(
+        path: '/personal-decks/detail',
+        redirect: (_, state) {
+          final extra = RouteArguments(state.extra);
+          return extra.text('deckId') == null ||
+                  extra.value<UserLease>('personalLease') == null
+              ? '/personal-decks' : null;
+        },
+        builder: (_, state) {
+          final extra = RouteArguments(state.extra);
+          return PersonalDeckWordsScreen(
+            deckId: extra.text('deckId')!,
+            lease: extra.value<UserLease>('personalLease')!,
+          );
+        },
       ),
       GoRoute(
         path: '/documents',

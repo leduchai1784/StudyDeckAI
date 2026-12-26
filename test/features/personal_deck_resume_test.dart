@@ -56,7 +56,7 @@ Future<GlobalKey> mount(WidgetTester t) async {
       routes: userRoutes
           .whereType<GoRoute>()
           .where(
-              (r) => ['/personal-decks', '/flashcard-review'].contains(r.path))
+              (r) => ['/personal-decks', '/personal-decks/detail', '/flashcard-review'].contains(r.path))
           .toList());
   addTearDown(router.dispose);
   final key = GlobalKey();
@@ -69,7 +69,11 @@ Future<GlobalKey> mount(WidgetTester t) async {
 }
 
 Future<void> open(WidgetTester t, String name) async {
-  final button = find.text('Học bộ này').at(name == 'A' ? 0 : 1);
+  final deck = find.text('Deck $name');
+  await t.ensureVisible(deck);
+  await t.tap(deck);
+  await t.pumpAndSettle();
+  final button = find.text('Học bộ này');
   await t.ensureVisible(button);
   await t.tap(button);
   await t.pumpAndSettle();
@@ -81,6 +85,9 @@ Future<void> open(WidgetTester t, String name) async {
 }
 
 Future<void> back(WidgetTester t) async {
+  await t.binding.handlePopRoute();
+  await t.pumpAndSettle();
+  expect(find.text('Học bộ này'), findsOneWidget);
   await t.binding.handlePopRoute();
   await t.pumpAndSettle();
   expect(find.text('Deck A'), findsOneWidget);
