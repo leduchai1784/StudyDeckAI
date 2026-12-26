@@ -571,7 +571,7 @@ void main() {
       await tap(find.text('Làm đề 40 câu'));
       await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
       await tap(find.text('Câu hỏi'));
-      await tap(find.text('Phần 2'));
+      await tap(find.byKey(const ValueKey('reading-full-part-2')));
       final list = find
           .descendant(
               of: find.byType(ListView), matching: find.byType(Scrollable))
@@ -609,7 +609,7 @@ void main() {
       }
 
       await choose(14, 'i');
-      await tap(find.text('Phần 3'));
+      await tap(find.byKey(const ValueKey('reading-full-part-3')));
       await choose(27, 'A');
       await choose(28, 'B');
       expect(find.text('Đã trả lời 3/40 câu'), findsOneWidget);
