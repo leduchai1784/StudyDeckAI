@@ -26,6 +26,8 @@ class TtsService {
   final FlutterTts _flutterTts = FlutterTts();
   bool _isInitialized = false;
   Future<void>? _initializing;
+  Object? _playbackOwner;
+  int _playbackRevision = 0;
 
   static const String _prefVoiceKey = 'studydeck_tts_voice_v1';
   static const String _prefAutoPlayKey = 'studydeck_tts_autoplay_v1';
@@ -126,27 +128,47 @@ class TtsService {
     settingsVersionNotifier.value++;
   }
 
-  Future<void> speak(String text) async {
-    if (text.trim().isEmpty) return;
+  Future<void> speak(String text, {
+    Object? playbackOwner,
+    bool Function()? isCurrent,
+  }) async {
+    if (text.trim().isEmpty || (isCurrent != null && !isCurrent())) return;
+    final revision = ++_playbackRevision;
+    _playbackOwner = playbackOwner;
+    bool current() => isCurrent == null ||
+        (_playbackRevision == revision && isCurrent());
     try {
-      await stop();
+      await _stopNative();
+      if (!current()) return;
       await init();
-      // Đảm bảo cấu hình ngôn ngữ và tốc độ chuẩn trước khi nói
+      if (!current()) return;
+      // Check the private lease after each platform await and immediately
+      // before dispatching the actual utterance. Legacy callers are unchanged.
       await (() async {
         await _flutterTts.awaitSpeakCompletion(false);
+        if (!current()) return;
         await _flutterTts.setLanguage(_voice.locale);
+        if (!current()) return;
         await _flutterTts.setSpeechRate(_speechRate);
+        if (!current()) return;
         await _flutterTts.speak(text.trim(), focus: true);
-      })()
-          .timeout(const Duration(seconds: 5));
+      })().timeout(const Duration(seconds: 5));
     } catch (_) {
-      isSpeakingNotifier.value = false;
+      if (current()) isSpeakingNotifier.value = false;
     }
+  }
+
+  /// Stops only the most recent playback request made by this route.
+  Future<void> stopOwned(Object owner) async {
+    if (!identical(_playbackOwner, owner)) return;
+    await stop();
   }
 
   /// Checked playback for listening tasks. A silent/unresponsive engine must
   /// release the UI and must not count as a successfully heard question.
   Future<void> speakAndWait(String text) async {
+    ++_playbackRevision;
+    _playbackOwner = null;
     if (text.trim().isEmpty) {
       throw const TtsPlaybackException('Không có từ để phát.');
     }
@@ -196,6 +218,12 @@ class TtsService {
   }
 
   Future<void> stop() async {
+    ++_playbackRevision;
+    _playbackOwner = null;
+    await _stopNative();
+  }
+
+  Future<void> _stopNative() async {
     try {
       await _flutterTts.stop().timeout(const Duration(seconds: 1));
     } catch (_) {}

@@ -199,7 +199,7 @@ void main() {
           ],
         ),
         ...userRoutes.whereType<GoRoute>().where((route) =>
-            const ['/personal-decks', '/flashcard-review'].contains(route.path)),
+            const ['/personal-decks', '/personal-decks/detail', '/flashcard-review'].contains(route.path)),
       ]);
       addTearDown(router.dispose);
 
@@ -232,15 +232,19 @@ void main() {
       expect(find.text('Reading fixture'), findsOneWidget);
       await tap(find.byIcon(Icons.menu_book_outlined));
       await tap(find.text('Bộ thẻ cá nhân'));
-      await tap(find.text('Học bộ này').at(0));
+      await tap(find.text('Deck A'));
+      await tap(find.text('Học bộ này'));
       expect(find.text('Card A1'), findsOneWidget);
       await tap(find.text('Đã nhớ'));
       expect(find.text('Card A2'), findsOneWidget);
       await pop();
-      await tap(find.text('Học bộ này').at(1));
+      await pop();
+      await tap(find.text('Deck B'));
+      await tap(find.text('Học bộ này'));
       expect(find.text('Card B1'), findsOneWidget);
       await tap(find.text('Đã nhớ'));
       expect(find.text('Card B2'), findsOneWidget);
+      await pop();
       await pop();
       await pop();
 
