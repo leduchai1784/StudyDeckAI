@@ -49,12 +49,20 @@ final _parts = [
 ];
 
 class _Catalog extends ReadingCatalogService {
+  int detailCalls = 0;
+  Completer<void>? heldDetail;
+
   @override
   Future<List<ReadingCatalogItem>> listTests({int offset = 0}) async => [_item];
 
   @override
-  Future<List<ReadingCatalogPassage>> loadTest(ReadingCatalogItem test) async =>
-      _parts;
+  Future<List<ReadingCatalogPassage>> loadTest(ReadingCatalogItem test) async {
+    detailCalls++;
+    final hold = heldDetail;
+    heldDetail = null;
+    if (hold != null) await hold.future;
+    return _parts;
+  }
 }
 
 class _Server {
@@ -311,6 +319,7 @@ void main() {
       server.denyContent = true;
       final failedGate = Completer<void>();
       server.heldContent = failedGate;
+      final catalog = _Catalog();
       final shot = GlobalKey();
       if (Platform.environment['LEARNING_SEARCH_CAPTURE_DIR'] != null) {
         await tester.runAsync(() async {
@@ -334,7 +343,7 @@ void main() {
           child: RepaintBoundary(key: shot, child: child!),
         ),
         home: CloudReadingScreen(
-            service: _Catalog(), assessmentService: server.service),
+            service: catalog, assessmentService: server.service),
       ));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cambridge IELTS 15'));
@@ -348,27 +357,31 @@ void main() {
       await waitFor(tester, retry);
       expect(tester.getRect(preview), before);
       expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(server.calls, ['get_reading_full_exam']);
+      expect(catalog.detailCalls, 1);
       await captureRetry(tester, shot, '${width.toInt()}-reading-readiness-retry');
 
-      // The same visible retry callback can arrive twice before a rebuild.
+      // Two callbacks before rebuild must start just one new public detail
+      // read and subsequently just one exact readiness RPC. Hold the public
+      // read directly in the widget test zone to observe a deterministic
+      // pending frame before releasing the asynchronous HTTP request.
       server.denyContent = false;
       final gate = Completer<void>();
-      server.heldContent = gate;
+      catalog.heldDetail = gate;
       final callback = tester.widget<SecondaryButton>(retry).onPressed!;
       callback();
       callback();
-      await tester.pump();
-      await waitForContentCalls(tester, 2);
-      // The held response cannot finish; give the newly pending card its
-      // complete frame before asserting visible state.
-      expect(server.heldContent, isNull);
-      expect(gate.isCompleted, isFalse);
       await tester.pumpAndSettle();
+      expect(catalog.detailCalls, 2);
+      expect(catalog.heldDetail, isNull);
+      expect(gate.isCompleted, isFalse);
+      expect(server.calls, ['get_reading_full_exam']);
       expect(find.text('Đang kiểm tra…'), findsOneWidget);
       expect(retry, findsNothing);
       expect(find.text('Làm đề 40 câu'), findsNothing);
       expect(tester.getRect(preview), before);
       gate.complete();
+      await waitForContentCalls(tester, 2);
       await waitFor(tester, find.text('Làm đề 40 câu'));
       expect(tester.getRect(preview), before);
       expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
