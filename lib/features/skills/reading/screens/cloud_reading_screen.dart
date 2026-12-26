@@ -144,7 +144,9 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   }
 
   void _openBook(int book) {
-    if (_loading) return;
+    // A second catalog tile can deliver its tap before the first book view
+    // paints. Keep that first selection until the learner returns to books.
+    if (_loading || _book != null || _selected != null) return;
     setState(() {
       _book = book;
       _invalidateBookScoring();
