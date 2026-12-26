@@ -75,13 +75,15 @@ void main() {
           readable(tester.widget<Text>(cta).style!.color!, background, 4.5);
           readable(style.foregroundColor!.resolve({})!, background, 3);
           if (screen is SpeakingPart23Screen) {
-            final detail = find.text('Chi tiết').first;
+            final detail = find.text('Xem đề').first;
             await tester.ensureVisible(detail);
             await tester.tap(detail);
             await tester.pumpAndSettle();
-            final question = find.text('Q. ').first;
+            final question = find.byKey(const ValueKey('speaking-part23-question-number-1'));
             await tester.ensureVisible(question);
             readable(tester.widget<Text>(question).style!.color!, backgroundOf(question), 4.5);
+            Navigator.of(tester.element(question)).pop();
+            await tester.pumpAndSettle();
           }
           if (screen is! SpeakingPart1CompulsoryScreen) {
             final search = find.byType(TextField);

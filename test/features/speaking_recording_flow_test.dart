@@ -441,8 +441,19 @@ void main() {
       expect(find.byType(SpeakingPracticeScreen), findsNothing);
       await back();
       await press('Part 2–3 · Cue Card và thảo luận');
-      expect(find.byTooltip('Sao chép chủ đề'), findsWidgets);
+      expect(find.text('66 chủ đề · 293 câu Part 3'), findsOneWidget);
+      expect(find.byTooltip('Sao chép chủ đề'), findsNothing);
       await frame('11-cue-list');
+      await first('Xem đề');
+      expect(find.byTooltip('Sao chép chủ đề'), findsOneWidget);
+      expect(find.text('You should say:'), findsOneWidget);
+      final firstCueTopic = SpeakingForecastRepository.getAllTopics()
+          .firstWhere((t) => t.partNumber == 2);
+      for (final question in firstCueTopic.questions.skip(1)) {
+        expect(find.text(question.questionText), findsOneWidget);
+      }
+      await frame('11b-cue-detail');
+      await back();
       await first('Luyện tập');
       expect(find.text('You should say:'), findsOneWidget);
       expect(find.text('Nghe câu hỏi'), findsOneWidget);
@@ -520,7 +531,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await press('Về danh sách chủ đề');
-      await first('Chi tiết');
+      await first('Xem đề');
       final last = SpeakingForecastRepository.getAllTopics()
           .firstWhere((t) => t.partNumber == 2)
           .questions
@@ -540,6 +551,15 @@ void main() {
       await press('Về tổng kết');
       await press('Về danh sách chủ đề');
       expect(find.byType(SpeakingPracticeScreen), findsNothing);
+      await first('Xem đề');
+      await press('Luyện tập từ Part 2');
+      expect(find.byType(SpeakingPracticeScreen), findsOneWidget);
+      expect(find.text('You should say:'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SpeakingPracticeScreen), findsNothing);
+      expect(find.byKey(const ValueKey('speaking-part23-catalog-list')),
+          findsOneWidget);
 
       // Native upload selection stub copies a real fixture into account-scoped
       // temporary storage. Audio playback is the mocked platform channel.
