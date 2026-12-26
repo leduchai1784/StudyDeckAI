@@ -118,7 +118,9 @@ void main() {
       await tester.pump();
       expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
       await emit('audio.onDuration', 20000);
-      await tester.pumpAndSettle();
+      // Position polling while genuinely playing schedules frames; drive a
+      // bounded frame, then deliver the platform completion event.
+      await tester.pump(const Duration(milliseconds: 100));
       await emit('audio.onComplete');
       await tester.pumpAndSettle();
       calls.clear();

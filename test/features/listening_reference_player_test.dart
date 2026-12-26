@@ -143,7 +143,23 @@ void main() {
         expect(find.text('Đã làm: 0/6'), findsOneWidget);
         expect(find.text('Chỉ xem'), findsOneWidget);
         expect(find.textContaining('03:00'), findsNothing);
+        final progress = tester.widget<LinearProgressIndicator>(
+          find.byWidgetPredicate((w) => w is LinearProgressIndicator && w.semanticsLabel == 'Tiến độ Part'));
+        double contrast(Color first, Color second) {
+          final a = first.computeLuminance();
+          final b = second.computeLuminance();
+          return a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+        }
+        expect(contrast(progress.color!, progress.backgroundColor!), greaterThanOrEqualTo(3));
+        final title = find.text('Bản ghi gốc');
+        final colors = Theme.of(tester.element(title)).colorScheme;
+        expect(contrast(tester.widget<Text>(title).style!.color!, colors.secondaryContainer),
+          greaterThanOrEqualTo(4.5));
         await frame('entry');
+        await tap(tester, find.byTooltip('Cài đặt âm thanh'));
+        expect(find.text('Giọng đọc máy'), findsNothing);
+        await frame('settings');
+        await tap(tester, find.byTooltip('Đóng cài đặt'));
         final phone = find.byKey(const ValueKey('reference-answer-0:0'));
         await show(tester, phone);
         expect(find.text('Phone:'), findsOneWidget);
@@ -227,6 +243,41 @@ void main() {
     expect(find.textContaining('03:00'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('studydeck_listening_accent'), 'en-US');
+  });
+
+  testWidgets('original retry keeps exact URL, real duration and replay identity',
+      (tester) async {
+    final broken = AudioFixture()..fail = true;
+    final good = AudioFixture();
+    var started = 0;
+    var speechCalls = 0;
+    await tester.pumpWidget(MaterialApp(home: ListeningTestScreen(
+      test: fixture(), audioFactory: () => [broken, good][started++],
+      speechFactory: () { speechCalls++; return SpeechFixture(); },
+      approvedMachineTranscripts: const {1: 'Approved synthetic reading.'},
+    )));
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Nghe bản ghi gốc'));
+    expect(find.text('Không phát được âm thanh gốc.'), findsOneWidget);
+    await tap(tester, find.text('Thử lại'));
+    expect(good.urls, ['https://fixture.invalid/one.mp3']);
+    expect(good.resumes, 1);
+    expect(speechCalls, 0);
+    expect(find.textContaining('03:00'), findsNothing);
+    good.durations.add(const Duration(seconds: 20));
+    good.positions.add(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.text('00:09 / 00:20'), findsOneWidget);
+    await tap(tester, find.byTooltip('Tạm dừng'));
+    expect(good.pauses, 1);
+    await tap(tester, find.byTooltip('Nghe bản ghi gốc'));
+    expect(good.resumes, 2);
+    good.ends.add(null);
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Nghe bản ghi gốc'));
+    expect(good.urls, ['https://fixture.invalid/one.mp3', 'https://fixture.invalid/one.mp3']);
+    expect(good.seeks, isEmpty);
+    expect(good.resumes, 3);
   });
 
   testWidgets('stale original preparation cannot play another Part or owner',

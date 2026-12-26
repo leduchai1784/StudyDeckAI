@@ -191,9 +191,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString('studydeck_listening_accent');
-      if (_current && revision == _accentRevision &&
+      if (_current && revision == _accentRevision && saved != null &&
           (saved == 'en-GB' || saved == 'en-US')) {
-        setState(() => _accent = saved!);
+        setState(() => _accent = saved);
       }
     } catch (_) {}
   }
@@ -421,7 +421,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   Future<void> _seek(Duration target) async {
     if (!_current || _source != _Source.original || !_prepared ||
-        _duration <= Duration.zero || _starting || _audio == null) return;
+        _duration <= Duration.zero || _starting || _audio == null) { return; }
     final generation = _mediaGeneration;
     final player = _audio!;
     final value = Duration(milliseconds: target.inMilliseconds.clamp(0, _duration.inMilliseconds).toInt());
@@ -446,7 +446,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       try {
         await _audio!.setRate(rate).timeout(const Duration(seconds: 3));
       } catch (_) {
-        if (_validMedia(generation, source)) {
+        if (mounted && _validMedia(generation, source)) {
           setState(() => _speed = previous);
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             const SnackBar(content: Text('Không đổi được tốc độ phát.')));

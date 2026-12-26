@@ -28,6 +28,8 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
+      - name: Analyze scoped reference screen and tests
+        run: flutter analyze --no-pub lib/features/skills/listening/screens/listening_test_screen.dart test/features/listening_reference_player_test.dart test/features/ielts_listening_practice_availability_test.dart test/features/listening_cloud_screens_test.dart
       - name: Exercise typed reference forms and injected media (no external media)
         run: |
           export LISTENING_REFERENCE_CAPTURE_DIR="$RUNNER_TEMP/listening-reference-capture"
@@ -35,7 +37,7 @@ jobs:
           flutter test --no-pub test/features/listening_reference_player_test.dart
           for width in 320 390; do
             for theme in light dark; do
-              for frame in entry gap choice matching questions; do
+              for frame in entry settings gap choice matching questions; do
                 test -s "$LISTENING_REFERENCE_CAPTURE_DIR/$width-$theme-$frame.png"
               done
             done
