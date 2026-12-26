@@ -7,6 +7,8 @@ on:
       - 'lib/features/flashcard/widgets/flashcard_study_card.dart'
       - 'lib/features/flashcard/widgets/flashcard_mode_bottom_bar.dart'
       - 'test/features/flashcard_short_viewport_test.dart'
+      - 'lib/features/flashcard/widgets/flashcard_pronunciation_view.dart'
+      - 'test/features/cefr_pronunciation_flow_test.dart'
       - '.github/workflows/flashcard-short-viewport.yml'
 
 permissions:
@@ -44,6 +46,8 @@ jobs:
               test -s "$capture/$viewport-$face.png"
             done
           done
+      - name: Check local pronunciation light/dark and mocked score contrast
+        run: flutter test --no-pub test/features/cefr_pronunciation_flow_test.dart
       - name: Upload synthetic Flutter fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

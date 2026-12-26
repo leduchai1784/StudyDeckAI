@@ -117,11 +117,11 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                 border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
                     borderSide: BorderSide(
-                        color: AppColors.of(context).outlineVariant)),
+                        color: AppColors.of(context).outline)),
                 enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
                     borderSide: BorderSide(
-                        color: AppColors.of(context).outlineVariant)),
+                        color: AppColors.of(context).outline)),
                 focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
                     borderSide: BorderSide(
@@ -346,7 +346,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                       BorderRadius.circular(AppRadius.card),
                                   border: Border.all(
                                       color:
-                                          AppColors.of(context).outlineVariant),
+                                          AppColors.of(context).outline),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
@@ -561,12 +561,12 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
               borderSide:
-                  BorderSide(color: AppColors.of(context).outlineVariant),
+                  BorderSide(color: AppColors.of(context).outline),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
               borderSide:
-                  BorderSide(color: AppColors.of(context).outlineVariant),
+                  BorderSide(color: AppColors.of(context).outline),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.input),
