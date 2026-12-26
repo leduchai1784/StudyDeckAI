@@ -376,7 +376,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Kiểm tra: ${widget.deckTitle}',
+          _private ? 'Kiểm tra' : 'Kiểm tra: ${widget.deckTitle}',
           style: Theme.of(context).textTheme.titleMedium!.copyWith(
                 color: AppColors.of(context).onSurface,
                 fontWeight: FontWeight.bold,
@@ -679,6 +679,10 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               child: ListView(
                 key: ValueKey('private-question-$index'),
                 children: [
+                  Text(widget.deckTitle,
+                      key: const ValueKey('personal-quiz-full-name'),
+                      style: type.titleMedium),
+                  const SizedBox(height: AppSpace.s8),
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,
                     children: [
@@ -866,6 +870,74 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   }
 
   // Quiz Result View
+  Widget _buildPrivateScoreCard(double score, int total, bool isPass) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    Widget metric(Key key, String value, String label, Color color) =>
+        Column(
+          key: key,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(value,
+                textAlign: TextAlign.center,
+                style: type.headlineMedium!.copyWith(
+                    fontWeight: FontWeight.bold, color: color)),
+            const SizedBox(height: AppSpace.s4),
+            Text(label, textAlign: TextAlign.center,
+                style: type.bodySmall!.copyWith(color: colors.onSurfaceVariant)),
+          ],
+        );
+    final scoreMetric = metric(
+        const ValueKey('personal-quiz-score'),
+        score.toStringAsFixed(score == score.roundToDouble() ? 0 : 1),
+        'Điểm số / 100',
+        isPass ? LearningArea.vocabulary.foregroundFor(context)
+            : LearningArea.grammar.foregroundFor(context));
+    final correct = metric(
+        const ValueKey('personal-quiz-correct'),
+        '$_correctAnswers / $total', 'Câu đúng',
+        LearningArea.vocabulary.foregroundFor(context));
+    final wrong = metric(const ValueKey('personal-quiz-wrong'),
+        '${total - _correctAnswers}', 'Câu sai', colors.error);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s16),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          final wide = constraints.maxWidth >= 280 * scale.clamp(1, 2);
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: scoreMetric),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(child: correct),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(child: wrong),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              scoreMetric,
+              const SizedBox(height: AppSpace.s16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: correct),
+                  const SizedBox(width: AppSpace.s8),
+                  Expanded(child: wrong),
+                ],
+              ),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+
   Widget _buildQuizResultView() {
     final total = _questions.length;
     final double score = total > 0 ? (_correctAnswers / total) * 100 : 0.0;
@@ -909,6 +981,13 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     ),
               ),
               const SizedBox(height: 6),
+              if (_private) ...[
+                Text(widget.deckTitle,
+                    key: const ValueKey('personal-quiz-completed-deck'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpace.s4),
+              ],
               Text(
                 _private ? '$total câu · Kết quả luyện tập của lượt này.' : isPass
                     ? 'Bạn đã ghi nhớ rất tốt từ vựng của bộ thẻ này.'
@@ -922,7 +1001,8 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
               const SizedBox(height: AppSpace.s24),
 
               // Score Card
-              Container(
+              if (_private) _buildPrivateScoreCard(score, total, isPass)
+              else Container(
                 padding:
                     const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
                 decoration: BoxDecoration(
@@ -938,7 +1018,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                     Column(
                       children: [
                         Text(
-                          _private ? score.toStringAsFixed(score == score.roundToDouble() ? 0 : 1) : '${score.toInt()}',
+                          '${score.toInt()}',
                           style: Theme.of(context)
                               .textTheme
                               .headlineLarge!

@@ -19,9 +19,9 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 const _wordsKey = 'studydeck_custom_flashcards_v1';
 const _ownerKey = 'user:private-detail-owner:private:v1';
 
-Future<String> _seed() async {
+Future<String> _seed({String name = 'Fixture private deck'}) async {
   final service = FlashcardProgressService();
-  final deck = await service.createCustomDeck(name: 'Fixture private deck');
+  final deck = await service.createCustomDeck(name: name);
   await service.addCustomWord(
       title: 'Alpha', viword: 'Nghĩa Alpha', example: 'Alpha example.',
       transcription: '/ælfə/', customDeckId: deck.id);
@@ -46,6 +46,7 @@ Future<GlobalKey> _mount(WidgetTester tester, double width, bool dark) async {
     key: key,
     child: MaterialApp.router(
       routerConfig: router,
+      debugShowCheckedModeBanner: false,
       theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
@@ -303,4 +304,51 @@ void main() {
     expect(await FlashcardProgressService().getQuizSessions(deck), isEmpty);
     expect(tester.takeException(), isNull);
   });
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Full long private deck name and balanced score at $width',
+        (tester) async {
+      const name = 'Bộ từ vựng cá nhân dùng trong các chuyến đi dài ngày';
+      final deck = await _seed(name: name);
+      final service = FlashcardProgressService();
+      final surface = await _mount(tester, width, dark);
+      final label = dark ? '390-dark' : '320-light';
+      final heading = find.byKey(const ValueKey('personal-deck-full-name'));
+      await _tap(tester, find.byKey(ValueKey('personal-open-$deck')));
+      expect(find.text('Bộ thẻ'), findsOneWidget);
+      expect(find.text(name), findsOneWidget);
+      final headingWidget = tester.widget<Text>(heading);
+      expect(headingWidget.maxLines, isNull);
+      expect(headingWidget.overflow, isNot(TextOverflow.ellipsis));
+      expect(tester.getSize(heading).height, greaterThan(40));
+      expect(tester.takeException(), isNull);
+      await _capture(tester, surface, 'long-detail-$label');
+
+      await _tap(tester, find.text('Kiểm tra'));
+      final quizHeading = find.byKey(const ValueKey('personal-quiz-full-name'));
+      expect(find.text(name), findsOneWidget);
+      expect(tester.widget<Text>(quizHeading).maxLines, isNull);
+      expect(tester.getSize(quizHeading).height, greaterThan(32));
+      await _capture(tester, surface, 'long-quiz-$label');
+
+      String current() => find.text('Alpha').evaluate().isNotEmpty ? 'Alpha' : 'Beta';
+      String meaning(String word) => word == 'Alpha' ? 'Nghĩa Alpha' : 'Nghĩa Beta';
+      final first = current();
+      await _tap(tester, find.text(meaning(first == 'Alpha' ? 'Beta' : 'Alpha')));
+      await _tap(tester, find.byKey(const ValueKey('personal-quiz-confirm')));
+      await _tap(tester, find.text(meaning(current())));
+      await _tap(tester, find.byKey(const ValueKey('personal-quiz-confirm')));
+      expect(find.text(name), findsOneWidget);
+      expect(find.byKey(const ValueKey('personal-quiz-completed-deck')), findsOneWidget);
+      final score = find.byKey(const ValueKey('personal-quiz-score'));
+      final correct = find.byKey(const ValueKey('personal-quiz-correct'));
+      final wrong = find.byKey(const ValueKey('personal-quiz-wrong'));
+      expect(tester.getTopLeft(score).dy, lessThan(tester.getTopLeft(correct).dy));
+      expect(tester.getTopLeft(correct).dy, tester.getTopLeft(wrong).dy);
+      expect(tester.getSize(correct).width, tester.getSize(wrong).width);
+      expect((await service.getQuizSessions(deck)).single.score, 50);
+      expect(tester.takeException(), isNull);
+      await _capture(tester, surface, 'long-summary-$label');
+    });
+  }
+
 }
