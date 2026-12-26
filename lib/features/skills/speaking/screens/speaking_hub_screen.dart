@@ -30,6 +30,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     return '${group.length} chủ đề · $questions câu';
   }
 
+  Future<void> _openPart1(Widget screen) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => screen),
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -52,11 +60,10 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
             AppSpace.pagePadding(MediaQuery.sizeOf(context).width)),
         child: FutureBuilder<void>(
           future: _catalog,
-          builder: (context, snapshot) {
-            final topics = snapshot.connectionState == ConnectionState.done &&
-                    !snapshot.hasError
-                ? SpeakingForecastRepository.getAllTopics()
-                : const <SpeakingTopic>[];
+          builder: (context, _) {
+            // A catalog retry can succeed after the hub's initial load failed.
+            // Read only the repository's verified cache, including on return.
+            final topics = SpeakingForecastRepository.getAllTopics();
             return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -79,14 +86,8 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               iconColor: AppTheme.tintAmberText,
               title: 'Part 1 · Chủ đề cơ bản',
               subtitle: _part1Description(topics, true),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) =>
-                          const SpeakingPart1CompulsoryScreen()),
-                );
-              },
+              onTap: () => _openPart1(
+                  const SpeakingPart1CompulsoryScreen()),
             ),
             const SizedBox(height: AppSpace.s12),
 
@@ -98,13 +99,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               iconColor: AppColors.of(context).primary,
               title: 'Part 1 · Luyện theo chủ đề',
               subtitle: _part1Description(topics, false),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const SpeakingPart1TopicsScreen()),
-                );
-              },
+              onTap: () => _openPart1(const SpeakingPart1TopicsScreen()),
             ),
             const SizedBox(height: AppSpace.s12),
 

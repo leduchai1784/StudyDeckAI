@@ -315,7 +315,14 @@ void main() {
       expect(find.text('Câu tiếp theo'), findsNothing);
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       final progress = find.byType(LinearProgressIndicator);
-      expect(tester.widget<LinearProgressIndicator>(progress).value, 0);
+      final progressWidget = tester.widget<LinearProgressIndicator>(progress);
+      expect(progressWidget.value, 0);
+      final luminances = [
+        progressWidget.color!.computeLuminance(),
+        progressWidget.backgroundColor!.computeLuminance(),
+      ]..sort();
+      expect((luminances.last + 0.05) / (luminances.first + 0.05),
+          greaterThanOrEqualTo(3));
       expect(find.text('0/${topic.questions.length} câu đã xác nhận'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '   ');
       await tester.pumpAndSettle();
@@ -687,6 +694,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(stops, greaterThan(beforeRecorderStop));
       expect(find.text('Dừng ghi âm'), findsNothing);
+
+      // An invalid initial index is not a zero-length completed session.
+      // It must never render a progress ratio or auto-read a missing prompt.
+      await back();
+      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      final speaksBeforeInvalid = examinerSpeaks;
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SpeakingPracticeScreen(
+            topic: topic,
+            initialQuestionIndex: topic.questions.length,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Chưa có câu hỏi để luyện tập.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('speaking-save-answer')), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(examinerSpeaks, speaksBeforeInvalid);
+      await back();
 
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

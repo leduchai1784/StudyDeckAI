@@ -1,4 +1,5 @@
 import 'speaking_cloud_fixture.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -35,6 +36,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Hub counts only verified Part 1 data and refresh on return',
+      (tester) async {
+    unavailable = true;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(const MaterialApp(home: SpeakingHubScreen()));
+      try {
+        await SpeakingForecastRepository.ensureLoaded();
+      } catch (_) {}
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('2 chủ đề · 21 câu'), findsNothing);
+    expect(find.text('44 chủ đề · 196 câu'), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Part 1 · Luyện theo chủ đề'));
+      await tester.pump();
+      try {
+        await SpeakingForecastRepository.ensureLoaded();
+      } catch (_) {}
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Không thể tải chủ đề Speaking.'), findsOneWidget);
+    unavailable = false;
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Thử lại'));
+      await SpeakingForecastRepository.ensureLoaded();
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 chủ đề · 21 câu'), findsOneWidget);
+    expect(find.text('44 chủ đề · 196 câu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
       testWidgets('Speaking catalog CTA, empty and detailed contrast $width $brightness',

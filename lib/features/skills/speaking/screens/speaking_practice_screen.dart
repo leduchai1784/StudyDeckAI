@@ -58,6 +58,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   final _answers =
       <int, ({String text, String? path, String? name, int seconds, bool imported})>{};
   bool get _isPart1 => widget.topic.partNumber == 1;
+  bool get _validQuestionRange =>
+      widget.initialQuestionIndex >= 0 &&
+      widget.initialQuestionIndex < widget.topic.questions.length &&
+      _currentIndex >= widget.initialQuestionIndex &&
+      _currentIndex < widget.topic.questions.length;
   bool _summary = false;
   bool _reviewing = false;
   static const _privacy = 'Chỉ giữ trong phiên này · Không đồng bộ tài khoản';
@@ -132,7 +137,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
     // Auto-read question with Examiner voice after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (mounted && _validQuestionRange) {
         _playExaminerQuestion();
       }
     });
@@ -225,7 +230,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   void _playExaminerQuestion() async {
-    if (!_sessionCurrent || _audioBusy) return;
+    if (!_sessionCurrent || _audioBusy || !_validQuestionRange) return;
     try {
       if (_isPlayingUserAudio) await _audioPlayer.stop();
       await _flutterTts.stop();
@@ -431,7 +436,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   void _submitCurrentAnswer() {
-    if (!_canSubmit || _summary) return;
+    if (!_canSubmit || _summary || !_validQuestionRange) return;
     FocusScope.of(context).unfocus();
     _answers[_currentIndex] = (
       text: _inputController.text.trim(),
@@ -457,7 +462,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   void _openQuestion(int index) {
-    if (!_sessionCurrent) return;
+    if (!_sessionCurrent ||
+        index < widget.initialQuestionIndex ||
+        index >= widget.topic.questions.length) {
+      return;
+    }
     _stopMedia();
     final answer = _answers[index];
     setState(() {
@@ -546,7 +555,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   LinearProgressIndicator(
                     value: _answers.length / total,
                     semanticsLabel: 'Tiến độ phiên nói',
-                    color: LearnHub.green,
+                    color: _part1ProgressColor(context),
                     backgroundColor:
                         AppColors.of(context).surfaceContainerHighest,
                   ),
@@ -622,6 +631,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         ),
       );
     }
+    if (!_validQuestionRange) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Luyện nói IELTS')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Chưa có câu hỏi để luyện tập. Hãy quay lại danh sách chủ đề.',
+                textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
     if (_summary) return _buildSummary();
     final currentQ = widget.topic.questions[_currentIndex];
     final totalQ = widget.topic.questions.length;
@@ -638,6 +659,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       child: _buildPractice(currentQ, totalQ),
     );
   }
+
+  Color _part1ProgressColor(BuildContext context) =>
+      AppColors.of(context).brightness == Brightness.dark
+          ? LearnHub.green
+          : AppTheme.tintGreenText;
 
   ButtonStyle _part1ConfirmStyle(BuildContext context) {
     final colors = AppColors.of(context);
@@ -786,7 +812,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                   : 'Tiến độ luyện nói: $submittedCount/$sessionTotal câu đã lưu',
               backgroundColor: AppColors.of(context).surfaceContainerHighest,
               color: _isPart1
-                  ? LearnHub.green
+                  ? _part1ProgressColor(context)
                   : AppColors.of(context).primary,
             ),
           ),
@@ -1086,19 +1112,32 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           const SizedBox(height: 10),
           if (!_isPart1 || _recordingError != null || _audioBusy ||
               _userAudioPath != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _audioStatus,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: _isRecording || _recordingError != null
-                        ? AppColors.of(context).error
-                        : AppColors.of(context).onSurfaceVariant,
-                  ),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: _isPart1 && _recordingError != null
+                    ? const EdgeInsets.all(10)
+                    : EdgeInsets.zero,
+                decoration: _isPart1 && _recordingError != null
+                    ? BoxDecoration(
+                        color: colors.errorContainer,
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                      )
+                    : null,
+                child: Text(
+                  _audioStatus,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: _isPart1 && _recordingError != null
+                            ? colors.onErrorContainer
+                            : (_isRecording || _recordingError != null
+                                ? colors.error
+                                : colors.onSurfaceVariant),
+                      ),
+                ),
+              ),
             ),
-          ),
 
           if (!_isPart1) _buildUserAudioPlayer(),
           const SizedBox(height: AppSpace.s8),

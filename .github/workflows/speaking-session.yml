@@ -48,6 +48,9 @@ jobs:
               test -s "$SPEAKING_CAPTURE_DIR/$width-$frame.png"
             done
           done
+          for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09b-basic-catalog 10-basic-audio; do
+            test -s "$SPEAKING_CAPTURE_DIR/390-dark-$frame.png"
+          done
       - name: Upload synthetic fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
