@@ -320,23 +320,27 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             // Top Row: Part Badge, Topic Name, and Audio button
             Row(
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: badgeColor,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    partLabel,
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: badgeTextColor,
-                        ),
+                Flexible(
+                  flex: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3.5),
+                    decoration: BoxDecoration(
+                      color: badgeColor,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      partLabel,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: badgeTextColor,
+                          ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpace.s8),
                 Expanded(
+                  flex: 2,
                   child: Text(
                     _currentCard.topicName,
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
