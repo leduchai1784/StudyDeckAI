@@ -44,7 +44,7 @@ jobs:
           mkdir -p "$SPEAKING_CAPTURE_DIR"
           flutter test --no-pub test/features/speaking_recording_flow_test.dart
           for width in 320 390; do
-            for frame in 03-practice 05-recording 07-answer 10-basic-audio 14c-full-summary 16-summary; do
+            for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09b-basic-catalog 10-basic-audio 14c-full-summary 16-summary; do
               test -s "$SPEAKING_CAPTURE_DIR/$width-$frame.png"
             done
           done
@@ -53,7 +53,13 @@ jobs:
         with:
           name: speaking-fixture-${{ github.sha }}
           path: |
+            ${{ runner.temp }}/speaking-capture/*-01-hub.png
+            ${{ runner.temp }}/speaking-capture/*-02-catalog.png
+            ${{ runner.temp }}/speaking-capture/*-02b-expanded.png
             ${{ runner.temp }}/speaking-capture/*-03-practice.png
+            ${{ runner.temp }}/speaking-capture/*-04-denied.png
+            ${{ runner.temp }}/speaking-capture/*-09-summary-part1.png
+            ${{ runner.temp }}/speaking-capture/*-09b-basic-catalog.png
             ${{ runner.temp }}/speaking-capture/*-05-recording.png
             ${{ runner.temp }}/speaking-capture/*-07-answer.png
             ${{ runner.temp }}/speaking-capture/*-10-basic-audio.png

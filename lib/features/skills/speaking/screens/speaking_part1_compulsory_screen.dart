@@ -6,6 +6,7 @@ import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
 import '../data/speaking_forecast_repository.dart';
 import 'speaking_practice_screen.dart';
+import 'speaking_part1_topic_card.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class SpeakingPart1CompulsoryScreen extends StatefulWidget {
@@ -73,24 +74,15 @@ class _SpeakingPart1CompulsoryScreenState
         backgroundColor: AppColors.of(context).surface,
         elevation: 0.5,
         leading: const AppBackButton(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Part 1: Bắt Buộc',
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface,
-                  ),
-            ),
-            Text(
-              '2 chủ đề cố định mọi phòng thi IELTS · 21 câu hỏi',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
-            ),
-          ],
+        toolbarHeight: 16 + MediaQuery.textScalerOf(context).scale(44),
+        title: Text(
+          'Part 1 · Chủ đề cơ bản',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppColors.of(context).onSurface,
+              ),
         ),
       ),
       body: ResponsiveContent(
@@ -109,7 +101,15 @@ class _SpeakingPart1CompulsoryScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Danh sách 2 Card Bắt Buộc
+                          Text(
+                            '${_topics.length} chủ đề · ${_topics.fold<int>(0, (sum, t) => sum + t.questions.length)} câu hỏi',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(color: AppColors.of(context).onSurfaceVariant),
+                          ),
+                          const SizedBox(height: AppSpace.s12),
+                          if (_topics.isEmpty)
+                            const Text('Chưa có chủ đề để luyện tập.'),
+                          // Danh sách chủ đề cơ bản
                           ListView.separated(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
@@ -131,253 +131,20 @@ class _SpeakingPart1CompulsoryScreenState
   }
 
   Widget _buildTopicCard(SpeakingTopic topic, bool isExpanded) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(12),
-        border:
-            Border.all(color: AppColors.of(context).outlineVariant, width: 1.0),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Card with InkWell so tapping anywhere expands/collapses
-          Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => _toggleQuestions(topic.id),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Tầng 1: Top Badges
-                    Wrap(
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).primaryContainer,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                                color: AppColors.of(context).outline),
-                          ),
-                          child: Text(
-                            '📌 BẮT BUỘC THI',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.of(context).primary,
-                                ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                                color: AppColors.of(context).outline,
-                                width: 1.5),
-                          ),
-                          child: Text(
-                            '${topic.questions.length} câu hỏi',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Tầng 2: Title & Subtitle (Full-width, đồng đều chiều cao)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Text(
-                        topic.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.of(context).onSurface,
-                                  height: 1.3,
-                                ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      topic.titleVi,
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.of(context).onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: AppSpace.s12),
-
-                    // Tầng 3: Action Buttons Bar
-                    Wrap(
-                      spacing: AppSpace.s8,
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                settings: activeStudyRouteSettings,
-                                builder: (context) => SpeakingPracticeScreen(
-                                  topic: topic,
-                                  initialQuestionIndex: 0,
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded,
-                              size: AppDimensions.iconExtraSmall),
-                          label: Text(
-                            'Luyện tập',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onPrimary,
-                                ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.of(context).primary,
-                            foregroundColor: AppColors.of(context).onPrimary,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            minimumSize: const Size(AppDimensions.touchTarget,
-                                AppDimensions.buttonMinHeight),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button),
-                            ),
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => _toggleQuestions(topic.id),
-                          icon: Icon(
-                            isExpanded
-                                ? Icons.keyboard_arrow_up_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                          ),
-                          label: Text(isExpanded ? 'Thu gọn' : 'Xem câu hỏi'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return SpeakingPart1TopicCard(
+      key: ValueKey(topic.id),
+      topic: topic,
+      expanded: isExpanded,
+      onToggle: () => _toggleQuestions(topic.id),
+      onPractice: (questionIndex) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (context) => SpeakingPracticeScreen(
+            topic: topic,
+            initialQuestionIndex: questionIndex,
           ),
-
-          // Questions List Accordion
-          if (isExpanded) ...[
-            Divider(
-                height: 1, color: AppColors.of(context).surfaceContainerHigh),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              color: AppColors.of(context).surfaceContainerLow,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Câu hỏi trong chủ đề',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: AppSpace.s8),
-                  ...topic.questions.asMap().entries.map((entry) {
-                    final qIdx = entry.key;
-                    final q = entry.value;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              settings: activeStudyRouteSettings,
-                              builder: (context) => SpeakingPracticeScreen(
-                                topic: topic,
-                                initialQuestionIndex: qIdx,
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: AppColors.of(context).outline, width: 1.5),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Q${qIdx + 1}. ',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context).primary,
-                                    ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  q.questionText,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall!
-                                      .copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.of(context).onSurface,
-                                        height: 1.35,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: AppDimensions.iconExtraSmall,
-                                color: AppColors.of(context).onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
