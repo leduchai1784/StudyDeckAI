@@ -1205,18 +1205,26 @@ class FlashcardProgressService {
   // 5. EXISTING UTILITIES & CUSTOM FLASHCARDS
   // ==========================================
 
-  Future<List<EduWord>> getCustomWords() async {
+  Future<List<EduWord>> getCustomWords({bool strict = false}) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final jsonStr = prefs.getString(_customWordsKey);
-      if (jsonStr == null || jsonStr.isEmpty) return [];
+      if (jsonStr == null) return [];
 
       try {
         final List<dynamic> list = jsonDecode(jsonStr);
-        return list
+        final words = list
             .map((item) => EduWord.fromJson(item as Map<String, dynamic>))
             .toList();
+        if (strict &&
+            (words.any((word) => word.id <= 0) ||
+                words.map((word) => (word.customDeckId ?? 'default_personal', word.id))
+                    .toSet().length != words.length)) {
+          throw const FormatException('Ambiguous personal word inventory');
+        }
+        return words;
       } catch (_) {
+        if (strict) rethrow;
         return [];
       }
     });
@@ -1226,12 +1234,12 @@ class FlashcardProgressService {
   // 5. USER CUSTOM DECKS MANAGEMENT
   // ==========================================
 
-  Future<List<UserCustomDeck>> getCustomDecks() async {
+  Future<List<UserCustomDeck>> getCustomDecks({bool strict = false}) async {
     return _storage.run(() async {
       if (_storage.lease.owner == null) return [];
       final prefs = await _storage.open();
       final jsonStr = prefs.getString(_customDecksKey);
-      if (jsonStr == null || jsonStr.isEmpty) {
+      if (jsonStr == null || (!strict && jsonStr.isEmpty)) {
         final defaultDeck = UserCustomDeck(
           id: 'default_personal',
           name: 'Bộ từ mặc định',
@@ -1247,6 +1255,11 @@ class FlashcardProgressService {
         final decks = list
             .map((e) => UserCustomDeck.fromJson(e as Map<String, dynamic>))
             .toList();
+        if (strict &&
+            (decks.any((deck) => deck.id.trim().isEmpty) ||
+                decks.map((deck) => deck.id).toSet().length != decks.length)) {
+          throw const FormatException('Ambiguous personal deck inventory');
+        }
         if (decks.isEmpty) {
           final defaultDeck = UserCustomDeck(
             id: 'default_personal',
@@ -1260,6 +1273,7 @@ class FlashcardProgressService {
         }
         return decks;
       } catch (_) {
+        if (strict) rethrow;
         return [];
       }
     });
@@ -1279,13 +1293,20 @@ class FlashcardProgressService {
     int colorValue = 0xFF6D28D9,
   }) async {
     return _storage.run(() async {
-      final decks = await getCustomDecks();
+      if (name.trim().isEmpty) {
+        throw const FormatException('Empty personal deck name');
+      }
+      final decks = await getCustomDecks(strict: true);
+      var ticks = _now().millisecondsSinceEpoch;
+      while (decks.any((deck) => deck.id == 'deck_$ticks')) {
+        ticks++;
+      }
       final newDeck = UserCustomDeck(
-        id: 'deck_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'deck_$ticks',
         name: name.trim(),
         description: description.trim(),
         colorValue: colorValue,
-        createdAt: DateTime.now(),
+        createdAt: _now(),
       );
       decks.insert(0, newDeck);
       await saveCustomDecks(decks);
@@ -1293,9 +1314,31 @@ class FlashcardProgressService {
     });
   }
 
+  Future<void> renameCustomDeck({
+    required String deckId,
+    required String name,
+    required String description,
+    required int colorValue,
+  }) =>
+      _storage.run(() async {
+        if (name.trim().isEmpty) {
+          throw const FormatException('Empty personal deck name');
+        }
+        final decks = await getCustomDecks(strict: true);
+        final index = decks.indexWhere((deck) => deck.id == deckId);
+        if (index < 0) throw StateError('Personal deck no longer exists');
+        decks[index] = decks[index].copyWith(
+          name: name.trim(),
+          description: description.trim(),
+          colorValue: colorValue,
+        );
+        await saveCustomDecks(decks);
+      });
+
   Future<void> deleteCustomDeck(String id) async {
     return _storage.run(() async {
-      final decks = await getCustomDecks();
+      final decks = await getCustomDecks(strict: true);
+      if (!decks.any((deck) => deck.id == id)) return;
       decks.removeWhere((d) => d.id == id);
       await saveCustomDecks(decks);
       // Explicit deletion invalidates only this deck's presentation checkpoint.
@@ -1304,6 +1347,44 @@ class FlashcardProgressService {
       await prefs.remove(_personalResumeKey(id));
       await prefs.remove(_personalResumeTimeKey(id));
     });
+  }
+
+  /// Count confirmed answers against each *current* private deck. No writes;
+  /// never use the shared PERSONAL session's index or completion percentage.
+  Future<Map<String, int>?> getVerifiedPersonalReviewedCounts(
+      Map<String, Set<int>> expectedMembership) async {
+    _storage.lease.validate();
+    if (_storage.lease.owner == null) return null;
+    try {
+      return await _storage.run<Map<String, int>?>(() async {
+        final prefs = await _storage.open();
+        _verifiedPersonalCount(prefs);
+        final deckIds = await _personalDeckIds();
+        final membership = {for (final id in deckIds) id: <int>{}};
+        for (final word in await getCustomWords(strict: true)) {
+          membership[word.customDeckId ?? 'default_personal']?.add(word.id);
+        }
+        if (membership.length != expectedMembership.length ||
+            membership.entries.any((entry) {
+              final expected = expectedMembership[entry.key];
+              return expected == null || expected.length != entry.value.length ||
+                  !expected.containsAll(entry.value);
+            })) {
+          return null;
+        }
+        final records = await _personalAnswers();
+        return {
+          for (final entry in membership.entries)
+            entry.key:
+                records[entry.key]?.answered.intersection(entry.value).length ?? 0,
+        };
+      });
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      _storage.lease.validate();
+      return null;
+    }
   }
 
   Future<List<EduWord>> getWordsForCustomDeck(String deckId) async {
@@ -1325,11 +1406,25 @@ class FlashcardProgressService {
     String? customDeckId,
   }) async {
     return _storage.run(() async {
+      if (title.trim().isEmpty || viword.trim().isEmpty) {
+        throw const FormatException('Empty personal word or meaning');
+      }
       final prefs = await _storage.open();
-      final existing = await getCustomWords();
+      final existing = await getCustomWords(strict: true);
+      final targetId = customDeckId ?? 'default_personal';
+      final decks = await getCustomDecks(strict: true);
+      if (!decks.any((deck) => deck.id == targetId)) {
+        throw StateError('Personal deck no longer exists');
+      }
 
+      // The legacy six-digit modulo could repeat a card ID. Keep previous
+      // identities intact and allocate new IDs from a full timestamp.
+      var id = max(1, _now().millisecondsSinceEpoch);
+      while (existing.any((word) => word.id == id)) {
+        id++;
+      }
       final newWord = EduWord(
-        id: DateTime.now().millisecondsSinceEpoch % 1000000,
+        id: id,
         title: title.trim(),
         viword: viword.trim(),
         description: description?.trim() ?? '',
@@ -1337,12 +1432,14 @@ class FlashcardProgressService {
         transcription: transcription?.trim() ?? '',
         example: example?.trim() ?? '',
         level: 'PERSONAL',
-        customDeckId: customDeckId ?? 'default_personal',
+        customDeckId: targetId,
       );
 
-      existing.insert(0, newWord);
-      final jsonStr = jsonEncode(existing.map((e) => e.toJson()).toList());
-      await prefs.setString(_customWordsKey, jsonStr);
+      // Preserve each existing raw row, including fields from newer versions.
+      final raw = prefs.getString(_customWordsKey);
+      final rows = raw == null ? <dynamic>[] : jsonDecode(raw) as List;
+      rows.insert(0, newWord.toJson());
+      await prefs.setString(_customWordsKey, jsonEncode(rows));
     });
   }
 
