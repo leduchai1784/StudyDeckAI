@@ -1,6 +1,8 @@
 import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -12,11 +14,13 @@ class WritingTranslationTopicsScreen extends StatefulWidget {
   final WritingTranslationStepMeta stepMeta;
   final Future<List<WritingTranslationExercise>> Function(int step)?
       loadExercises;
+  final WritingTranslationRepository? repository;
 
   const WritingTranslationTopicsScreen({
     super.key,
     required this.stepMeta,
     this.loadExercises,
+    this.repository,
   });
 
   @override
@@ -26,34 +30,66 @@ class WritingTranslationTopicsScreen extends StatefulWidget {
 
 class _WritingTranslationTopicsScreenState
     extends State<WritingTranslationTopicsScreen> {
+  final _lease = UserScope.instance.capture();
+  late final _repository =
+      widget.repository ?? WritingTranslationRepository.instance;
+  final _search = TextEditingController();
   bool _isLoading = true;
   bool _failed = false;
+  bool _opening = false;
   List<WritingTranslationExercise> _exercises = [];
-  Map<String, int> _completedCounts = {};
+  Map<String, int?> _completedCounts = {};
 
   @override
   void initState() {
     super.initState();
+    _lease.scope.addListener(_scopeChanged);
     _loadExercises();
   }
 
+  @override
+  void dispose() {
+    _lease.scope.removeListener(_scopeChanged);
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _scopeChanged() {
+    if (!mounted || _lease.isCurrent) return;
+    setState(() {
+      _exercises = [];
+      _completedCounts = {};
+      _search.clear();
+    });
+  }
+
   Future<void> _loadExercises() async {
+    if (!mounted || !_lease.isCurrent) return;
     setState(() {
       _isLoading = true;
       _failed = false;
     });
     try {
       final list = await (widget.loadExercises ??
-          WritingTranslationRepository
-              .instance.getExercisesByStep)(widget.stepMeta.step);
-      final counts = <String, int>{};
-      for (final ex in list) {
-        final c = await WritingTranslationRepository.instance
-            .getCompletedCountForExercise(ex.exerciseId);
-        counts[ex.exerciseId] = c;
+              _repository.getExercisesByStep)(widget.stepMeta.step);
+      final counts = <String, int?>{};
+      for (final exercise in list) {
+        int? count;
+        if (_lease.owner != null) {
+          try {
+            final saved = await _repository.getCompletedSentenceIndices(
+                exercise.exerciseId, strict: true);
+            count = saved
+                .where((index) => index < exercise.sentences.length)
+                .length;
+          } catch (_) {
+            // The lesson remains accessible; never show a false zero.
+          }
+        }
+        if (!mounted || !_lease.isCurrent) return;
+        counts[exercise.exerciseId] = count;
       }
-
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         setState(() {
           _exercises = list;
           _completedCounts = counts;
@@ -61,7 +97,7 @@ class _WritingTranslationTopicsScreenState
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         setState(() {
           _isLoading = false;
           _failed = true;
@@ -70,309 +106,178 @@ class _WritingTranslationTopicsScreenState
     }
   }
 
+  Future<void> _open(WritingTranslationExercise exercise) async {
+    if (_opening || !_lease.isCurrent || exercise.sentences.isEmpty) return;
+    _opening = true;
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => WritingTranslationPracticeScreen(
+              exercise: exercise, repository: _repository),
+        ),
+      );
+    } finally {
+      _opening = false;
+      if (mounted && _lease.isCurrent) await _loadExercises();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final meta = widget.stepMeta;
-
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final query = _search.text.trim().toLowerCase();
+    final visible = _exercises.where((exercise) =>
+        exercise.title.toLowerCase().contains(query) ||
+        exercise.topic.en.toLowerCase().contains(query)).toList();
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
+        backgroundColor: colors.surface,
         leading: const AppBackButton(),
         title: Text(meta.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
-      body: ResponsiveContent(
-          child: _isLoading
-              ? Center(
-                  child: CustomLoading(color: AppColors.of(context).primary),
-                )
-              : _failed
-                  ? Center(
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('Chưa tải được bài luyện dịch.'),
-                      TextButton(
-                          onPressed: _loadExercises,
-                          child: const Text('Thử lại')),
-                    ]))
-                  : _exercises.isEmpty
-                      ? const Center(child: Text('Chưa có bài luyện dịch.'))
-                      : SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(meta.subtitle), const SizedBox(height: 10),
-                              Wrap(
-                                runSpacing: AppSpace.s8,
-                                alignment: WrapAlignment.spaceBetween,
+      body: !_lease.isCurrent
+          ? const Center(child: Text('Phiên học đã kết thúc vì tài khoản thay đổi.'))
+          : ResponsiveContent(
+              child: _isLoading
+                  ? const Center(child: CustomLoading())
+                  : _failed
+                      ? Center(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Text('Chưa tải được bài luyện dịch.'),
+                            TextButton(
+                                onPressed: _loadExercises,
+                                child: const Text('Thử lại')),
+                          ]),
+                        )
+                      : _exercises.isEmpty
+                          ? const Center(child: Text('Chưa có bài luyện dịch.'))
+                          : SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Text(
-                                    '${_exercises.length} CHỦ ĐỀ LUYỆN TẬP',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium!
-                                        .copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant,
-                                          letterSpacing: 0.6,
-                                        ),
+                                  TextField(
+                                    controller: _search,
+                                    onChanged: (_) => setState(() {}),
+                                    decoration: InputDecoration(
+                                      hintText: 'Tìm chủ đề',
+                                      prefixIcon: const Icon(Icons.search_rounded),
+                                      suffixIcon: query.isNotEmpty
+                                          ? IconButton(
+                                              tooltip: 'Xóa tìm kiếm',
+                                              onPressed: () => setState(_search.clear),
+                                              icon: const Icon(Icons.close_rounded),
+                                            )
+                                          : null,
+                                      filled: true,
+                                      fillColor: colors.surface,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            AppRadius.input),
+                                      ),
+                                    ),
                                   ),
-                                  Text(
-                                    'Chạm chủ đề để bắt đầu',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall!
-                                        .copyWith(
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant,
-                                        ),
-                                  ),
+                                  const SizedBox(height: AppSpace.s12),
+                                  Text('${visible.length}/${_exercises.length} chủ đề',
+                                      style: type.bodySmall),
+                                  if (_lease.owner != null &&
+                                      _completedCounts.values.any((v) => v == null))
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: TextButton(
+                                        onPressed: _loadExercises,
+                                        child: const Text('Thử lại tiến độ'),
+                                      ),
+                                    ),
+                                  const SizedBox(height: AppSpace.s12),
+                                  if (visible.isEmpty)
+                                    const Text('Không tìm thấy chủ đề phù hợp.')
+                                  else
+                                    for (final exercise in visible)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 12),
+                                        child: _exerciseCard(
+                                            exercise, _exercises.indexOf(exercise) + 1),
+                                      ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
-
-                              // 3. Exercises List
-                              if (_exercises.isEmpty)
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 36, horizontal: 16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                        color: AppColors.of(context)
-                                            .outlineVariant),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Icon(Icons.inbox_rounded,
-                                          size: 36,
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant),
-                                      const SizedBox(height: AppSpace.s8),
-                                      Text(
-                                        'Đang cập nhật bài học cho phần này...',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium!
-                                            .copyWith(
-                                                color: AppColors.of(context)
-                                                    .onSurfaceVariant),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              else
-                                ListView.separated(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: _exercises.length,
-                                  separatorBuilder: (_, __) =>
-                                      const SizedBox(height: AppSpace.s12),
-                                  itemBuilder: (context, idx) {
-                                    final ex = _exercises[idx];
-                                    final completed =
-                                        _completedCounts[ex.exerciseId] ?? 0;
-                                    final totalSentences = ex.sentences.length;
-
-                                    return _buildExerciseCard(
-                                      exercise: ex,
-                                      index: idx + 1,
-                                      completedSentences: completed,
-                                      totalSentences: totalSentences,
-                                      stepNum: meta.step,
-                                    );
-                                  },
-                                ),
-                            ],
-                          ),
-                        )),
+                            ),
+            ),
     );
   }
 
-  Widget _buildExerciseCard({
-    required WritingTranslationExercise exercise,
-    required int index,
-    required int completedSentences,
-    required int totalSentences,
-    required int stepNum,
-  }) {
-    final isFullyDone =
-        completedSentences > 0 && completedSentences >= totalSentences;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isFullyDone
-              ? const Color(0xFF86EFAC)
-              : AppColors.of(context).outlineVariant,
-        ),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                settings: activeStudyRouteSettings,
-                builder: (context) =>
-                    WritingTranslationPracticeScreen(exercise: exercise),
+  Widget _exerciseCard(WritingTranslationExercise exercise, int index) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final done = _completedCounts[exercise.exerciseId];
+    final total = exercise.sentences.length;
+    final complete = done != null && total > 0 && done >= total;
+    return Semantics(
+      button: true,
+      child: DecoratedBox(
+        decoration: LearnHub.surface(context, radius: AppRadius.card),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            onTap: total > 0 ? () => _open(exercise) : null,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: LearnHub.surface(context,
+                          color: complete ? LearnHub.mint : LearnHub.sky,
+                          radius: 8, depth: 0),
+                      child: Text('$index',
+                          style: type.titleSmall?.copyWith(color: LearnHub.ink)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(exercise.title, style: type.titleSmall),
+                          Text('$total ${exercise.unitLabel} dịch',
+                              style: type.bodySmall),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right_rounded,
+                        color: colors.onSurfaceVariant),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(
+                      done != null
+                          ? 'Khớp mẫu đã lưu $done/$total'
+                          : _lease.owner == null
+                              ? 'Không lưu tiến độ ở chế độ khách'
+                              : 'Chưa đọc được tiến độ',
+                      style: type.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant)),
+                  if (done != null && total > 0) ...[
+                    const SizedBox(height: 6),
+                    LinearProgressIndicator(
+                      value: (done / total).clamp(0.0, 1.0).toDouble(),
+                      minHeight: 5,
+                      semanticsLabel: 'Khớp mẫu đã lưu $done trên $total',
+                      backgroundColor: colors.surfaceContainerHighest,
+                      color: colors.primary,
+                    ),
+                  ],
+                ],
               ),
-            );
-            // Reload progress when returning from practice
-            _loadExercises();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Index badge
-                Container(
-                  width: 38,
-                  constraints: const BoxConstraints(minHeight: 38),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isFullyDone
-                        ? const Color(0xFFDCFCE7)
-                        : AppColors.of(context).primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '$index',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isFullyDone
-                              ? const Color(0xFF16A34A)
-                              : AppColors.of(context).primary,
-                        ),
-                  ),
-                ),
-                const SizedBox(width: AppSpace.s12),
-
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        exercise.title,
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurface,
-                                ),
-                      ),
-                      const SizedBox(height: AppSpace.s4),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color:
-                                    AppColors.of(context).surfaceContainerHigh,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                stepNum == 5
-                                    ? 'BƯỚC 5 • DỊCH ESSAY THEO ĐOẠN'
-                                    : 'BƯỚC $stepNum',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Progress or count indicator
-                      Row(
-                        children: [
-                          Icon(
-                            isFullyDone
-                                ? Icons.check_circle_rounded
-                                : Icons.edit_note_rounded,
-                            size: AppDimensions.iconExtraSmall,
-                            color: isFullyDone
-                                ? const Color(0xFF16A34A)
-                                : AppColors.of(context).onSurfaceVariant,
-                          ),
-                          const SizedBox(width: AppSpace.s4),
-                          Expanded(
-                            child: Text(
-                              completedSentences > 0
-                                  ? 'Đã làm $completedSentences / $totalSentences ${stepNum == 5 ? 'đoạn' : 'câu'}'
-                                  : '$totalSentences ${stepNum == 5 ? 'đoạn essay' : 'câu dịch'}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall!
-                                  .copyWith(
-                                    color: isFullyDone
-                                        ? const Color(0xFF16A34A)
-                                        : AppColors.of(context)
-                                            .onSurfaceVariant,
-                                    fontWeight: isFullyDone
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-
-                // Action button chip
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Wrap(
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      Text(
-                        'Thử ngay',
-                        style:
-                            Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).primary,
-                                ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: AppColors.of(context).primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
           ),
         ),

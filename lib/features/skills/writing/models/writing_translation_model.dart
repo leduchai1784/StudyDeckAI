@@ -61,6 +61,9 @@ class WritingTranslationExercise {
   final int orderIndex;
   final int step; // 1, 2, 3, 4, 5
 
+  bool get isParagraphPractice => step == 3 || step == 5;
+  String get unitLabel => isParagraphPractice ? 'đoạn' : 'câu';
+
   const WritingTranslationExercise({
     required this.id,
     required this.exerciseId,
@@ -112,6 +115,7 @@ class WritingTranslationStepMeta {
   final String description;
   final String badge;
   final int totalLessons;
+  String get unitLabel => step == 3 || step == 5 ? 'đoạn' : 'câu';
 
   const WritingTranslationStepMeta({
     required this.step,
@@ -135,31 +139,31 @@ class WritingTranslationStepMeta {
       step: 2,
       title: 'Bước 2: Collocations',
       subtitle: '15 Chủ Đề • 675 Câu',
-      description: 'Luyện dịch câu chứa các cụm collocations và từ vựng học thuật ghi điểm Band 7.0+.',
+      description: 'Luyện dịch câu với cụm từ và từ vựng học thuật.',
       badge: 'Từ vựng & Cụm từ',
       totalLessons: 15,
     ),
     WritingTranslationStepMeta(
       step: 3,
-      title: 'Bước 3: Ghép đoạn Band 6.5',
+      title: 'Bước 3: Ghép đoạn',
       subtitle: '15 Chủ Đề • 525 Câu',
       description: 'Dịch ghép các câu liên kết chặt chẽ tạo thành đoạn văn học thuật mạch lạc.',
-      badge: 'Đoạn văn Band 6.5',
+      badge: 'Đoạn văn',
       totalLessons: 15,
     ),
     WritingTranslationStepMeta(
       step: 4,
-      title: 'Bước 4: Đoạn văn Band 8.0',
+      title: 'Bước 4: Dịch nâng cao',
       subtitle: '10 Chủ Đề • 243 Câu',
       description: 'Dịch các đoạn văn học thuật cao cấp với từ vựng C1/C2 và cấu trúc phức tạp.',
-      badge: 'Nâng cao Band 8.0',
+      badge: 'Nâng cao',
       totalLessons: 10,
     ),
     WritingTranslationStepMeta(
       step: 5,
       title: 'Bước 5: Dịch Essay hoàn chỉnh',
       subtitle: '3 Bài Luận • 70 Đoạn',
-      description: 'Dịch trọn vẹn bài luận IELTS Writing Task 2 mẫu Band 8.5+ theo từng đoạn logic.',
+      description: 'Dịch bài luận IELTS Writing Task 2 tham khảo theo từng đoạn.',
       badge: 'Master Essay',
       totalLessons: 3,
     ),

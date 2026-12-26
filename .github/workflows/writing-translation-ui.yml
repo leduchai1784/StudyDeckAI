@@ -1,0 +1,55 @@
+name: Writing translation architecture visual fixture
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/features/skills/writing/screens/writing_translation_*.dart'
+      - 'lib/features/skills/writing/models/writing_translation_model.dart'
+      - 'lib/features/skills/writing/data/writing_translation_repository.dart'
+      - 'test/features/writing_translation_architecture_test.dart'
+      - 'test/features/writing_flow_test.dart'
+      - '.github/workflows/writing-translation-ui.yml'
+permissions:
+  contents: read
+concurrency:
+  group: writing-translation-ui-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  fixture:
+    name: Writing translation 320/390 light/dark checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Analyze translation screens and regression fixtures
+        run: flutter analyze --no-pub lib/features/skills/writing/screens/writing_translation_hub_screen.dart lib/features/skills/writing/screens/writing_translation_topics_screen.dart lib/features/skills/writing/screens/writing_translation_practice_screen.dart lib/features/skills/writing/models/writing_translation_model.dart lib/features/skills/writing/data/writing_translation_repository.dart test/features/writing_translation_architecture_test.dart test/features/writing_flow_test.dart
+      - name: Verify real translation source fixtures and scoped receipts (offline)
+        run: |
+          export WRITING_TRANSLATION_UI_CAPTURE_DIR="$RUNNER_TEMP/writing-translation-ui"
+          mkdir -p "$WRITING_TRANSLATION_UI_CAPTURE_DIR"
+          flutter test --no-pub test/features/writing_translation_architecture_test.dart test/features/writing_translation_test.dart test/features/writing_flow_test.dart
+          for width in 320 390; do
+            for mode in light dark; do
+              for frame in hub topics paragraph comparison summary; do
+                test -s "$WRITING_TRANSLATION_UI_CAPTURE_DIR/$width-$mode-$frame.png"
+              done
+            done
+          done
+      - name: Upload actual Flutter fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: writing-translation-ui-${{ github.sha }}
+          path: ${{ runner.temp }}/writing-translation-ui/*.png
+          if-no-files-found: error
+          retention-days: 7
