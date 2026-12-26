@@ -9,6 +9,7 @@ import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
+import 'package:studydeck_ai/features/profile/widgets/study_calendar.dart';
 import 'package:studydeck_ai/features/placement_test/screens/survey_starting_point_screen.dart';
 import 'package:studydeck_ai/models/user_profile.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
@@ -226,9 +227,8 @@ void main() {
         theme: AppTheme.lightTheme, home: const AiCenterOverview()));
     expect(find.text('AI Tutor'), findsOneWidget);
     expect(find.text('Chưa khả dụng'), findsOneWidget);
-    expect(find.text('Có gợi ý theo quy tắc'), findsOneWidget);
-    expect(find.text('AI Agent tự động và đề xuất bằng AI chưa khả dụng.'),
-        findsOneWidget);
+    expect(find.text('Theo quy tắc'), findsOneWidget);
+    expect(find.text('Chưa xếp hạng cá nhân'), findsOneWidget);
     expect(find.textContaining('online'), findsNothing);
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,
@@ -267,8 +267,14 @@ void main() {
   });
 
   testWidgets(
-      'profile activity drilldown displays only the supplied saved dates',
+      'profile activity drilldown marks only the supplied saved dates',
       (tester) async {
+    // Use a completed calendar month so the fixture stays valid year-round,
+    // including January and the first days of a month.
+    final now = DateTime.now();
+    final month = DateTime(now.year, now.month - 1);
+    String key(int day) =>
+        StudyCalendarDates.key(DateTime(month.year, month.month, day));
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,
         home: Scaffold(
@@ -282,16 +288,38 @@ void main() {
                         activityDays: 2,
                         completedDecks: 0,
                         history: const [],
-                        studyDates: const {'2026-12-10', '2026-12-12'}))))));
-    await tester.ensureVisible(find.text('Xem ngày học đã lưu'));
-    await tester.tap(find.text('Xem ngày học đã lưu'));
+                        studyDates: {key(10), key(12)}))))));
+    final stat = find.text('Ngày hoạt động');
+    await tester.ensureVisible(stat);
     await tester.pumpAndSettle();
-    expect(find.text('2026-12-10'), findsOneWidget);
-    expect(find.text('2026-12-12'), findsOneWidget);
-    expect(find.text('2026-12-11'), findsNothing);
-    await tester.tap(find.text('Đóng'));
+    await tester.tap(stat);
     await tester.pumpAndSettle();
-    expect(find.text('2026-12-10'), findsNothing);
+    final sheet = find.byType(StudyCalendarSheet);
+    expect(sheet, findsOneWidget);
+    Finder inSheet(Finder finder) =>
+        find.descendant(of: sheet, matching: finder);
+
+    await tester.tap(inSheet(find.byTooltip('Tháng trước')));
+    await tester.pumpAndSettle();
+    expect(inSheet(find.text('Tháng ${month.month}/${month.year}')),
+        findsOneWidget);
+    expect(inSheet(find.text('2 ngày học trong tháng')), findsOneWidget);
+    final flame = find.byIcon(Icons.local_fire_department_outlined);
+    expect(inSheet(flame), findsNWidgets(2));
+    for (final day in [10, 11, 12]) {
+      final cell = inSheet(find.byKey(ValueKey('study-day-${key(day)}')));
+      expect(cell, findsOneWidget);
+      expect(find.descendant(of: cell, matching: find.text('$day')),
+          findsOneWidget);
+      expect(find.descendant(of: cell, matching: flame),
+          day == 11 ? findsNothing : findsOneWidget);
+    }
+    final close = inSheet(find.byTooltip('Đóng'));
+    await tester.ensureVisible(close);
+    await tester.tap(close);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

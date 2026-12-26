@@ -78,7 +78,7 @@ void main() {
           },
         );
         await render(tester, gateway, width);
-        expect(find.text('Bạn muốn luyện gì hôm nay?'), findsOneWidget);
+        expect(find.text('Bạn muốn hỏi gì?'), findsOneWidget);
         final field = find.byType(TextField);
         final send = find.byKey(const ValueKey('ai-chat-submit'));
         String draft() => tester.widget<TextField>(field).controller!.text;

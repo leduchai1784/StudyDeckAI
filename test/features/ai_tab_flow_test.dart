@@ -158,7 +158,7 @@ void main() {
 
         await tap(find.text('AI'));
         expect(find.byType(NavigationDestination), findsNWidgets(4));
-        await tap(find.text('Mở AI Tutor'));
+        await tap(find.text('Mở hội thoại'));
         expect(find.byType(TextField), findsOneWidget);
         tester.view.viewInsets = const FakeViewPadding(bottom: 260);
         addTearDown(tester.view.resetViewInsets);
@@ -180,7 +180,14 @@ void main() {
         expect(find.byType(AiHistoryScreen), findsOneWidget);
         await back();
         for (final tool in AiTool.values) {
-          await tap(find.text(tool.title));
+          if (tool == AiTool.writing || tool == AiTool.speaking) {
+            // Legacy direct routes stay covered without obsolete cards.
+            unawaited(router.push<void>('/ai/tools/${tool.name}'));
+            await tester.pumpAndSettle();
+          } else {
+            await tap(find.text(
+                tool == AiTool.agent ? 'Lộ trình học' : 'Gợi ý bài học'));
+          }
           expect(
             tester
                 .widget<AiToolDetailScreen>(find.byType(AiToolDetailScreen))
@@ -189,10 +196,10 @@ void main() {
           );
           if (tool == AiTool.agent) {
             expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
-            await tap(find.text('Mở lộ trình gợi ý'));
-            expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
-            await back();
-            expect(find.byType(AiToolDetailScreen), findsOneWidget);
+            expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
+            expect(tester.widget<MaterialRoadmapScreen>(
+                find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
+            expect(find.text('Xem tính năng lộ trình AI'), findsNothing);
           }
           await back();
         }

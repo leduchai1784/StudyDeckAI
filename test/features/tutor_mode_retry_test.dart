@@ -54,7 +54,7 @@ void main() {
       final input = find.byType(TextField);
       final submit = find.byKey(const ValueKey('ai-chat-submit'));
       final stop = find.byTooltip('Dừng trả lời');
-      final materials = find.text('Hỏi theo học liệu StudyDeck');
+      final materials = find.byKey(const ValueKey('ai-tutor-mode-materials'));
       Future<void> send(String text) async {
         await tester.enterText(input, text);
         await tester.pump();
@@ -83,7 +83,7 @@ void main() {
         expect(tester.widget<TextField>(input).controller!.text,
             'First prompt');
         expect(find.text('Thử lại'), findsOneWidget);
-        await tester.tap(find.text('Tắt'));
+        await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
         await tester.pumpAndSettle();
         await tester.ensureVisible(materials);
         await tester.tap(materials);
@@ -171,13 +171,13 @@ void main() {
       final input = find.byType(TextField);
       final submit = find.byKey(const ValueKey('ai-chat-submit'));
       final retry = find.text('Thử lại');
-      final materials = find.text('Hỏi theo học liệu StudyDeck');
+      final materials = find.byKey(const ValueKey('ai-tutor-mode-materials'));
       String draft() => tester.widget<TextField>(input).controller!.text;
 
       await tap(materials);
       await tester.enterText(input, 'Private materials draft');
       await tester.pumpAndSettle();
-      await tap(find.text('Tắt'));
+      await tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
       expect(draft(), isEmpty);
       expect(tester.widget<IconButton>(submit).onPressed, isNull);
 
@@ -197,7 +197,7 @@ void main() {
       await tap(retry);
       expect(retry, findsOneWidget);
       expect(draft(), 'Materials question');
-      await tap(find.text('Tắt'));
+      await tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
       expect(retry, findsNothing);
       expect(draft(), 'Ordinary question');
 
@@ -205,7 +205,7 @@ void main() {
       expect(draft(), 'Materials question');
       await tap(submit);
       expect(retry, findsOneWidget);
-      await tap(find.text('Giải thích ngữ pháp'));
+      await tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
       expect(retry, findsNothing);
       expect(draft(), 'Ordinary question');
       await tap(materials);
@@ -215,8 +215,10 @@ void main() {
       expect(draft(), isEmpty);
       expect(retry, findsNothing);
       await tap(materials);
+      expect(draft(), isEmpty);
+      await tap(find.text('Giải thích ngữ pháp'));
       expect(draft(), 'Phân biệt Present Perfect và Past Simple.');
-      await tap(find.text('Tắt'));
+      await tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
       expect(draft(), isEmpty);
     });
   }
@@ -388,7 +390,7 @@ void main() {
             find.text('Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
             findsOneWidget);
         expect(sendEnabled(), isFalse);
-        await tester.tap(find.text('Tắt'));
+        await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
         await tester.pumpAndSettle();
         expect(draft(), isEmpty,
             reason: 'An ordinary draft must not inherit the materials text.');
@@ -456,7 +458,8 @@ void main() {
       expect(calls, 0);
       if (scenario == 'account switch') {
         expect(tester.widget<TextField>(input).controller!.text, isEmpty);
-        expect(find.text('Hỏi theo học liệu StudyDeck'), findsNothing);
+        expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('ai-tutor-mode-materials'))).onPressed,
+            isNull);
         expect(find.text('Đang hỏi theo học liệu StudyDeck'), findsNothing);
       } else {
         expect(tester.widget<TextField>(input).controller!.text,
@@ -513,15 +516,15 @@ void main() {
     final input = find.byType(TextField);
     expect(tester.widget<TextField>(input).controller!.text,
         'Keep this materials draft');
-    await tester.tap(find.text('Tắt'));
+    await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-chat')));
     await tester.pump();
     release.complete();
     await holding;
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(input).controller!.text, isEmpty);
     expect(calls, 0);
-    await tester.ensureVisible(find.text('Hỏi theo học liệu StudyDeck'));
-    await tester.tap(find.text('Hỏi theo học liệu StudyDeck'));
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-tutor-mode-materials')));
+    await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-materials')));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(input).controller!.text,
         'Keep this materials draft');
@@ -549,17 +552,20 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-materials')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Gợi ý câu hỏi'));
     await tester.pumpAndSettle();
     final staleSuggestion = find.descendant(
       of: find.byType(FractionallySizedBox),
-      matching: find.text('Hỏi theo học liệu StudyDeck'),
+      matching: find.widgetWithText(ActionChip, 'Giải thích ngữ pháp'),
     );
     expect(staleSuggestion, findsOneWidget);
     UserScope.instance.selectForTesting('suggestions-B');
     await tester.pumpAndSettle();
     // The sheet may already have rebuilt without the old suggestion.
-    if (staleSuggestion.evaluate().isNotEmpty) {
+    if (staleSuggestion.evaluate().isNotEmpty &&
+        tester.widget<ActionChip>(staleSuggestion).onPressed != null) {
       await tester.ensureVisible(staleSuggestion);
       await tester.tap(staleSuggestion);
       await tester.pumpAndSettle();
