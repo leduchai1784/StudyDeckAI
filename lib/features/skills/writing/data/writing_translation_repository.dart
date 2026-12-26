@@ -95,17 +95,27 @@ class WritingTranslationRepository {
 
   static const String _progressKeyPrefix = 'writing_trans_progress_';
 
-  Future<Set<int>> getCompletedSentenceIndices(String exerciseId) async {
+  Future<Set<int>> getCompletedSentenceIndices(String exerciseId,
+      {bool strict = false}) async {
     return _storage.run(() async {
       try {
         final prefs = await _storage.open();
         final list =
             prefs.getStringList('$_progressKeyPrefix$exerciseId') ?? [];
-        return list
-            .map((e) => int.tryParse(e) ?? -1)
-            .where((e) => e >= 0)
-            .toSet();
+        final indices = <int>{};
+        for (final item in list) {
+          final index = int.tryParse(item);
+          if (index == null || index < 0) {
+            if (strict) {
+              throw const FormatException('Invalid translation progress.');
+            }
+            continue;
+          }
+          indices.add(index);
+        }
+        return indices;
       } catch (_) {
+        if (strict) rethrow;
         return {};
       }
     });
@@ -137,7 +147,7 @@ class WritingTranslationRepository {
     if (sentenceIndex < 0) throw ArgumentError('Invalid sentence index');
     return _storage.run(() async {
       final prefs = await _storage.open();
-      final current = await getCompletedSentenceIndices(exerciseId);
+      final current = await getCompletedSentenceIndices(exerciseId, strict: true);
       current.add(sentenceIndex);
       await prefs.setStringList('$_progressKeyPrefix$exerciseId',
           current.map((e) => e.toString()).toList());
