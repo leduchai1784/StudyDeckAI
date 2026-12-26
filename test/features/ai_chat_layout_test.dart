@@ -1,6 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +11,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/models/chat_message_model.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/tutor_citation_tile.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
@@ -58,6 +62,190 @@ void main() {
     },
     {'id': 'broken', 'isUser': true, 'text': 42},
   ]);
+
+  test('History retains only genuine ISO civil timestamps', () {
+    ChatMessageModel from(Object? timestamp) => ChatMessageModel.fromJson({
+          'id': 'fixture',
+          'text': 'Readable message',
+          'isUser': true,
+          'timestamp': timestamp,
+        });
+
+    expect(from('2024-02-29T12:05:06.123456Z').timestamp,
+        DateTime.utc(2024, 2, 29, 12, 5, 6, 123, 456));
+    expect(from('2026-12-16T08:00:00+07:00').timestamp,
+        DateTime.utc(2026, 12, 16, 1));
+    expect(from('2026-12-16T08:00:00-0730').timestamp,
+        DateTime.utc(2026, 12, 16, 15, 30));
+    expect(from('2026-12-16T08:00:00.000').timestamp,
+        DateTime(2026, 12, 16, 8));
+    for (final bad in [
+      null,
+      123,
+      false,
+      {},
+      '',
+      'not-a-date',
+      '2026-02-29T12:00:00Z',
+      '2026-04-31T12:00:00Z',
+      '2026-13-01T00:00:00Z',
+      '2026-12-00T00:00:00Z',
+      '2026-12-16T24:00:00Z',
+      '2026-12-16T23:60:00Z',
+      '2026-12-16T23:59:60Z',
+      '2026-12-16T08:00:00+24:00',
+      '2026-12-16T08:00:00+07:60',
+      '2026-12-16',
+      '2026-12-16T08:00:00Z\n',
+    ]) {
+      expect(from(bad).timestamp, isNull, reason: '$bad');
+    }
+  });
+
+  test('Appending chat preserves unknown timestamp fields and stored order',
+      () async {
+    final rows = [
+      {'id': 'missing', 'text': 'First', 'isUser': true},
+      {
+        'id': 'invalid',
+        'text': 'Second',
+        'isUser': false,
+        'timestamp': '2026-02-30T00:00:00Z',
+      },
+      {
+        'id': 'typed',
+        'text': 'Third',
+        'isUser': true,
+        'timestamp': 123,
+      },
+      {
+        'id': 'known',
+        'text': 'Last',
+        'isUser': false,
+        'timestamp': '2026-12-16T08:00:00+07:00',
+      },
+    ];
+    final storage = UserScopedStorage();
+    final raw = jsonEncode(rows);
+    await storage.run(
+        () async => (await storage.open()).setString(historyKey, raw));
+    Future<String?> read() => storage
+        .run(() async => (await storage.open()).getString(historyKey));
+    var calls = 0;
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (operation, input) async {
+        calls++;
+        expect(operation, 'chat');
+        expect(input['history'], [
+          for (final row in rows)
+            {
+              'role': row['isUser'] == true ? 'user' : 'assistant',
+              'text': row['text'],
+            },
+        ]);
+        return const AiGatewayReply(200, {'output': {'text': 'Fixture reply'}});
+      },
+    );
+    final tutor = GeminiAiTutorService.forTesting(gateway);
+    await tutor.loadHistory();
+    expect(tutor.messages.map((message) => message.id),
+        rows.map((row) => row['id']));
+    expect(tutor.messages.take(3).every((m) => m.timestamp == null), isTrue);
+    expect(calls, 0);
+    expect(await read(), raw);
+    final before = DateTime.now();
+    await tutor.sendMessage(userText: 'Fixture question');
+    final after = DateTime.now();
+    final appended = jsonDecode((await read())!) as List;
+    expect(calls, 1);
+    expect(appended.length, rows.length + 2);
+    for (var i = 0; i < rows.length; i++) {
+      expect(appended[i]['id'], rows[i]['id']);
+      expect(appended[i].containsKey('timestamp'),
+          rows[i].containsKey('timestamp'));
+      expect(appended[i]['timestamp'], rows[i]['timestamp']);
+    }
+    for (final row in appended.skip(rows.length)) {
+      final stamp = DateTime.parse(row['timestamp'] as String);
+      expect(stamp.isBefore(before), isFalse);
+      expect(stamp.isAfter(after), isFalse);
+    }
+    final reopened = GeminiAiTutorService.forTesting(gateway);
+    await reopened.loadHistory();
+    expect(reopened.messages.take(3).every((m) => m.timestamp == null), isTrue);
+    expect(reopened.messages.skip(3).every((m) => m.timestamp != null), isTrue);
+    expect(calls, 1);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('History unknown time stays honest at $width dark=$dark',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final storage = UserScopedStorage();
+        final raw = jsonEncode([
+          {
+            'id': 'valid',
+            'text': 'Earlier message',
+            'isUser': true,
+            'timestamp': '2024-02-29T12:00:00',
+          },
+          {
+            'id': 'invalid',
+            'text': 'Newer readable message',
+            'isUser': false,
+            'timestamp': '2026-12-32T00:00:00Z',
+          },
+        ]);
+        await storage.run(
+            () async => (await storage.open()).setString(historyKey, raw));
+        final router = GoRouter(initialLocation: '/ai/history', routes: [
+          GoRoute(
+              path: '/ai/history', builder: (_, __) => const AiHistoryScreen()),
+        ]);
+        addTearDown(router.dispose);
+        final shotKey = GlobalKey();
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5)),
+            child: RepaintBoundary(key: shotKey, child: child!),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text('Chưa rõ thời gian'), findsOneWidget);
+        expect(find.text('29/02/2024 · 12:00'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('Newer readable message')).dy,
+            lessThan(tester.getTopLeft(find.text('Earlier message')).dy));
+        expect(
+            await storage.run(
+                () async => (await storage.open()).getString(historyKey)),
+            raw);
+        final captureDir = Platform.environment['AI_HISTORY_CAPTURE_DIR'];
+        if (captureDir != null) {
+          final layer =
+              shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+          await tester.runAsync(() async {
+            final img = await layer.toImage(pixelRatio: 2);
+            final png = await img.toByteData(format: ui.ImageByteFormat.png);
+            final theme = dark ? 'dark' : 'light';
+            File('$captureDir/${width.toInt()}-$theme.png')
+                .writeAsBytesSync(png!.buffer.asUint8List());
+            img.dispose();
+          });
+        }
+        UserScope.instance.selectForTesting('unknown-time-other-account');
+        await tester.pumpAndSettle();
+        expect(find.text('Newer readable message'), findsNothing);
+        expect(find.text('Chưa rõ thời gian'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   test('Malformed history blocks both providers and preserves original rows',
       () async {
