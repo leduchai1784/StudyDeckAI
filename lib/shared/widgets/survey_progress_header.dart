@@ -87,7 +87,7 @@ class SurveyProgressHeader extends StatelessWidget {
                     'Câu hỏi $currentStep trên $totalSteps',
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
+                          color: AppColors.of(context).primary,
                         ),
                   ),
               ],

@@ -399,16 +399,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.of(context).primary,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.of(ctx).primary,
+              foregroundColor: AppColors.of(ctx).onPrimary,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
             child: Text('Xóa lịch sử',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall!
-                    .copyWith(fontWeight: FontWeight.w600)),
+                style: Theme.of(ctx).textTheme.titleSmall!.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.of(ctx).onPrimary)),
           ),
         ],
       ),
@@ -455,8 +454,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   : messages.isEmpty && !_historyLoadFailed
                       ? () => _textController.clear()
                       : _confirmClearHistory,
-              icon: Icon(Icons.add_comment_outlined,
-                  color: AppColors.of(context).primary)),
+              style: IconButton.styleFrom(
+                  foregroundColor: AppColors.of(context).primary,
+                  disabledForegroundColor:
+                      AppColors.of(context).onSurfaceVariant),
+              icon: const Icon(Icons.add_comment_outlined)),
         ],
       ),
       body: ResponsiveContent(
