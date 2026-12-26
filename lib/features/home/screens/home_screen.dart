@@ -11,6 +11,7 @@ import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/study_time_service.dart';
+import '../../../services/study_activity_days_service.dart';
 import '../../../shared/widgets/study_time_goal_progress.dart';
 import '../../../services/user_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _users = UserService();
   final _progress = FlashcardProgressService();
   final _roadmap = RoadmapProgressService();
+  final _activityDays = StudyActivityDaysService();
   final _preferences = RoadmapPreferencesService();
   final _lease = UserScope.instance.capture();
   StreamSubscription<AuthState>? _subscription;
@@ -129,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final presentation = await _users.localPresentation();
       final name = presentation['user_name'];
       final avatar = presentation['user_avatar'];
-      final streak = await _progress.getStreakDays();
+      final streak = (await _activityDays.load()).streak;
       final preferences = await _preferences.load();
       final roadmap = await _roadmap.getDailyGoalSummary(
         preferences: preferences,
