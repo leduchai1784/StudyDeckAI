@@ -5,6 +5,7 @@ import '../models/vocabulary_catalog.dart';
 import '../models/vocabulary_completeness.dart';
 import '../features/skills/speaking/data/speaking_forecast_repository.dart';
 import '../features/skills/writing/data/writing_catalog_repository.dart';
+import '../features/skills/writing/models/writing_model.dart';
 import 'cloud_learning_catalog.dart';
 import 'listening_service.dart';
 import 'practice_review_deadline.dart';
@@ -137,13 +138,28 @@ class FirstLessonService {
             extra: {'topic': lesson});
       case PracticePriority.writing:
         final rows = await WritingCatalogRepository.instance.getPrompts();
-        if (rows.isEmpty) return null;
-        final lesson = rows.first;
-        return FirstLessonSuggestion(
-            id: lesson.id,
-            title: lesson.title,
-            route: '/writing/practice',
-            extra: {'prompt': lesson});
+        // Task 1 visuals are not a verified playable lesson in the current
+        // Writing flow. A missing chart is a preview, and a URL by itself is
+        // not evidence of a rendered/available visual. The text Task 2
+        // editor is the supported exercise; do not silently substitute a
+        // preview (or a builder placeholder) merely due to catalog ordering.
+        for (final lesson in rows) {
+          if (lesson.taskType != WritingTaskType.task2 ||
+              (lesson.imageUrl?.trim().isNotEmpty ?? false) ||
+              lesson.id.trim().isEmpty ||
+              lesson.title.trim().isEmpty ||
+              lesson.promptText.trim().isEmpty ||
+              lesson.minWords <= 0 ||
+              lesson.timeMinutes <= 0) {
+            continue;
+          }
+          return FirstLessonSuggestion(
+              id: lesson.id,
+              title: lesson.title,
+              route: '/writing/practice',
+              extra: {'prompt': lesson});
+        }
+        return null;
       case PracticePriority.noPreference:
         return null;
     }
