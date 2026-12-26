@@ -470,7 +470,10 @@ class _HomeFoundationState extends State<HomeFoundation> {
     }
 
     Future<void> openCards({required bool due}) async {
-      if (data.ownerLease?.isCurrent == false) return;
+      // Carry the original owner generation, not the owner at route mount.
+      // A pending push can outlive logout or a switch back to the same user.
+      final sourceLease = data.ownerLease ?? UserScope.instance.capture();
+      if (!sourceLease.isCurrent) return;
       if (!due && data.continuingDeck == 'PERSONAL') {
         await openPersonal();
         return;
@@ -482,9 +485,12 @@ class _HomeFoundationState extends State<HomeFoundation> {
           'levelTitle': due ? 'Ôn đến hạn' : 'Bộ ${data.continuingDeck}',
           'mode': due ? 'smart_review' : 'study',
           'startIndex': due ? 0 : data.continuingIndex,
+          'sourceLease': sourceLease,
         },
       );
-      if (context.mounted) await onActivityReturned?.call();
+      if (context.mounted && sourceLease.isCurrent) {
+        await onActivityReturned?.call();
+      }
     }
 
     Future<void> retryDue() async {

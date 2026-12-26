@@ -369,11 +369,22 @@ List<RouteBase> get userRoutes => [
             return MaterialPage<void>(key: state.pageKey,
                 child: const PersonalDecksScreen());
           }
+          final sourceLease = extra.value<UserLease>('sourceLease');
+          if (sourceLease != null && !sourceLease.isCurrent) {
+            // Never instantiate a screen that would capture the new owner
+            // while consuming the old Home checkpoint / due action.
+            return MaterialPage<void>(
+                key: state.pageKey, child: const StaleFlashcardLaunchScreen());
+          }
           // Flashcards declare active study only after words are available.
           return MaterialPage<void>(
             key: state.pageKey,
             child: FlashcardReviewScreen(
               personalDeckId: personalDeckId,
+              sourceLease: sourceLease ??
+                  (personalDeckId != null
+                      ? extra.value<UserLease>('personalLease')
+                      : null),
               level: extra.text('level')!,
               levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
               mode: extra.text('mode') ?? 'study',

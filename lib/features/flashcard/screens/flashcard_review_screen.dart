@@ -36,10 +36,33 @@ import '../widgets/cefr_browser_recording.dart'
     if (dart.library.js_interop) '../widgets/cefr_browser_recording_web.dart';
 import '../widgets/flashcard_settings_bottom_sheet.dart';
 
+/// An invalidated route only offers Back, not the old deck or a retry under a
+/// different owner. No catalog/progress service is initialized on this page.
+class StaleFlashcardLaunchScreen extends StatelessWidget {
+  const StaleFlashcardLaunchScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const StudyTimeRoutePhase(
+        active: false,
+        child: LearningPage(
+          title: 'Bộ thẻ học tập',
+          showBackButton: true,
+          children: [
+            LearningStatePanel(
+              kind: LearningStateKind.error,
+              title: 'Không thể tải bộ thẻ',
+              message: 'Phiên học đã thay đổi. Quay lại và mở bài học mới.',
+            ),
+          ],
+        ),
+      );
+}
+
 class FlashcardReviewScreen extends StatefulWidget {
   final String level;
   final String levelTitle;
   final String? personalDeckId;
+  final UserLease? sourceLease;
   final String mode; // 'study', 'review_all', 'smart_review'
   final List<EduWord>? customWords;
   final int startIndex;
@@ -55,6 +78,7 @@ class FlashcardReviewScreen extends StatefulWidget {
     this.mode = 'study',
     this.customWords,
     this.personalDeckId,
+    this.sourceLease,
     this.startIndex = 0,
     this.cefrPractice = false,
     this.ieltsPractice = false,
@@ -70,7 +94,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
-  final _lease = UserScope.instance.capture();
+  // Preserve the dispatch generation through the separate route/render
+  // boundary; direct legacy routes still capture their current owner.
+  late final _lease = widget.sourceLease ?? UserScope.instance.capture();
+  bool _ttsStarted = false;
   final Set<int> _answeredWordIds = {};
   // These catalog practice routes submit binary recall or an actual mode
   // answer; the presentation must not imply different scheduling outcomes.
@@ -198,15 +225,21 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     _flipAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _flipController, curve: Curves.easeInOut),
     );
-    _ttsService.init();
     UserScope.instance.addListener(_accountChanged);
+    if (!_lease.isCurrent) {
+      _isLoading = false;
+      _loadError = true;
+      return;
+    }
+    _ttsStarted = true;
+    _ttsService.init();
     _loadWords();
   }
 
   @override
   void dispose() {
     UserScope.instance.removeListener(_accountChanged);
-    _ttsService.stop();
+    if (_ttsStarted) _ttsService.stop();
     _flipController.dispose();
     super.dispose();
   }
@@ -624,6 +657,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       );
 
   Widget _buildPage(BuildContext context) {
+    if (!_lease.isCurrent) return const StaleFlashcardLaunchScreen();
     if (_savingAnswer) {
       return const PopScope(
           canPop: false,

@@ -474,6 +474,172 @@ void main() {
     });
   }
 
+  // A stale Home snapshot must never be interpreted in a different account,
+  // including returning to the same owner with a new auth generation.
+  Future<void> switchHomeOwner(WidgetTester tester, String nextOwner) async {
+    await tester.runAsync(() async {
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      owner = nextOwner;
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+      await Supabase.instance.client.auth.setInitialSession(jsonEncode({
+        'access_token': 'e30.$payload.test',
+        'refresh_token': 'test-refresh',
+        'token_type': 'bearer',
+        'expires_in': 3600,
+        'user': {
+          'id': owner,
+          'aud': 'authenticated',
+          'role': 'authenticated',
+          'email': 'navigation@example.test',
+          'created_at': '2026-01-01T00:00:00Z',
+          'app_metadata': {},
+          'user_metadata': {'full_name': 'Test learner'}
+        },
+      }));
+    });
+    expect(UserScope.instance.owner, nextOwner);
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+        'Flashcard state rejects expired source before initialization at $width',
+        (tester) async {
+      final source = UserScope.instance.capture();
+      final a = owner;
+      final prefs = await SharedPreferences.getInstance();
+      final aKey = UserScopedStorage().namespace!;
+      final beforeA = prefs.getString(aKey);
+      await switchHomeOwner(tester, 'pre-mount-$testCase');
+      final bKey = UserScopedStorage().namespace!;
+      final beforeB = prefs.getString(bKey);
+      expect(source.isCurrent, isFalse);
+      calls.clear();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: FlashcardReviewScreen(
+          level: 'A2',
+          levelTitle: 'Private stale label',
+          startIndex: 1,
+          sourceLease: source,
+        ),
+      ));
+      await settle(tester);
+      expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+      expect(find.text('Private stale label'), findsNothing);
+      expect(find.text('A2 word 1'), findsNothing);
+      expect(calls, isEmpty);
+      expect(prefs.getString(aKey), beforeA);
+      expect(prefs.getString(bKey), beforeB);
+      expect(await FlashcardProgressService().getDeckProgress('A2'), isNull);
+      expect(tester.takeException(), isNull);
+      await switchHomeOwner(tester, a);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      expect(prefs.getString(aKey), beforeA);
+    });
+
+    for (final due in [false, true]) {
+      for (final returnToA in [false, true]) {
+        testWidgets(
+            'Home ${due ? 'due' : 'resume'} rejects stale launch before '
+            'mount at $width, returnToA=$returnToA', (tester) async {
+          await tester.runAsync(() async {
+            final font = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+              font.addFont(rootBundle.load(
+                  'assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await font.load();
+          });
+          final a = owner;
+          final b = 'home-switch-$testCase';
+          final aLease = UserScope.instance.capture();
+          final service = FlashcardProgressService();
+          if (due) {
+            await service.saveDeckProgress(UserDeckProgress(
+                deckId: 'A2',
+                totalCards: 3,
+                completedCards: 3,
+                progress: 100,
+                status: DeckStatus.completed));
+            await service.updateCardAnswerGlobal(1011, false,
+                targetDeckId: 'A2');
+          } else {
+            await service.saveDeckProgress(UserDeckProgress(
+                deckId: 'A2',
+                totalCards: 3,
+                status: DeckStatus.inProgress,
+                lastStudiedIndex: 1,
+                lastStudiedAt: DateTime.now()));
+          }
+          final prefs = await SharedPreferences.getInstance();
+          final aKey = UserScopedStorage().namespace!;
+          final router = await open(tester, '/');
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pump();
+          final start = find.text(due ? 'Ôn ngay' : 'Học tiếp');
+          await tester.ensureVisible(start);
+          final beforeA = prefs.getString(aKey);
+          await tester.tap(start); // Push is queued; do not pump the page yet.
+          await switchHomeOwner(tester, b);
+          final bService = FlashcardProgressService();
+          if (due) {
+            // B has a different real due card; the old A action must not
+            // silently open B's list after the scope changes.
+            await bService.updateCardAnswerGlobal(1001, false,
+                targetDeckId: 'A1');
+          }
+          final bKey = UserScopedStorage().namespace!;
+          final beforeB = prefs.getString(bKey);
+          expect(await bService.getDeckProgress('A2'), isNull);
+          if (returnToA) await switchHomeOwner(tester, a);
+          expect(aLease.isCurrent, isFalse);
+          calls.clear();
+
+          await settle(tester);
+          // Check the bytes first: the regression in the old Home resume
+          // was a real write of A's index into B's checkpoint.
+          expect(prefs.getString(aKey), beforeA);
+          expect(prefs.getString(bKey), beforeB);
+          expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
+          expect(find.text('A2 word 1'), findsNothing);
+          expect(find.text('A1 word 1'), findsNothing);
+          expect(find.text('Thử lại'), findsNothing);
+          expect(find.byType(FlashcardReviewScreen), findsNothing);
+          expect(tester.takeException(), isNull);
+          expect(router.canPop(), isTrue);
+          router.pop();
+          // The fixture router deliberately lacks the app's root account
+          // rekey. Let navigation finish, not the stale Home loading state.
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(router.routeInformationProvider.value.uri.path, '/');
+
+          // Actual app rekeys its router on every auth generation. Re-create
+          // a fresh router here to prove legitimate new launches still work.
+          if (!returnToA) await switchHomeOwner(tester, a);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          await open(tester, '/');
+          tester.view.physicalSize = Size(width, 844);
+          await tester.pump();
+          await tester.ensureVisible(find.text(due ? 'Ôn ngay' : 'Học tiếp'));
+          await tester.tap(find.text(due ? 'Ôn ngay' : 'Học tiếp'));
+          await settle(tester);
+          expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+          expect(find.text('A2 word 1'), findsOneWidget);
+          expect(find.text(due ? 'Đang xem 1/1' : 'Đang xem 2/3'),
+              findsOneWidget);
+          expect(prefs.getString(bKey), beforeB);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
   testWidgets(
       'Home due entry opens the existing SM2 review and only the due card',
       (tester) async {
