@@ -1,5 +1,6 @@
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
@@ -72,6 +73,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
 
   Future<void> _openTopic(SpeakingTopic topic, {required bool practice}) async {
     if (_opening || !mounted) return;
+    final launchLease = UserScope.instance.capture();
     FocusScope.of(context).unfocus();
     _opening = true;
     try {
@@ -79,7 +81,8 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
         final index = topic.questions
             .indexWhere((question) => question.part == SpeakingPart.part2);
         if (index < 0) return;
-        await Navigator.of(context).push<void>(_practiceRoute(topic, index));
+        await Navigator.of(context).push<void>(
+            _practiceRoute(topic, index, launchLease));
       } else {
         await Navigator.of(context).push<void>(MaterialPageRoute(
           builder: (_) => _SpeakingPart23Detail(topic: topic),
@@ -222,12 +225,14 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
 List<SpeakingQuestion> _discussionQuestions(SpeakingTopic topic) =>
     topic.questions.where((q) => q.part == SpeakingPart.part3).toList();
 
-MaterialPageRoute<void> _practiceRoute(SpeakingTopic topic, int index) =>
+MaterialPageRoute<void> _practiceRoute(
+        SpeakingTopic topic, int index, UserLease launchLease) =>
     MaterialPageRoute<void>(
       settings: activeStudyRouteSettings,
       builder: (_) => SpeakingPracticeScreen(
         topic: topic,
         initialQuestionIndex: index,
+        launchLease: launchLease,
       ),
     );
 
@@ -368,11 +373,12 @@ class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
 
   void _practiceAt(int index) {
     if (_opening || index < 0 || index >= widget.topic.questions.length) return;
+    final launchLease = UserScope.instance.capture();
     _opening = true;
     // The practice screen's existing exit goes back to the retained catalog,
     // including its search and scroll position, rather than an extra preview.
     Navigator.of(context).pushReplacement<void, void>(
-        _practiceRoute(widget.topic, index));
+        _practiceRoute(widget.topic, index, launchLease));
   }
 
   Future<void> _copyTopic() async {
