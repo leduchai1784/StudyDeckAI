@@ -314,7 +314,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     expectProgress(2, 2, 13, 1);
-    await tap(find.text('Phần 2'));
+    await tap(find.byKey(const ValueKey('reading-full-part-2')));
     expectProgress(2, 0, 13, 2);
     await tap(option(14, 'YES'));
     final matching = find.byKey(const ValueKey('reading-full-answer-15-dropdown'));
@@ -327,7 +327,7 @@ void main() {
     expect(find.text('Public practice passage 2.'), findsOneWidget);
     await tap(find.text('Câu hỏi'));
     expectProgress(4, 2, 13, 2);
-    await tap(find.text('Phần 3'));
+    await tap(find.byKey(const ValueKey('reading-full-part-3')));
     expectProgress(4, 0, 14, 3);
     await tap(option(27, 'D'));
     // A partially selected two-answer item does not count as answered.
@@ -457,7 +457,7 @@ void main() {
       await tap(find.text('Làm đề 40 câu'));
       await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
       await tap(find.text('Câu hỏi'));
-      await tap(find.text('Phần 3'));
+      await tap(find.byKey(const ValueKey('reading-full-part-3')));
       for (final value in ['D', 'A', 'B']) {
         expect(option(value).hitTestable(), findsOneWidget);
       }
@@ -556,8 +556,8 @@ void main() {
         await tap(find.text('Bài đọc'));
         await tap(find.text('Câu hỏi'));
         expect(tester.state<ScrollableState>(list).position.pixels, closeTo(countBefore, 5));
-        await tap(find.text('Phần 2'));
-        await tap(find.text('Phần 1'));
+        await tap(find.byKey(const ValueKey('reading-full-part-2')));
+        await tap(find.byKey(const ValueKey('reading-full-part-1')));
         expect(tester.state<ScrollableState>(list).position.pixels, closeTo(countBefore, 5));
         await tester.scrollUntilVisible(field, -130, scrollable: list);
         expect(tester.widget<TextFormField>(field).initialValue, 'bridge');
