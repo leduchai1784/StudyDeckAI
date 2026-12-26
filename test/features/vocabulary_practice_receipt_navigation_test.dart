@@ -264,7 +264,7 @@ void main() {
               await tester.binding.handlePopRoute();
               await tester.pumpAndSettle();
             } else {
-              await tap(find.text('Về bộ thẻ'));
+              await tap(find.text(cefr ? 'Về bộ thẻ' : 'Về chủ đề'));
             }
           }
           expect(find.text('Mở bộ thẻ'), findsOneWidget);
