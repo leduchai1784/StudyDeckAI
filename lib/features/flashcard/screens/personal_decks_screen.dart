@@ -198,16 +198,14 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                 BorderRadius.circular(AppRadius.input),
                             borderSide: BorderSide(
                                 color: AppColors.of(context)
-                                    .outlineVariant
-                                    .withValues(alpha: 0.4)),
+                                    .outline),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
                             borderSide: BorderSide(
                                 color: AppColors.of(context)
-                                    .outlineVariant
-                                    .withValues(alpha: 0.4)),
+                                    .outline),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius:
@@ -250,13 +248,13 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
                             borderSide: BorderSide(
-                                color: AppColors.of(context).outlineVariant),
+                                color: AppColors.of(context).outline),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppRadius.input),
                             borderSide: BorderSide(
-                                color: AppColors.of(context).outlineVariant),
+                                color: AppColors.of(context).outline),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius:

@@ -254,6 +254,7 @@ void main() {
     int wordCount = 2,
     bool mixed = false,
     List<bool?>? exits,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
     tester.view.devicePixelRatio = 1;
@@ -264,6 +265,7 @@ void main() {
         EduWord.fromJson({
           'id': 100 + i,
           'title': ['apple', 'book', 'chair', 'door'][i],
+          'transcription': ['/ˈæpəl/', '/bʊk/', '/tʃeə/', '/dɔː/'][i],
           'viword': ['quả táo', 'quyển sách', 'ghế', 'cửa'][i],
           'level': 'A1',
         }),
@@ -295,7 +297,7 @@ void main() {
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
-      theme: AppTheme.lightTheme,
+      theme: theme ?? AppTheme.lightTheme,
       routerConfig: router,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
@@ -350,6 +352,45 @@ void main() {
     await tester.ensureVisible(target);
     await tester.tap(target);
     await tester.pumpAndSettle();
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('CEFR local Web pronunciation contrast $width $brightness',
+          (tester) async {
+        await openWebRound(tester,
+            () => _WebRecordingFixture(Future.value('blob:fixture')),
+            width: width, theme: brightness == Brightness.dark
+                ? AppTheme.darkTheme : AppTheme.lightTheme);
+        void readable(Color foreground, Color background, double minimum) {
+          final values = [foreground.computeLuminance(), background.computeLuminance()]..sort();
+          expect((values.last + 0.05) / (values.first + 0.05),
+              greaterThanOrEqualTo(minimum));
+        }
+        final pronunciation = find.byType(FlashcardPronunciationView);
+        final ipa = find.descendant(of: pronunciation,
+            matching: find.byWidgetPredicate((widget) =>
+                widget is Text && (widget.data?.startsWith('/') ?? false)));
+        expect(ipa, findsOneWidget);
+        final surface = AppColors.of(tester.element(ipa)).surface;
+        readable(tester.widget<Text>(ipa).style!.color!, surface, 4.5);
+        await startWebRecording(tester);
+        final stop = find.descendant(of: pronunciation,
+            matching: find.byIcon(Icons.stop_rounded));
+        final box = tester.widgetList<Container>(find.ancestor(of: stop,
+            matching: find.byType(Container))).firstWhere((box) =>
+                box.decoration is BoxDecoration &&
+                (box.decoration as BoxDecoration).color == const Color(0xFFE11D48));
+        readable(tester.widget<Icon>(stop).color!,
+            (box.decoration as BoxDecoration).color!, 3);
+        final recording = find.textContaining('Đang thu 00:');
+        readable(tester.widget<Text>(recording).style!.color!, surface, 4.5);
+        await stopWebRecording(tester);
+        expect(find.text('1/2 từ đã thu âm'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   }
 
   for (final width in [320.0, 390.0]) {
@@ -643,8 +684,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final brightness in Brightness.values) {
   testWidgets(
-      'CEFR only shows result from validated evaluation; no speech is not graded',
+      'CEFR only shows result from validated evaluation; no speech is not graded $brightness',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -660,6 +702,7 @@ void main() {
     await fonts(tester);
     var requests = 0;
     var ready = false;
+    var score = 84;
     String? reference;
     final service = GeminiAiTutorService.forTesting(AiGateway.forTesting(
       userId: () => UserScope.instance.owner,
@@ -670,7 +713,7 @@ void main() {
         return AiGatewayReply(200, {
           'output': {
             'no_speech_detected': !ready,
-            'accuracy_score': ready ? 84 : 0,
+            'accuracy_score': ready ? score : 0,
             'fluency_score': ready ? 82 : 0,
             'completeness_score': ready ? 100 : 0,
             'ai_feedback': ready
@@ -695,7 +738,7 @@ void main() {
     final answers = <bool>[];
     final evidence = CefrRoundEvidence();
     await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.lightTheme,
+      theme: brightness == Brightness.dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       home: Scaffold(
         appBar: AppBar(title: const Text('Kết quả AI · Dữ liệu kiểm thử')),
         body: Padding(
@@ -767,7 +810,31 @@ void main() {
     expect(scoreTop - wordBottom, lessThan(48));
     expect(scoreTop, lessThan(feedbackTop));
     expect(feedbackTop, lessThan(replayTop));
-    await snapshot(tester, 'pronunciation-04-result-fixture');
+    if (brightness == Brightness.light) {
+      await snapshot(tester, 'pronunciation-04-result-fixture');
+    }
+    void scoreReadable(int value) {
+      final label = find.text('$value%');
+      final box = tester.widgetList<Container>(find.ancestor(of: label,
+          matching: find.byType(Container))).firstWhere((box) =>
+              box.decoration is BoxDecoration &&
+              (box.decoration as BoxDecoration).shape == BoxShape.circle);
+      final background = Color.alphaBlend((box.decoration as BoxDecoration).color!,
+          AppColors.of(tester.element(label)).surface);
+      final values = [tester.widget<Text>(label).style!.color!.computeLuminance(),
+          background.computeLuminance()]..sort();
+      expect((values.last + 0.05) / (values.first + 0.05), greaterThanOrEqualTo(4.5));
+    }
+    scoreReadable(84);
+    for (final value in [70, 40, 84]) {
+      await tester.tap(find.text('Nói lại'));
+      await tester.pumpAndSettle();
+      score = value;
+      await recordAndStop(find.text('$value%'));
+      scoreReadable(value);
+      expect(answers, isEmpty);
+    }
+    expect(requests, 5);
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
     expect(answers, [true]);
@@ -779,4 +846,5 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+  }
 }
