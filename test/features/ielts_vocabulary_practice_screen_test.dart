@@ -124,7 +124,7 @@ void main() {
             theme: AppTheme.lightTheme,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
-                  textScaler: TextScaler.linear(1.5)),
+                  textScaler: const TextScaler.linear(1.5)),
               child: child!,
             ),
             home: IeltsVocabularyPracticeScreen(
@@ -191,8 +191,11 @@ void main() {
         expect(find.text('50% chính xác'), findsOneWidget);
         expect(find.text('Sai 1 câu'), findsOneWidget);
         expect(find.text('Đã lưu điểm lượt đầu trên thiết bị.'), findsOneWidget);
-        final audio = find.byTooltip('Nghe ${first.word.title}');
+        final audio =
+            find.byKey(ValueKey('ielts-review-audio-${first.word.id}'));
         await tester.ensureVisible(audio);
+        await tester.pumpAndSettle();
+        expect(audio.hitTestable(), findsOneWidget);
         expect(find.text(first.word.title), findsOneWidget);
         expect(find.text(correct), findsOneWidget);
         expect(find.text(second.word.title), findsNothing);
@@ -204,6 +207,9 @@ void main() {
               findsOneWidget);
           await tester.pump(const Duration(seconds: 5));
           await tester.pumpAndSettle();
+          await tester.ensureVisible(audio);
+          await tester.pumpAndSettle();
+          expect(audio.hitTestable(), findsOneWidget);
           await tester.tap(audio);
           await tester.pumpAndSettle();
           expect(played, [first.word.title, first.word.title]);

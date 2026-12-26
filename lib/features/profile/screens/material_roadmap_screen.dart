@@ -30,7 +30,9 @@ class MaterialRoadmapScreen extends StatefulWidget {
     this.repository,
     this.planGrammarLoader,
     this.grammarCheckpointLoader,
-  });
+    this.agentFocused = false,
+  }) : assert(!agentFocused || (module == null && activityId == null));
+  final bool agentFocused;
   final MaterialModule? module;
   final String? activityId;
   final MaterialProgressRepository? repository;
@@ -49,6 +51,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   Map<String, dynamic>? _topic;
   String? _error, _topicError;
   bool _loading = true, _opening = false, _showAll = false, _materials = false;
+  bool _focusedRouteOpening = false;
   final _preferences = RoadmapPreferencesService();
   static const _labels = RoadmapPreferencesService.skillLabels;
   static const _goals = RoadmapPreferencesService.goals;
@@ -77,7 +80,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   void initState() {
     super.initState();
     UserScope.instance.addListener(_scopeChanged);
-    _load();
+    if (widget.agentFocused && _lease.owner == null) {
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   void _scopeChanged() {
@@ -112,7 +119,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           .firstOrNull;
 
   Future<void> _load() async {
-    if (!_lease.isCurrent) return;
+    if (!_lease.isCurrent || (widget.agentFocused && _lease.owner == null)) {
+      return;
+    }
     final request = ++_request;
     setState(() {
       _loading = true;
@@ -129,13 +138,15 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       if (!mounted || !_lease.isCurrent || request != _request) return;
       if (widget.module == null) {
         RoadmapProgressSnapshot? counts;
-        try {
-          counts = await _repo.loadRoadmapProgress();
-        } on UserScopeException {
-          rethrow;
-        } catch (_) {
-          // Keep lessons accessible and offer a retry for the failed read.
-          counts = null;
+        if (!widget.agentFocused) {
+          try {
+            counts = await _repo.loadRoadmapProgress();
+          } on UserScopeException {
+            rethrow;
+          } catch (_) {
+            // Keep lessons accessible and offer a retry for the failed read.
+            counts = null;
+          }
         }
         if (!mounted || !_lease.isCurrent || request != _request) return;
         final plan = await _preferences.load();
@@ -202,8 +213,17 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<void> _open(String path, {Object? extra}) async {
-    await context.push(path, extra: extra);
-    if (mounted && _lease.isCurrent) await _load();
+    if (widget.agentFocused &&
+        (!mounted || !_lease.isCurrent || _focusedRouteOpening)) {
+      return;
+    }
+    if (widget.agentFocused) _focusedRouteOpening = true;
+    try {
+      await context.push(path, extra: extra);
+      if (mounted && _lease.isCurrent) await _load();
+    } finally {
+      if (widget.agentFocused) _focusedRouteOpening = false;
+    }
   }
 
   String _activityPath(MaterialActivity a) =>
@@ -277,9 +297,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.activityId != null
-        ? 'Tiến độ bài học'
-        : widget.module?.label ?? 'Lộ trình & học liệu';
+    final title = widget.agentFocused
+        ? 'Lộ trình học'
+        : widget.activityId != null
+            ? 'Tiến độ bài học'
+            : widget.module?.label ?? 'Lộ trình & học liệu';
     return LearningPage(
         title: title,
         showBackButton: true,
@@ -287,6 +309,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         children: [
           if (!_lease.isCurrent)
             const LearningStatePanel(kind: LearningStateKind.unauthorized)
+          else if (widget.agentFocused && _lease.owner == null)
+            const LearningStatePanel(
+                kind: LearningStateKind.unauthorized,
+                message: 'Đăng nhập để xem mục tiêu và gợi ý học của bạn.')
           else if (_loading)
             const LearningStatePanel(kind: LearningStateKind.loading)
           else if (_error != null)
@@ -297,6 +323,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               ..._lesson()
             else if (widget.module != null)
               ..._module()
+            else if (widget.agentFocused)
+              ..._agentOverview()
             else
               ..._overview(),
           ],
@@ -1077,6 +1105,52 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     ];
   }
 
+  // The focused AI entry uses the same saved goal and planner, without
+  // duplicating the Profile library, progress cards or circular AI link.
+  List<Widget> _agentOverview() {
+    final data = _data!;
+    return [
+      _goalPanel(data),
+      _section('Gợi ý theo quy tắc'),
+      _studyPlanPanel(data),
+      const SizedBox(height: 12),
+      _text('AI Agent tự động chưa khả dụng. Đây không phải kế hoạch do AI sinh hoặc tự lưu.'),
+    ];
+  }
+
+  Widget _goalPanel(MaterialProgressSnapshot data) {
+    final type = Theme.of(context).textTheme;
+    return _panel([
+          Row(
+            children: [
+              Expanded(child: Text('Mục tiêu học tập', style: type.labelLarge)),
+              IconButton(
+                tooltip: 'Chỉnh kế hoạch',
+                onPressed: _editPlan,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ],
+          ),
+          Text(
+            _goal ?? 'Chưa thiết lập lộ trình cá nhân',
+            style: type.titleMedium,
+          ),
+          if (data.targetBand != null)
+            Text('Mục tiêu IELTS ${data.targetBand!.toStringAsFixed(1)}'),
+          const SizedBox(height: 8),
+          Text(
+            '${_durationSelected ? '$_duration phút/ngày' : 'Chưa chọn thời lượng'} · ${_skills.isEmpty ? 'Tất cả kỹ năng' : _skills.map((k) => _labels[k]).join(', ')}',
+          ),
+          if (_goal == null || _goal == _goals.first) ...[
+            const Divider(height: 24),
+            Text('Lộ trình học liệu A1 → B2', style: type.titleSmall),
+            _text(
+              'Nếu bỏ qua kiểm tra, bạn có thể bắt đầu từ A1. Đây là thứ tự học liệu, không phải kết quả xếp trình độ.',
+            ),
+          ],
+        ], purple: true);
+  }
+
   List<Widget> _overview() {
     final data = _data!;
     final active = data.continuing;
@@ -1109,35 +1183,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       if (_materials)
         ..._library()
       else ...[
-        _panel([
-          Row(
-            children: [
-              Expanded(child: Text('Mục tiêu học tập', style: type.labelLarge)),
-              IconButton(
-                tooltip: 'Chỉnh kế hoạch',
-                onPressed: _editPlan,
-                icon: const Icon(Icons.edit_outlined),
-              ),
-            ],
-          ),
-          Text(
-            _goal ?? 'Chưa thiết lập lộ trình cá nhân',
-            style: type.titleMedium,
-          ),
-          if (data.targetBand != null)
-            Text('Mục tiêu IELTS ${data.targetBand!.toStringAsFixed(1)}'),
-          const SizedBox(height: 8),
-          Text(
-            '${_durationSelected ? '$_duration phút/ngày' : 'Chưa chọn thời lượng'} · ${_skills.isEmpty ? 'Tất cả kỹ năng' : _skills.map((k) => _labels[k]).join(', ')}',
-          ),
-          if (_goal == null || _goal == _goals.first) ...[
-            const Divider(height: 24),
-            Text('Lộ trình học liệu A1 → B2', style: type.titleSmall),
-            _text(
-              'Nếu bỏ qua kiểm tra, bạn có thể bắt đầu từ A1. Đây là thứ tự học liệu, không phải kết quả xếp trình độ.',
-            ),
-          ],
-        ], purple: true),
+        _goalPanel(data),
         _section(current == null ? 'Bắt đầu học' : 'Bài đang học'),
         _panel([
           Text(current?.title ?? _labels[primary]!, style: type.titleMedium),

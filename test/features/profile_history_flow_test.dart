@@ -303,7 +303,9 @@ void main() {
         (tester) async {
       const oldName = 'Riêng tư A';
       const oldEmail = 'private-a@example.invalid';
-      const oldDate = '2026-11-11';
+      final now = DateTime.now();
+      final previous = DateTime(now.year, now.month - 1, 11);
+      final oldDate = previous.toIso8601String().split('T').first;
       const privateDeck = 'PRIVATE_DECK_A';
       await tester.runAsync(() async {
         await signIn('profile-scope-a-$width');
@@ -348,15 +350,24 @@ void main() {
       // Leave a modal from the previous profile open across an account change.
       final trigger = width == 320
           ? find.byTooltip('Chỉnh sửa mục tiêu')
-          : find.text('Xem ngày học đã lưu');
+          : find.text('Ngày hoạt động');
       await tester.ensureVisible(trigger);
       await tester.pumpAndSettle();
       await tester.tap(trigger);
       await tester.pumpAndSettle();
+      if (width == 390) {
+        await tester.tap(find.byTooltip('Tháng trước'));
+        await tester.pumpAndSettle();
+      }
       final privateSheetData = find.descendant(
         of: find.byType(BottomSheet),
         matching:
-            width == 320 ? find.text('Bỏ mục tiêu IELTS') : find.text(oldDate),
+            width == 320
+                ? find.text('Bỏ mục tiêu IELTS')
+                : find.descendant(
+                    of: find.byKey(ValueKey('study-day-$oldDate')),
+                    matching: find.byIcon(Icons.local_fire_department_outlined),
+                  ),
       );
       expect(privateSheetData, findsOneWidget);
 

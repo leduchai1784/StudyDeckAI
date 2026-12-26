@@ -519,6 +519,7 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
+                        key: ValueKey('ielts-review-audio-${item.word.id}'),
                         tooltip: 'Nghe ${item.word.title}',
                         style: cefrHubButtonStyle(
                             context, tint: LearnHub.sky, compact: true),

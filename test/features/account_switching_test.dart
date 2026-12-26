@@ -135,9 +135,8 @@ void main() {
     await tab('AI');
 
     expect(find.text('AI Tutor'), findsOneWidget);
-    expect(find.text('Có gợi ý theo quy tắc'), findsOneWidget);
-    expect(find.text('AI Agent tự động và đề xuất bằng AI chưa khả dụng.'),
-        findsOneWidget);
+    expect(find.text('Theo quy tắc'), findsOneWidget);
+    expect(find.text('Chưa xếp hạng cá nhân'), findsOneWidget);
     await tab('Trang chủ');
     // Push/pop keeps the authenticated shell mounted during this test.
     // Navigating away with go() would test shell disposal, not account switch.
