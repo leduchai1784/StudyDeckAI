@@ -53,7 +53,8 @@ class GeminiAiTutorService {
       final messages = rows.map(ChatMessageModel.fromJson).toList();
       // Preserve saved materials rows byte-for-field on a later send. The
       // validated presentation is never a migration or a deletion of old
-      // history. As before, ordinary chat keeps its normalized history.
+      // history. Ordinary chat keeps its normalized content, but retains the
+      // exact historical timestamp (including an absent or invalid value).
       return (
         messages: messages,
         storedRows: [
@@ -62,7 +63,11 @@ class GeminiAiTutorService {
                 messages[i].modeTag == 'studydeck_materials')
               rows[i]
             else
-              messages[i].toJson(),
+              (messages[i].toJson()..remove('timestamp'))
+                ..addAll({
+                  if (rows[i].containsKey('timestamp'))
+                    'timestamp': rows[i]['timestamp'],
+                }),
         ]
       );
     } catch (_) {

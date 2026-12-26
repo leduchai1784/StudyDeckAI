@@ -79,4 +79,21 @@ jobs:
           path: ${{ runner.temp }}/ai-rule-capture/*.png
           if-no-files-found: error
           retention-days: 7
+      - name: Capture history timestamp fixture
+        run: |
+          export AI_HISTORY_CAPTURE_DIR="$RUNNER_TEMP/ai-history-capture"
+          mkdir -p "$AI_HISTORY_CAPTURE_DIR"
+          flutter test --no-pub test/features/ai_chat_layout_test.dart --plain-name 'History unknown time stays honest'
+          for width in 320 390; do
+            for theme in light dark; do
+              test -s "$AI_HISTORY_CAPTURE_DIR/$width-$theme.png"
+            done
+          done
+      - name: Upload history timestamp fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ai-history-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/ai-history-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
       - run: flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --dart-define=ENABLE_TUTOR_RAG=true

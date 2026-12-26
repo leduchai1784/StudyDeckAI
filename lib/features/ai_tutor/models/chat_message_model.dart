@@ -87,7 +87,7 @@ class ChatMessageModel {
   final String id;
   final String text;
   final bool isUser;
-  final DateTime timestamp;
+  final DateTime? timestamp;
   final List<TutorCitation> citations;
   final String? modeTag; // 'general', 'speaking', 'writing', 'grammar'
 
@@ -104,11 +104,56 @@ class ChatMessageModel {
         'id': id,
         'text': text,
         'isUser': isUser,
-        'timestamp': timestamp.toIso8601String(),
+        'timestamp': timestamp?.toIso8601String(),
         'modeTag': modeTag,
         if (citations.isNotEmpty)
           'citations': citations.map((citation) => citation.toJson()).toList(),
       };
+
+  // Dart's permissive parser silently rolls invalid dates and times over.
+  // History must not invent a send date, even for a readable legacy message.
+  static DateTime? _readTimestamp(Object? raw) {
+    if (raw is! String) return null;
+    final match = RegExp(
+      r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})'
+      r'(?:\.\d{1,6})?(Z|[+-](\d{2}):?(\d{2}))?$',
+    ).firstMatch(raw);
+    if (match == null || match.end != raw.length) return null;
+    int part(int index) => int.parse(match.group(index)!);
+    final year = part(1);
+    final month = part(2);
+    final day = part(3);
+    final hour = part(4);
+    final minute = part(5);
+    final second = part(6);
+    if (year < 1 ||
+        month < 1 ||
+        month > 12 ||
+        day < 1 ||
+        hour > 23 ||
+        minute > 59 ||
+        second > 59 ||
+        (match.group(8) != null && (part(8) > 23 || part(9) > 59))) {
+      return null;
+    }
+    final civil = DateTime.utc(year, month, day);
+    if (civil.year != year || civil.month != month || civil.day != day) {
+      return null;
+    }
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null || parsed.year < 1 || parsed.year > 9999) return null;
+    // A local wall time can be normalized across a daylight-saving gap.
+    if (match.group(7) == null &&
+        (parsed.year != year ||
+            parsed.month != month ||
+            parsed.day != day ||
+            parsed.hour != hour ||
+            parsed.minute != minute ||
+            parsed.second != second)) {
+      return null;
+    }
+    return parsed;
+  }
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
     final isUser = json['isUser'] as bool;
@@ -121,8 +166,7 @@ class ChatMessageModel {
       id: json['id'] as String,
       text: materials?.text ?? (savedText as String),
       isUser: isUser,
-      timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ??
-          DateTime.now(),
+      timestamp: _readTimestamp(json['timestamp']),
       modeTag: modeTag,
       citations: materials?.citations ?? const [],
     );
