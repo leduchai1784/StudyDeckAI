@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -180,6 +183,8 @@ void main() {
       final search = find.byType(TextField);
       expect(find.text('Thứ tự mặc định'), findsOneWidget);
       expect(find.byIcon(Icons.mic_none_rounded), findsNothing);
+      expect(find.text('Luyện tập'), findsNothing);
+      expect(find.text('IELTS'), findsWidgets);
       expect(first, findsOneWidget);
       expect(second, findsOneWidget);
       expect(tester.getTopLeft(first).dy, lessThan(tester.getTopLeft(second).dy));
@@ -221,6 +226,37 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('Catalogue displays only real account-scoped previous receipts',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('dictation-history-owner');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await tester.runAsync(() => DictationScoreRepository().record(
+      DictationPracticeScore(
+        attemptId: 'prior', exerciseId: 'first', exactCount: 1,
+        checkedCount: 2, totalCount: 6, wordMatchRatio: .75,
+        completedAt: DateTime.utc(2026, 12, 26),
+      ),
+    ));
+    await mount(tester, GlobalKey(), 1);
+    for (var attempt = 0; attempt < 15; attempt++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump();
+      if (find.text('Lượt trước trên máy: 2/6 câu đã kiểm tra').evaluate().isNotEmpty) break;
+    }
+    expect(find.text('Lượt trước trên máy: 2/6 câu đã kiểm tra'), findsOneWidget);
+    final bar = find.byWidgetPredicate((widget) =>
+        widget is LinearProgressIndicator &&
+        widget.semanticsLabel == 'Tiến độ lượt trước trên máy');
+    expect(tester.widget<LinearProgressIndicator>(bar).value, closeTo(2 / 6, .001));
+    expect(find.text('Lượt trước trên máy: 0/3 câu đã kiểm tra'), findsNothing);
+    UserScope.instance.selectForTesting('dictation-history-other');
+    await tester.pumpAndSettle();
+    expect(find.text('Lượt trước trên máy: 2/6 câu đã kiểm tra'), findsNothing);
+    expect(bar, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('Empty catalogue reloads, but does not claim a search miss',
       (tester) async {

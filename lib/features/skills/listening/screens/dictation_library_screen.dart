@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../services/listening_service.dart';
+import '../../../../services/dictation_score_repository.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../models/dictation_model.dart';
 import 'listening_dictation_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -45,6 +47,10 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   List<DictationExercise> _allExercises = [];
   bool _isLoading = true;
   String? _errorMessage;
+  bool _openingExercise = false;
+  int _historyGeneration = 0;
+  UserLease? _historyLease;
+  Map<String, DictationPracticeScore> _latestScores = {};
 
   final List<Map<String, String>> _categories = [
     {'key': 'all', 'label': 'Tất cả'},
@@ -63,13 +69,66 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_refreshHistory);
     _loadExercises();
+    _refreshHistory();
   }
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_refreshHistory);
+    ++_historyGeneration;
     _searchController.dispose();
     super.dispose();
+  }
+
+  // Recent device-local receipts are historical evidence only. They are
+  // never used to claim current-content mastery from catalogue metadata.
+  Future<void> _refreshHistory() async {
+    final generation = ++_historyGeneration;
+    final lease = UserScope.instance.capture();
+    if (!mounted) return;
+    if (_historyLease?.generation != lease.generation ||
+        _historyLease?.owner != lease.owner) {
+      setState(() {
+        _historyLease = lease;
+        _latestScores = {};
+      });
+    }
+    if (lease.owner == null) return;
+    try {
+      final history = await DictationScoreRepository().readHistory();
+      if (!mounted || !lease.isCurrent || generation != _historyGeneration) {
+        return;
+      }
+      final recent = <String, DictationPracticeScore>{};
+      for (final receipt in history) {
+        recent.putIfAbsent(receipt.exerciseId, () => receipt);
+      }
+      setState(() => _latestScores = recent);
+    } catch (_) {
+      if (mounted && lease.isCurrent && generation == _historyGeneration) {
+        setState(() => _latestScores = {});
+      }
+    }
+  }
+
+  Future<void> _openExercise(DictationExercise exercise) async {
+    if (_openingExercise || !mounted) return;
+    _openingExercise = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => ListeningDictationScreen(exercise: exercise),
+        ),
+      );
+    } finally {
+      _openingExercise = false;
+      if (mounted) await _refreshHistory();
+    }
   }
 
   void _clearSearch() {
@@ -132,8 +191,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   }
 
   String _getTagText(DictationExercise ex) {
-    if (ex.sourceTopic.isNotEmpty) return ex.sourceTopic;
-    return 'Luyện nghe phản xạ';
+    return ex.sourceTopic.trim();
   }
 
   void _showSortBottomSheet() {
@@ -658,7 +716,10 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     final colors = AppColors.of(context);
     Color badgeColor = colors.primaryContainer;
     Color badgeTextColor = colors.onPrimaryContainer;
-    String categoryName = 'IELTS';
+    String categoryName = _categories
+            .where((category) => category['key'] == exercise.category)
+            .firstOrNull?['label'] ??
+        'Chính tả';
 
     if (exercise.category == 'conversations') {
       badgeColor = LearningArea.listening.backgroundFor(context);
@@ -683,14 +744,17 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     } else if (exercise.category == 'pref_listening') {
       badgeColor = LearningArea.listening.backgroundFor(context);
       badgeTextColor = LearningArea.listening.foregroundFor(context);
-      categoryName = 'PRE-F';
+      categoryName = 'Luyện nghe khác';
     } else {
       badgeColor = colors.primaryContainer;
       badgeTextColor = colors.onPrimaryContainer;
-      categoryName = 'TỔNG HỢP';
+
     }
 
-    final difficulty = exercise.difficultyTier;
+    // Summary rows may not contain a sentence count or difficulty tier yet.
+    final difficulty = exercise.totalSentences > 0 ||
+            exercise.declaredDifficultyTier?.trim().isNotEmpty == true
+        ? exercise.difficultyTier : 'Chưa rõ độ khó';
     final difficultyBg = difficulty == 'Dễ'
         ? LearningArea.vocabulary.backgroundFor(context)
         : difficulty == 'Vừa'
@@ -703,6 +767,10 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
             : colors.onErrorContainer;
     final displayTitle = _getDisplayTitle(exercise);
     final tagText = _getTagText(exercise);
+    final receipt = _historyLease?.isCurrent == true
+        ? _latestScores[exercise.id] : null;
+    final countLabel = exercise.totalSentences > 0
+        ? '${exercise.totalSentences} câu' : 'Chưa rõ số câu';
 
     return Container(
       decoration: BoxDecoration(
@@ -718,204 +786,95 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                settings: activeStudyRouteSettings,
-                builder: (context) =>
-                    ListeningDictationScreen(exercise: exercise),
-              ),
-            );
-          },
+          onTap: () => _openExercise(exercise),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Row: Badges & Stats
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: LearningArea.listening.backgroundFor(context),
+                        borderRadius: BorderRadius.circular(AppRadius.button),
+                        border: Border.all(
+                          color: LearningArea.listening.foregroundFor(context),
+                        ),
+                      ),
+                      child: Icon(Icons.keyboard_alt_outlined,
+                        size: AppDimensions.iconMedium,
+                        color: LearningArea.listening.foregroundFor(context)),
+                    ),
+                    const SizedBox(width: AppSpace.s12),
+                    Expanded(
+                      child: Container(
+                        key: ValueKey('dictation-start-${exercise.id}'),
+                        decoration: BoxDecoration(color: colors.surface),
+                        child: Text(
+                          displayTitle,
+                          style: Theme.of(context).textTheme.titleMedium!
+                              .copyWith(fontWeight: FontWeight.bold,
+                                  color: colors.onSurface),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s4),
+                    Icon(Icons.chevron_right_rounded,
+                        color: colors.onSurfaceVariant),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s8),
                 Wrap(
+                  spacing: AppSpace.s8,
                   runSpacing: AppSpace.s8,
                   children: [
                     Container(
                       key: ValueKey('dictation-category-${exercise.id}'),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        categoryName,
-                        style:
-                            Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: badgeTextColor,
-                                ),
-                      ),
+                        color: badgeColor, borderRadius: BorderRadius.circular(4)),
+                      child: Text(categoryName,
+                          style: Theme.of(context).textTheme.labelMedium!
+                              .copyWith(fontWeight: FontWeight.bold, color: badgeTextColor)),
                     ),
-                    const SizedBox(width: 6),
                     Container(
                       key: ValueKey('dictation-difficulty-${exercise.id}'),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: difficultyBg,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: difficultyInk,
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        difficulty,
-                        style:
-                            Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: difficultyInk,
-                                ),
-                      ),
+                        color: difficultyBg, borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: difficultyInk, width: .8)),
+                      child: Text(difficulty,
+                          style: Theme.of(context).textTheme.labelMedium!
+                              .copyWith(fontWeight: FontWeight.bold, color: difficultyInk)),
                     ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        exercise.bandLevel,
-                        style:
-                            Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                            color: AppColors.of(context).outlineVariant,
-                            width: 0.6),
-                      ),
-                      child: Wrap(
-                        runSpacing: AppSpace.s8,
-                        children: [
-                          Icon(Icons.timer_outlined,
-                              size: AppDimensions.iconExtraSmall,
-                              color: AppColors.of(context).onSurfaceVariant),
-                          const SizedBox(width: AppSpace.s4),
-                          Text(
-                            '~${exercise.durationMinutes}p · ${exercise.totalSentences} câu',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).onSurface,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    if (exercise.bandLevel.trim().isNotEmpty)
+                      Text(exercise.bandLevel,
+                          style: Theme.of(context).textTheme.labelMedium!
+                              .copyWith(color: colors.onSurfaceVariant)),
                   ],
                 ),
-                const SizedBox(height: 10),
-
-                // Title
-                Text(
-                  displayTitle,
-                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).onSurface,
-                        letterSpacing: -0.2,
-                      ),
-                ),
-                const SizedBox(height: AppSpace.s12),
-
-                // Bottom Row: Hashtag & "Luyện tập" Button
-                Wrap(
-                  runSpacing: AppSpace.s8,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Wrap(
-                        runSpacing: AppSpace.s8,
-                        children: [
-                          Text(
-                            '# ',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  color: AppColors.of(context).primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          Text(
-                            tagText,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      key: ValueKey('dictation-start-${exercise.id}'),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: AppColors.of(context).primary,
-                        borderRadius: BorderRadius.circular(AppRadius.button),
-                        border: Border.all(color: AppColors.ink, width: 1.8),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.of(context)
-                                .primary
-                                .withValues(alpha: 0.25),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      child: Wrap(
-                        runSpacing: AppSpace.s8,
-                        children: [
-                          Icon(Icons.play_arrow_rounded,
-                              size: AppDimensions.iconExtraSmall,
-                              color: colors.onPrimary),
-                          const SizedBox(width: AppSpace.s4),
-                          Text(
-                            'Luyện tập',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.onPrimary,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                const SizedBox(height: AppSpace.s8),
+                Text('~${exercise.durationMinutes} phút · $countLabel',
+                    style: Theme.of(context).textTheme.bodySmall!
+                        .copyWith(color: colors.onSurfaceVariant)),
+                if (tagText.isNotEmpty && tagText != displayTitle)
+                  Text(tagText, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall!
+                          .copyWith(color: colors.onSurfaceVariant)),
+                if (receipt != null) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  Text('Lượt trước trên máy: ${receipt.checkedCount}/${receipt.totalCount} câu đã kiểm tra',
+                      style: Theme.of(context).textTheme.bodySmall!
+                          .copyWith(color: colors.onSurfaceVariant)),
+                  const SizedBox(height: AppSpace.s4),
+                  LinearProgressIndicator(
+                    value: receipt.checkedCount / receipt.totalCount,
+                    semanticsLabel: 'Tiến độ lượt trước trên máy',
+                    minHeight: 5,
+                  ),
+                ],
               ],
             ),
           ),

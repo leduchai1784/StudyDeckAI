@@ -1,13 +1,17 @@
-import '../../../../app/routes/study_time_tracking.dart';
-import '../../../../shared/responsive/responsive_builder.dart';
+import 'dart:async';
 import 'dart:math';
+
 import 'package:flutter/material.dart';
+
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
-import '../../../../services/tts_service.dart';
-import '../models/speaking_model.dart';
-import '../data/speaking_mock_data.dart';
-import 'speaking_practice_screen.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
+import '../../../../services/tts_service.dart';
+import '../data/speaking_mock_data.dart';
+import '../models/speaking_model.dart';
+import 'speaking_practice_screen.dart';
 
 class SpeakingRouletteScreen extends StatefulWidget {
   const SpeakingRouletteScreen({super.key});
@@ -17,671 +21,438 @@ class SpeakingRouletteScreen extends StatefulWidget {
 }
 
 class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
-  int _selectedPartIndex = 0; // 0: All, 1: Part 1, 2: Part 2, 3: Part 3
-  late SpeakingRouletteCard _currentCard;
-  final Random _random = Random();
+  static const _labels = ['Tất cả', 'Part 1', 'Part 2', 'Part 3'];
+  final _random = Random();
+  int _selectedPart = 0;
+  SpeakingRouletteCard _card = SpeakingMockData.rouletteCards.first;
+  bool _launching = false;
+  int _audioToken = 0;
+  bool _audioActive = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _currentCard = SpeakingMockData.rouletteCards.first;
-  }
+  List<SpeakingRouletteCard> get _pool => _selectedPart == 0
+      ? SpeakingMockData.rouletteCards
+      : SpeakingMockData.rouletteCards
+          .where((card) => card.part.index == _selectedPart - 1)
+          .toList();
 
-  void _spinTheDeck() {
-    const allCards = SpeakingMockData.rouletteCards;
-    List<SpeakingRouletteCard> pool = allCards;
-
-    if (_selectedPartIndex == 1) {
-      pool = allCards.where((c) => c.part == SpeakingPart.part1).toList();
-    } else if (_selectedPartIndex == 2) {
-      pool = allCards.where((c) => c.part == SpeakingPart.part2).toList();
-    } else if (_selectedPartIndex == 3) {
-      pool = allCards.where((c) => c.part == SpeakingPart.part3).toList();
-    }
-
-    if (pool.isEmpty) pool = allCards;
-
-    // Pick random card different from current if possible
-    SpeakingRouletteCard nextCard;
-    if (pool.length > 1) {
-      do {
-        nextCard = pool[_random.nextInt(pool.length)];
-      } while (nextCard.id == _currentCard.id);
-    } else {
-      nextCard = pool.first;
-    }
-
+  // Draw from the actual selected pool, never silently fall back to another Part.
+  void _selectPart(int index) {
+    if (index == _selectedPart || _launching) return;
+    unawaited(_stopAudio());
     setState(() {
-      _currentCard = nextCard;
+      _selectedPart = index;
+      final pool = _pool;
+      if (pool.isNotEmpty && !pool.any((c) => c.id == _card.id)) {
+        _card = pool[_random.nextInt(pool.length)];
+      }
     });
   }
 
-  void _showVocabDetail(SpeakingVocabItem vocab) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(Icons.menu_book_rounded,
-                  color: AppColors.of(context).primary,
-                  size: AppDimensions.iconSmall),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    vocab.word,
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).onSurface),
-                  ),
-                  Text(
-                    '${vocab.ipa} • ${vocab.type}',
-                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                        color: AppColors.of(context).onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              icon: Icon(Icons.volume_up_rounded,
-                  color: AppColors.of(context).primary),
-              onPressed: () => TtsService().speak(vocab.word),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Nghĩa tiếng Việt:',
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurfaceVariant)),
-            const SizedBox(height: 3),
-            Text(
-              vocab.meaning,
-              style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.of(context).onSurface),
-            ),
-            const SizedBox(height: AppSpace.s12),
-            Text('Ví dụ ngữ cảnh IELTS:',
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurfaceVariant)),
-            const SizedBox(height: 3),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).surfaceContainerLow,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                    color: AppColors.of(context).outline, width: 1.5),
-              ),
-              child: Text(
-                vocab.example,
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.of(context).onSurface,
-                    height: 1.35),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.of(context).primary,
-              foregroundColor: AppColors.of(context).onPrimary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button)),
-            ),
-            child: const Text('Đã hiểu'),
+  void _draw() {
+    if (_launching) return;
+    final alternatives = _pool.where((c) => c.id != _card.id).toList();
+    if (alternatives.isEmpty) return;
+    unawaited(_stopAudio());
+    setState(() => _card = alternatives[_random.nextInt(alternatives.length)]);
+  }
+
+  Future<void> _stopAudio() async {
+    final wasActive = _audioActive;
+    _audioToken++;
+    _audioActive = false;
+    if (wasActive) await TtsService().stop();
+  }
+
+  Future<void> _speak(String value) async {
+    final token = ++_audioToken;
+    if (_audioActive) await TtsService().stop();
+    if (!mounted || token != _audioToken || _launching) return;
+    _audioActive = true;
+    try {
+      await TtsService().speakAndWait(value);
+    } catch (_) {
+      if (mounted && token == _audioToken) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chưa phát được âm thanh. Hãy thử lại.')),
+        );
+      }
+    } finally {
+      if (token == _audioToken) _audioActive = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_stopAudio());
+    super.dispose();
+  }
+
+  Future<void> _practice() async {
+    if (_launching || _pool.isEmpty) return;
+    final card = _card;
+    setState(() => _launching = true);
+    try {
+      await _stopAudio();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final topic = SpeakingTopic(
+        id: 'roulette_${card.id}',
+        quarter: 'Q3-2026',
+        title: card.topicName,
+        titleVi: card.topicName,
+        categoryTag: 'society_tech',
+        bandTarget: 'Tham khảo',
+        tagLabel: 'LUYỆN TẬP',
+        partNumber: card.part == SpeakingPart.part1 ? 1 : 2,
+        questions: [
+          SpeakingQuestion(
+            id: card.id,
+            part: card.part,
+            questionText: card.question,
+            ideaHints: card.cuePoints,
+            usefulVocab: card.contextualVocab,
+            sampleAnswerBand8: card.sampleAnswer,
+            audioDurationSeconds: switch (card.part) {
+              SpeakingPart.part1 => 30,
+              SpeakingPart.part2 => 120,
+              SpeakingPart.part3 => 45,
+            },
           ),
         ],
-      ),
-    );
+      );
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => SpeakingPracticeScreen(topic: topic),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _launching = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final pool = _pool;
     return Scaffold(
-      backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
         leading: const AppBackButton(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Speaking Roulette',
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface,
+        title: const Text('Vòng quay chủ đề'),
+      ),
+      backgroundColor: AppColors.backgroundOf(context),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  key: const ValueKey('roulette-practice'),
+                  onPressed: pool.isEmpty || _launching ? null : _practice,
+                  icon: const Icon(Icons.mic_none_rounded),
+                  label: const Text('Luyện trả lời', textAlign: TextAlign.center),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: LearnHub.green,
+                    foregroundColor: LearnHub.ink,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
                   ),
+                ),
+              ),
             ),
-            Text(
-              'Bốc thẻ ngẫu nhiên & phản xạ',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
-            ),
-          ],
+          ),
         ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.casino_rounded,
-                color: AppColors.of(context).primary),
-            tooltip: 'Bốc thẻ khác',
-            onPressed: _spinTheDeck,
+      ),
+      body: ResponsiveContent(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: colors.surfaceContainerHighest,
+                ),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final columns =
+                      MediaQuery.textScalerOf(context).scale(14) > 19 ? 2 : 4;
+                  final width = (constraints.maxWidth - (columns - 1) * 4) /
+                      columns;
+                  return Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (var i = 0; i < _labels.length; i++)
+                        SizedBox(width: width, child: _tab(i)),
+                    ],
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                pool.length == 1 && _selectedPart != 0
+                    ? '1 thẻ trong ${_labels[_selectedPart]}'
+                    : '${pool.length} thẻ hiện có',
+                style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              if (pool.isEmpty)
+                const Text('Chưa có thẻ trong bộ lọc này.')
+              else
+                _questionCard(),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                key: const ValueKey('roulette-draw'),
+                onPressed: pool.length > 1 && !_launching ? _draw : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colors.surface,
+                  foregroundColor: colors.onSurface,
+                  disabledBackgroundColor: colors.surfaceContainerHighest,
+                  disabledForegroundColor: colors.onSurfaceVariant,
+                  side: BorderSide(color: colors.outline),
+                  elevation: 0,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.button),
+                  ),
+                ),
+                child: const Text('Bốc thẻ khác'),
+              ),
+              if (pool.length == 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text('Chỉ có 1 thẻ trong bộ lọc này.',
+                      textAlign: TextAlign.center,
+                      style: text.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tab(int index) {
+    final selected = _selectedPart == index;
+    final colors = AppColors.of(context);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(7),
+        onTap: _launching ? null : () => _selectPart(index),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? colors.surface : colors.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Text(_labels[index],
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: selected ? colors.onSurface : colors.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                  )),
+        ),
+      ),
+    );
+  }
+
+  Widget _questionCard() {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final card = _card;
+    final badge = switch (card.part) {
+      SpeakingPart.part1 => LearnHub.sky,
+      SpeakingPart.part2 => LearnHub.gold,
+      SpeakingPart.part3 => LearnHub.peach,
+    };
+    return Container(
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: badge,
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: Text('PART ${card.part.index + 1}',
+                style: text.labelMedium
+                    ?.copyWith(color: LearnHub.ink, fontWeight: FontWeight.bold)),
+          ),
+          const SizedBox(height: 10),
+          Text(card.topicName, style: text.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          Text(card.question, key: const ValueKey('roulette-question'),
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _speak(card.question),
+              icon: const Icon(Icons.volume_up_rounded, size: 18),
+              label: const Text('Nghe câu hỏi'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (card.cuePoints.isNotEmpty)
+                _chip('Gợi ý (${card.cuePoints.length})', LearnHub.gold,
+                    () => _showHints(card)),
+              if (card.contextualVocab.isNotEmpty)
+                _chip('Từ vựng (${card.contextualVocab.length})', LearnHub.sky,
+                    () => _showVocabulary(card)),
+              if (card.sampleAnswer.isNotEmpty)
+                _chip('Bài mẫu', LearnHub.mint, () => _showSample(card)),
+            ],
           ),
         ],
       ),
-      body: ResponsiveContent(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Part Selector Tabs
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  _buildPartTab('Tất cả', 0),
-                  _buildPartTab('Part 1', 1),
-                  _buildPartTab('Part 2', 2),
-                  _buildPartTab('Part 3', 3),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.s16),
-
-            // 2. Interactive 3D Card Display
-            _buildRouletteCardWidget(),
-            const SizedBox(height: 18),
-
-            // 3. Action: Spin Again Button
-            ElevatedButton.icon(
-              onPressed: _spinTheDeck,
-              icon: const Icon(Icons.casino_rounded,
-                  size: AppDimensions.iconSmall),
-              label: Text(
-                'Bốc Thẻ Câu Hỏi Khác 🎲',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium!
-                    .copyWith(fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).onPrimary),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.of(context).primary,
-                foregroundColor: AppColors.of(context).onPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-                elevation: 1,
-              ),
-            ),
-            const SizedBox(height: 36),
-          ],
-        ),
-      )),
     );
   }
 
-  Widget _buildPartTab(String label, int index) {
-    final isSelected = _selectedPartIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedPartIndex = index;
-          });
-          _spinTheDeck();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.of(context).surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
-            boxShadow: isSelected
-                ? [
-                    AppColors.cardShadow,
-                  ]
-                : null,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.of(context).primary
-                      : AppColors.of(context).onSurfaceVariant,
-                ),
-          ),
-        ),
-      ),
+  Widget _chip(String label, Color background, VoidCallback onTap) {
+    return ActionChip(
+      label: Text(label, style: const TextStyle(color: LearnHub.ink)),
+      backgroundColor: background,
+      side: const BorderSide(color: LearnHub.ink),
+      onPressed: onTap,
     );
   }
 
-  Widget _buildRouletteCardWidget() {
-    Color badgeColor = AppColors.of(context).primaryContainer;
-    Color badgeTextColor = AppColors.of(context).onPrimaryContainer;
-    String partLabel = 'PART 1 INTERVIEW';
-
-    if (_currentCard.part == SpeakingPart.part2) {
-      badgeColor = const Color(0xFFFEF3C7);
-      badgeTextColor = const Color(0xFF92400E);
-      partLabel = 'PART 2 CUE CARD';
-    } else if (_currentCard.part == SpeakingPart.part3) {
-      badgeColor = const Color(0xFFFEE2E2);
-      badgeTextColor = const Color(0xFFB91C1C);
-      partLabel = 'PART 3 DISCUSSION';
-    }
-
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      transitionBuilder: (child, animation) {
-        return ScaleTransition(scale: animation, child: child);
-      },
-      child: Container(
-        key: ValueKey(_currentCard.id),
-        decoration: BoxDecoration(
-          color: AppColors.of(context).surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.of(context).outline, width: 1.5),
-          boxShadow: const [
-            AppColors.cardShadow,
-          ],
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Part Badge, Topic Name, and Audio button
-            Row(
+  Future<void> _sheet(String title, List<Widget> children,
+      {String? subtitle}) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: 0.68,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Flexible(
-                  flex: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3.5),
-                    decoration: BoxDecoration(
-                      color: badgeColor,
-                      borderRadius: BorderRadius.circular(5),
+                Row(
+                  children: [
+                    Expanded(child: Text(title,
+                        style: Theme.of(sheetContext).textTheme.titleLarge)),
+                    IconButton(
+                      tooltip: 'Đóng',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(sheetContext),
                     ),
-                    child: Text(
-                      partLabel,
-                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: badgeTextColor,
-                          ),
-                    ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: AppSpace.s8),
+                if (subtitle != null) Text(subtitle,
+                    style: Theme.of(sheetContext).textTheme.bodySmall),
+                const SizedBox(height: 10),
                 Expanded(
-                  flex: 2,
-                  child: Text(
-                    _currentCard.topicName,
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.of(context).onSurfaceVariant),
-                  ),
-                ),
-                InkWell(
-                  onTap: () => TtsService().speak(_currentCard.question),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppColors.of(context).surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(16),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
                     ),
-                    child: Icon(Icons.volume_up_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: AppColors.of(context).primary),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
-
-            // Question (Hero Flashcard Content)
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 80),
-              child: Text(
-                _currentCard.question,
-                style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).onSurface,
-                      height: 1.4,
-                    ),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Quick Assistance Chips (Progressive Disclosure)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (_currentCard.cuePoints.isNotEmpty)
-                  ActionChip(
-                    avatar: const Icon(Icons.lightbulb_outline_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF92400E)),
-                    label: Text('Gợi ý ý (${_currentCard.cuePoints.length})',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: const Color(0xFF92400E))),
-                    backgroundColor: const Color(0xFFFFFBEB),
-                    side: const BorderSide(color: Color(0xFFFDE68A)),
-                    onPressed: _showCuePointsModal,
-                  ),
-                if (_currentCard.contextualVocab.isNotEmpty)
-                  ActionChip(
-                    avatar: Icon(Icons.menu_book_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: AppColors.of(context).primary),
-                    label: Text(
-                        'Từ vựng (${_currentCard.contextualVocab.length})',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.of(context).onPrimaryContainer)),
-                    backgroundColor: AppColors.of(context).primaryContainer,
-                    side: BorderSide(color: AppColors.of(context).outline),
-                    onPressed: _showVocabListModal,
-                  ),
-                if (_currentCard.sampleAnswer.isNotEmpty)
-                  ActionChip(
-                    avatar: const Icon(Icons.auto_awesome_rounded,
-                        size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF166534)),
-                    label: Text('Bài mẫu Band 8.0',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: const Color(0xFF166534))),
-                    backgroundColor: const Color(0xFFF0FDF4),
-                    side: const BorderSide(color: Color(0xFFBBF7D0)),
-                    onPressed: _showSampleAnswerModal,
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s20),
-
-            // Primary Action Button: Luyện nói ngay
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  final topic = SpeakingTopic(
-                    id: 'roulette_${_currentCard.id}',
-                    quarter: 'Q3-2026',
-                    title: _currentCard.topicName,
-                    titleVi: _currentCard.topicName,
-                    categoryTag: 'society_tech',
-                    bandTarget: 'Band 7.0+',
-                    questions: [
-                      SpeakingQuestion(
-                        id: _currentCard.id,
-                        part: _currentCard.part,
-                        questionText: _currentCard.question,
-                        ideaHints: _currentCard.cuePoints,
-                        usefulVocab: _currentCard.contextualVocab,
-                        sampleAnswerBand8: _currentCard.sampleAnswer,
-                      ),
-                    ],
-                  );
-
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      settings: activeStudyRouteSettings,
-                      builder: (context) => SpeakingPracticeScreen(
-                        topic: topic,
-                        initialQuestionIndex: 0,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.mic_rounded,
-                    size: AppDimensions.iconExtraSmall),
-                label: Text('Luyện Trả Lời Với AI',
-                    style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).onPrimary,
-                        )),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.of(context).primary,
-                  foregroundColor: AppColors.of(context).onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button)),
-                  elevation: 0,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
+    await _stopAudio();
   }
 
-  void _showCuePointsModal() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        decoration: BoxDecoration(
-          color: AppColors.of(context).surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Wrap(
-              runSpacing: AppSpace.s8,
-              children: [
-                const Icon(Icons.lightbulb_rounded,
-                    size: AppDimensions.iconSmall, color: Color(0xFFD97706)),
-                const SizedBox(width: AppSpace.s8),
-                Text(
-                  'Gợi ý triển khai ý tưởng',
-                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).onSurface),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s12),
-            ..._currentCard.cuePoints.map((point) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('• ',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall!
-                              .copyWith(
-                                  color: AppColors.of(context).primary,
-                                  fontWeight: FontWeight.bold)),
-                      Expanded(
-                        child: Text(point,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium!
-                                .copyWith(
-                                    color: AppColors.of(context).onSurface,
-                                    height: 1.35)),
-                      ),
-                    ],
-                  ),
-                )),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showVocabListModal() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        decoration: BoxDecoration(
-          color: AppColors.of(context).surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Wrap(
-              runSpacing: AppSpace.s8,
-              children: [
-                Icon(Icons.menu_book_rounded,
-                    size: AppDimensions.iconSmall,
-                    color: AppColors.of(context).primary),
-                const SizedBox(width: AppSpace.s8),
-                Text(
-                  'Từ vựng ngữ cảnh (Chạm để xem chi tiết)',
-                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).onSurface),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _currentCard.contextualVocab.map((vocab) {
-                return ActionChip(
-                  avatar: Icon(Icons.search_rounded,
-                      size: AppDimensions.iconExtraSmall,
-                      color: AppColors.of(context).primary),
-                  label: Text('${vocab.word}: ${vocab.meaning}',
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.of(context).onPrimaryContainer)),
-                  backgroundColor: AppColors.of(context).primaryContainer,
-                  side: BorderSide(color: AppColors.of(context).outline),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _showVocabDetail(vocab);
-                  },
-                );
-              }).toList(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showSampleAnswerModal() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-        decoration: BoxDecoration(
-          color: AppColors.of(context).surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).outlineVariant,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Wrap(
-              runSpacing: AppSpace.s8,
-              children: [
-                const Icon(Icons.auto_awesome_rounded,
-                    size: AppDimensions.iconSmall, color: Color(0xFF16A34A)),
-                const SizedBox(width: AppSpace.s8),
-                Text(
-                  'Câu trả lời mẫu Band 8.0+',
-                  style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).onSurface),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.s12),
+  void _showHints(SpeakingRouletteCard card) {
+    _sheet('Gợi ý trả lời', [
+      for (var i = 0; i < card.cuePoints.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
-              ),
-              child: Text(
-                _currentCard.sampleAnswer,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium!
-                    .copyWith(color: const Color(0xFF166534), height: 1.45),
-              ),
+                  color: LearnHub.sky, borderRadius: BorderRadius.circular(6)),
+              child: Text('${i + 1}', style: const TextStyle(color: LearnHub.ink)),
             ),
-          ],
+            const SizedBox(width: 10),
+            Expanded(child: Text(card.cuePoints[i])),
+          ]),
         ),
+    ], subtitle: card.topicName);
+  }
+
+  void _showVocabulary(SpeakingRouletteCard card) {
+    _sheet('Từ vựng ngữ cảnh', [
+      for (final word in card.contextualVocab)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: HubTile(
+            icon: Icons.menu_book_rounded,
+            title: word.word,
+            description: word.meaning,
+            tint: LearnHub.sky,
+            onTap: () => _showWord(word),
+          ),
+        ),
+    ], subtitle: '${card.contextualVocab.length} từ/cụm từ trong thẻ');
+  }
+
+  void _showWord(SpeakingVocabItem word) {
+    _sheet(word.word, [
+      Text('${word.ipa} · ${word.type}',
+          style: AppTheme.ipaStyle(context: context, fontSize: 15,
+              color: AppColors.of(context).onSurfaceVariant,
+              fontWeight: FontWeight.normal)),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        onPressed: () => _speak(word.word),
+        icon: const Icon(Icons.volume_up_rounded),
+        label: const Text('Nghe phát âm'),
       ),
-    );
+      const SizedBox(height: 14),
+      Text('Nghĩa', style: Theme.of(context).textTheme.titleMedium),
+      Text(word.meaning),
+      const SizedBox(height: 18),
+      Text('Ví dụ', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 6),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: LearnHub.surface(context, depth: 0),
+        child: Text(word.example),
+      ),
+    ]);
+  }
+
+  void _showSample(SpeakingRouletteCard card) {
+    _sheet('Câu trả lời mẫu', [
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: LearnHub.surface(context, depth: 0),
+        child: Text(card.sampleAnswer),
+      ),
+    ], subtitle: 'Tham khảo, không phải band được chấm');
   }
 }
