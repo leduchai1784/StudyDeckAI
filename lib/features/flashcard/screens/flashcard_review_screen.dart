@@ -3,6 +3,7 @@ import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../app/theme.dart';
@@ -31,6 +32,8 @@ import '../widgets/flashcard_quiz_view.dart';
 import '../widgets/flashcard_listening_view.dart';
 import '../widgets/flashcard_cloze_view.dart';
 import '../widgets/flashcard_pronunciation_view.dart';
+import '../widgets/cefr_browser_recording.dart'
+    if (dart.library.js_interop) '../widgets/cefr_browser_recording_web.dart';
 import '../widgets/flashcard_settings_bottom_sheet.dart';
 
 class FlashcardReviewScreen extends StatefulWidget {
@@ -42,6 +45,8 @@ class FlashcardReviewScreen extends StatefulWidget {
   final int startIndex;
   final bool cefrPractice;
   final bool ieltsPractice;
+  @visibleForTesting
+  final CefrBrowserRecording Function()? browserRecordingFactory;
 
   const FlashcardReviewScreen({
     super.key,
@@ -53,6 +58,7 @@ class FlashcardReviewScreen extends StatefulWidget {
     this.startIndex = 0,
     this.cefrPractice = false,
     this.ieltsPractice = false,
+    this.browserRecordingFactory,
   });
 
   @override
@@ -70,6 +76,20 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   // answer; the presentation must not imply different scheduling outcomes.
   bool get _usesCatalogRound => widget.cefrPractice || widget.ieltsPractice;
   final _cefrRoundEvidence = CefrRoundEvidence();
+  final Set<int> _webRecordedWordIds = {};
+  int _webRecordingVisit = 0;
+  bool _webPracticeFinished = false;
+  bool get _webPronunciation => widget.cefrPractice &&
+      (kIsWeb || widget.browserRecordingFactory != null);
+  int get _webRecordedCount => _words
+      .map((word) => word.id)
+      .where(_webRecordedWordIds.contains)
+      .toSet()
+      .length;
+  bool get _showWebPracticeFinish => _webPronunciation &&
+      _webRecordedCount > 0 &&
+      (_currentStudyMode == FlashcardStudyMode.pronunciation ||
+          _currentStudyMode == FlashcardStudyMode.mixed);
   List<EduWord> _words = [];
   List<EduWord> _originalDeckWords = [];
   final List<EduWord> _unmasteredWords = [];
@@ -136,7 +156,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         );
         return;
       }
-      setState(() => _currentStudyMode = mode);
+      setState(() {
+        if (_currentStudyMode != mode) _webRecordingVisit++;
+        _currentStudyMode = mode;
+      });
     } finally {
       _modePickerOpen = false;
     }
@@ -277,6 +300,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               .map((s) => s.wordId));
         _unmasteredWords.clear();
         _cefrRoundEvidence.clear();
+        _webRecordedWordIds.clear();
+        _webRecordingVisit++;
+        _webPracticeFinished = false;
         _starredWordIds.clear();
         _starredWordIds.addAll(favIds);
         _isFrontVietnamese = savedFrontVi;
@@ -310,6 +336,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _originalDeckWords = [];
         _answeredWordIds.clear();
         _cefrRoundEvidence.clear();
+        _webRecordedWordIds.clear();
+        _webRecordingVisit++;
+        _webPracticeFinished = false;
         _isLoading = false;
         _loadError = true;
       });
@@ -430,6 +459,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       if (_currentIndex + 1 < _words.length) {
         if (!await _checkpoint(_currentIndex + 1)) return;
         setState(() {
+          _webRecordingVisit++;
           _currentIndex++;
         });
         _triggerAutoPlayIfEnabled();
@@ -438,7 +468,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             _words.indexWhere((word) => !_answeredWordIds.contains(word.id));
         if (remaining >= 0) {
           if (!await _checkpoint(remaining)) return;
-          setState(() => _currentIndex = remaining);
+          setState(() {
+            _webRecordingVisit++;
+            _currentIndex = remaining;
+          });
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                 content: Text(
@@ -470,6 +503,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _isFlipped = false;
       }
       setState(() {
+        _webRecordingVisit++;
         _currentIndex = target;
       });
       _triggerAutoPlayIfEnabled();
@@ -487,6 +521,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _isFlipped = false;
       }
       setState(() {
+        _webRecordingVisit++;
         _currentIndex = target;
       });
       _triggerAutoPlayIfEnabled();
@@ -499,6 +534,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       _words = List.from(_originalDeckWords);
       _unmasteredWords.clear();
       _cefrRoundEvidence.clear();
+      _webRecordedWordIds.clear();
+      _webRecordingVisit++;
+      _webPracticeFinished = false;
       _currentIndex = 0;
       _mixedModeOffset = Random().nextInt(_mixedEligibleModes.length);
       _isFlipped = false;
@@ -539,6 +577,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       _words = toReview;
       _unmasteredWords.clear();
       _cefrRoundEvidence.clear();
+      _webRecordedWordIds.clear();
+      _webRecordingVisit++;
+      _webPracticeFinished = false;
       _currentIndex = 0;
       _isFlipped = false;
       _masteredCount = 0;
@@ -646,7 +687,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     final levelColor = _getLevelColor(widget.level);
 
     // Khi đã hoàn thành (Completion State): Không hiển thị thanh tiến độ ở trên cùng
-    if (_isCompleted) {
+    if (_isCompleted || _webPracticeFinished) {
       return Scaffold(
         backgroundColor: AppColors.of(context).surface,
         body: ResponsiveContent(
@@ -677,8 +718,11 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
 
     final total = _words.length;
-    final answered =
-        _words.where((word) => _answeredWordIds.contains(word.id)).length;
+    final recordingOnly = _webPronunciation &&
+        _currentStudyMode == FlashcardStudyMode.pronunciation;
+    final answered = recordingOnly
+        ? _webRecordedCount
+        : _words.where((word) => _answeredWordIds.contains(word.id)).length;
 
     return Scaffold(
       backgroundColor: AppColors.of(context).surface,
@@ -691,7 +735,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               done: answered,
               total: total,
               position: _currentIndex + 1,
-              unit: 'từ đã học',
+              unit: recordingOnly ? 'từ đã thu âm' : 'từ đã học',
               onBack: () => context.pop(),
               actions: [
                 IconButton(
@@ -756,6 +800,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       final text = Theme.of(context).textTheme;
       final counts = _cefrRoundEvidence.summarize(_words.map((word) => word.id));
       final single = counts.length == 1 &&
+              !_webPracticeFinished &&
               _currentStudyMode != FlashcardStudyMode.mixed
           ? counts.single
           : null;
@@ -776,14 +821,19 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      const Icon(Icons.emoji_events_outlined,
+                      Icon(
+                          _webPracticeFinished ? Icons.mic_rounded :
+                              Icons.emoji_events_outlined,
                           color: LearnHub.ink, size: 32),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Hoàn thành lượt học',
+                            Text(
+                                _webPracticeFinished
+                                    ? 'Tổng kết tự luyện'
+                                    : 'Hoàn thành lượt học',
                                 style: text.titleLarge
                                     ?.copyWith(color: LearnHub.ink)),
                             const SizedBox(height: 4),
@@ -797,34 +847,60 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                   ),
                 ),
                 const SizedBox(height: 18),
-                ..._cefrRoundResults(context, counts, single, total),
-                const SizedBox(height: 22),
-                if (_unmasteredWords.isNotEmpty) ...[
-                  ElevatedButton.icon(
-                    onPressed: _reviewUnmasteredOnly,
-                    style: cefrHubButtonStyle(context),
-                    icon: const Icon(Icons.replay_rounded),
-                    label: Text(
-                        'Ôn lại ${_unmasteredWords.length} từ ${single?.mode == FlashcardStudyMode.flipCard ? 'chưa nhớ' : 'cần ôn'}',
-                        textAlign: TextAlign.center),
-                  ),
-                  const SizedBox(height: 8),
-                ] else ...[
-                  OutlinedButton(
-                    onPressed: _restartDeck,
-                    style: cefrHubButtonStyle(context, tint: LearnHub.sky),
-                    child: const Text('Học lại'),
-                  ),
-                  const SizedBox(height: 8),
+                if (!_webPracticeFinished || counts.isNotEmpty)
+                  ..._cefrRoundResults(context, counts, single, total),
+                if (_webRecordedCount > 0) ...[
+                  const SizedBox(height: 12),
+                  Text('Đã thu âm $_webRecordedCount/$total từ',
+                      style: text.titleMedium),
+                  const SizedBox(height: 6),
+                  Text('Không chấm điểm phát âm trên Web.',
+                      style: text.bodyMedium),
                 ],
-                ElevatedButton(
-                  onPressed: () => context.pop(true),
-                  style: cefrHubButtonStyle(context,
-                      tint: _unmasteredWords.isEmpty
-                          ? LearnHub.green
-                          : LearnHub.sky),
-                  child: const Text('Hoàn tất'),
-                ),
+                const SizedBox(height: 22),
+                if (_webPracticeFinished) ...[
+                  OutlinedButton(
+                    onPressed: () {
+                      if (!_lease.isCurrent) return;
+                      setState(() => _webPracticeFinished = false);
+                    },
+                    style: cefrHubButtonStyle(context, tint: LearnHub.sky),
+                    child: const Text('Tiếp tục tự luyện'),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: () => context.pop(),
+                    style: cefrHubButtonStyle(context),
+                    child: const Text('Về bộ thẻ'),
+                  ),
+                ] else ...[
+                  if (_unmasteredWords.isNotEmpty) ...[
+                    ElevatedButton.icon(
+                      onPressed: _reviewUnmasteredOnly,
+                      style: cefrHubButtonStyle(context),
+                      icon: const Icon(Icons.replay_rounded),
+                      label: Text(
+                          'Ôn lại ${_unmasteredWords.length} từ ${single?.mode == FlashcardStudyMode.flipCard ? 'chưa nhớ' : 'cần ôn'}',
+                          textAlign: TextAlign.center),
+                    ),
+                    const SizedBox(height: 8),
+                  ] else ...[
+                    OutlinedButton(
+                      onPressed: _restartDeck,
+                      style: cefrHubButtonStyle(context, tint: LearnHub.sky),
+                      child: const Text('Học lại'),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  ElevatedButton(
+                    onPressed: () => context.pop(true),
+                    style: cefrHubButtonStyle(context,
+                        tint: _unmasteredWords.isEmpty
+                            ? LearnHub.green
+                            : LearnHub.sky),
+                    child: const Text('Hoàn tất'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1164,6 +1240,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
 
     setState(() {
+      _webRecordingVisit++;
       _words.shuffle(Random());
       _currentIndex = 0;
       _mixedModeOffset = Random().nextInt(_mixedEligibleModes.length);
@@ -1231,6 +1308,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     final isStarred = _starredWordIds.contains(currentWord.id);
     final total = _words.length;
     final effectiveMode = _getEffectiveStudyMode(_currentIndex);
+    final webVisit = _webPronunciation &&
+        effectiveMode == FlashcardStudyMode.pronunciation
+        ? '_$_webRecordingVisit' : '';
     final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 50;
 
     return Padding(
@@ -1257,7 +1337,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               },
               child: KeyedSubtree(
                 key: ValueKey(
-                    '${currentWord.id}_${_currentStudyMode.name}_${effectiveMode.name}'),
+                    '${currentWord.id}_${_currentStudyMode.name}_${effectiveMode.name}$webVisit'),
                 child: _buildStudyModeContent(
                     currentWord, isStarred, levelColor, effectiveMode),
               ),
@@ -1516,13 +1596,47 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         );
 
       case FlashcardStudyMode.pronunciation:
+        final visit = _webRecordingVisit;
         return FlashcardPronunciationView(
           word: currentWord,
           cefrLayout: widget.cefrPractice,
+          browserRecordingFactory: widget.browserRecordingFactory,
+          onBrowserRecordingReady: _webPronunciation
+              ? () => _recordWebPronunciation(currentWord.id, visit)
+              : null,
           onAnswer: (correct) => _answerCard(correct),
           onSpeak: () => _playAudio(currentWord.title),
         );
     }
+  }
+
+  void _recordWebPronunciation(int wordId, int visit) {
+    if (!mounted ||
+        !_lease.isCurrent ||
+        !_webPronunciation ||
+        _isCompleted ||
+        _webPracticeFinished ||
+        _webRecordingVisit != visit ||
+        _words.isEmpty ||
+        _currentIndex >= _words.length ||
+        _words[_currentIndex].id != wordId ||
+        _getEffectiveStudyMode(_currentIndex) !=
+            FlashcardStudyMode.pronunciation) {
+      return;
+    }
+    // Recording is not a graded response and never writes SRS/score data.
+    if (!_webRecordedWordIds.contains(wordId)) {
+      setState(() => _webRecordedWordIds.add(wordId));
+    }
+  }
+
+  void _finishWebPractice() {
+    if (!_lease.isCurrent || !_showWebPracticeFinish) return;
+    _ttsService.stop();
+    setState(() {
+      _webRecordingVisit++;
+      _webPracticeFinished = true;
+    });
   }
 
   Widget _buildCefrExerciseNavigation(int total) {
@@ -1556,11 +1670,21 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           ),
         ),
         Expanded(
-          child: Text('${_currentIndex + 1} / $total',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurfaceVariant)),
+          child: _showWebPracticeFinish
+              ? Tooltip(
+                  message: 'Kết thúc tự luyện',
+                  child: TextButton(
+                    onPressed: _finishWebPractice,
+                    style: cefrHubButtonStyle(context,
+                        tint: LearnHub.green, compact: true),
+                    child: const Text('Tổng kết', textAlign: TextAlign.center),
+                  ),
+                )
+              : Text('${_currentIndex + 1} / $total',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.of(context).onSurfaceVariant)),
         ),
         Expanded(
           child: Align(

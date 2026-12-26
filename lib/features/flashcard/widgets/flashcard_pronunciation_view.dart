@@ -24,6 +24,9 @@ class FlashcardPronunciationView extends StatefulWidget {
   final VoidCallback onSpeak;
   final bool cefrLayout;
   final GeminiAiTutorService? evaluationService;
+  @visibleForTesting
+  final CefrBrowserRecording Function()? browserRecordingFactory;
+  final VoidCallback? onBrowserRecordingReady;
 
   const FlashcardPronunciationView({
     super.key,
@@ -32,6 +35,8 @@ class FlashcardPronunciationView extends StatefulWidget {
     required this.onSpeak,
     this.cefrLayout = false,
     this.evaluationService,
+    this.browserRecordingFactory,
+    this.onBrowserRecordingReady,
   });
 
   @override
@@ -43,8 +48,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     with SingleTickerProviderStateMixin {
   late final GeminiAiTutorService _aiService =
       widget.evaluationService ?? GeminiAiTutorService();
-  bool get _browser => widget.cefrLayout && kIsWeb;
+  bool get _browser => widget.cefrLayout &&
+      (kIsWeb || widget.browserRecordingFactory != null);
   CefrBrowserRecording? _attempt;
+  VoidCallback? _readyForAttempt;
   String? _cefrWarning;
   bool _cefrStarting = false;
   bool _cefrStopping = false;
@@ -107,6 +114,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
   void _resetState() {
     _attempt?.dispose();
     _attempt = null;
+    _readyForAttempt = null;
     _recordTimer?.cancel();
     _autoStopTimer?.cancel();
     _pulseController.stop();
@@ -134,6 +142,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
   void dispose() {
     _attempt?.dispose();
     _attempt = null;
+    _readyForAttempt = null;
     _recordTimer?.cancel();
     _autoStopTimer?.cancel();
     _pulseController.dispose();
@@ -180,8 +189,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         if (!mounted || widget.word.id != wordId) return;
         _attempt?.dispose();
         _recordedFilePath = null;
-        final attempt = _attempt = CefrBrowserRecording();
+        final attempt = _attempt =
+            (widget.browserRecordingFactory ?? CefrBrowserRecording.new)();
         startingAttempt = attempt;
+        _readyForAttempt = widget.onBrowserRecordingReady;
         try {
           await attempt.start();
         } catch (error) {
@@ -278,6 +289,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     }
     final wordId = widget.word.id;
     final attempt = _attempt;
+    final readyForAttempt = _readyForAttempt;
     bool isCurrent() =>
         mounted &&
         _attempt == attempt &&
@@ -301,7 +313,11 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       path = _browser ? await _attempt?.stop() : await _audioRecorder.stop();
     } catch (_) {}
     if (!isCurrent()) return;
-    final recordedPath = widget.cefrLayout ? path : path ?? _recordedFilePath;
+    final recordedPath = _browser
+        ? (path != null && path.trim().isNotEmpty ? path : null)
+        : widget.cefrLayout
+            ? path
+            : path ?? _recordedFilePath;
     setState(() {
       _isRecording = false;
       _isAnalyzing = true;
@@ -313,6 +329,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         setState(() => _cefrWarning = recordedPath == null
             ? _retryRecording
             : 'Đã thu xong. Bạn có thể nghe lại hoặc chạm micro để thu mới.');
+        if (recordedPath != null && isCurrent()) readyForAttempt?.call();
         return;
       }
       if (widget.cefrLayout) {
@@ -478,7 +495,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
         ],
       ),
       padding: const EdgeInsets.all(18),
-      child: Column(
+      child: _browser ? _buildWebPracticeContent(context, word) : Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // 1. Header: Tag Chế độ + Nút nghe mẫu
@@ -683,6 +700,70 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                   ),
                 ),
               ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // On short / enlarged-text Web viewports even the word header can exceed
+  // the remaining card height. Scroll the whole card, not only the mic area.
+  // Navigation and the self-practice summary stay outside this scroll region.
+  Widget _buildWebPracticeContent(BuildContext context, EduWord word) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _cefrHeader(context),
+          const SizedBox(height: 12),
+          Text(_cefrDisplayText(word.title),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.of(context).onSurface)),
+          if (word.transcription.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(word.transcription,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                    color: const Color(0xFFE11D48))),
+          ],
+          const SizedBox(height: 4),
+          Text(_cefrDisplayText(word.displayMeaning),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.of(context).onSurfaceVariant)),
+          const SizedBox(height: 12),
+          _buildInteractionArea(),
+          if (_recordedFilePath != null)
+            TextButton.icon(
+              onPressed: _playRecordedAudio,
+              style: cefrHubButtonStyle(context, tint: LearnHub.sky),
+              icon: Icon(_isPlayingUser
+                  ? Icons.stop_circle_rounded
+                  : Icons.play_circle_rounded),
+              label: Text(_isPlayingUser
+                  ? 'Dừng phát'
+                  : 'Nghe lại giọng của bạn',
+                  textAlign: TextAlign.center),
+            ),
+          if (_cefrWarning != null) ...[
+            const SizedBox(height: AppSpace.s8),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpace.s8),
+                decoration: LearnHub.surface(context, color: LearnHub.gold,
+                    radius: AppTheme.radiusSm, depth: 0),
+                child: Text(_cefrWarning!,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: LearnHub.ink)),
+              ),
             ),
           ],
         ],
