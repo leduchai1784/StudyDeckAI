@@ -131,16 +131,23 @@ void main() {
     UserScope.instance.selectForTesting('hub-audit-user-b');
     await tester.pump();
 
-    await tester.tap(find.text('Tạo Bộ Thẻ Mới'));
     await tester.pumpAndSettle();
 
-    // Must fail closed on stale lease and NEVER write A's retained deck into B
-    expect(
-      find.text('Không thể lưu bộ thẻ trên thiết bị. Vui lòng thử lại.'),
-      findsOneWidget,
-    );
+    // The stale lease now hides the private draft before another tap is
+    // possible. Neither account must receive the retained unsubmitted deck.
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Tạo Bộ Thẻ Mới'), findsNothing);
+    expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
     final decksForB = await FlashcardProgressService().getCustomDecks();
     expect(decksForB.any((d) => d.name == 'Retained A Deck'), isFalse);
+    UserScope.instance.selectForTesting('hub-audit-user-a');
+    await tester.pumpAndSettle();
+    expect(find.text('Cần đăng nhập'), findsOneWidget);
+    final decksForA = await FlashcardProgressService().getCustomDecks();
+    expect(decksForA.any((d) => d.name == 'Retained A Deck'), isFalse);
     expect(tester.takeException(), isNull);
   });
 

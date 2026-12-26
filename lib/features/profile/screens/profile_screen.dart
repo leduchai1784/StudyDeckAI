@@ -17,6 +17,7 @@ import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
 import '../widgets/skill_evidence_panel.dart';
+import '../widgets/study_calendar.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -154,7 +155,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } catch (_) {
         historyUnavailable = true;
       }
-      final dates = await _progress.getActiveStudyDates();
+      final storedDates = await _progress.getActiveStudyDates();
+      final dates = StudyCalendarDates(storedDates, DateTime.now()).days;
       final preferences = await RoadmapPreferencesService().load();
       final studyTime = await StudyTimeLedger().today(goalMinutes: preferences.minutes);
       if (!mounted || !_lease.isCurrent || version != _version) return;
@@ -563,13 +565,16 @@ class ProfileFoundation extends StatelessWidget {
         ),
       ),
       const SizedBox(height: AppSpace.s8),
+      StudyWeekStrip(calendar: StudyCalendarDates(data.studyDates, DateTime.now())),
+      const SizedBox(height: AppSpace.s8),
       LearningGrid(compact: true, children: [
         _stat(context, 'Chuỗi ngày học', data.streak,
             Icons.local_fire_department_outlined,
             color: AppTheme.tintAmberText,
             backgroundColor: AppTheme.tintAmberBg),
         _stat(context, 'Ngày hoạt động', data.activityDays,
-            Icons.calendar_today_outlined),
+            Icons.calendar_today_outlined,
+            onTap: () => _showStudyDates(context)),
         _stat(context, 'Từ yêu thích', data.favoriteCount,
             Icons.favorite_border_rounded),
         _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
@@ -581,15 +586,6 @@ class ProfileFoundation extends StatelessWidget {
                 : 'Chưa đọc được',
             onRetry: checkingCompletedDecks ? null : onCompletedDeckRetry),
       ]),
-      if (data.studyDates.isNotEmpty)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-              icon: const Icon(Icons.calendar_month_outlined,
-                  size: AppDimensions.iconSmall),
-              label: const Text('Xem ngày học đã lưu'),
-              onPressed: () => _showStudyDates(context)),
-        ),
       _section(context, 'Thư viện cá nhân'),
       EntryCheckShortcut(onReturned: onActivityReturned),
       const SizedBox(height: AppSpace.s16),
@@ -694,46 +690,51 @@ class ProfileFoundation extends StatelessWidget {
       {Color? color,
       Color? backgroundColor,
       String? missingLabel,
-      VoidCallback? onRetry}) {
+      VoidCallback? onRetry,
+      VoidCallback? onTap}) {
     final type = Theme.of(context).textTheme;
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.s12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpace.s8),
-                decoration: BoxDecoration(
-                    border: Border.all(
-                        color: AppColors.of(context).outline, width: 1.5),
-                    color: backgroundColor ??
-                        AppColors.of(context).surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(AppRadius.small)),
-                child: Icon(icon,
-                    color: color ?? AppColors.of(context).onSurfaceVariant,
-                    size: AppDimensions.iconSmall),
-              ),
-              const SizedBox(width: AppSpace.s8),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (value == null)
-                        Text(missingLabel ?? 'Chưa đọc được',
-                            style: type.bodyMedium)
-                      else
-                        Text('$value', style: type.titleLarge),
-                      Text(label, style: type.bodySmall),
-                    ]),
-              ),
-            ]),
-            if (value == null && onRetry != null)
-              TextButton(onPressed: onRetry, child: const Text('Thử lại')),
-          ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.small),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(AppSpace.s8),
+                  decoration: BoxDecoration(
+                      border: Border.all(
+                          color: AppColors.of(context).outline, width: 1.5),
+                      color: backgroundColor ??
+                          AppColors.of(context).surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(AppRadius.small)),
+                  child: Icon(icon,
+                      color: color ?? AppColors.of(context).onSurfaceVariant,
+                      size: AppDimensions.iconSmall),
+                ),
+                const SizedBox(width: AppSpace.s8),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (value == null)
+                          Text(missingLabel ?? 'Chưa đọc được',
+                              style: type.bodyMedium)
+                        else
+                          Text('$value', style: type.titleLarge),
+                        Text(label, style: type.bodySmall),
+                      ]),
+                ),
+              ]),
+              if (value == null && onRetry != null)
+                TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+            ],
+          ),
         ),
       ),
     );
@@ -849,28 +850,13 @@ class ProfileFoundation extends StatelessWidget {
 
   void _showStudyDates(BuildContext context) {
     if (lease?.isCurrent == false) return;
-    final dates = data.studyDates.toList()..sort((a, b) => b.compareTo(a));
+    final calendar = StudyCalendarDates(data.studyDates, DateTime.now());
     showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => _currentScopeSheet(SafeArea(
-            child: SizedBox(
-                height: MediaQuery.sizeOf(context).height * .7,
-                child: Column(children: [
-                  Padding(
-                      padding: const EdgeInsets.all(AppSpace.s20),
-                      child: Text('Hoạt động học tập đã lưu',
-                          style: Theme.of(context).textTheme.titleLarge)),
-                  Expanded(
-                      child: ListView.builder(
-                          itemCount: dates.length,
-                          itemBuilder: (_, index) => ListTile(
-                              leading:
-                                  const Icon(Icons.event_available_outlined),
-                              title: Text(dates[index])))),
-                  TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Đóng')),
-                ])))));
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _currentScopeSheet(
+        StudyCalendarSheet(calendar: calendar),
+      ),
+    );
   }
 }

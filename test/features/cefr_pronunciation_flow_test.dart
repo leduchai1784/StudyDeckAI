@@ -13,6 +13,8 @@ import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_pronunciation_view.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_mode_bottom_bar.dart';
+import 'package:studydeck_ai/features/flashcard/models/cefr_round_evidence.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_catalog_browser.dart';
@@ -375,6 +377,7 @@ void main() {
       'level': 'A1',
     });
     final answers = <bool>[];
+    final evidence = CefrRoundEvidence();
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.lightTheme,
       home: Scaffold(
@@ -385,7 +388,10 @@ void main() {
             word: word,
             cefrLayout: true,
             evaluationService: service,
-            onAnswer: answers.add,
+            onAnswer: (passed) {
+              answers.add(passed);
+              evidence.record(word.id, FlashcardStudyMode.pronunciation, passed);
+            },
             onSpeak: () {},
           ),
         ),
@@ -418,6 +424,7 @@ void main() {
     await recordAndStop(warning);
     expect(requests, 1);
     expect(answers, isEmpty);
+    expect(evidence.summarize([word.id]), isEmpty);
     expect(find.text('Tiếp tục'), findsNothing);
     ready = true;
     await recordAndStop(find.text('84%'));
@@ -425,6 +432,7 @@ void main() {
     expect(
         reference, 'carry'); // UI capitalization does not change AI reference.
     expect(answers, isEmpty);
+    expect(evidence.summarize([word.id]), isEmpty);
     final again = tester.widget<OutlinedButton>(
       find.widgetWithText(OutlinedButton, 'Nói lại'),
     );
@@ -447,6 +455,10 @@ void main() {
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
     expect(answers, [true]);
+    final graded = evidence.summarize([word.id]).single;
+    expect(graded.mode, FlashcardStudyMode.pronunciation);
+    expect(graded.answered, 1);
+    expect(graded.passed, 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();

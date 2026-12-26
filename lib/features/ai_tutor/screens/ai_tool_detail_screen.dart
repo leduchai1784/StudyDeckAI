@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../shared/widgets/learning_ui.dart';
-import '../../../shared/widgets/stitch_bento_card.dart';
+import '../../profile/screens/material_roadmap_screen.dart';
 import '../widgets/ai_navigation_gate.dart';
 
 enum AiTool {
@@ -44,6 +45,25 @@ class AiToolDetailScreen extends StatefulWidget {
 
 class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
   final _navigation = AiNavigationGate();
+  final _lease = UserScope.instance.capture();
+  bool _switchingToCatalog = false;
+
+  void _switchToCatalog(BuildContext context) {
+    if (!mounted ||
+        !_lease.isCurrent ||
+        _switchingToCatalog ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    // Học tập is a sibling tab in the existing StatefulShellRoute. Pushing
+    // another shell duplicates its Navigator page key. Complete the original
+    // pushed detail first so its overview navigation reservation releases;
+    // a direct detail entry has no route to pop.
+    _switchingToCatalog = true;
+    final router = GoRouter.of(context);
+    if (router.canPop()) router.pop();
+    router.go('/learning');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,27 +78,15 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
         ),
       ]);
     }
+    if (selected == AiTool.agent) {
+      return const MaterialRoadmapScreen(agentFocused: true);
+    }
+    if (selected == AiTool.recommendation) {
+      return _recommendationDetail(context);
+    }
     final colors = AppColors.of(context);
     final type = Theme.of(context).textTheme;
-    final practice = selected == AiTool.writing || selected == AiTool.speaking;
-    final description = switch (selected) {
-      AiTool.agent =>
-        'Xem gợi ý học theo mục tiêu và quỹ thời gian của bạn.',
-      AiTool.recommendation =>
-        'Tìm học liệu phù hợp với trình độ và lịch sử học.',
-      AiTool.writing => 'Chọn đề bài, tham khảo học liệu và luyện viết.',
-      AiTool.speaking => 'Chọn chủ đề, xem câu hỏi và luyện nói.',
-    };
-    final unavailable = switch (selected) {
-      AiTool.agent =>
-        'AI Agent tự động chưa khả dụng. Bạn có thể xem gợi ý theo quy tắc: chọn “Xem gợi ý hôm nay” trong lộ trình. Đây không phải kế hoạch do AI sinh hoặc tự lưu.',
-      AiTool.recommendation =>
-        'Đề xuất cá nhân hóa chưa khả dụng. Hiện chưa có danh sách học liệu được AI xếp hạng cho tài khoản của bạn.',
-      AiTool.writing =>
-        'Chấm điểm và phản hồi bài viết bằng AI chưa khả dụng. Bài luyện tập không cung cấp điểm IELTS từ AI.',
-      AiTool.speaking =>
-        'Chấm điểm và phản hồi bài nói bằng AI chưa khả dụng. Bài luyện tập không cung cấp điểm IELTS từ AI.',
-    };
+    final writing = selected == AiTool.writing;
     return LearningPage(title: selected.title, showBackButton: true, children: [
       Container(
         padding: const EdgeInsets.all(AppSpace.s24),
@@ -91,64 +99,78 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
           const SizedBox(height: AppSpace.s16),
           Text(selected.title, style: type.headlineSmall),
           const SizedBox(height: AppSpace.s8),
-          Text(description, style: type.bodyLarge),
+          Text(
+              writing
+                  ? 'Chọn đề bài, tham khảo học liệu và luyện viết.'
+                  : 'Chọn chủ đề, xem câu hỏi và luyện nói.',
+              style: type.bodyLarge),
         ]),
       ),
-      LearningSection(practice
-          ? 'Luyện tập hiện có'
-          : selected == AiTool.agent
-              ? 'Gợi ý hiện có'
-              : 'Trạng thái chức năng'),
+      const LearningSection('Luyện tập hiện có'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                practice
-                    ? 'Luyện tập với học liệu'
-                    : selected == AiTool.agent
-                        ? 'Gợi ý theo quy tắc'
-                        : 'Chưa khả dụng',
-                style: type.titleMedium),
+            Text('Luyện tập với học liệu', style: type.titleMedium),
             const SizedBox(height: AppSpace.s8),
-            Text(unavailable, style: type.bodyMedium),
+            Text(
+                writing
+                    ? 'Chấm điểm và phản hồi bài viết bằng AI chưa khả dụng. Bài luyện tập không cung cấp điểm IELTS từ AI.'
+                    : 'Chấm điểm và phản hồi bài nói bằng AI chưa khả dụng. Bài luyện tập không cung cấp điểm IELTS từ AI.',
+                style: type.bodyMedium),
           ]),
         ),
       ),
       const SizedBox(height: AppSpace.s16),
       FilledButton.icon(
-        onPressed: () => _navigation.open(context, switch (selected) {
-          AiTool.agent => '/profile/roadmap',
-          AiTool.writing => '/writing',
-          AiTool.speaking => '/speaking',
-          _ => '/learning',
-        }),
+        onPressed: () =>
+            _navigation.open(context, writing ? '/writing' : '/speaking'),
         icon: const Icon(Icons.arrow_forward_rounded),
         label: Text(
-            switch (selected) {
-              AiTool.agent => 'Mở lộ trình gợi ý',
-              AiTool.writing => 'Chọn bài luyện viết',
-              AiTool.speaking => 'Chọn chủ đề luyện nói',
-              _ => 'Khám phá học liệu',
-            },
+            writing ? 'Chọn bài luyện viết' : 'Chọn chủ đề luyện nói',
             textAlign: TextAlign.center),
       ),
-      if (!practice) ...[
-        const LearningSection('Bạn có thể học ngay'),
-        StitchBentoCard(
+    ]);
+  }
+
+  Widget _recommendationDetail(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
+    return LearningPage(
+      title: 'Gợi ý bài học',
+      showBackButton: true,
+      children: [
+        Card(
           margin: EdgeInsets.zero,
-          icon: Icons.chat_bubble_outline_rounded,
-          title: 'Hỏi AI Tutor',
-          description:
-              'Mở hội thoại để hỏi kiến thức tiếng Anh. Tutor không tự tạo hoặc lưu kế hoạch học.',
-          iconBackgroundColor: colors.primaryContainer,
-          iconColor: colors.primary,
-          onTap: () => _navigation.open(context, '/ai-tutor/chat'),
-          showArrow: true,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(AiTool.recommendation.icon, size: 28, color: colors.primary),
+                const SizedBox(height: AppSpace.s12),
+                Text('Gợi ý theo tiến độ', style: type.titleLarge),
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                    'Trang chủ ưu tiên việc đang học, lượt ôn và gợi ý bài phù hợp theo quy tắc khi có đủ dữ liệu.',
+                    style: type.bodyMedium),
+                const SizedBox(height: AppSpace.s8),
+                Text(
+                    'Danh sách học liệu do AI xếp hạng chưa khả dụng tại đây. Bạn vẫn có thể tự chọn bài trong học liệu.',
+                    style: type.bodySmall),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.s16),
+        FilledButton.icon(
+          onPressed: () => _switchToCatalog(context),
+          icon: const Icon(Icons.arrow_forward_rounded),
+          label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
         ),
       ],
-    ]);
+    );
   }
 }
