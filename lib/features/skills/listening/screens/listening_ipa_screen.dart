@@ -306,7 +306,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   Future<void> _play(String word,
       {bool target = false, String? questionId}) async {
     if (!mounted || _playing || !_progress.lease.isCurrent ||
-        (_approvedReview && !_reviewLeaseIsCurrent)) return;
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return;
+    }
     final key = target ? _listenKey : null;
     if (target &&
         (key == null || key.questionId != questionId || key.targetWord != word)) {
@@ -392,7 +394,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Future<void> _act(Future<void> Function() action) async {
     if (_saving || !_progress.lease.isCurrent ||
-        (_approvedReview && !_reviewLeaseIsCurrent)) return;
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return;
+    }
     setState(() {
       _saving = true;
       _actionError = null;
@@ -439,7 +443,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   void _openPair(IpaMinimalPairCategory pair) {
     if (!_progress.lease.isCurrent ||
-        (_approvedReview && !_reviewLeaseIsCurrent)) return;
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return;
+    }
     ++_navigationGeneration;
     unawaited(_stopAudio());
     setState(() {
@@ -650,7 +656,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                 enabled: !_playing && _progress.lease.isCurrent,
                 onSelected: (voice) async {
                   if (!_progress.lease.isCurrent ||
-                      (_approvedReview && !_reviewLeaseIsCurrent)) return;
+                      (_approvedReview && !_reviewLeaseIsCurrent)) {
+                    return;
+                  }
                   setState(() {
                     _playing = true;
                     _heardFor = null;
@@ -1224,7 +1232,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Widget? _footer() {
     if (_loading || _loadError != null || !_progress.lease.isCurrent ||
-        (_approvedReview && !_reviewLeaseIsCurrent)) return null;
+        (_approvedReview && !_reviewLeaseIsCurrent)) {
+      return null;
+    }
     final pair = _pair;
     final a = _attempt;
     if (pair == null) return null;
