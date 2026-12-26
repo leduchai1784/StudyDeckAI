@@ -145,7 +145,9 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Thử lại'), findsNothing, reason: screen.key);
           if (screen.key == 'translation hub') {
-            expect(find.text('200 câu dịch'), findsOneWidget);
+            expect(find.text('8 chủ đề · 200 câu'), findsOneWidget);
+            expect(find.text('51 chủ đề · 1713 mục dịch'), findsOneWidget);
+            expect(find.text('15 chủ đề · 525 đoạn'), findsOneWidget);
           }
           if (screen.key == 'IPA catalog') {
             expect(find.text('1 cặp âm'), findsOneWidget);
