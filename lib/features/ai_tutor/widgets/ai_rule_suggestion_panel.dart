@@ -138,8 +138,10 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
           return;
         }
         // No private receipt or release/lease marker reaches the route.
+        if (!mounted) return;
         await context.push<void>(lesson.route);
       } else {
+        if (!mounted) return;
         await context.push<void>(lesson.route, extra: lesson.extra);
       }
       if (_visible) setState(() => _result = null);
