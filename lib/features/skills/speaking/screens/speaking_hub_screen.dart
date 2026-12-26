@@ -99,7 +99,8 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               context,
               icon: Icons.record_voice_over_rounded,
               iconBgColor: LearnHub.sky,
-              iconColor: AppColors.of(context).primary,
+              // Fixed light tint requires the stable dark ink in both themes.
+              iconColor: LearnHub.ink,
               title: 'Part 1 · Luyện theo chủ đề',
               subtitle: _part1Description(topics, false),
               onTap: () => _openPart1(const SpeakingPart1TopicsScreen()),
@@ -111,7 +112,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               context,
               icon: Icons.timer_outlined,
               iconBgColor: AppColors.of(context).primaryContainer,
-              iconColor: AppTheme.tintPurpleText,
+              iconColor: AppColors.of(context).onPrimaryContainer,
               title: 'Part 2–3 · Cue Card và thảo luận',
               subtitle: 'Nói và thảo luận',
               onTap: () {
