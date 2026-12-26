@@ -218,14 +218,14 @@ class FlashcardStudyCard extends StatelessWidget {
           _buildBadge(
             context,
             label: badgeText,
-            color: AppColors.of(context).primary,
+            color: AppColors.of(context).onPrimaryContainer,
             background: AppColors.of(context).primaryContainer,
             spacing: 6,
             leading: Container(
               width: 6,
               height: 6,
               decoration: BoxDecoration(
-                color: AppColors.of(context).primary,
+                color: AppColors.of(context).onPrimaryContainer,
                 shape: BoxShape.circle,
               ),
             ),
@@ -348,7 +348,7 @@ class FlashcardStudyCard extends StatelessWidget {
   // --- MẶT SAU (Back) ---
   Widget _buildCardBack(BuildContext context) {
     final backBadgeColor = isFrontVietnamese
-        ? AppColors.of(context).primary
+        ? AppColors.of(context).onPrimaryContainer
         : AppTheme.tintGreenText;
     final backBadgeText =
         isFrontVietnamese ? 'Từ vựng tiếng Anh' : 'Giải nghĩa chi tiết';
@@ -562,9 +562,10 @@ class FlashcardStudyCard extends StatelessWidget {
       children: [
         if (word.formattedPartOfSpeech.isNotEmpty)
           Container(
+            key: const ValueKey('flashcard-pos-badge'),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
             decoration: BoxDecoration(
-              color: AppTheme.tintIndigoBg,
+              color: AppColors.of(context).primaryContainer,
               borderRadius: BorderRadius.circular(AppTheme.radiusXs),
               border: Border.all(
                   color: AppColors.of(context).primary.withValues(alpha: 0.2)),
@@ -575,7 +576,7 @@ class FlashcardStudyCard extends StatelessWidget {
                     fontSize: posFontSize,
                     fontWeight: FontWeight.w700,
                     fontStyle: FontStyle.italic,
-                    color: AppColors.of(context).primary,
+                    color: AppColors.of(context).onPrimaryContainer,
                   ),
             ),
           ),

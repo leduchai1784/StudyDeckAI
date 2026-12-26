@@ -132,6 +132,24 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
     }
   }
 
+  /// Keep the mode hue, but use a foreground suitable for the card's
+  /// actual light/dark surface rather than the decorative icon fill.
+  Color foregroundFor(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return switch (this) {
+      FlashcardStudyMode.flipCard => AppColors.of(context).onSurface,
+      FlashcardStudyMode.typing =>
+        dark ? const Color(0xff5EEAD4) : const Color(0xff0F766E),
+      FlashcardStudyMode.quiz => LearningArea.grammar.foregroundFor(context),
+      FlashcardStudyMode.listening => LearningArea.listening.foregroundFor(context),
+      FlashcardStudyMode.cloze =>
+        dark ? const Color(0xff67E8F9) : const Color(0xff136276),
+      FlashcardStudyMode.pronunciation =>
+        dark ? const Color(0xffFDA4AF) : const Color(0xff9F1239),
+      FlashcardStudyMode.mixed => LearningArea.speaking.foregroundFor(context),
+    };
+  }
+
   String get badgeText {
     switch (this) {
       case FlashcardStudyMode.flipCard:
@@ -188,6 +206,9 @@ class FlashcardModeBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveColor = currentMode.color;
+    final modeInk = currentMode.foregroundFor(context);
+    final iconInk = effectiveColor.computeLuminance() > .24
+        ? AppColors.ink : Colors.white;
     final effectiveIcon = currentMode.icon;
     final labelText =
         (currentMode == FlashcardStudyMode.mixed && currentSubMode != null)
@@ -195,6 +216,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
             : 'Đang học: ${cefrLayout ? currentMode.cefrTitle : currentMode.shortLabel}';
 
     final modeIcon = Container(
+      key: const ValueKey('flashcard-mode-icon'),
       width: 42,
       height: 42,
       decoration: BoxDecoration(
@@ -203,7 +225,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
       ),
       child: Icon(
         effectiveIcon,
-        color: AppColors.of(context).surface,
+        color: iconInk,
         size: AppDimensions.iconMedium,
       ),
     );
@@ -224,7 +246,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
           labelText,
           style: Theme.of(context).textTheme.labelMedium!.copyWith(
                 fontWeight: FontWeight.w600,
-                color: effectiveColor,
+                color: modeInk,
               ),
         ),
       ],

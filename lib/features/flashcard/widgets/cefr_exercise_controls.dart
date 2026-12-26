@@ -10,6 +10,20 @@ String cefrDisplayInitial(String value, {required bool enabled}) {
   return first.toUpperCase() + value.substring(first.length);
 }
 
+/// Teal for editable typing slots and their translucent focused fill.
+Color flashcardTypingInk(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xff5EEAD4)
+        : const Color(0xff0F766E);
+
+/// A button label should inherit the foreground resolved by the button's
+/// actual enabled/disabled state, not a surface-specific TextTheme color.
+TextStyle flashcardActionLabelStyle({bool small = false}) => TextStyle(
+      fontSize: small ? 15 : 16,
+      fontWeight: FontWeight.bold,
+      height: small ? 1.25 : 1.5,
+    );
+
 /// Palette and states for actions used by CEFR exercise cards.
 ButtonStyle cefrHubButtonStyle(
   BuildContext context, {

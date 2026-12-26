@@ -320,21 +320,21 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D9488).withValues(alpha: 0.1),
+                  color: flashcardTypingInk(context).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(AppTheme.radiusXs),
                 ),
                 child: Wrap(
                   runSpacing: AppSpace.s8,
                   children: [
-                    const Icon(Icons.keyboard_rounded,
+                    Icon(Icons.keyboard_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF0D9488)),
+                        color: flashcardTypingInk(context)),
                     const SizedBox(width: AppSpace.s4),
                     Text(
                       'Gõ từ tiếng Anh',
                       style: Theme.of(context).textTheme.labelMedium!.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0D9488),
+                            color: flashcardTypingInk(context),
                           ),
                     ),
                   ],
@@ -473,35 +473,35 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                 }
                               } else if (isCurrent) {
                                 if (_focusNode.hasFocus) {
-                                  slotBg = const Color(0xFF0D9488)
+                                  slotBg = flashcardTypingInk(context)
                                       .withValues(alpha: 0.08);
                                   slotBorder = Border.all(
-                                      color: const Color(0xFF0D9488),
+                                      color: flashcardTypingInk(context),
                                       width: 2.2);
-                                  textColor = const Color(0xFF0D9488);
+                                  textColor = flashcardTypingInk(context);
                                   shadows = [
                                     BoxShadow(
-                                      color: const Color(0xFF0D9488)
+                                      color: flashcardTypingInk(context)
                                           .withValues(alpha: 0.3),
                                       blurRadius: 6,
                                       offset: const Offset(0, 2),
                                     ),
                                   ];
                                 } else {
-                                  slotBg = const Color(0xFF0D9488)
+                                  slotBg = flashcardTypingInk(context)
                                       .withValues(alpha: 0.03);
                                   slotBorder = Border.all(
-                                    color: const Color(0xFF0D9488)
+                                    color: flashcardTypingInk(context)
                                         .withValues(alpha: 0.6),
                                     width: 1.6,
                                   );
-                                  textColor = const Color(0xFF0D9488);
+                                  textColor = flashcardTypingInk(context);
                                 }
                               } else if (isFilled) {
                                 slotBg = AppColors.of(context).surface;
                                 slotBorder = Border.all(
-                                    color: const Color(0xFF0D9488), width: 1.5);
-                                textColor = const Color(0xFF0D9488);
+                                    color: flashcardTypingInk(context), width: 1.5);
+                                textColor = flashcardTypingInk(context);
                               } else {
                                 slotBg = AppColors.backgroundOf(context);
                                 slotBorder = Border.all(
@@ -561,8 +561,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                                 fontSize: fontSize,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.of(context)
-                                                    .onSurfaceVariant
-                                                    .withValues(alpha: 0.38),
+                                                    .onSurfaceVariant,
                                               ),
                                         ),
                                       if (char.isEmpty &&
@@ -574,7 +573,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                                             width: 2,
                                             height: fontSize * 0.8,
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF0D9488),
+                                              color: flashcardTypingInk(context),
                                               borderRadius:
                                                   BorderRadius.circular(1),
                                             ),
@@ -833,8 +832,8 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
           style: widget.cefrLayout
               ? cefrHubButtonStyle(context)
               : ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D9488),
-                  foregroundColor: AppColors.of(context).surface,
+                  backgroundColor: const Color(0xFF0F766E),
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius:
@@ -848,10 +847,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
             children: [
               Text(
                 'Tiếp tục',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium!
-                    .copyWith(fontWeight: FontWeight.bold),
+                style: flashcardActionLabelStyle(),
               ),
             ],
           ),
@@ -874,14 +870,10 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                   ? Icons.lightbulb_rounded
                   : Icons.lightbulb_outline_rounded,
               size: AppDimensions.iconExtraSmall,
-              color: const Color(0xFFF59E0B),
             ),
-            label: Text(
+            label: const Text(
               'Gợi ý',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium!
-                  .copyWith(color: AppColors.of(context).onSurface),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -899,10 +891,10 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
             style: widget.cefrLayout
                 ? cefrHubButtonStyle(context)
                 : ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0D9488),
-                    foregroundColor: AppColors.of(context).surface,
-                    disabledBackgroundColor:
-                        AppColors.of(context).outlineVariant,
+                    backgroundColor: const Color(0xFF0F766E),
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: AppColors.of(context).surfaceContainerHighest,
+                    disabledForegroundColor: AppColors.of(context).onSurfaceVariant,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius:
@@ -912,10 +904,7 @@ class _FlashcardTypingViewState extends State<FlashcardTypingView>
                   ),
             child: Text(
               'Kiểm tra',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall!
-                  .copyWith(fontWeight: FontWeight.bold),
+              style: flashcardActionLabelStyle(small: true),
             ),
           ),
         ),
