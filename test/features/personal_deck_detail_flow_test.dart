@@ -157,8 +157,11 @@ void main() {
     final service = FlashcardProgressService();
     final surface = await _mount(tester, 320, false);
     await _tap(tester, find.byKey(ValueKey('personal-open-$deck')));
-    expect(find.text('2 thẻ từ vựng'), findsOneWidget);
+    expect(find.text('2 thẻ từ vựng'), findsOneWidget,
+        reason: 'Visible labels: ${tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).toList()}');
     expect(find.text('Học bộ này'), findsOneWidget);
+    expect(tester.getBottomRight(find.text('2 thẻ từ vựng')).dy,
+        lessThan(tester.getTopLeft(find.text('Học bộ này')).dy));
     await tester.enterText(find.byType(TextField), 'alpha');
     await tester.pumpAndSettle();
     expect(find.text('Alpha'), findsOneWidget);
@@ -238,6 +241,9 @@ void main() {
     final deck = await _seed();
     final surface = await _mount(tester, 390, true);
     await _tap(tester, find.byKey(ValueKey('personal-open-$deck')));
+    expect(find.text('2 thẻ từ vựng'), findsOneWidget);
+    expect(tester.getBottomRight(find.text('2 thẻ từ vựng')).dy,
+        lessThan(tester.getTopLeft(find.text('Học bộ này')).dy));
     await _capture(tester, surface, 'detail-390-dark');
     await _tap(tester, find.text('Kiểm tra'));
     await _tap(tester, find.text('Nghĩa Alpha'));

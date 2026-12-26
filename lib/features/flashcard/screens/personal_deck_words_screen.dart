@@ -391,17 +391,31 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpace.s12),
-                child: LearningGrid(compact: true, children: [
-                  FilledButton(
-                    onPressed: _busy ? null : () => _learn(),
-                    child: const Text('Học bộ này'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _busy || (_quizCount ?? 0) < 2
-                        ? null : () => _learn(quiz: true),
-                    child: const Text('Kiểm tra'),
-                  ),
-                ]),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+                  final sideBySide = constraints.maxWidth >=
+                      300 * scale.clamp(1, 2);
+                  final width = sideBySide
+                      ? (constraints.maxWidth - AppSpace.s8) / 2
+                      : constraints.maxWidth;
+                  // The shared grid expands vertically. The fixed bottom bar
+                  // must wrap its actions instead, leaving room for the list.
+                  return Wrap(
+                    spacing: AppSpace.s8,
+                    runSpacing: AppSpace.s8,
+                    children: [
+                      SizedBox(width: width, child: FilledButton(
+                        onPressed: _busy ? null : () => _learn(),
+                        child: const Text('Học bộ này'),
+                      )),
+                      SizedBox(width: width, child: OutlinedButton(
+                        onPressed: _busy || (_quizCount ?? 0) < 2
+                            ? null : () => _learn(quiz: true),
+                        child: const Text('Kiểm tra'),
+                      )),
+                    ],
+                  );
+                }),
               ),
             )
           : null,

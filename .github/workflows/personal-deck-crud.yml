@@ -57,6 +57,9 @@ jobs:
           done
       - name: Check actual resume evidence, quiz receipt and history
         run: flutter test --no-pub test/features/personal_deck_resume_test.dart test/features/home_personal_deck_resume_test.dart test/unit/personal_home_resume_test.dart test/unit/verified_completed_deck_count_test.dart test/features/deck_quiz_contrast_test.dart test/unit/tts_playback_test.dart
+      - name: Analyze changed Dart sources
+        if: always()
+        run: flutter analyze --no-pub
       - name: Upload synthetic Flutter fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
