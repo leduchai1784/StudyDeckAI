@@ -3,7 +3,7 @@ on:
   push:
     branches: ['release/rag-account-pilot']
   pull_request:
-    paths: ['lib/features/ai_tutor/**', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
+    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -60,4 +60,23 @@ jobs:
       - run: flutter analyze --no-pub lib/features/ai_tutor test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart
       - run: flutter test --no-pub test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart
       - run: flutter test --no-pub --dart-define=ENABLE_TUTOR_RAG=true test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart
+      - name: Exercise deterministic recommendation and capture fixture
+        run: |
+          export AI_RULE_CAPTURE_DIR="$RUNNER_TEMP/ai-rule-capture"
+          mkdir -p "$AI_RULE_CAPTURE_DIR"
+          flutter test --no-pub test/features/ai_rule_suggestion_test.dart
+          for width in 320 390; do
+            for theme in light dark; do
+              for frame in lookup result; do
+                test -s "$AI_RULE_CAPTURE_DIR/$width-$theme-$frame.png"
+              done
+            done
+          done
+      - name: Upload rule suggestion fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ai-rule-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/ai-rule-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
       - run: flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --dart-define=ENABLE_TUTOR_RAG=true
