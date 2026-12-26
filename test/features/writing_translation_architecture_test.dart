@@ -213,7 +213,7 @@ void main() {
   });
 
   test('Malformed progress cannot be silently replaced by a new match', () async {
-    final key = 'user:$owner:private:v1';
+    const key = 'user:$owner:private:v1';
     final value = jsonEncode({
       'schemaVersion': 1,
       'ownerId': owner,

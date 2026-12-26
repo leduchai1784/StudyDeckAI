@@ -360,7 +360,9 @@ class _WritingTranslationPracticeScreenState
 
   void _goToSentence(int newIndex) {
     if (!_lease.isCurrent || newIndex < 0 ||
-        newIndex >= widget.exercise.sentences.length) return;
+        newIndex >= widget.exercise.sentences.length) {
+      return;
+    }
     setState(() {
       _focusNode.unfocus();
       if (_scroll.hasClients) _scroll.jumpTo(0);
