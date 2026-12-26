@@ -149,27 +149,26 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
             child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-            key: const ValueKey('roulette-practice'),
-            onPressed: pool.isEmpty || _launching ? null : _practice,
-            icon: const Icon(Icons.mic_none_rounded),
-            label: const Text('Luyện trả lời', textAlign: TextAlign.center),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: LearnHub.green,
-              foregroundColor: LearnHub.ink,
-              minimumSize: const Size(0, 48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.button),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  key: const ValueKey('roulette-practice'),
+                  onPressed: pool.isEmpty || _launching ? null : _practice,
+                  icon: const Icon(Icons.mic_none_rounded),
+                  label: const Text('Luyện trả lời', textAlign: TextAlign.center),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: LearnHub.green,
+                    foregroundColor: LearnHub.ink,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.button),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-            ),
-          ),
-        ),
         ),
       ),
       body: ResponsiveContent(
