@@ -376,7 +376,7 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: Text(ready ? _deck!.name : 'Bộ thẻ'),
+        title: const Text('Bộ thẻ'),
         actions: [
           if (ready)
             IconButton(
@@ -437,6 +437,10 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                           padding: const EdgeInsets.all(AppSpace.s16),
                           children: [
+                            Text(_deck!.name,
+                                key: const ValueKey('personal-deck-full-name'),
+                                style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: AppSpace.s8),
                             Text('${_words.length} thẻ từ vựng',
                                 style: Theme.of(context).textTheme.titleMedium),
                             if (_deck!.description.isNotEmpty) Text(_deck!.description),

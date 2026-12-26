@@ -53,7 +53,7 @@ jobs:
         run: |
           capture="$RUNNER_TEMP/personal-deck-capture"
           flutter test --no-pub --dart-define=PERSONAL_DECK_CAPTURE_DIR="$capture" test/features/personal_deck_detail_flow_test.dart
-          for frame in edit-320-light detail-320-light quiz-320-light summary-320-light review-320-light detail-390-dark quiz-390-dark; do
+          for frame in edit-320-light detail-320-light quiz-320-light summary-320-light review-320-light detail-390-dark quiz-390-dark long-detail-320-light long-quiz-320-light long-summary-320-light long-detail-390-dark long-quiz-390-dark long-summary-390-dark; do
             test -s "$capture/$frame.png"
           done
       - name: Check actual resume evidence, quiz receipt and history

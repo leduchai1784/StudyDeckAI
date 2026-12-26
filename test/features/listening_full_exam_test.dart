@@ -438,6 +438,7 @@ void main() {
       expect(find.text('Part 1 · Câu 1'), findsOneWidget);
       expect(find.text('1/40'), findsOneWidget);
       await tester.tap(find.text('Câu tiếp theo'));
+      await tester.tap(find.text('Câu tiếp theo'));
       await tester.pumpAndSettle();
       expect(find.text('Part 1 · Câu 2'), findsOneWidget);
       expect(find.text('2/40'), findsOneWidget);
@@ -461,6 +462,87 @@ void main() {
     });
     }
   }
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Listening wrong review rapid next keeps last question $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(tester, dark: dark);
+        final entry = find.text('Làm bài chấm điểm (40 câu)');
+        await waitFor(tester, () => entry.evaluate().isNotEmpty);
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        final first = find.byKey(const ValueKey('listening-full-answer-1'));
+        await waitFor(tester, () => first.evaluate().isNotEmpty);
+        final scroll = find.byType(Scrollable).first;
+        await tester.ensureVisible(first);
+        await tester.enterText(first, 'fixture');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        final second = find.byKey(const ValueKey('listening-full-2-A'));
+        await tester.scrollUntilVisible(second, 150, scrollable: scroll);
+        await tester.tap(second.hitTestable());
+        await tester.pumpAndSettle();
+        final third = find.byKey(const ValueKey('listening-full-answer-3'));
+        await tester.scrollUntilVisible(third, 150, scrollable: scroll);
+        await tester.enterText(third, 'wrong');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Nộp đề'));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.text('Còn 37 câu bỏ trống.'), findsOneWidget);
+        await tester.tap(find.descendant(of: find.byType(AlertDialog),
+            matching: find.text('Nộp đề')));
+        await tester.pump();
+        await waitFor(tester, () => find.text('Đúng 1/40 câu').evaluate().isNotEmpty);
+        await tester.pump(const Duration(milliseconds: 350));
+        final wrong = find.text('Ôn 2 câu sai');
+        for (var i = 0; i < 30 && wrong.evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -140));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(wrong, findsOneWidget);
+        await tester.pumpAndSettle();
+        final before = List<String>.of(server.calls);
+        expect(server.submissions.single,
+            {questionId(1): 'fixture', questionId(2): 'A', questionId(3): 'wrong'});
+        await tester.ensureVisible(wrong);
+        await tester.pumpAndSettle();
+        expect(wrong.hitTestable(), findsOneWidget);
+        await tester.tap(wrong.hitTestable());
+        await tester.pumpAndSettle();
+        expect(find.text('Part 1 · Câu 2'), findsOneWidget);
+        expect(find.text('1/2'), findsOneWidget);
+        final next = find.text('Câu tiếp theo');
+        expect(next.hitTestable(), findsOneWidget);
+        await tester.tap(next);
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.text('Part 1 · Câu 3'), findsOneWidget);
+        expect(find.text('2/2'), findsOneWidget);
+        final finish = find.text('Về tổng kết');
+        await tester.tap(finish);
+        await tester.tap(finish);
+        await tester.pumpAndSettle();
+        expect(find.text('Tổng kết Listening'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Đúng 1/40 câu'), -150,
+            scrollable: find.byType(Scrollable).first);
+        expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+        expect(server.calls, before);
+        expect(server.submissions, hasLength(1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('scored Listening at 320dp large text can open and close settings',
       (tester) async {
     tester.view.devicePixelRatio = 1;
