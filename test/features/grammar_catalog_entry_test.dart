@@ -80,6 +80,8 @@ void main() {
 
       expect(find.text('Toàn Tập (1 Chủ Đề)'), findsOneWidget);
       expect(find.text('Chưa có bài học'), findsNWidgets(5));
+      expect(find.text('Chưa xác minh tiến độ'), findsOneWidget);
+      expect(find.byKey(const ValueKey('grammar-part-progress-1')), findsNothing);
       expect(tester.takeException(), isNull);
       await frame('partial');
       final missingPart = find.text('Động Từ & Thì');
@@ -96,7 +98,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('Quay lại 6 Phần lớn'), findsOneWidget);
       expect(find.textContaining('1.1'), findsWidgets);
+      expect(find.textContaining('Bắt đầu học chuyên đề'), findsNothing);
       expect(tester.takeException(), isNull);
+      await frame('part-detail');
       await tester.tap(find.byTooltip('Quay lại 6 Phần lớn'));
       await tester.pumpAndSettle();
 

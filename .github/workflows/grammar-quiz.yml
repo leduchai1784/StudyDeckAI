@@ -46,7 +46,7 @@ jobs:
       - name: Test Grammar Quiz with mocked catalog
         run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
       - name: Test Grammar Quiz in local-catalog mode
-        run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/grammar_exercise_flow_test.dart
+        run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/grammar_exercise_flow_test.dart test/features/grammar_catalog_flow_test.dart
       - name: Test exact and legacy Grammar viewport consistency
         run: flutter test --no-pub test/features/ui_consistency_test.dart --plain-name 'Grammar'
       - name: Verify exact Nouns fixture images
