@@ -270,7 +270,7 @@ void main() {
     testWidgets('Listening scored entry hidden for $mode', (tester) async {
       server.mode = mode;
       await open(tester);
-      expect(find.text('Luyện tập'), findsOneWidget);
+      expect(find.text('Luyện nghe'), findsOneWidget);
       expect(find.text('Làm bài chấm điểm (40 câu)'), findsNothing);
       expect(server.calls, ['is_listening_full_exam_available']);
       expect(tester.takeException(), isNull);

@@ -15,6 +15,10 @@ on:
       - 'lib/features/skills/listening/data/listening_full_exam_repository.dart'
       - 'lib/features/skills/listening/screens/listening_full_exam_screen.dart'
       - 'lib/features/skills/listening/screens/cambridge_tests_list_screen.dart'
+      - 'lib/features/skills/listening/screens/listening_hub_screen.dart'
+      - 'test/features/listening_cloud_screens_test.dart'
+      - 'lib/services/listening_service.dart'
+      - 'test/unit/listening_service_test.dart'
       - 'test/features/listening_full_exam_test.dart'
 permissions:
   contents: read
@@ -68,5 +72,25 @@ jobs:
         with:
           name: listening-full-synthetic-fixture-${{ github.sha }}
           path: ${{ runner.temp }}/listening-full-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exercise Learning to Listening catalog and capture synthetic fixtures
+        run: |
+          export LISTENING_CATALOG_CAPTURE_DIR="$RUNNER_TEMP/listening-catalog-capture"
+          mkdir -p "$LISTENING_CATALOG_CAPTURE_DIR"
+          flutter test --no-pub test/unit/listening_service_test.dart --plain-name 'catalog part metadata'
+          flutter test --no-pub test/features/listening_cloud_screens_test.dart --plain-name 'Learning to Listening preserves search'
+          for width in 320 390; do
+            for theme in light dark; do
+              for frame in books tests; do
+                test -s "$LISTENING_CATALOG_CAPTURE_DIR/$width-$theme-$frame.png"
+              done
+            done
+          done
+      - name: Upload Listening catalog fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: listening-catalog-synthetic-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/listening-catalog-capture/*.png
           if-no-files-found: error
           retention-days: 7

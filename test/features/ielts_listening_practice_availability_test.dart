@@ -111,7 +111,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Luyện tập'));
+      await tester.tap(find.text('Luyện nghe'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
@@ -153,7 +153,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Thi thật (30p)'), findsNothing);
-      final practice = find.text('Luyện tập');
+      final practice = find.text('Luyện nghe');
       await tester.ensureVisible(practice);
       await tester.tap(practice);
       await tester.pumpAndSettle();
