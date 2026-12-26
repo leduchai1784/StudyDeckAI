@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,10 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
+import 'package:studydeck_ai/features/learning/widgets/ielts_vocabulary_topic_card.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_catalog_browser.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_progress_indicator.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
@@ -72,8 +76,205 @@ class _CatalogFixture extends CloudLearningCatalog {
   }
 }
 
+/// Delayed transport on the first topic only; lower rows can hydrate
+/// independently while the learner scrolls or returns from the detail route.
+class _DelayedIeltsCatalog extends CloudLearningCatalog {
+  Completer<Map<String, dynamic>>? holdFirst;
+  final titles = [
+    'Môi trường và phát triển bền vững',
+    for (var i = 1; i < 10; i++) 'IELTS chủ đề $i',
+  ];
+
+  @override
+  Future<VocabularyCatalogPage> vocabularyPage(
+      VocabularyCollection collection, {int offset = 0}) async =>
+      VocabularyCatalogPage(
+        items: [
+          for (var i = 0; i < titles.length; i++)
+            VocabularyTopicSummary(
+              collection: collection,
+              courseId: 'delayed-catalog',
+              lessonId: 'delayed-$i',
+              title: titles[i],
+              orderIndex: i,
+              releaseDescription: 'delayed-release',
+            ),
+        ],
+        totalTopics: titles.length,
+        nextOffset: null,
+        releaseDescription: 'delayed-release',
+      );
+
+  Map<String, dynamic> topic(int index) => {
+        'id': 'IELTS_DELAYED_$index',
+        'title': titles[index],
+        'catalog_owner_approved': true,
+        'catalog_preview': false,
+        'catalog_collection': 'expandedTopic',
+        'catalog_lesson_id': 'delayed-$index',
+        'words': [
+          for (final id in [100, 101])
+            {
+              'id': id,
+              'title': 'delayed word $id',
+              'viword': 'nghĩa từ $id',
+              'review_status': 'approved',
+            },
+        ],
+      };
+
+  @override
+  Future<Map<String, dynamic>> vocabularyTopic(
+      VocabularyTopicSummary summary) async {
+    if (summary.orderIndex == 0 && holdFirst != null) {
+      final hold = holdFirst!;
+      holdFirst = null;
+      return hold.future;
+    }
+    return topic(summary.orderIndex);
+  }
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return la > lb ? (la + .05) / (lb + .05) : (lb + .05) / (la + .05);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  for (final (width, scale, dark) in [
+    (320.0, 1.0, false),
+    (390.0, 1.0, false),
+    (320.0, 1.5, true),
+    (390.0, 1.5, true),
+  ]) {
+    testWidgets(
+        'IELTS delayed progress and detail Back keep row position at ${width.toInt()}dp $scale dark=$dark',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('stable-ielts-owner');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      await FlashcardProgressService()
+          .updateCardAnswer('IELTS_DELAYED_0', 101, true);
+      final firstRequest = Completer<Map<String, dynamic>>();
+      final catalog = _DelayedIeltsCatalog()..holdFirst = firstRequest;
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => Scaffold(
+            body: VocabularyCatalogBrowser(cefr: false, catalog: catalog),
+          ),
+        ),
+        GoRoute(
+          path: '/ielts-topic',
+          builder: (_, state) => VocabularyTopicLoader(
+            summary: state.extra! as VocabularyTopicSummary,
+            catalog: catalog,
+          ),
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final firstTitle = find.text(catalog.titles[0]);
+      final lowerTitle = find.text(catalog.titles[1]);
+      final firstCard = find.ancestor(
+          of: firstTitle, matching: find.byType(IeltsVocabularyTopicCard));
+      final lowerCard = find.ancestor(
+          of: lowerTitle, matching: find.byType(IeltsVocabularyTopicCard));
+      Finder firstText(String text) =>
+          find.descendant(of: firstCard, matching: find.text(text));
+      Finder firstBar() => find.descendant(
+          of: firstCard, matching: find.byType(VocabularyProgressIndicator));
+
+      expect(firstText('Đang tải tiến độ…'), findsOneWidget);
+      expect(firstBar(), findsNothing);
+      final scroll = tester.widget<ListView>(find.byType(ListView)).controller!;
+      scroll.jumpTo(80);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 80);
+      final beforeHydration = tester.getRect(lowerCard);
+      final firstBefore = tester.getSize(firstCard);
+      firstRequest.complete(catalog.topic(0));
+      await tester.pumpAndSettle();
+      expect(firstText('1/2 từ đã học'), findsOneWidget);
+      expect(firstBar(), findsOneWidget);
+      expect(tester.getSize(firstCard), firstBefore);
+      expect(tester.getRect(lowerCard), beforeHydration);
+      expect(scroll.offset, 80);
+      expect(find.text('Học bộ thẻ'), findsNothing);
+
+      // Only one catalog entry action: open the existing detail route.
+      await tester.ensureVisible(firstTitle);
+      await tester.pumpAndSettle();
+      final offsetAtOpen = scroll.offset;
+      final beforeReturn = tester.getRect(lowerCard);
+      await tester.tap(firstTitle);
+      await tester.pumpAndSettle();
+      expect(find.text('delayed word 100'), findsOneWidget);
+      expect(find.text('Học bộ thẻ'), findsOneWidget);
+
+      final failedRefresh = Completer<Map<String, dynamic>>();
+      catalog.holdFirst = failedRefresh;
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(firstText('Đang tải tiến độ…'), findsOneWidget);
+      expect(firstBar(), findsNothing);
+      expect(tester.getRect(lowerCard), beforeReturn);
+      expect(scroll.offset, offsetAtOpen);
+
+      failedRefresh.completeError(StateError('delayed catalog failure'));
+      await tester.pumpAndSettle();
+      expect(firstText('Chưa xác định tiến độ'), findsOneWidget);
+      expect(firstBar(), findsNothing);
+      expect(firstText('0/2 từ đã học'), findsNothing);
+      expect(tester.getSize(firstCard), firstBefore);
+      expect(tester.getRect(lowerCard), beforeReturn);
+      expect(scroll.offset, offsetAtOpen);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('vocabulary progress contrast dark=$dark', (tester) async {
+      final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+      await tester.pumpWidget(MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: VocabularyProgressIndicator(
+            reviewed: 1,
+            total: 2,
+            label: 'fixture',
+          ),
+        ),
+      ));
+      final bar = tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator));
+      expect(bar.value, .5);
+      expect(_contrast(bar.color!, bar.backgroundColor!), greaterThanOrEqualTo(3));
+      if (dark) {
+        expect(_contrast(bar.backgroundColor!, theme.colorScheme.surface),
+            greaterThanOrEqualTo(3));
+      } else {
+        expect(bar.backgroundColor, theme.colorScheme.outlineVariant);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   for (final cefr in [true, false]) {
     for (final (width, scale) in [(320.0, 1.0), (390.0, 1.0), (320.0, 1.5)]) {
       testWidgets(
