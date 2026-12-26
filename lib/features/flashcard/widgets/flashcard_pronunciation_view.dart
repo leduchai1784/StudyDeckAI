@@ -510,22 +510,22 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE11D48).withValues(alpha: 0.1),
+                    color: _roseInk(context).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                   ),
                   child: Wrap(
                     runSpacing: AppSpace.s8,
                     children: [
-                      const Icon(Icons.mic_rounded,
+                      Icon(Icons.mic_rounded,
                           size: AppDimensions.iconExtraSmall,
-                          color: Color(0xFFE11D48)),
+                          color: _roseInk(context)),
                       const SizedBox(width: 5),
                       Text(
                         'Luyện phát âm AI',
                         style:
                             Theme.of(context).textTheme.labelMedium!.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFE11D48),
+                                  color: _roseInk(context),
                                 ),
                       ),
                     ],
@@ -581,7 +581,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
               word.transcription,
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFFE11D48),
+                    color: _roseInk(context),
                   ),
             ),
           ],
@@ -688,7 +688,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                         ? cefrHubButtonStyle(context)
                         : ElevatedButton.styleFrom(
                             backgroundColor: AppColors.of(context).primary,
-                            foregroundColor: AppColors.of(context).surface,
+                            foregroundColor: AppColors.of(context).onPrimary,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius:
@@ -729,7 +729,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
             Text(word.transcription,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
-                    color: const Color(0xFFE11D48))),
+                    color: _roseInk(context))),
           ],
           const SizedBox(height: 4),
           Text(_cefrDisplayText(word.displayMeaning),
@@ -771,6 +771,11 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     );
   }
 
+  Color _roseInk(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFFFDA4AF)
+          : const Color(0xFFBE123C);
+
   Widget _buildInteractionArea() {
     // A. Đang phân tích bằng AI
     if (_isAnalyzing) return const CustomLoading();
@@ -782,9 +787,12 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
       final isGreat = score >= 80;
       final isGood = score >= 60 && score < 80;
 
+      final dark = Theme.of(context).brightness == Brightness.dark;
       final Color scoreColor = isGreat
-          ? const Color(0xFF10B981)
-          : (isGood ? const Color(0xFFF59E0B) : const Color(0xFFEF4444));
+          ? (dark ? const Color(0xFF86EFAC) : const Color(0xFF166534))
+          : isGood
+              ? (dark ? const Color(0xFFFCD34D) : const Color(0xFF92400E))
+              : (dark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C));
 
       return SingleChildScrollView(
         child: Column(
@@ -943,12 +951,12 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                         ? const Color(0xFFE11D48)
                         : widget.cefrLayout
                             ? LearnHub.peach
-                            : const Color(0xFFE11D48).withValues(alpha: 0.1),
+                            : _roseInk(context).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(AppRadius.button),
                     border: Border.all(
                       color: widget.cefrLayout
                           ? LearnHub.ink
-                          : const Color(0xFFE11D48),
+                          : _roseInk(context),
                       width: _isRecording ? 3 : 2,
                     ),
                     boxShadow: _isRecording
@@ -966,10 +974,10 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
                     _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
                     size: 36,
                     color: _isRecording
-                        ? AppColors.of(context).surface
+                        ? Colors.white
                         : widget.cefrLayout
                             ? LearnHub.ink
-                            : const Color(0xFFE11D48),
+                            : _roseInk(context),
                   ),
                 ),
               );
@@ -986,7 +994,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
           style: Theme.of(context).textTheme.titleSmall!.copyWith(
                 fontWeight: FontWeight.w600,
                 color: _isRecording
-                    ? const Color(0xFFE11D48)
+                    ? _roseInk(context)
                     : AppColors.of(context).onSurface,
               ),
         ),
