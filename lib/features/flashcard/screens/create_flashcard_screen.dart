@@ -5,16 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../models/user_custom_deck.dart';
+import '../../../models/edu_word.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
 class CreateFlashcardScreen extends StatefulWidget {
   final String? preselectedDeckId;
+  final EduWord? editWord;
+  final UserLease? personalLease;
 
   const CreateFlashcardScreen({
     super.key,
     this.preselectedDeckId,
+    this.editWord,
+    this.personalLease,
   });
 
   @override
@@ -24,7 +29,12 @@ class CreateFlashcardScreen extends StatefulWidget {
 class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
   final _formKey = GlobalKey<FormState>();
   final _lease = UserScope.instance.capture();
-  bool get _authorized => _lease.owner != null && _lease.isCurrent;
+  bool get _authorized => _lease.owner != null && _lease.isCurrent &&
+      (widget.personalLease == null ||
+          (widget.personalLease!.isCurrent &&
+              widget.personalLease!.owner == _lease.owner &&
+              widget.personalLease!.generation == _lease.generation)) &&
+      (widget.editWord == null || widget.personalLease != null);
   int _readVersion = 0;
   final FlashcardProgressService _progressService = FlashcardProgressService();
 
@@ -45,6 +55,15 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
   void initState() {
     super.initState();
     UserScope.instance.addListener(_scopeChanged);
+    final word = widget.editWord;
+    if (word != null && _authorized) {
+      _titleController.text = word.title;
+      _viwordController.text = word.viword;
+      _transcriptionController.text = word.transcription;
+      _descriptionController.text = word.description;
+      _videscriptionController.text = word.videscription;
+      _exampleController.text = word.example;
+    }
     _loadDecks();
   }
 
@@ -70,7 +89,9 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
     if (!mounted || !_authorized) return;
     final version = ++_readVersion;
     bool current() => mounted && _authorized && version == _readVersion;
-    final wanted = selectId ?? _selectedDeckId ?? widget.preselectedDeckId;
+    final wanted = widget.editWord != null
+        ? (widget.editWord!.customDeckId ?? 'default_personal')
+        : selectId ?? _selectedDeckId ?? widget.preselectedDeckId;
     setState(() {
       _isLoadingDecks = true;
       _loadError = false;
@@ -218,19 +239,35 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
         (deck) => deck.id == selectedDeckId).name;
     setState(() => _isSubmitting = true);
     try {
-      await _progressService.addCustomWord(
-        title: title,
-        viword: _viwordController.text,
-        transcription: _transcriptionController.text,
-        description: _descriptionController.text,
-        videscription: _videscriptionController.text,
-        example: _exampleController.text,
-        customDeckId: selectedDeckId,
-      );
+      final editing = widget.editWord;
+      if (editing == null) {
+        await _progressService.addCustomWord(
+          title: title,
+          viword: _viwordController.text,
+          transcription: _transcriptionController.text,
+          description: _descriptionController.text,
+          videscription: _videscriptionController.text,
+          example: _exampleController.text,
+          customDeckId: selectedDeckId,
+        );
+      } else {
+        await _progressService.updateCustomWord(
+          deckId: selectedDeckId,
+          expected: editing,
+          title: title,
+          viword: _viwordController.text,
+          transcription: _transcriptionController.text,
+          description: _descriptionController.text,
+          videscription: _videscriptionController.text,
+          example: _exampleController.text,
+        );
+      }
       if (mounted && _authorized) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã thêm từ "$title" vào "$selectedDeckName".'),
+            content: Text(widget.editWord == null
+                ? 'Đã thêm từ "$title" vào "$selectedDeckName".'
+                : 'Đã lưu thay đổi từ "$title".'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -269,7 +306,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
               height: 24,
               child: CustomLoading(strokeWidth: 2.5),
             )
-          : Text('Lưu từ vựng',
+          : Text(widget.editWord == null ? 'Lưu từ vựng' : 'Lưu thay đổi',
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                 color: _selectedDeckId == null
                     ? colors.onSurfaceVariant
@@ -289,7 +326,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
         leading: const AppBackButton(),
         foregroundColor: AppColors.of(context).onSurface,
         title: Text(
-          'Thêm Từ Vựng Mới',
+          widget.editWord == null ? 'Thêm Từ Vựng Mới' : 'Chỉnh sửa từ vựng',
           style: Theme.of(context).textTheme.titleLarge!.copyWith(
               fontWeight: FontWeight.bold,
               color: AppColors.of(context).onSurface),
@@ -353,6 +390,7 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                             letterSpacing: 0.5,
                                           ),
                                     ),
+                                    if (widget.editWord == null)
                                     InkWell(
                                       onTap: _isSubmitting ? null : _quickCreateDeck,
                                       borderRadius: BorderRadius.circular(4),
@@ -437,7 +475,8 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                                         ),
                                       );
                                     }).toList(),
-                                    onChanged: _isSubmitting ? null : (newId) {
+                                    onChanged: _isSubmitting || widget.editWord != null
+                                        ? null : (newId) {
                                       if (newId != null) {
                                         setState(() => _selectedDeckId = newId);
                                       }
@@ -447,7 +486,9 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                               ),
                               if (_selectedDeckId == null) ...[
                                 const SizedBox(height: AppSpace.s8),
-                                const Text('Chọn bộ thẻ hiện có trước khi lưu.'),
+                                Text(widget.editWord == null
+                                    ? 'Chọn bộ thẻ hiện có trước khi lưu.'
+                                    : 'Bộ thẻ đã thay đổi. Quay lại để kiểm tra từ.'),
                               ],
                               const SizedBox(height: 18),
 

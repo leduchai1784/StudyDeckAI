@@ -12,6 +12,7 @@ void main() {
   Object? completionEnabled = 1;
   Object? speakResult = 1;
   Completer<Object?>? stalled;
+  Completer<Object?>? stalledRate;
   final calls = <MethodCall>[];
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -19,6 +20,7 @@ void main() {
     completionEnabled = 1;
     speakResult = 1;
     stalled = null;
+    stalledRate = null;
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
@@ -26,6 +28,9 @@ void main() {
       calls.add(call);
       if (call.method == 'isLanguageAvailable') return languageAvailable;
       if (call.method == 'awaitSpeakCompletion') return completionEnabled;
+      if (call.method == 'setSpeechRate' && stalledRate != null) {
+        return stalledRate!.future;
+      }
       if (call.method == 'speak') {
         if (stalled != null) return stalled!.future;
         return speakResult;
@@ -98,4 +103,31 @@ void main() {
     await TtsService().speakAndWait('wet');
     expect(TtsService().isSpeaking, isFalse);
   });
+  test('private playback stops only its own request and rejects late voice setup', () async {
+    final service = TtsService();
+    await service.init();
+    final owner = Object();
+    var current = true;
+    stalledRate = Completer<Object?>();
+    final pending = service.speak('private card',
+        playbackOwner: owner, isCurrent: () => current);
+    for (var i = 0; i < 100 &&
+        !calls.any((call) => call.method == 'setSpeechRate'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(calls.any((call) => call.method == 'setSpeechRate'), isTrue);
+    current = false;
+    await service.stopOwned(owner);
+    stalledRate!.complete(1);
+    stalledRate = null;
+    await pending;
+    expect(calls.where((call) => call.method == 'speak'), isEmpty);
+
+    await service.speak('another lesson');
+    final stops = calls.where((call) => call.method == 'stop').length;
+    await service.stopOwned(owner);
+    expect(calls.where((call) => call.method == 'stop').length, stops);
+    expect(calls.where((call) => call.method == 'speak'), hasLength(1));
+  });
+
 }

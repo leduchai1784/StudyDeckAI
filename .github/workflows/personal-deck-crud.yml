@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - 'lib/features/flashcard/screens/personal_decks_screen.dart'
+      - 'lib/features/flashcard/screens/personal_deck_words_screen.dart'
       - 'lib/features/flashcard/screens/create_flashcard_screen.dart'
       - 'lib/features/flashcard/screens/deck_quiz_screen.dart'
       - 'lib/services/flashcard_progress_service.dart'
+      - 'lib/app/routes/user_routes.dart'
       - 'test/features/personal_deck*.dart'
       - '.github/workflows/personal-deck-crud.yml'
 
@@ -46,8 +48,18 @@ jobs:
               test -s "$capture/$phase-$viewport.png"
             done
           done
+      - name: Check detail, edit/retire, exact private quiz receipt and wrong review
+        run: |
+          capture="$RUNNER_TEMP/personal-deck-capture"
+          flutter test --no-pub --dart-define=PERSONAL_DECK_CAPTURE_DIR="$capture" test/features/personal_deck_detail_flow_test.dart
+          for frame in edit-320-light detail-320-light quiz-320-light summary-320-light review-320-light detail-390-dark quiz-390-dark; do
+            test -s "$capture/$frame.png"
+          done
       - name: Check actual resume evidence, quiz receipt and history
-        run: flutter test --no-pub test/features/personal_deck_resume_test.dart test/features/home_personal_deck_resume_test.dart test/unit/personal_home_resume_test.dart test/unit/verified_completed_deck_count_test.dart test/features/deck_quiz_contrast_test.dart
+        run: flutter test --no-pub test/features/personal_deck_resume_test.dart test/features/home_personal_deck_resume_test.dart test/unit/personal_home_resume_test.dart test/unit/verified_completed_deck_count_test.dart test/features/deck_quiz_contrast_test.dart test/unit/tts_playback_test.dart
+      - name: Analyze changed Dart sources
+        if: always()
+        run: flutter analyze --no-pub
       - name: Upload synthetic Flutter fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

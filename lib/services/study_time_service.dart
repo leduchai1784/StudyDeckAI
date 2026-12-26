@@ -79,6 +79,39 @@ class StudyTimeLedger {
             goalMinutes: goalMinutes);
       });
 
+  /// Check a stored local civil date without accepting DateTime's normalization
+  /// of invalid dates such as 2026-02-30 or any future day.
+  static bool isRecordedDay(String day, DateTime now) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day)) return false;
+    final parsed = DateTime.tryParse(day);
+    return parsed != null &&
+        parsed.year >= 1 &&
+        dateKey(parsed) == day &&
+        day.compareTo(dateKey(now)) <= 0;
+  }
+
+  /// Positive, actually persisted foreground study time is evidence of a
+  /// study day, not of completing a lesson or achieving a time goal.
+  /// A malformed individual duration is not valid evidence. Other storage
+  /// errors (including a stale owner) still propagate.
+  Future<Set<String>> recordedDays() => _storage.run(() async {
+        final prefs = await _storage.open();
+        final now = _now();
+        final result = <String>{};
+        for (final key in prefs.getKeys()) {
+          if (!key.startsWith(_prefix)) continue;
+          final day = key.substring(_prefix.length);
+          if (!isRecordedDay(day, now)) continue;
+          try {
+            final duration = prefs.getInt(key);
+            if (duration != null && duration > 0) result.add(day);
+          } on TypeError {
+            // Never count a string, double or other corrupt duration.
+          }
+        }
+        return Set.unmodifiable(result);
+      });
+
   /// Apply each sampled interval only once. The caller retains uncommitted
   /// deltas on failed saves, and cannot write with an expired account lease.
   Future<void> add(Map<String, int> deltas) async {

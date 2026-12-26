@@ -12,6 +12,7 @@ import '../../../services/user_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/study_time_service.dart';
+import '../../../services/study_activity_days_service.dart';
 import '../../../shared/widgets/study_time_goal_progress.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -28,6 +29,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final _users = UserService();
   final _progress = FlashcardProgressService();
+  final _activityDays = StudyActivityDaysService();
   final _lease = UserScope.instance.capture();
   StreamSubscription<AuthState>? _subscription;
   GoRouter? _router;
@@ -146,7 +148,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
       if (user == null) throw StateError('Profile unavailable');
       final band = await _progress.getSavedTargetBand();
-      final streak = await _progress.getStreakDays();
+      final activity = await _activityDays.load();
       final favorites = await _progress.getFavoriteWordIds();
       var history = <QuizSession>[];
       var historyUnavailable = false;
@@ -155,8 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } catch (_) {
         historyUnavailable = true;
       }
-      final storedDates = await _progress.getActiveStudyDates();
-      final dates = StudyCalendarDates(storedDates, DateTime.now()).days;
+      final dates = activity.days;
       final preferences = await RoadmapPreferencesService().load();
       final studyTime = await StudyTimeLedger().today(goalMinutes: preferences.minutes);
       if (!mounted || !_lease.isCurrent || version != _version) return;
@@ -164,7 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           user: user!,
           targetBand: band,
           studyTime: studyTime,
-          streak: streak,
+          streak: activity.streak,
           favoriteCount: favorites.length,
           activityDays: dates.length,
           studyDates: Set.unmodifiable(dates),
