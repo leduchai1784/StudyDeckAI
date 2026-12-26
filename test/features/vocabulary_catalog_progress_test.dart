@@ -211,6 +211,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(firstText('1/2 từ đã học'), findsOneWidget);
       expect(firstBar(), findsOneWidget);
+      final scheme = (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme;
+      final titleColor = tester.widget<Text>(firstTitle).style!.color!;
+      final statusColor = tester.widget<Text>(firstText('1/2 từ đã học')).style!.color!;
+      final iconColor = tester.widget<Icon>(find.descendant(
+          of: firstCard, matching: find.byIcon(Icons.menu_book_rounded))).color!;
+      expect(_contrast(titleColor, scheme.surface), greaterThanOrEqualTo(4.5));
+      expect(_contrast(statusColor, scheme.surface), greaterThanOrEqualTo(4.5));
+      expect(_contrast(iconColor, AppColors.sky), greaterThanOrEqualTo(3));
       expect(tester.getSize(firstCard), firstBefore);
       expect(tester.getRect(lowerCard), beforeHydration);
       expect(scroll.offset, 80);

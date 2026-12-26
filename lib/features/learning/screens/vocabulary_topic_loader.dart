@@ -93,6 +93,33 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
     return (topic: topic, deck: {...deck, 'cefrPractice': true});
   }
 
+  Future<Map<String, dynamic>> _refreshIeltsForStudy(
+    VocabularyTopicSummary summary,
+    Map<String, dynamic> openedTopic,
+  ) async {
+    final version = _requestVersion;
+    _lease.validate();
+    if (!mounted || !identical(summary, widget.summary) ||
+        ModalRoute.isCurrentOf(context) != true) {
+      throw StateError('IELTS topic is no longer current');
+    }
+    final topic = await (widget.catalog ?? CloudLearningCatalog())
+        .vocabularyTopic(summary)
+        .timeout(const Duration(seconds: 12));
+    _lease.validate();
+    if (!mounted ||
+        version != _requestVersion ||
+        !identical(summary, widget.summary) ||
+        ModalRoute.isCurrentOf(context) != true ||
+        topic['id'] != openedTopic['id']) {
+      throw StateError('IELTS topic changed before study');
+    }
+    if (summary.previewOnly && topic['catalog_owner_approved'] != true) {
+      return {...topic, 'catalog_preview': true};
+    }
+    return topic;
+  }
+
   void _openDeck(Map<String, dynamic> arguments) {
     final request = _topic;
     if (identical(_queued, request)) return;
@@ -137,8 +164,12 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
             if (result.deck case final deck?) {
               _openDeck(deck);
             } else {
+              final summary = widget.summary;
               return IeltsTopicScreen(
                 topic: result.topic,
+                refreshStudyTopic: summary.collection.isCefr
+                    ? null
+                    : () => _refreshIeltsForStudy(summary, result.topic),
                 showReviewStatus: widget.summary.cefrLevel != null
                     ? isVocabularyTopicPreview(result.topic)
                     : false,

@@ -1,5 +1,5 @@
 import '../../../app/routes/study_time_tracking.dart';
-import '../../../core/widgets/custom_loading.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 
 import 'package:flutter/material.dart';
@@ -15,30 +15,60 @@ class IeltsTopicScreen extends StatefulWidget {
     super.key,
     required this.topic,
     this.showReviewStatus,
+    this.refreshStudyTopic,
   });
 
   final Map<String, dynamic> topic;
   final bool? showReviewStatus;
+  /// Cloud IELTS entries re-read the current catalog approval before study.
+  /// Legacy/local topic routes retain their existing entry behavior.
+  final Future<Map<String, dynamic>> Function()? refreshStudyTopic;
   @override
   State<IeltsTopicScreen> createState() => _IeltsTopicScreenState();
 }
 
 class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   bool _opening = false;
-  Map<String, dynamic> get topic => widget.topic;
+  Map<String, dynamic>? _updatedTopic;
+  Map<String, dynamic> get topic => _updatedTopic ?? widget.topic;
   bool get _showReviewStatus =>
       widget.showReviewStatus ?? topic['catalog_show_review_status'] == true;
   bool get _isPreview => isVocabularyTopicPreview(topic);
 
+  @override
+  void didUpdateWidget(covariant IeltsTopicScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.topic, widget.topic)) _updatedTopic = null;
+  }
+
   Future<void> _study() async {
     if (_opening || _isPreview) return;
+    final lease = UserScope.instance.capture();
+    final openedTopic = topic;
+    final refresh = widget.refreshStudyTopic;
+    bool current() => mounted &&
+        lease.isCurrent &&
+        identical(topic, openedTopic) &&
+        ModalRoute.isCurrentOf(context) == true;
     setState(() => _opening = true);
     try {
-      final arguments = await prepareTopicFlashcardRoute(topic);
-      if (!mounted) return;
+      final fresh = refresh == null ? openedTopic : await refresh();
+      if (!current()) return;
+      if (isVocabularyTopicPreview(fresh) ||
+          (fresh['words'] as List).isEmpty) {
+        // Keep a verified preview visible, but remove the now-revoked study
+        // action. Do not write a checkpoint or start a session.
+        setState(() => _updatedTopic = fresh);
+        throw StateError('IELTS study is no longer available');
+      }
+      final arguments = await prepareTopicFlashcardRoute(
+        fresh,
+        lease: lease.owner == null ? null : lease,
+      );
+      if (!current()) return;
       await context.push('/flashcard-review', extra: arguments);
     } catch (_) {
-      if (mounted) {
+      if (mounted && lease.isCurrent && ModalRoute.isCurrentOf(context) == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Chưa mở được bộ thẻ. Vui lòng thử lại.'),
@@ -62,6 +92,7 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
       ),
       body: ResponsiveContent(
         child: ListView.builder(
+          key: PageStorageKey('ielts-topic:${topic['id']}'),
           padding: EdgeInsets.all(
             AppSpace.pagePadding(MediaQuery.sizeOf(context).width),
           ),
@@ -103,12 +134,17 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                               minimumSize: const Size(0, 48),
                             ),
                             onPressed: _opening ? null : _study,
-                            icon: _opening
-                                ? const CustomLoading()
-                                : const Icon(Icons.play_arrow),
-                            label: _opening
-                                ? const SizedBox.shrink()
-                                : const Text('Học bộ thẻ'),
+                            icon: SizedBox.square(
+                              dimension: 20,
+                              child: _opening
+                                  ? CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.of(context).onSurfaceVariant,
+                                      semanticsLabel: 'Đang mở bộ thẻ',
+                                    )
+                                  : const Icon(Icons.play_arrow, size: 20),
+                            ),
+                            label: const Text('Học bộ thẻ'),
                           ),
                         ],
                       ],

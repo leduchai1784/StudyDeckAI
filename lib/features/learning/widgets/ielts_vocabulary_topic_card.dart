@@ -14,7 +14,6 @@ import 'vocabulary_progress_indicator.dart';
 
 typedef _TopicState = ({
   String progress,
-  bool playable,
   int generation,
   ({int reviewed, int total})? counts,
 });
@@ -69,9 +68,19 @@ class IeltsVocabularyTopicCard extends StatefulWidget {
 
 class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   static const _unknown = 'Chưa xác định tiến độ';
+  static const _loading = 'Đang tải tiến độ…';
+  // Reserve wrapping for every status plus a generous count width. These are
+  // layout samples, not displayed data; actual progress still comes from stats.
+  static const _statusLayout = [
+    _unknown,
+    _loading,
+    'Chỉ xem trước',
+    'Chưa có từ vựng',
+    '999999/999999 từ đã học',
+  ];
   final _scope = UserScope.instance;
   late Future<_TopicState> _state;
-  bool _opening = false;
+  bool _openingDetails = false;
 
   @override
   void initState() {
@@ -103,21 +112,14 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
     });
   }
 
-  bool _playable(VocabularyTopicSummary summary, Map<String, dynamic> topic) =>
-      (!summary.previewOnly || topic['catalog_owner_approved'] == true) &&
-      !isVocabularyTopicPreview(topic) &&
-      (topic['words'] as List).isNotEmpty;
-
   Future<_TopicState> _load() async {
     final lease = _scope.capture();
     _TopicState result(String progress,
-            {bool playable = false, ({int reviewed, int total})? counts}) =>
-        (progress: progress, playable: playable, generation: lease.generation,
-        counts: counts);
+            {({int reviewed, int total})? counts}) =>
+        (progress: progress, generation: lease.generation, counts: counts);
     if (lease.owner == null) return result(_unknown);
     final summary = widget.summary;
     final catalog = widget.catalog;
-    var playable = false;
     try {
       final topic = await widget.reads.run(() {
         lease.validate();
@@ -135,9 +137,8 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
           isVocabularyTopicPreview(topic)) {
         return result('Chỉ xem trước');
       }
-      playable = _playable(summary, topic);
-      if (!playable) return result('Chưa có từ vựng');
       final words = (topic['words'] as List).cast<Map<String, dynamic>>();
+      if (words.isEmpty) return result('Chưa có từ vựng');
       final ids = words.map((word) => word['id'] as int).toSet();
       final stats = await FlashcardProgressService()
           .getCardStats(topic['id'] as String, strict: true);
@@ -145,65 +146,25 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
       final reviewed =
           ids.where((id) => stats[id]?.lastReviewedAt != null).length;
       return result('$reviewed/${ids.length} từ đã học',
-          playable: true, counts: (reviewed: reviewed, total: ids.length));
+          counts: (reviewed: reviewed, total: ids.length));
     } catch (_) {
-      return result(_unknown, playable: lease.isCurrent && playable);
+      return result(_unknown);
     }
   }
 
   Future<void> _details() async {
-    await context.push('/ielts-topic', extra: widget.summary);
-    _refresh();
-  }
-
-  Future<void> _study() async {
-    if (_opening) return;
-    final lease = _scope.capture();
-    if (lease.owner == null) return;
+    if (_openingDetails) return;
+    _openingDetails = true;
     final summary = widget.summary;
     final catalog = widget.catalog;
-    setState(() => _opening = true);
     try {
-      // Re-read current review status on tap; the displayed CTA is not authority.
-      final topic = await catalog
-          .vocabularyTopic(summary)
-          .timeout(const Duration(seconds: 12));
-      lease.validate(writing: true);
-      if (!mounted ||
-          !identical(summary, widget.summary) ||
-          catalog != widget.catalog ||
-          ModalRoute.isCurrentOf(context) != true) {
-        return;
-      }
-      if (!_playable(summary, topic)) {
-        throw StateError('IELTS study has not been approved for this topic');
-      }
-      final arguments = await prepareTopicFlashcardRoute(topic, lease: lease);
-      if (!mounted ||
-          !lease.isCurrent ||
-          !identical(summary, widget.summary) ||
-          catalog != widget.catalog ||
-          ModalRoute.isCurrentOf(context) != true) {
-        return;
-      }
-      await context.push('/flashcard-review', extra: arguments);
-    } catch (_) {
-      if (mounted &&
-          lease.isCurrent &&
-          ModalRoute.isCurrentOf(context) == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Chưa mở được bộ thẻ. Vui lòng thử lại.'),
-          ),
-        );
-      }
+      await context.push('/ielts-topic', extra: summary);
     } finally {
-      if (mounted) {
-        final future = _load();
-        setState(() {
-          _opening = false;
-          _state = future;
-        });
+      _openingDetails = false;
+      if (mounted &&
+          identical(summary, widget.summary) &&
+          catalog == widget.catalog) {
+        _refresh();
       }
     }
   }
@@ -223,31 +184,20 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
             icon: Icons.menu_book_rounded,
             title: widget.summary.title,
             description: state?.progress ??
-                (_scope.owner == null ? _unknown : 'Đang tải tiến độ…'),
+                (_scope.owner == null ? _unknown : _loading),
+            descriptionLayoutSamples: _statusLayout,
             tint: LearnHub.sky,
             onTap: _details,
-            footer: state?.playable == true
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (counts != null) ...[
-                        VocabularyProgressIndicator(
-                          reviewed: counts.reviewed,
-                          total: counts.total,
-                          label: widget.summary.title,
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton(
-                          onPressed: _opening ? null : _study,
-                          child: Text(_opening ? 'Đang mở…' : 'Học bộ thẻ'),
-                        ),
-                      ),
-                    ],
-                  )
-                : null,
+            // Match CEFR's progress-only footer, and keep its height stable
+            // while loading or unavailable. A spacer is not a zero-progress
+            // indicator and exposes no fake percentage to accessibility.
+            footer: counts == null
+                ? const SizedBox(height: 6)
+                : VocabularyProgressIndicator(
+                    reviewed: counts.reviewed,
+                    total: counts.total,
+                    label: widget.summary.title,
+                  ),
           );
         },
       );
