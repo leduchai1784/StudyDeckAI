@@ -666,7 +666,6 @@ void main() {
           final id = ielts ? ieltsId : 'A2';
           bindOpen = true;
           openReview = 'approved';
-          final listPath = ielts ? '/learning/ielts' : '/learning/vocabulary';
           final ns = ielts ? 'ielts_open' : 'cefr';
           final order = ielts ? 0 : 1;
           final summary = VocabularyTopicSummary(
@@ -684,9 +683,32 @@ void main() {
               'lesson_count': topics[ns]!.length,
             }),
           );
-          final router = await open(tester, listPath);
-          tester.view.physicalSize = Size(width, 844);
-          await tester.pump();
+          // Isolate the producer and destination in a neutral parent.
+          // The real list normally remains mounted and legitimately reloads
+          // its current-owner catalog on auth change. That unrelated traffic
+          // must not obscure the strict no-network check of this stale launch.
+          Future<GoRouter> openTopicRouter() async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = Size(width, 844);
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            final router = GoRouter(initialLocation: '/fixture', routes: [
+              GoRoute(
+                path: '/fixture',
+                builder: (_, __) => const Scaffold(body: Text('Fixture')),
+              ),
+              ...userRoutes.whereType<GoRoute>().where((route) =>
+                  route.path == '/ielts-topic' ||
+                  route.path == '/flashcard-review'),
+            ]);
+            addTearDown(router.dispose);
+            await tester.pumpWidget(MaterialApp.router(
+                theme: AppTheme.lightTheme, routerConfig: router));
+            await settle(tester);
+            return router;
+          }
+
+          final router = await openTopicRouter();
           // Use the actual typed loader route, not the duplicate pending
           // topic in the expanded catalog namespace.
           unawaited(router.push<void>('/ielts-topic', extra: summary));
@@ -737,7 +759,7 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump();
           if (ielts) {
-            final denied = await open(tester, listPath);
+            final denied = await openTopicRouter();
             unawaited(denied.push<void>('/ielts-topic', extra: summary));
             await settle(tester);
             expect(find.byType(IeltsTopicScreen), findsOneWidget);
@@ -749,11 +771,13 @@ void main() {
           }
           await switchHomeOwner(tester, a);
           openReview = 'approved';
-          final fresh = await open(tester, listPath);
+          final fresh = await openTopicRouter();
           unawaited(fresh.push<void>('/ielts-topic', extra: summary));
           await settle(tester);
           if (ielts) {
-            await tester.tap(find.text('Học bộ thẻ'));
+            final action = find.text('Học bộ thẻ');
+            await tester.ensureVisible(action);
+            await tester.tap(action);
             await settle(tester);
           }
           expect(find.byType(FlashcardReviewScreen), findsOneWidget);
