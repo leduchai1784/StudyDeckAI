@@ -74,8 +74,7 @@ void main() {
       await tap(find.byKey(const ValueKey('reading-original-passage')));
       expect(tester.state<ScrollableState>(passageList).position.pixels,
           closeTo(passageOffset, 5));
-      await tester.state<ScrollableState>(passageList).position.animateTo(0,
-          duration: const Duration(milliseconds: 100), curve: Curves.linear);
+      tester.state<ScrollableState>(passageList).position.jumpTo(0);
       await tester.pumpAndSettle();
       expect(find.text('A library for bicycles'), findsOneWidget);
       expect(find.textContaining('Đáp án:'), findsNothing);
