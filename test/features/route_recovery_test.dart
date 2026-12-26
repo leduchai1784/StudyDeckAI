@@ -181,7 +181,7 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.text('Gợi ý câu hỏi'), findsNothing);
     expect(find.text('Giải thích ngữ pháp'), findsNothing);
-    await tester.tap(find.text('Mở AI Tutor'));
+    await tester.tap(find.text('Mở hội thoại'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
     expect(find.text('Chat fixture'), findsOneWidget);
