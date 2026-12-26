@@ -254,9 +254,9 @@ void main() {
     expect(condition(), true);
   }
 
-  Future<void> open(WidgetTester tester, {GlobalKey? shot}) async {
+  Future<void> open(WidgetTester tester, {GlobalKey? shot, bool dark = false}) async {
     await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         builder: (context, child) => shot == null
             ? child!
             : RepaintBoundary(key: shot, child: child),
@@ -293,8 +293,20 @@ void main() {
       expect(find.text('Nộp đề'), findsNothing);
     });
   }
+  void expectReadable(WidgetTester tester, Finder finder, Color background) {
+    final widget = tester.widget<Text>(finder);
+    final foreground = widget.style?.color ??
+        DefaultTextStyle.of(tester.element(finder)).style.color;
+    expect(foreground, isNotNull);
+    final f = foreground!.computeLuminance();
+    final b = background.computeLuminance();
+    final ratio = f > b ? (f + .05) / (b + .05) : (b + .05) / (f + .05);
+    expect(ratio, greaterThanOrEqualTo(4.5));
+  }
+
   for (final width in [320.0,390.0]) {
-    testWidgets('actual Cambridge route submits once, retries frozen answers and reviews at $width',
+    for (final dark in [false, true]) {
+    testWidgets('actual Cambridge route submits once, retries frozen answers and reviews at $width (${dark ? 'dark' : 'light'})',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width,844);
@@ -321,11 +333,11 @@ void main() {
         await tester.runAsync(() async {
           final image = await boundary.toImage(pixelRatio: 2);
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          File('$capture/${width.toInt()}-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+          File('$capture/${dark ? 'dark-' : ''}${width.toInt()}-$name.png').writeAsBytesSync(png!.buffer.asUint8List());
           image.dispose();
         });
       }
-      await open(tester, shot: shot);
+      await open(tester, shot: shot, dark: dark);
       final entry = find.text('Làm bài chấm điểm (40 câu)');
       await waitFor(tester, () => entry.evaluate().isNotEmpty);
       await tester.ensureVisible(entry);
@@ -339,6 +351,11 @@ void main() {
       expect(find.text('Đã trả lời 0/40 câu'), findsOneWidget);
       expect(find.text('Part 1'), findsOneWidget);
       expect(find.text('Part 4'), findsOneWidget);
+      final partChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Part 1'));
+      expect(partChip.selected, true);
+      expect(partChip.selectedColor, AppColors.sky);
+      expect(partChip.checkmarkColor, AppColors.ink);
+      expectReadable(tester, find.text('Part 1'), AppColors.sky);
       await frame('practice');
       // Open settings without touching the media plugin or the fixture URL.
       final callCountBeforeSettings = server.calls.length;
@@ -348,8 +365,11 @@ void main() {
       expect(find.text('Giọng đọc máy'), findsNothing);
       await tester.tap(find.text('1.25x'));
       await tester.pumpAndSettle();
-      expect(tester.widget<ChoiceChip>(
-          find.widgetWithText(ChoiceChip, '1.25x')).selected, true);
+      final rateChip = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '1.25x'));
+      expect(rateChip.selected, true);
+      expect(rateChip.selectedColor, AppColors.sky);
+      expect(rateChip.checkmarkColor, AppColors.ink);
+      expectReadable(tester, find.text('1.25x'), AppColors.sky);
       await frame('settings');
       await tester.tap(find.byTooltip('Đóng'));
       await tester.pumpAndSettle();
@@ -364,6 +384,10 @@ void main() {
       await tester.tap(choice);
       await tester.pump();
       expect(find.text('Đã trả lời 2/40 câu'), findsOneWidget);
+      final answerChip = tester.widget<ChoiceChip>(choice);
+      expect(answerChip.selectedColor, AppColors.sky);
+      expect(answerChip.checkmarkColor, AppColors.ink);
+      expectReadable(tester, find.text('A. Option one'), AppColors.sky);
       await tester.tap(find.text('Nộp đề'));
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Còn 38 câu bỏ trống.'),findsOneWidget);
@@ -380,6 +404,7 @@ void main() {
       expect(server.submissions[0],{questionId(1):'fixture',questionId(2):'A'});
       expect(find.text('Sai 1 • Bỏ trống 38'),findsOneWidget);
       expect(find.text('2.5%'), findsOneWidget);
+      expectReadable(tester, find.text('2.5%'), AppColors.mint);
       expect(find.text('Đã trả lời 2/40 câu'), findsOneWidget);
       await waitFor(tester, () => find.text('Tải lại đáp án').evaluate().isNotEmpty);
       await tester.tap(find.text('Tải lại đáp án'));
@@ -397,6 +422,9 @@ void main() {
       expect(find.text('Part 1 · Câu 2'), findsOneWidget);
       expect(find.text('A. Option one'), findsOneWidget);
       expect(find.text('B. Option two'), findsOneWidget);
+      expectReadable(tester, find.text('B. Option two'), AppColors.mint);
+      expectReadable(tester, find.text('A. Option one'),
+          (dark ? AppColors.dark : AppColors.light).errorContainer);
       expect(find.text('1/1'), findsOneWidget);
       expect(find.byTooltip('Nghe âm thanh gốc'), findsOneWidget);
       await frame('review');
@@ -431,6 +459,7 @@ void main() {
       expect(find.textContaining('Cần phiên đăng nhập hiện tại'),findsOneWidget);
       expect(tester.takeException(),isNull);
     });
+    }
   }
   testWidgets('scored Listening at 320dp large text can open and close settings',
       (tester) async {
