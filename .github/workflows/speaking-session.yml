@@ -9,6 +9,7 @@ on:
       - 'lib/core/storage/scoped_temporary_files.dart'
       - 'test/features/speaking_recording_flow_test.dart'
       - 'test/features/speaking_cloud_screens_test.dart'
+      - 'test/features/speaking_part23_catalog_test.dart'
       - '.github/workflows/speaking-session.yml'
 
 permissions:
@@ -37,18 +38,18 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Verify catalog contrast fixtures
-        run: flutter test --no-pub test/features/speaking_cloud_screens_test.dart
+        run: flutter test --no-pub test/features/speaking_cloud_screens_test.dart test/features/speaking_part23_catalog_test.dart
       - name: Exercise actual widget with fake platform media and capture
         run: |
           export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/speaking-capture"
           mkdir -p "$SPEAKING_CAPTURE_DIR"
           flutter test --no-pub test/features/speaking_recording_flow_test.dart
           for width in 320 390; do
-            for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09b-basic-catalog 10-basic-audio 14c-full-summary 16-summary; do
+            for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09b-basic-catalog 10-basic-audio 11-cue-list 11b-cue-detail 14c-full-summary 16-summary; do
               test -s "$SPEAKING_CAPTURE_DIR/$width-$frame.png"
             done
           done
-          for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09b-basic-catalog 10-basic-audio; do
+          for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09b-basic-catalog 10-basic-audio 11-cue-list 11b-cue-detail; do
             test -s "$SPEAKING_CAPTURE_DIR/390-dark-$frame.png"
           done
       - name: Upload synthetic fixture screenshots
@@ -66,6 +67,8 @@ jobs:
             ${{ runner.temp }}/speaking-capture/*-05-recording.png
             ${{ runner.temp }}/speaking-capture/*-07-answer.png
             ${{ runner.temp }}/speaking-capture/*-10-basic-audio.png
+            ${{ runner.temp }}/speaking-capture/*-11-cue-list.png
+            ${{ runner.temp }}/speaking-capture/*-11b-cue-detail.png
             ${{ runner.temp }}/speaking-capture/*-14c-full-summary.png
             ${{ runner.temp }}/speaking-capture/*-16-summary.png
           if-no-files-found: error

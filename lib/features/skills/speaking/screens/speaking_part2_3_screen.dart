@@ -1,13 +1,14 @@
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
 import '../data/speaking_forecast_repository.dart';
 import 'speaking_practice_screen.dart';
-import '../../../../shared/widgets/app_back_button.dart';
 
 class SpeakingPart23Screen extends StatefulWidget {
   const SpeakingPart23Screen({super.key});
@@ -18,13 +19,13 @@ class SpeakingPart23Screen extends StatefulWidget {
 
 class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
   final String _selectedQuarter = 'Q3-2026';
-  String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-
+  final ScrollController _scrollController = ScrollController();
+  String _searchQuery = '';
   List<SpeakingTopic> _topics = [];
   bool _isLoading = true;
   bool _loadFailed = false;
-  final Set<String> _expandedTopicIds = {};
+  bool _opening = false;
 
   @override
   void initState() {
@@ -35,6 +36,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -54,670 +56,509 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
       }
       return;
     }
-    if (mounted) {
-      final loaded = SpeakingForecastRepository.getAllTopics()
-          .where((t) => t.partNumber == 2)
+    if (!mounted) return;
+    setState(() {
+      _topics = SpeakingForecastRepository.getAllTopics()
+          .where((t) => t.partNumber == 2 && t.quarter == _selectedQuarter)
           .toList();
-      setState(() {
-        _topics = loaded;
-        _isLoading = false;
-        // Không tự động mở bất kỳ thẻ nào khi vào màn hình
-      });
-    }
+      _isLoading = false;
+    });
   }
 
-  void _copyTopicData(SpeakingTopic topic) {
-    final cueQ = topic.questions.firstWhere(
-      (q) => q.part == SpeakingPart.part2,
-      orElse: () => topic.questions.first,
-    );
-    final p3Questions =
-        topic.questions.where((q) => q.part == SpeakingPart.part3).toList();
+  void _search(String value) {
+    setState(() => _searchQuery = value.trim());
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
 
-    final buffer = StringBuffer();
-    buffer.writeln('PART 2 CUE CARD & PART 3 DISCUSSION: ${topic.title}');
-    buffer.writeln('Dịch nghĩa: ${topic.titleVi}');
-    buffer.writeln('---------------------------');
-    buffer.writeln('You should say:');
-    if (cueQ.cueCardPrompts != null) {
-      for (final p in cueQ.cueCardPrompts!) {
-        buffer.writeln('  • $p');
+  Future<void> _openTopic(SpeakingTopic topic, {required bool practice}) async {
+    if (_opening || !mounted) return;
+    FocusScope.of(context).unfocus();
+    _opening = true;
+    try {
+      if (practice) {
+        final index = topic.questions
+            .indexWhere((question) => question.part == SpeakingPart.part2);
+        if (index < 0) return;
+        await Navigator.of(context).push<void>(_practiceRoute(topic, index));
+      } else {
+        await Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => _SpeakingPart23Detail(topic: topic),
+        ));
       }
+    } finally {
+      _opening = false;
     }
-    if (p3Questions.isNotEmpty) {
-      buffer.writeln('\nPART 3 DISCUSSION QUESTIONS:');
-      for (int i = 0; i < p3Questions.length; i++) {
-        buffer.writeln('Q${i + 1}. ${p3Questions[i].questionText}');
-      }
-    }
-
-    Clipboard.setData(ClipboardData(text: buffer.toString()));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content:
-            Text('Đã sao chép chủ đề Part 2–3 "${topic.title}" vào bộ nhớ tạm'),
-        duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF1E293B),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final allP23Topics = _topics.isNotEmpty
-        ? _topics
-        : SpeakingForecastRepository.getAllTopics()
-            .where((t) => t.partNumber == 2)
-            .toList();
-
-    // 1. Quý
-    var displayed =
-        allP23Topics.where((t) => t.quarter == _selectedQuarter).toList();
-
-    // 2. Search
-    if (_searchQuery.isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
-      displayed = displayed.where((t) {
-        return t.title.toLowerCase().contains(q) ||
-            t.titleVi.toLowerCase().contains(q) ||
-            t.questions.any((item) =>
-                item.questionText.toLowerCase().contains(q) ||
-                (item.cueCardPrompts ?? [])
-                    .any((p) => p.toLowerCase().contains(q)));
-      }).toList();
-    }
-
+    final colors = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final query = _searchQuery.toLowerCase();
+    final displayed = _topics.where((topic) {
+      if (query.isEmpty) return true;
+      return topic.title.toLowerCase().contains(query) ||
+          topic.titleVi.toLowerCase().contains(query) ||
+          topic.questions.any((question) =>
+              question.questionText.toLowerCase().contains(query) ||
+              (question.cueCardPrompts ?? [])
+                  .any((prompt) => prompt.toLowerCase().contains(query)));
+    }).toList();
+    final discussionCount = displayed.fold<int>(
+      0,
+      (count, topic) => count + _discussionQuestions(topic).length,
+    );
     return Scaffold(
-      backgroundColor: AppColors.of(context).surfaceContainerLow,
+      backgroundColor: colors.surfaceContainerLow,
       appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0.5,
+        backgroundColor: colors.surface,
         leading: const AppBackButton(),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Part 2–3 · Cue Card và thảo luận',
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.of(context).onSurface,
-                  ),
-            ),
-            Text(
-              'Cue Card Part 2 và câu hỏi mở rộng Part 3',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
-            ),
-          ],
-        ),
+        title: const _Part23Title(
+            title: 'Part 2–3', subtitle: 'Cue Card và thảo luận'),
+        toolbarHeight: 54 + MediaQuery.textScalerOf(context).scale(16),
       ),
       body: ResponsiveContent(
-          child: _loadFailed
-              ? Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: _loadFailed
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text('Không thể tải chủ đề Speaking.'),
-                  TextButton(
-                      onPressed: _loadTopics, child: const Text('Thử lại')),
-                ]))
-              : _isLoading && _topics.isEmpty
-                  ? const Center(child: CustomLoading())
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 2. Search Bar
-                          TextField(
-                            controller: _searchController,
-                            onChanged: (val) =>
-                                setState(() => _searchQuery = val.trim()),
-                            decoration: InputDecoration(
-                              hintText:
-                                  'Tìm chủ đề Part 2–3 (Describe a person, gift, movie...)...',
-                              hintStyle: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium!
-                                  .copyWith(
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant),
-                              prefixIcon: Icon(Icons.search_rounded,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                  size: AppDimensions.iconSmall),
-                              suffixIcon: _searchQuery.isNotEmpty
-                                  ? IconButton(
-                                      icon: Icon(Icons.close_rounded,
-                                          size: AppDimensions.iconSmall,
-                                          color: AppColors.of(context)
-                                              .onSurfaceVariant),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() => _searchQuery = '');
-                                      },
-                                    )
-                                  : null,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 11),
-                              filled: true,
-                              fillColor: AppColors.of(context).surface,
-                              isDense: true,
-                              border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.input),
-                                borderSide: BorderSide(
-                                    color:
-                                        AppColors.of(context).outlineVariant),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.input),
-                                borderSide: BorderSide(
-                                    color:
-                                        AppColors.of(context).outlineVariant),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.input),
-                                borderSide: BorderSide(
-                                    color: AppColors.of(context).primary,
-                                    width: 1.5),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpace.s12),
-
-                          // 3. Kết Quả Header
-                          Wrap(
-                            runSpacing: AppSpace.s8,
-                            alignment: WrapAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Danh sách 66 chủ đề (${displayed.length})',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall!
-                                    .copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant,
-                                    ),
-                              ),
-                              if (_searchQuery.isNotEmpty)
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _searchQuery = '';
+                  TextButton(onPressed: _loadTopics, child: const Text('Thử lại')),
+                ]),
+              )
+            : _isLoading
+                ? const Center(child: CustomLoading())
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          key: const ValueKey('speaking-part23-search'),
+                          controller: _searchController,
+                          onChanged: _search,
+                          decoration: InputDecoration(
+                            hintText: 'Tìm chủ đề hoặc câu hỏi',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _searchQuery.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Xóa tìm kiếm',
+                                    onPressed: () {
                                       _searchController.clear();
-                                    });
-                                  },
-                                  child: Text(
-                                    'Xóa tìm kiếm',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium!
-                                        .copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.of(context).primary,
-                                        ),
+                                      _search('');
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
                                   ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-
-                          // 4. Danh Sách Topic Cards
-                          if (displayed.isEmpty)
-                            Container(
-                              padding: const EdgeInsets.all(36),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: AppColors.of(context).surface,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                    color: AppColors.of(context).outline,
-                                    width: 1.5),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(Icons.search_off_rounded,
-                                      size: 44,
-                                      color: AppColors.of(context)
-                                          .onSurfaceVariant),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    'Không tìm thấy chủ đề nào cho "$_searchQuery"',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium!
-                                        .copyWith(
-                                            color: AppColors.of(context)
-                                                .onSurfaceVariant),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              ),
-                            )
-                          else
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: displayed.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 14),
-                              itemBuilder: (context, index) {
-                                final topic = displayed[index];
-                                final isExpanded =
-                                    _expandedTopicIds.contains(topic.id);
-                                return _buildTopicCard(topic, isExpanded);
-                              },
+                            hintStyle: textTheme.bodyMedium?.copyWith(
+                                color: colors.onSurfaceVariant),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.input),
                             ),
-                          const SizedBox(height: AppSpace.s40),
-                        ],
-                      ),
-                    )),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 12),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          '${displayed.length} chủ đề · $discussionCount câu Part 3',
+                          style: textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: displayed.isEmpty
+                              ? ListView(
+                                  controller: _scrollController,
+                                  children: [
+                                    Container(
+                                      decoration: LearnHub.surface(context),
+                                      padding: const EdgeInsets.all(24),
+                                      child: Column(
+                                        children: [
+                                          Icon(Icons.search_off_rounded,
+                                              size: 40,
+                                              color: colors.onSurfaceVariant),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            _searchQuery.isEmpty
+                                                ? 'Chưa có chủ đề Part 2–3'
+                                                : 'Không tìm thấy chủ đề nào cho "$_searchQuery"',
+                                            textAlign: TextAlign.center,
+                                            style: textTheme.bodyMedium?.copyWith(
+                                                color: colors.onSurfaceVariant),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : ListView.separated(
+                                  key: const ValueKey('speaking-part23-catalog-list'),
+                                  controller: _scrollController,
+                                  padding: const EdgeInsets.only(
+                                      right: 3, bottom: 20),
+                                  itemCount: displayed.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: 12),
+                                  itemBuilder: (_, index) {
+                                    final topic = displayed[index];
+                                    return _Part23TopicCard(
+                                      key: ValueKey('speaking-part23-topic-${topic.id}'),
+                                      topic: topic,
+                                      onPractice: () => _openTopic(topic, practice: true),
+                                      onView: () => _openTopic(topic, practice: false),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+      ),
     );
   }
+}
 
-  Widget _buildTopicCard(SpeakingTopic topic, bool isExpanded) {
-    final cueQ = topic.questions.firstWhere(
-      (q) => q.part == SpeakingPart.part2,
-      orElse: () => topic.questions.first,
-    );
-    final prompts = cueQ.cueCardPrompts ?? [];
-    final p3Questions =
-        topic.questions.where((q) => q.part == SpeakingPart.part3).toList();
+List<SpeakingQuestion> _discussionQuestions(SpeakingTopic topic) =>
+    topic.questions.where((q) => q.part == SpeakingPart.part3).toList();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.of(context).outline),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
+MaterialPageRoute<void> _practiceRoute(SpeakingTopic topic, int index) =>
+    MaterialPageRoute<void>(
+      settings: activeStudyRouteSettings,
+      builder: (_) => SpeakingPracticeScreen(
+        topic: topic,
+        initialQuestionIndex: index,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Card with InkWell so tapping anywhere expands/collapses
-          Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () {
-                setState(() {
-                  if (isExpanded) {
-                    _expandedTopicIds.remove(topic.id);
-                  } else {
-                    _expandedTopicIds.add(topic.id);
-                  }
-                });
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(14),
+    );
+
+class _Part23Title extends StatelessWidget {
+  const _Part23Title({required this.title, required this.subtitle});
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: text.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold, color: colors.onSurface)),
+        Text(subtitle, style: text.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant)),
+      ],
+    );
+  }
+}
+
+class _Part23TopicCard extends StatelessWidget {
+  const _Part23TopicCard({
+    super.key,
+    required this.topic,
+    required this.onPractice,
+    required this.onView,
+  });
+  final SpeakingTopic topic;
+  final VoidCallback onPractice;
+  final VoidCallback onView;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final cues = topic.questions
+        .where((q) => q.part == SpeakingPart.part2)
+        .length;
+    final primaryLabelColor = colors.brightness == Brightness.dark
+        ? colors.onPrimary
+        : Colors.white;
+    final primaryBackground = colors.brightness == Brightness.dark
+        ? colors.primary
+        : LearnHub.ink;
+    final practice = ElevatedButton.icon(
+      onPressed: cues > 0 ? onPractice : null,
+      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+      label: Text('Luyện tập',
+          style: text.labelLarge?.copyWith(
+              color: cues > 0 ? primaryLabelColor : colors.onSurfaceVariant)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: primaryBackground,
+        foregroundColor: primaryLabelColor,
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+        minimumSize: const Size(0, AppDimensions.touchTarget),
+        elevation: 0,
+      ),
+    );
+    final preview = OutlinedButton.icon(
+      onPressed: onView,
+      icon: const Icon(Icons.article_outlined, size: 18),
+      label: const Text('Xem đề'),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: LearnHub.sky,
+        foregroundColor: LearnHub.ink,
+        side: const BorderSide(color: LearnHub.ink),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+        minimumSize: const Size(0, AppDimensions.touchTarget),
+      ),
+    );
+    return DecoratedBox(
+      decoration: LearnHub.surface(context, radius: AppRadius.card),
+      child: Material(
+        color: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: onView,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Tầng 1: Top Badges
-                    Wrap(
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).primaryContainer,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'PART 2–3',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).primary,
-                                ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2.5),
-                          decoration: BoxDecoration(
-                            color: AppColors.of(context).surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                                color: AppColors.of(context).outline,
-                                width: 1.5),
-                          ),
-                          child: Text(
-                            'Cue Card + ${p3Questions.length} câu Part 3',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Tầng 2: Title & Subtitle (Full-width, đồng đều chiều cao)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Text(
-                        topic.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.titleMedium!.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.of(context).onSurface,
-                                  height: 1.3,
-                                ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      topic.titleVi,
-                      style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.of(context).onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: AppSpace.s12),
-
-                    // Tầng 3: Action Buttons Bar
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                settings: activeStudyRouteSettings,
-                                builder: (context) => SpeakingPracticeScreen(
-                                  topic: topic,
-                                  initialQuestionIndex: 0,
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded,
-                              size: AppDimensions.iconExtraSmall),
-                          label: Text(
-                            'Luyện tập',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onPrimary,
-                                ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.of(context).primary,
-                            foregroundColor: AppColors.of(context).onPrimary,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            minimumSize: const Size(AppDimensions.touchTarget,
-                                AppDimensions.buttonMinHeight),
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.button),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        IconButton(
-                          tooltip: 'Sao chép chủ đề',
-                          onPressed: () => _copyTopicData(topic),
-                          icon: const Icon(Icons.copy_rounded, size: 18),
-                        ),
-                        Wrap(
-                          runSpacing: AppSpace.s8,
-                          children: [
-                            Text(
-                              isExpanded ? 'Thu gọn' : 'Chi tiết',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium!
-                                  .copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: isExpanded
-                                        ? AppColors.of(context).primary
-                                        : AppColors.of(context)
-                                            .onSurfaceVariant,
-                                  ),
-                            ),
-                            const SizedBox(width: 2),
-                            Icon(
-                              isExpanded
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                              size: AppDimensions.iconSmall,
-                              color: isExpanded
-                                  ? AppColors.of(context).primary
-                                  : AppColors.of(context).onSurfaceVariant,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    Text(topic.title,
+                        style: text.titleSmall?.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w700,
+                          height: 1.4,
+                        )),
+                    const SizedBox(height: 5),
+                    Text('Part 2 · $cues Cue Card  /  Part 3 · '
+                        '${_discussionQuestions(topic).length} câu',
+                        style: text.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant)),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(height: 10),
+              LayoutBuilder(builder: (context, constraints) {
+                final largeText = MediaQuery.textScalerOf(context).scale(14) > 17;
+                if (constraints.maxWidth < 250 || largeText) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [practice, const SizedBox(height: 8), preview],
+                  );
+                }
+                return Row(children: [
+                  Expanded(child: practice),
+                  const SizedBox(width: 8),
+                  Expanded(child: preview),
+                ]);
+              }),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+}
 
-          // Content Accordion: Cue Card Box + Part 3 Questions
-          if (isExpanded) ...[
-            Divider(
-                height: 1, color: AppColors.of(context).surfaceContainerHigh),
+class _SpeakingPart23Detail extends StatefulWidget {
+  const _SpeakingPart23Detail({required this.topic});
+  final SpeakingTopic topic;
+
+  @override
+  State<_SpeakingPart23Detail> createState() => _SpeakingPart23DetailState();
+}
+
+class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
+  bool _opening = false;
+
+  void _practiceAt(int index) {
+    if (_opening || index < 0 || index >= widget.topic.questions.length) return;
+    _opening = true;
+    // The practice screen's existing exit goes back to the retained catalog,
+    // including its search and scroll position, rather than an extra preview.
+    Navigator.of(context).pushReplacement<void, void>(
+        _practiceRoute(widget.topic, index));
+  }
+
+  Future<void> _copyTopic() async {
+    final topic = widget.topic;
+    final index = topic.questions
+        .indexWhere((question) => question.part == SpeakingPart.part2);
+    final buffer = StringBuffer()
+      ..writeln('PART 2 CUE CARD & PART 3 DISCUSSION: ${topic.title}')
+      ..writeln('Dịch nghĩa: ${topic.titleVi}')
+      ..writeln('---------------------------');
+    if (index >= 0) {
+      final cue = topic.questions[index];
+      buffer.writeln(cue.questionText);
+      final prompts = cue.cueCardPrompts ?? [];
+      if (prompts.isNotEmpty) {
+        buffer.writeln('You should say:');
+        for (final prompt in prompts) {
+          buffer.writeln('  • $prompt');
+        }
+      }
+    }
+    final discussion = _discussionQuestions(topic);
+    if (discussion.isNotEmpty) {
+      buffer.writeln('\nPART 3 DISCUSSION QUESTIONS:');
+      for (var i = 0; i < discussion.length; i++) {
+        buffer.writeln('Q${i + 1}. ${discussion[i].questionText}');
+      }
+    }
+    try {
+      await Clipboard.setData(ClipboardData(text: buffer.toString()));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã sao chép chủ đề Part 2–3')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể sao chép. Vui lòng thử lại.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topic = widget.topic;
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final cueIndex = topic.questions
+        .indexWhere((question) => question.part == SpeakingPart.part2);
+    final cue = cueIndex < 0 ? null : topic.questions[cueIndex];
+    final discussion = _discussionQuestions(topic);
+    final prompts = cue?.cueCardPrompts ?? const <String>[];
+    return Scaffold(
+      backgroundColor: colors.surfaceContainerLow,
+      appBar: AppBar(
+        backgroundColor: colors.surface,
+        leading: const AppBackButton(),
+        title: const _Part23Title(
+            title: 'Part 2–3', subtitle: 'Xem toàn bộ câu hỏi'),
+        toolbarHeight: 54 + MediaQuery.textScalerOf(context).scale(16),
+      ),
+      body: ResponsiveContent(
+        child: SingleChildScrollView(
+          key: const ValueKey('speaking-part23-detail-list'),
+          padding: const EdgeInsets.fromLTRB(14, 12, 17, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              color: AppColors.of(context).surfaceContainerLow,
+              padding: const EdgeInsets.all(14),
+              decoration: LearnHub.surface(context, radius: AppRadius.card),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Hộp Cue Card You should say
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFBEB),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                  Row(children: [
+                    Expanded(
+                      child: Text('PART 2 · CUE CARD',
+                          style: text.labelMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.bold)),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                    IconButton(
+                      tooltip: 'Sao chép chủ đề',
+                      onPressed: _copyTopic,
+                      icon: const Icon(Icons.copy_rounded),
+                    ),
+                  ]),
+                  Text(cue?.questionText ?? topic.title,
+                      style: text.titleMedium?.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.bold, height: 1.35)),
+                  if (prompts.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text('You should say:',
+                        style: text.titleSmall?.copyWith(
+                            color: colors.onSurface, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 5),
+                    for (final prompt in prompts)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFB45309),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                'CUE CARD',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium!
-                                    .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white),
-                              ),
-                            ),
-                            Text(
-                              'Chuẩn bị: 1 phút • Trình bày: 2 phút',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium!
-                                  .copyWith(
-                                      color: const Color(0xFF78350F),
-                                      fontWeight: FontWeight.w500),
-                            ),
+                            Text('• ', style: text.bodyMedium?.copyWith(
+                                color: colors.onSurface, fontWeight: FontWeight.bold)),
+                            Expanded(child: Text(prompt,
+                                style: text.bodyMedium?.copyWith(
+                                    color: colors.onSurface, height: 1.4))),
                           ],
                         ),
-                        const SizedBox(height: AppSpace.s8),
-                        if (prompts.isNotEmpty) ...[
-                          Text(
-                            'You should say:',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium!
-                                .copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF92400E)),
-                          ),
-                          const SizedBox(height: AppSpace.s4),
-                          ...prompts.map(
-                            (p) => Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('• ',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall!
-                                          .copyWith(
-                                              color: const Color(0xFFB45309),
-                                              fontWeight: FontWeight.bold)),
-                                  Expanded(
-                                    child: Text(
-                                      p,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall!
-                                          .copyWith(
-                                              color: const Color(0xFF78350F),
-                                              height: 1.3),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  // Part 3 Questions
-                  if (p3Questions.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Wrap(
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        Icon(Icons.forum_outlined,
-                            size: AppDimensions.iconExtraSmall,
-                            color: AppColors.of(context).primary),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Part 3 Follow-up Questions (${p3Questions.length}):',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall!
-                              .copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.of(context).onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpace.s8),
-                    ...p3Questions.map((q) {
-                      final originalIndex = topic.questions.indexOf(q);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                settings: activeStudyRouteSettings,
-                                builder: (context) => SpeakingPracticeScreen(
-                                  topic: topic,
-                                  initialQuestionIndex:
-                                      originalIndex >= 0 ? originalIndex : 0,
-                                ),
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(8),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 7),
-                            decoration: BoxDecoration(
-                              color: AppColors.of(context).surface,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                  color: AppColors.of(context).outline,
-                                  width: 1.5),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Q. ',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall!
-                                      .copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.of(context).primary,
-                                      ),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    q.questionText,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall!
-                                        .copyWith(
-                                          fontWeight: FontWeight.w500,
-                                          color:
-                                              AppColors.of(context).onSurface,
-                                          height: 1.35,
-                                        ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.mic_none_rounded,
-                                  size: AppDimensions.iconExtraSmall,
-                                  color: AppColors.of(context).onSurfaceVariant,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
+                      ),
                   ],
                 ],
               ),
             ),
-          ],
-        ],
+            const SizedBox(height: 18),
+            Text('PART 3 · ${discussion.length} câu thảo luận',
+                style: text.titleSmall?.copyWith(
+                    color: colors.onSurface, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            for (var i = 0; i < discussion.length; i++) ...[
+              Material(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  key: ValueKey('speaking-part23-detail-question-${discussion[i].id}'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _practiceAt(topic.questions.indexOf(discussion[i])),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text('${i + 1}',
+                              key: ValueKey('speaking-part23-question-number-${i + 1}'),
+                              style: text.labelMedium?.copyWith(
+                                  color: colors.onSurface,
+                                  fontWeight: FontWeight.bold)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(discussion[i].questionText,
+                            style: text.bodyMedium?.copyWith(
+                                color: colors.onSurface, height: 1.4))),
+                        const SizedBox(width: 6),
+                        Icon(Icons.chevron_right_rounded,
+                            size: 18, color: colors.onSurfaceVariant),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (i < discussion.length - 1) const SizedBox(height: 6),
+            ],
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: cueIndex >= 0 ? () => _practiceAt(cueIndex) : null,
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, AppDimensions.touchTarget),
+                      backgroundColor: LearnHub.green,
+                      foregroundColor: LearnHub.ink),
+                  child: const Text('Luyện tập từ Part 2',
+                      textAlign: TextAlign.center),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
