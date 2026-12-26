@@ -178,8 +178,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('🎉 Cập nhật ảnh đại diện thành công!'),
-                    backgroundColor: Colors.green,
+                    content: Text('🎉 Cập nhật ảnh đại diện thành công!',
+                        style: TextStyle(color: AppColors.ink)),
+                    backgroundColor: AppTheme.brandSuccess,
                   ),
                 );
               }
@@ -190,7 +191,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                      content: Text('❌ $msg'), backgroundColor: Colors.red),
+                      content: Text('❌ $msg',
+                          style: TextStyle(color: AppColors.of(context).onError)),
+                      backgroundColor: AppColors.of(context).error),
                 );
               }
               return false;
@@ -205,7 +208,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text('Lỗi tải/chụp ảnh: $e'), backgroundColor: Colors.red),
+            content: Text('Lỗi tải/chụp ảnh: $e',
+                style: TextStyle(color: AppColors.of(context).onError)),
+            backgroundColor: AppColors.of(context).error),
       );
     }
   }
@@ -314,7 +319,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (fullName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Vui lòng nhập Họ và Tên của bạn.'),
+          content: Text('Vui lòng nhập Họ và Tên của bạn.',
+              style: TextStyle(color: AppColors.ink)),
           backgroundColor: AppTheme.brandAccent,
         ),
       );
@@ -378,7 +384,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (res['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('🎉 Cập nhật thông tin hồ sơ thành công!'),
+          content: Text('🎉 Cập nhật thông tin hồ sơ thành công!',
+              style: TextStyle(color: AppColors.ink)),
           backgroundColor: AppTheme.brandSuccess,
         ),
       );
@@ -388,7 +395,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           res['message'] as String? ?? 'Cập nhật thất bại. Vui lòng thử lại.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('❌ $msg'),
+          content: Text('❌ $msg',
+              style: TextStyle(color: AppColors.of(context).onError)),
           backgroundColor: AppColors.of(context).error,
         ),
       );
@@ -501,8 +509,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                         shape: BoxShape.circle),
                                     child: Center(
                                         child: CustomLoading(
-                                            color: AppColors.of(context)
-                                                .onPrimary)),
+                                            color: Colors.white)),
                                   ),
                                 ),
                             ]),
