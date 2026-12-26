@@ -802,15 +802,10 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
     await capture(tester, '02-catalog');
-    final subtopic = find
-        .ancestor(
-          of: find.text('So sánh hai địa điểm'),
-          matching: find.byType(InkWell),
-        )
-        .first;
-    await tester.ensureVisible(subtopic);
+    final lesson = find.byKey(const ValueKey('grammar-lesson-grm_test'));
+    await tester.ensureVisible(lesson);
     await tester.pumpAndSettle();
-    await tester.tap(subtopic);
+    await tester.tap(lesson);
     await settle(tester);
     expect(
       tester
@@ -841,7 +836,7 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await settle(tester);
         Future<void> enterLesson() async {
-          await tap(tester, find.text('Phần luyện thứ nhất').first);
+          await tap(tester, find.byKey(const ValueKey('grammar-lesson-grm_multiple_sections')));
           expect(find.text('Lý thuyết'), findsWidgets);
           await toPractice(tester);
         }
