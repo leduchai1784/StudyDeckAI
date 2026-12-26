@@ -1,27 +1,137 @@
-import '../../../../app/routes/study_time_tracking.dart';
-import '../../../../core/widgets/custom_loading.dart';
-import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../app/theme.dart';
-import '../../../../shared/widgets/learn_hub.dart';
+import '../../../../core/storage/user_scope.dart';
+import '../../../../core/widgets/custom_loading.dart';
 import '../../../../services/listening_service.dart';
+import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../shared/widgets/app_back_button.dart';
+import '../../../../shared/widgets/learn_hub.dart';
 import '../models/listening_test_model.dart';
-import 'listening_result_screen.dart';
+
+/// Media is lazy and can be replaced by a deterministic offline fixture.
+abstract interface class ListeningReferenceAudio {
+  Stream<Duration> get duration;
+  Stream<Duration> get position;
+  Stream<void> get completed;
+  Future<void> prepare(String url);
+  Future<void> resume();
+  Future<void> pause();
+  Future<void> seek(Duration duration);
+  Future<void> setRate(double rate);
+  Future<void> stop();
+  Future<void> dispose();
+}
+
+class _PluginReferenceAudio implements ListeningReferenceAudio {
+  final _player = AudioPlayer();
+  @override
+  Stream<Duration> get duration => _player.onDurationChanged;
+  @override
+  Stream<Duration> get position => _player.onPositionChanged;
+  @override
+  Stream<void> get completed => _player.onPlayerComplete;
+  @override
+  Future<void> prepare(String url) => _player.setSource(UrlSource(url));
+  @override
+  Future<void> resume() => _player.resume();
+  @override
+  Future<void> pause() => _player.pause();
+  @override
+  Future<void> seek(Duration duration) => _player.seek(duration);
+  @override
+  Future<void> setRate(double rate) => _player.setPlaybackRate(rate);
+  @override
+  Future<void> stop() => _player.stop();
+  @override
+  Future<void> dispose() => _player.dispose();
+}
+
+abstract interface class ListeningReferenceSpeech {
+  Stream<void> get completed;
+  Stream<void> get failed;
+  Future<void> prepare(String language, double speed);
+  Future<void> speak(String text);
+  Future<void> stop();
+  Future<void> dispose();
+}
+
+class _PluginReferenceSpeech implements ListeningReferenceSpeech {
+  final _tts = FlutterTts();
+  final _complete = StreamController<void>.broadcast();
+  final _failed = StreamController<void>.broadcast();
+  int _configurationGeneration = 0;
+
+  _PluginReferenceSpeech() {
+    _tts.setCompletionHandler(() {
+      if (!_complete.isClosed) _complete.add(null);
+    });
+    _tts.setErrorHandler((_) {
+      if (!_failed.isClosed) _failed.add(null);
+    });
+  }
+
+  @override
+  Stream<void> get completed => _complete.stream;
+  @override
+  Stream<void> get failed => _failed.stream;
+  @override
+  Future<void> prepare(String language, double speed) async {
+    final generation = ++_configurationGeneration;
+    await _tts.setLanguage(language);
+    if (_configurationGeneration != generation) return;
+    await _tts.setPitch(1.0);
+    if (_configurationGeneration != generation) return;
+    await _tts.setSpeechRate(0.48 * speed);
+  }
+  @override
+  Future<void> speak(String text) async {
+    final result = await _tts.speak(text);
+    if (result != 1 && result != true) {
+      throw StateError('Machine reading did not start.');
+    }
+  }
+  @override
+  Future<void> stop() async {
+    _configurationGeneration++;
+    await _tts.stop();
+  }
+  @override
+  Future<void> dispose() async {
+    await _complete.close();
+    await _failed.close();
+  }
+}
+
+enum _Source { original, machine, unavailable }
 
 class ListeningTestScreen extends StatefulWidget {
   final ListeningTest test;
   final int? targetPartNumber;
+  // Kept for old callers. This public reference route never scores or times
+  // an exam, even if an older link passes true.
   final bool isRealTest;
+
+  /// Only a caller with independently approved, answer-free transcript
+  /// material may supply it. The public catalog supplies none: do not derive
+  /// it from the legacy transcript/evidence fields, or fetch missing material.
+  final Map<int, String> approvedMachineTranscripts;
+  final ListeningReferenceAudio Function()? audioFactory;
+  final ListeningReferenceSpeech Function()? speechFactory;
 
   const ListeningTestScreen({
     super.key,
     required this.test,
     this.targetPartNumber,
     this.isRealTest = false,
+    this.approvedMachineTranscripts = const {},
+    this.audioFactory,
+    this.speechFactory,
   });
 
   @override
@@ -29,1172 +139,760 @@ class ListeningTestScreen extends StatefulWidget {
 }
 
 class _ListeningTestScreenState extends State<ListeningTestScreen> {
-  // Until authenticated begin/submit/review exists, this is public reference
-  // practice only; do not manufacture a client Band/result from stripped keys.
-  bool get _assessmentAvailable => false;
-  // Audio Engines: Real Audio Player + TTS Fallback
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  final FlutterTts _flutterTts = FlutterTts();
-  StreamSubscription? _posSub;
-  StreamSubscription? _durSub;
-  StreamSubscription? _playerStateSub;
-
-  bool _isPlaying = false;
-  bool _isUsingAudioPlayer = false;
-  double _playbackSpeed = 1.0;
-  int _currentSeconds = 0;
-  int _totalDurationSeconds = 180; // Estimated 3 mins per part or real duration
-  Timer? _playbackTimer;
-
-  // Real test timer (30 mins countdown)
-  int _realTestRemainingSeconds = 1800; // 30 minutes
-  Timer? _examTimer;
-
-  // Answers & UI State
-  final DateTime _startTime = DateTime.now();
-  final Map<int, String> _userAnswers = {};
-  final ScrollController _scrollController = ScrollController();
-  final Map<int, GlobalKey> _questionKeys = {};
-
-  // Current active test & section
   late ListeningTest _test;
-  bool _isLoadingDetail = false;
+  late final UserLease _lease;
+  bool _loading = false;
   String? _loadError;
-  int _currentSectionIndex = 0;
-  String _selectedAccent = 'en-GB'; // 'en-GB' (UK) or 'en-US' (US)
+  int _loadGeneration = 0;
+  int _part = 0;
+  final _answers = <String, String>{};
+  final _controllers = <String, TextEditingController>{};
+  final _fieldFocus = <String, FocusNode>{};
+  final _questionKeys = <String, GlobalKey>{};
+  final _scroll = ScrollController();
+
+  _Source _source = _Source.unavailable;
+  bool _playing = false, _starting = false, _prepared = false, _atEnd = false;
+  String? _audioError;
+  Duration _position = Duration.zero, _duration = Duration.zero;
+  double _speed = 1;
+  String _accent = 'en-GB';
+  int _accentRevision = 0;
+  bool _rateBusy = false, _accentBusy = false;
+  int _mediaGeneration = 0;
+  ListeningReferenceAudio? _audio;
+  ListeningReferenceSpeech? _speech;
+  final _subscriptions = <StreamSubscription<dynamic>>[];
+  Future<void> _retirement = Future<void>.value();
+
+  bool get _current => mounted && _lease.isCurrent;
+  ListeningSection get _section => _test.sections[_part];
 
   @override
   void initState() {
     super.initState();
+    _lease = UserScope.instance.capture();
+    UserScope.instance.addListener(_ownerChanged);
     _test = widget.test;
-    _initTts();
-    _initAudioPlayer();
-    if (_test.sections.isNotEmpty) {
-      _applyLoadedTest();
+    _loadAccent();
+    if (_test.sections.isEmpty) {
+      _loadDetail();
     } else {
-      _loadTestDetail();
+      _applyTest();
     }
   }
 
-  void _applyLoadedTest() {
-    _currentSectionIndex = 0;
-    if (widget.targetPartNumber != null) {
-      final foundIdx = _test.sections
-          .indexWhere((s) => s.partNumber == widget.targetPartNumber);
-      if (foundIdx != -1) {
-        _currentSectionIndex = foundIdx;
-      }
+  void _ownerChanged() {
+    if (_lease.isCurrent || !mounted) return;
+    _loadGeneration++;
+    _invalidateMedia();
+    _answers.clear();
+    for (final controller in _controllers.values) {
+      controller.clear();
     }
-    _questionKeys.clear();
-    _initQuestionKeys();
-    if (widget.isRealTest && _examTimer == null) {
-      _startExamTimer();
-    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {});
   }
 
-  Future<void> _loadTestDetail({bool forceRefresh = false}) async {
-    setState(() {
-      _isLoadingDetail = true;
-      _loadError = null;
-    });
-    try {
-      final detailed = await ListeningService.effective
-          .fetchTestDetail(_test, forceRefresh: forceRefresh);
-      if (!mounted) return;
-      setState(() {
-        _test = detailed;
-        _isLoadingDetail = false;
-        _applyLoadedTest();
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loadError = 'Không thể tải nội dung đề nghe từ máy chủ.';
-        _isLoadingDetail = false;
-      });
-    }
-  }
-
-  void _startExamTimer() {
-    if (!_assessmentAvailable) return;
-    _examTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_realTestRemainingSeconds > 0) {
-          _realTestRemainingSeconds--;
-        } else {
-          _examTimer?.cancel();
-          _autoSubmitOnTimeUp();
-        }
-      });
-    });
-  }
-
-  void _initAudioPlayer() {
-    _posSub = _audioPlayer.onPositionChanged.listen((pos) {
-      if (!mounted) return;
-      setState(() {
-        _currentSeconds = pos.inSeconds;
-      });
-    });
-
-    _durSub = _audioPlayer.onDurationChanged.listen((dur) {
-      if (!mounted) return;
-      if (dur.inSeconds > 0) {
-        setState(() {
-          _totalDurationSeconds = dur.inSeconds;
-        });
-      }
-    });
-
-    _playerStateSub = _audioPlayer.onPlayerStateChanged.listen((state) {
-      if (!mounted) return;
-      if (state == PlayerState.completed) {
-        setState(() {
-          _isPlaying = false;
-          _currentSeconds = _totalDurationSeconds;
-        });
-      } else if (state == PlayerState.playing) {
-        if (!_isPlaying) setState(() => _isPlaying = true);
-      } else if (state == PlayerState.paused || state == PlayerState.stopped) {
-        if (_isPlaying) setState(() => _isPlaying = false);
-      }
-    });
-  }
-
-  Future<void> _stopAllAudio() async {
-    try {
-      await _audioPlayer.stop();
-    } catch (_) {}
-    try {
-      await _flutterTts.stop();
-    } catch (_) {}
-    _playbackTimer?.cancel();
-  }
-
-  void _autoSubmitOnTimeUp() {
-    if (!_assessmentAvailable) return;
-    _stopAllAudio();
-    _examTimer?.cancel();
-    final timeSpent = DateTime.now().difference(_startTime).inSeconds;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        settings: activeStudyRouteSettings,
-        builder: (context) => ListeningResultScreen(
-          test: _test,
-          userAnswers: _userAnswers,
-          timeSpentSeconds: timeSpent,
-        ),
-      ),
-    );
-  }
-
-  void _initQuestionKeys() {
-    for (final sec in _test.sections) {
-      for (final q in sec.questions) {
-        _questionKeys[q.questionNumber] = GlobalKey();
-      }
-    }
-  }
-
-  Future<void> _initTts() async {
+  Future<void> _loadAccent() async {
+    final revision = _accentRevision;
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString('studydeck_listening_accent');
-      if (saved != null && (saved == 'en-GB' || saved == 'en-US')) {
-        _selectedAccent = saved;
+      if (_current && revision == _accentRevision && saved != null &&
+          (saved == 'en-GB' || saved == 'en-US')) {
+        setState(() => _accent = saved);
       }
     } catch (_) {}
+  }
 
-    await _flutterTts.setLanguage(_selectedAccent);
-    await _flutterTts.setPitch(1.0);
-    await _flutterTts.setSpeechRate(0.48 * _playbackSpeed);
+  void _applyTest() {
+    final target = _test.sections.indexWhere(
+        (section) => section.partNumber == widget.targetPartNumber);
+    _part = target < 0 ? 0 : target;
+    _source = _defaultSource;
+  }
 
-    _flutterTts.setCompletionHandler(() {
-      if (mounted) {
-        setState(() {
-          _isPlaying = false;
-          _playbackTimer?.cancel();
-        });
-      }
+  Future<void> _loadDetail({bool retry = false}) async {
+    if (!_current || _loading) return;
+    final generation = ++_loadGeneration;
+    setState(() {
+      _loading = true;
+      _loadError = null;
     });
+    try {
+      final loaded = await ListeningService.effective
+          .fetchTestDetail(widget.test, forceRefresh: retry);
+      if (!_current || generation != _loadGeneration) return;
+      if (loaded.id != widget.test.id || loaded.sections.isEmpty) {
+        throw const FormatException('Missing reference test.');
+      }
+      setState(() {
+        _test = loaded;
+        _loading = false;
+        _applyTest();
+      });
+    } catch (_) {
+      if (!_current || generation != _loadGeneration) return;
+      setState(() {
+        _loadError = 'Không thể tải nội dung đề nghe từ máy chủ.';
+        _loading = false;
+      });
+    }
+  }
+
+  String? get _originalUrl {
+    if (_test.sections.isEmpty) return null;
+    final value = _section.resolvedAudioUrl;
+    final uri = value == null ? null : Uri.tryParse(value);
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty
+        ? value : null;
+  }
+
+  String? get _machineText {
+    if (_test.sections.isEmpty) return null;
+    final part = _section.partNumber;
+    if (_test.sections.where((s) => s.partNumber == part).length != 1) {
+      return null;
+    }
+    final text = widget.approvedMachineTranscripts[part]?.trim();
+    // No silent truncation or substitution. Long material cannot be assumed
+    // playable by all device TTS engines; retain the unavailable state.
+    return text != null && text.isNotEmpty && text.length <= 3500 ? text : null;
+  }
+
+  _Source get _defaultSource => _originalUrl != null
+      ? _Source.original
+      : _machineText != null ? _Source.machine : _Source.unavailable;
+
+  bool _validMedia(int generation, _Source source) =>
+      _current && generation == _mediaGeneration && source == _source;
+
+  Future<void> _ignore(Future<void>? action) async {
+    try { await action?.timeout(const Duration(seconds: 2)); } catch (_) {}
+  }
+
+  void _invalidateMedia() {
+    _mediaGeneration++;
+    final audio = _audio;
+    final speech = _speech;
+    _audio = null;
+    _speech = null;
+    _playing = false;
+    _starting = false;
+    _prepared = false;
+    _atEnd = false;
+    _position = Duration.zero;
+    _duration = Duration.zero;
+    for (final sub in _subscriptions) {
+      unawaited(sub.cancel().catchError((Object _) {}));
+    }
+    _subscriptions.clear();
+    // The plugin stop call invalidates desired playback before awaiting it.
+    final stoppingAudio = _ignore(audio?.stop());
+    final stoppingSpeech = _ignore(speech?.stop());
+    final previous = _retirement;
+    _retirement = Future.wait<void>([previous, stoppingAudio, stoppingSpeech])
+        .then((_) async {
+      await _ignore(audio?.dispose());
+      await _ignore(speech?.dispose());
+    });
+  }
+
+  void _switchPart(int index) {
+    if (!_current || index == _part || index < 0 || index >= _test.sections.length) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _invalidateMedia();
+    setState(() {
+      _part = index;
+      _source = _defaultSource;
+      _audioError = null;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _switchSource() {
+    if (!_current || _originalUrl == null || _machineText == null) return;
+    _invalidateMedia();
+    setState(() {
+      _source = _source == _Source.original ? _Source.machine : _Source.original;
+      _audioError = null;
+    });
+    // Selecting a source is not consent to begin playback.
+  }
+
+  void _mediaFailure(int generation, _Source source) {
+    if (!_validMedia(generation, source)) return;
+    _invalidateMedia();
+    setState(() => _audioError = source == _Source.original
+        ? 'Không phát được âm thanh gốc.'
+        : 'Không phát được bản đọc máy.');
+  }
+
+  Future<void> _toggle() async {
+    if (!_current || _starting || _source == _Source.unavailable) return;
+    final mode = _source;
+    final generation = _mediaGeneration;
+    if (_playing) {
+      if (mode == _Source.machine) {
+        _invalidateMedia();
+        setState(() {});
+      } else {
+        setState(() => _starting = true);
+        try {
+          await _audio?.pause().timeout(const Duration(seconds: 3));
+          if (_validMedia(generation, mode)) setState(() => _playing = false);
+        } catch (_) { _mediaFailure(generation, mode); }
+        finally {
+          if (_validMedia(generation, mode)) setState(() => _starting = false);
+        }
+      }
+      return;
+    }
+    setState(() {
+      _starting = true;
+      _audioError = null;
+    });
+    try {
+      await _retirement;
+      if (!_validMedia(generation, mode)) return;
+      if (mode == _Source.original) {
+        final url = _originalUrl;
+        if (url == null) throw StateError('Missing recording');
+        final player = _audio ??=
+            widget.audioFactory?.call() ?? _PluginReferenceAudio();
+        bool current() => _validMedia(generation, mode) && identical(_audio, player);
+        if (_subscriptions.isEmpty) {
+          _subscriptions.addAll([
+            player.duration.listen((value) {
+              if (current() && value > Duration.zero) setState(() => _duration = value);
+            }),
+            player.position.listen((value) {
+              if (current() && !_atEnd) setState(() => _position = value);
+            }),
+            player.completed.listen((_) {
+              if (current()) {
+                setState(() {
+                  _playing = false;
+                  _atEnd = true;
+                  if (_duration > Duration.zero) _position = _duration;
+                });
+              }
+            }),
+          ]);
+        }
+        if (!_prepared || _atEnd) {
+          _atEnd = false;
+          _position = Duration.zero;
+          await player.prepare(url).timeout(const Duration(seconds: 15));
+          if (!current()) return;
+          _prepared = true;
+        }
+        await player.setRate(_speed).timeout(const Duration(seconds: 3));
+        if (!current()) return;
+        await player.resume().timeout(const Duration(seconds: 5));
+        if (!current()) return;
+        setState(() => _playing = !_atEnd);
+      } else {
+        final text = _machineText;
+        if (text == null) throw StateError('Missing approved transcript');
+        // New explicit utterance; retire previous completed TTS instance.
+        final old = _speech;
+        if (old != null) {
+          for (final sub in _subscriptions) { unawaited(sub.cancel().catchError((Object _) {})); }
+          _subscriptions.clear();
+          _speech = null;
+          await _ignore(old.stop());
+          await _ignore(old.dispose());
+          if (!_validMedia(generation, mode)) return;
+        }
+        final speech = widget.speechFactory?.call() ?? _PluginReferenceSpeech();
+        _speech = speech;
+        bool current() => _validMedia(generation, mode) && identical(_speech, speech);
+        var completed = false;
+        _subscriptions.addAll([
+          speech.completed.listen((_) {
+            completed = true;
+            if (current()) setState(() => _playing = false);
+          }),
+          speech.failed.listen((_) {
+            if (current()) _mediaFailure(generation, mode);
+          }),
+        ]);
+        await speech.prepare(_accent, _speed).timeout(const Duration(seconds: 5));
+        if (!current()) return;
+        // Speech is only invoked after an explicit machine-reading play action.
+        await speech.speak(text).timeout(const Duration(seconds: 8));
+        if (!current()) return;
+        setState(() => _playing = !completed);
+      }
+    } catch (_) {
+      _mediaFailure(generation, mode);
+    } finally {
+      if (_validMedia(generation, mode)) setState(() => _starting = false);
+    }
+  }
+
+  Future<void> _seek(Duration target) async {
+    if (!_current || _source != _Source.original || !_prepared ||
+        _duration <= Duration.zero || _starting || _audio == null) { return; }
+    final generation = _mediaGeneration;
+    final player = _audio!;
+    final value = Duration(milliseconds: target.inMilliseconds.clamp(0, _duration.inMilliseconds).toInt());
+    try {
+      await player.seek(value).timeout(const Duration(seconds: 3));
+      if (_validMedia(generation, _Source.original) && identical(_audio, player)) {
+        setState(() { _position = value; _atEnd = false; });
+      }
+    } catch (_) { _mediaFailure(generation, _Source.original); }
+  }
+
+  Future<void> _changeSpeed(double rate) async {
+    if (!_current || _starting || _rateBusy) return;
+    _rateBusy = true;
+    final previous = _speed;
+    final generation = _mediaGeneration;
+    final source = _source;
+    setState(() => _speed = rate);
+    try {
+      if (source == _Source.machine && _playing) {
+        _invalidateMedia();
+        setState(() {});
+      } else if (source == _Source.original && _audio != null) {
+        try {
+          await _audio!.setRate(rate).timeout(const Duration(seconds: 3));
+        } catch (_) {
+          if (mounted && _validMedia(generation, source) && _speed == rate) {
+            setState(() => _speed = previous);
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              const SnackBar(content: Text('Không đổi được tốc độ phát.')));
+          }
+        }
+      }
+    } finally {
+      _rateBusy = false;
+    }
+  }
+
+  Future<void> _changeAccent(String accent) async {
+    if (!_current || _source != _Source.machine || _starting || _accentBusy) return;
+    _accentBusy = true;
+    _accentRevision++;
+    if (_playing) _invalidateMedia();
+    setState(() => _accent = accent);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_current && _accent == accent) {
+        await prefs.setString('studydeck_listening_accent', accent);
+      }
+    } catch (_) {
+      // The current session voice is usable even if its preference cannot save.
+    } finally {
+      _accentBusy = false;
+    }
+  }
+
+  String _speedLabel(double speed) => speed == 1 ? '1x' : '${speed}x';
+
+  Future<void> _settings() async {
+    if (!_current || _source == _Source.unavailable || _starting) return;
+    final mode = _source;
+    final part = _part;
+    FocusManager.instance.primaryFocus?.unfocus();
+    bool valid() => _current && _part == part && _source == mode;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, refresh) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(children: [
+                  Expanded(child: Text('Cài đặt âm thanh', style: Theme.of(context).textTheme.titleLarge)),
+                  IconButton(tooltip: 'Đóng cài đặt', onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close_rounded)),
+                ]),
+                if (mode == _Source.machine) ...[
+                  Text('Giọng đọc máy', style: Theme.of(context).textTheme.titleMedium),
+                  Wrap(spacing: 8, children: [
+                    for (final entry in const {'en-GB': 'UK', 'en-US': 'US'}.entries)
+                      ChoiceChip(
+                        label: Text(entry.value),
+                        selected: _accent == entry.key,
+                        onSelected: (_) async {
+                          if (!valid()) return;
+                          await _changeAccent(entry.key);
+                          if (context.mounted) refresh(() {});
+                        },
+                      ),
+                  ]),
+                  const SizedBox(height: 8),
+                ],
+                Text('Tốc độ', style: Theme.of(context).textTheme.titleMedium),
+                Wrap(spacing: 6, children: [
+                  for (final rate in [0.75, 1.0, 1.25, 1.5])
+                    ChoiceChip(
+                      label: Text(_speedLabel(rate)),
+                      selected: _speed == rate,
+                      onSelected: (_) async {
+                        if (!valid()) return;
+                        await _changeSpeed(rate);
+                        if (context.mounted) refresh(() {});
+                      },
+                    ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _posSub?.cancel();
-    _durSub?.cancel();
-    _playerStateSub?.cancel();
-    _audioPlayer.dispose();
-    _flutterTts.stop();
-    _playbackTimer?.cancel();
-    _examTimer?.cancel();
-    _scrollController.dispose();
+    UserScope.instance.removeListener(_ownerChanged);
+    _loadGeneration++;
+    _invalidateMedia();
+    for (final controller in _controllers.values) { controller.dispose(); }
+    for (final focus in _fieldFocus.values) { focus.dispose(); }
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _togglePlayPause() async {
-    final currentSec = _test.sections[_currentSectionIndex];
-    final audioUrl = currentSec.resolvedAudioUrl;
+  String _identity(int part, int index) => '$part:$index';
 
-    if (_isPlaying) {
-      if (_isUsingAudioPlayer) {
-        await _audioPlayer.pause();
-      } else {
-        await _flutterTts.stop();
-        _playbackTimer?.cancel();
-      }
-      setState(() => _isPlaying = false);
-      return;
-    }
+  int _partAnswered(int part) => List.generate(
+      _test.sections[part].questions.length, (index) => _identity(part, index))
+      .where((id) => _answers[id]?.trim().isNotEmpty ?? false).length;
 
-    // Try playing real audio if audioUrl is present
-    if (audioUrl != null && audioUrl.isNotEmpty) {
-      try {
-        _isUsingAudioPlayer = true;
-        await _flutterTts.stop();
-        _playbackTimer?.cancel();
+  int get _answered => _answers.values.where((v) => v.trim().isNotEmpty).length;
 
-        await _audioPlayer.setPlaybackRate(_playbackSpeed);
-
-        if (_audioPlayer.state == PlayerState.paused) {
-          await _audioPlayer.resume();
-        } else {
-          // Replay from the start unless the learner moved the playhead.
-          final replay = _audioPlayer.state == PlayerState.completed &&
-              _currentSeconds >= _totalDurationSeconds;
-          final startSeconds = replay ? 0 : _currentSeconds;
-          await _audioPlayer.play(UrlSource(audioUrl));
-          if (startSeconds > 0) {
-            await _audioPlayer.seek(Duration(seconds: startSeconds));
-          }
-        }
-        setState(() => _isPlaying = true);
-        return;
-      } catch (_) {
-        _isUsingAudioPlayer = false;
-      }
-    }
-
-    // Fallback to TTS
-    _isUsingAudioPlayer = false;
-    await _playFallbackTts(currentSec);
-  }
-
-  Future<void> _playFallbackTts(ListeningSection sec) async {
-    if (sec.cleanTranscript.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Phần này chưa có audio khả dụng. Không có bản đọc thay thế.')));
-      return;
-    }
-    try {
-      await _audioPlayer.stop();
-    } catch (_) {}
-    await _flutterTts.setLanguage(_selectedAccent);
-    await _flutterTts.setSpeechRate(0.48 * _playbackSpeed);
-
-    final transcriptText = sec.cleanTranscript;
-    final textToSpeak = transcriptText.length > 3500
-        ? transcriptText.substring(0, 3500)
-        : transcriptText;
-
-    await _flutterTts.speak(textToSpeak);
-    setState(() => _isPlaying = true);
-
-    _playbackTimer?.cancel();
-    _playbackTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        if (_currentSeconds < _totalDurationSeconds) {
-          _currentSeconds++;
-        } else {
-          _playbackTimer?.cancel();
-          _isPlaying = false;
-        }
-      });
-    });
-  }
-
-  void _seekTo(int seconds) async {
-    final maxSec = _totalDurationSeconds > 0 ? _totalDurationSeconds : 180;
-    final clamped = seconds.clamp(0, maxSec);
+  void _answer(String id, String value) {
+    if (!_current) return;
     setState(() {
-      _currentSeconds = clamped;
+      if (value.trim().isEmpty) {
+        _answers.remove(id);
+      } else {
+        _answers[id] = value;
+      }
     });
-    if (_isUsingAudioPlayer) {
-      try {
-        await _audioPlayer.seek(Duration(seconds: clamped));
-      } catch (_) {}
-    }
   }
 
-  void _seekBy(int seconds) {
-    _seekTo(_currentSeconds + seconds);
-  }
-
-  void _setSpeed(double speed) async {
-    setState(() => _playbackSpeed = speed);
-    if (_isUsingAudioPlayer) {
-      try {
-        await _audioPlayer.setPlaybackRate(speed);
-      } catch (_) {}
-    }
-    await _flutterTts.setSpeechRate(0.48 * speed);
-  }
-
-  void _scrollToQuestion(int qNum) {
-    final key = _questionKeys[qNum];
-    if (key != null && key.currentContext != null) {
-      Scrollable.ensureVisible(
-        key.currentContext!,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      );
-    }
-  }
-
-  String _formatTime(int seconds) {
-    final m = seconds ~/ 60;
-    final s = seconds % 60;
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
-
-  void _confirmSubmit() {
-    if (!_assessmentAvailable) return;
-    final totalQ = _test.totalQuestions;
-    final answeredQ = _userAnswers.length;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        title: Wrap(
-          runSpacing: AppSpace.s8,
-          children: [
-            Icon(Icons.assignment_turned_in_rounded,
-                color: AppColors.of(context).primary,
-                size: AppDimensions.iconMedium),
-            const SizedBox(width: AppSpace.s8),
-            Text('Nộp bài thi',
-                style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                      fontWeight: FontWeight.bold,
-                    )),
-          ],
-        ),
-        content: Text(
-          answeredQ < totalQ
-              ? 'Bạn đã trả lời $answeredQ/$totalQ câu hỏi. Bạn có chắc chắn muốn nộp bài ngay để xem điểm và lời giải không?'
-              : 'Bạn đã hoàn thành đủ $totalQ câu hỏi. Nộp bài ngay để xem kết quả quy đổi Band Score?',
-          style: Theme.of(context).textTheme.bodyMedium!.copyWith(height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Tiếp tục làm bài',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium!
-                    .copyWith(color: AppColors.of(context).onSurfaceVariant)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _stopAllAudio();
-              final timeSpent = DateTime.now().difference(_startTime).inSeconds;
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  settings: activeStudyRouteSettings,
-                  builder: (context) => ListeningResultScreen(
-                    test: _test,
-                    userAnswers: _userAnswers,
-                    timeSpentSeconds: timeSpent,
-                  ),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF293344),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button)),
-            ),
-            child: const Text('Nộp bài & Xem điểm'),
-          ),
-        ],
-      ),
-    );
-  }
+  String _clock(Duration value) =>
+      '${value.inMinutes.toString().padLeft(2, '0')}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoadingDetail || _loadError != null || _test.sections.isEmpty) {
-      return Scaffold(
-        backgroundColor: AppColors.backgroundOf(context),
-        appBar: AppBar(
-          backgroundColor: AppColors.of(context).surface,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          leading: IconButton(
-            tooltip: 'Đóng',
-            icon: Icon(Icons.close_rounded,
-                size: AppDimensions.navigationIcon,
-                color: AppColors.of(context).onSurface),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: Text(
-            _test.title,
-            style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurface,
-                ),
-          ),
-        ),
-        body: ResponsiveContent(
-          child: Center(
-            child: _isLoadingDetail
-                ? const CustomLoading()
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_loadError ?? 'Chưa có nội dung bài nghe.'),
-                      const SizedBox(height: AppSpace.s8),
-                      TextButton(
-                        onPressed: () => _loadTestDetail(forceRefresh: true),
-                        child: const Text('Thử lại'),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      );
-    }
-
-    final currentSec = _test.sections[_currentSectionIndex];
-    final totalQ = _test.totalQuestions;
-    final answeredQ = _userAnswers.length;
-
+    final title = _test.title.isEmpty ? 'Listening' : _test.title;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.of(context).surface,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          tooltip: 'Đóng',
-          constraints: const BoxConstraints.tightFor(
-            width: AppDimensions.touchTarget,
-            height: AppDimensions.touchTarget,
-          ),
-          icon: Icon(Icons.close_rounded,
-              size: AppDimensions.navigationIcon,
-              color: AppColors.of(context).onSurface),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _test.title,
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.of(context).onSurface),
-            ),
-            Text(
-              _test.subtitle,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall!
-                  .copyWith(color: AppColors.of(context).onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          if (widget.isRealTest && _assessmentAvailable)
-            Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.of(context).errorContainer,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: AppColors.of(context).error),
-              ),
-              child: Wrap(
-                runSpacing: AppSpace.s8,
-                children: [
-                  Icon(Icons.timer_outlined,
-                      size: AppDimensions.iconExtraSmall,
-                      color: AppColors.of(context).onErrorContainer),
-                  const SizedBox(width: 3),
-                  Text(
-                    _formatTime(_realTestRemainingSeconds),
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.of(context).onErrorContainer,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          if (_assessmentAvailable)
-            Padding(
-            padding: const EdgeInsets.only(right: 14.0),
-            child: TextButton.icon(
-              onPressed: _confirmSubmit,
-              icon: Icon(Icons.check_circle_outline_rounded,
-                  size: AppDimensions.iconExtraSmall,
-                  color: AppColors.of(context).onPrimaryContainer),
-              label: Text(
-                'Nộp bài',
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      color: AppColors.of(context).onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              style: TextButton.styleFrom(
-                backgroundColor: AppColors.of(context).primaryContainer,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.button)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                minimumSize: const Size(
-                    AppDimensions.touchTarget, AppDimensions.buttonMinHeight),
-                tapTargetSize: MaterialTapTargetSize.padded,
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(leading: const AppBackButton(tooltip: 'Đóng'), title: Text(title)),
       body: ResponsiveContent(
-          child: Column(
-        children: [
-          // 1. Sticky Audio Player Bar
-          _buildAudioPlayerBar(),
-
-          // 2. Section Selector Tabs (Part 1, Part 2...)
-          if (_test.sections.length > 1) _buildSectionTabs(),
-
-          // 3. Questions Interactive Content
-          Expanded(
-            child: ListView(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-              children: [
-                // Instructions Box
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: AppColors.of(context).outline, width: 1.5),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.info_outline_rounded,
-                          size: AppDimensions.iconSmall,
-                          color: Color(0xFF3B82F6)),
-                      const SizedBox(width: AppSpace.s8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              currentSec.sectionTitle,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall!
-                                  .copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.of(context).onSurface,
-                                  ),
-                            ),
-                            const SizedBox(height: AppSpace.s4),
-                            Text(
-                              currentSec.sectionInstruction,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall!
-                                  .copyWith(
-                                    color:
-                                        AppColors.of(context).onSurfaceVariant,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpace.s16),
-
-                // List of Questions
-                ...currentSec.questions.map((q) => _buildQuestionItem(q)),
-              ],
-            ),
-          ),
-        ],
-      )),
-
-      // 4. Bottom Floating Question Navigator
-      bottomNavigationBar: _buildBottomNavigator(answeredQ, totalQ),
+        child: !_current
+            ? const Center(child: Text('Phiên đã đổi. Hãy quay lại danh sách đề.'))
+            : _loading
+                ? const Center(child: CustomLoading())
+                : _test.sections.isEmpty || _loadError != null
+                    ? Center(child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(_loadError ?? 'Chưa có nội dung bài nghe.'),
+                          TextButton(onPressed: () => _loadDetail(retry: true), child: const Text('Thử lại')),
+                        ]),
+                      ))
+                    : SafeArea(child: _practice()),
+      ),
+      bottomNavigationBar: !_current || _loading || _test.sections.isEmpty || _loadError != null ||
+          MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : SafeArea(top: false, child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+              child: _part + 1 < _test.sections.length
+                  ? FilledButton(onPressed: () => _switchPart(_part + 1), child: const Text('Part tiếp theo'))
+                  : OutlinedButton(onPressed: () => Navigator.maybePop(context), child: const Text('Về danh sách đề')),
+            )),
     );
   }
 
-  Widget _buildAudioPlayerBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        border: Border(
-          bottom: BorderSide(color: AppColors.of(context).outlineVariant),
+  Widget _practice() {
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(spacing: 4, runSpacing: 4, children: [
+          for (var index = 0; index < _test.sections.length; index++)
+            ChoiceChip(
+              key: ValueKey('reference-part-$index'),
+              label: Text('Part ${_test.sections[index].partNumber}'),
+              selected: _part == index,
+              onSelected: (_) => _switchPart(index),
+            ),
+        ]),
+        const SizedBox(height: 4),
+        Wrap(spacing: 8, runSpacing: 4, alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('Part ${_section.partNumber} · Đã điền ${_partAnswered(_part)}/${_section.questions.length}'),
+          const Text('Chỉ xem'),
+        ]),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          semanticsLabel: 'Tiến độ Part',
+          value: _section.questions.isEmpty ? 0 : _partAnswered(_part) / _section.questions.length,
+          minHeight: 5, color: Theme.of(context).progressIndicatorTheme.color,
+          backgroundColor: AppColors.of(context).surfaceContainerHighest,
         ),
-        boxShadow: const [AppColors.cardShadow],
-      ),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    // Replay -5s
-                    IconButton(
-                      icon: Icon(
-                        Icons.replay_5_rounded,
-                        size: AppDimensions.iconMedium,
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                      tooltip: 'Lùi 5s',
-                      onPressed: () => _seekBy(-5),
-                    ),
-
-                    // Play / Pause
-                    GestureDetector(
-                      onTap: _togglePlayPause,
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: LearnHub.ink,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.of(context)
-                                  .primary
-                                  .withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          _isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          color: Colors.white,
-                          size: AppDimensions.iconLarge,
-                        ),
-                      ),
-                    ),
-
-                    // Forward +5s
-                    IconButton(
-                      icon: Icon(
-                        Icons.forward_5_rounded,
-                        size: AppDimensions.iconMedium,
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                      tooltip: 'Tiến 5s',
-                      onPressed: () => _seekBy(5),
-                    ),
-
-                    Text(
-                      '${_formatTime(_currentSeconds)} / '
-                      '${_formatTime(_totalDurationSeconds)}',
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-              ),
-
-              // Speed Selector
-              PopupMenuButton<double>(
-                tooltip: 'Tốc độ phát',
-                initialValue: _playbackSpeed,
-                onSelected: _setSpeed,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: AppColors.of(context).outline,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Wrap(
-                    runSpacing: AppSpace.s8,
-                    children: [
-                      Text(
-                        '${_playbackSpeed}x',
-                        style:
-                            Theme.of(context).textTheme.labelMedium!.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.of(context).onSurface,
-                                ),
-                      ),
-                      Icon(Icons.arrow_drop_down_rounded,
-                          size: AppDimensions.iconExtraSmall,
-                        color: AppColors.of(context).onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 0.75, child: Text('0.75x (Chậm)')),
-                  const PopupMenuItem(value: 1.0, child: Text('1.0x (Chuẩn)')),
-                  const PopupMenuItem(
-                    value: 1.25,
-                    child: Text('1.25x (Nhanh)'),
-                  ),
-                  const PopupMenuItem(
-                    value: 1.5,
-                    child: Text('1.5x (Rất nhanh)'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Seekbar Slider
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              activeTrackColor: AppColors.of(context).primary,
-              inactiveTrackColor: AppColors.of(context).outlineVariant,
-              thumbColor: AppColors.of(context).primary,
-            ),
-            child: Slider(
-              value: _currentSeconds.toDouble().clamp(
-                  0,
-                  (_totalDurationSeconds > 0 ? _totalDurationSeconds : 180)
-                        .toDouble(),
-                  ),
-              max: (_totalDurationSeconds > 0 ? _totalDurationSeconds : 180)
-                  .toDouble(),
-              onChanged: (val) {
-                _seekTo(val.toInt());
-              },
-            ),
-          ),
-        ],
-      ),
+        const SizedBox(height: 4),
+        Text('Đã làm: $_answered/${_test.totalQuestions}', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 6),
+        _player(),
+      ]),
     );
+    final questions = [
+      if (_section.sectionTitle.trim().isNotEmpty)
+        Text(_section.sectionTitle, style: Theme.of(context).textTheme.titleMedium),
+      if (_section.sectionInstruction.trim().isNotEmpty)
+        Padding(padding: const EdgeInsets.only(top: 4, bottom: 8),
+            child: Text(_section.sectionInstruction)),
+      for (var index = 0; index < _section.questions.length; index++)
+        _question(index, _section.questions[index]),
+      if (_section.questions.isEmpty) const Text('Chưa có câu hỏi cho Part này.'),
+    ];
+    return LayoutBuilder(builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      if (constraints.maxHeight < 470 || scale > 1.3) {
+        return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          children: [header, ...questions]);
+      }
+      return Column(children: [
+        header,
+        Expanded(child: ListView(controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), children: questions)),
+      ]);
+    });
   }
 
-  Widget _buildSectionTabs() {
+  Widget _player() {
+    final colors = AppColors.of(context);
+    final enabled = _source != _Source.unavailable;
+    final seekable = _source == _Source.original && _prepared &&
+        _duration > Duration.zero && !_starting;
+    final fill = _audioError == null ? colors.secondaryContainer : colors.errorContainer;
+    final ink = _audioError == null ? colors.onSecondaryContainer : colors.onErrorContainer;
+    final title = _source == _Source.original ? 'Bản ghi gốc'
+        : _source == _Source.machine ? 'Bản đọc máy' : 'Chưa có âm thanh';
     return Container(
-      constraints: const BoxConstraints(minHeight: 42),
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        runSpacing: AppSpace.s8,
-        children: _test.sections.asMap().entries.map((entry) {
-          final idx = entry.key;
-          final sec = entry.value;
-          final isSelected = idx == _currentSectionIndex;
-
-          return GestureDetector(
-            onTap: () async {
-              if (_currentSectionIndex == idx) return;
-              await _stopAllAudio();
-              setState(() {
-                _currentSectionIndex = idx;
-                _currentSeconds = 0;
-                _totalDurationSeconds = 180;
-                _isPlaying = false;
-                _isUsingAudioPlayer = false;
-              });
-            },
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppColors.of(context).primaryContainer
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.of(context).primary
-                      : AppColors.of(context).outlineVariant,
-                ),
-              ),
-              child: Text(
-                'Part ${sec.partNumber}',
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.w500,
-                      color: isSelected
-                          ? AppColors.of(context).primary
-                          : AppColors.of(context).onSurfaceVariant,
-                    ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildQuestionItem(ListeningQuestion q) {
-    final isAnswered = _userAnswers.containsKey(q.questionNumber) &&
-        _userAnswers[q.questionNumber]!.trim().isNotEmpty;
-
-    return Container(
-      key: _questionKeys[q.questionNumber],
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isAnswered
-              ? AppColors.of(context).outline
-              : AppColors.of(context).outlineVariant,
-          width: isAnswered ? 1.5 : 1.0,
-        ),
-        boxShadow: const [
-          AppColors.cardShadow,
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Question Header
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isAnswered
-                      ? AppColors.of(context).primary
-                      : AppColors.of(context).surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '${q.questionNumber}',
-                  style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isAnswered
-                            ? Colors.white
-                            : AppColors.of(context).onSurfaceVariant,
-                      ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  q.questionText,
-                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.of(context).onSurface,
-                        height: 1.35,
-                      ),
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _audioError == null ? colors.outline : colors.error)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: ink))),
+          if (enabled) IconButton(
+            tooltip: 'Cài đặt âm thanh',
+            onPressed: _starting ? null : _settings,
+            icon: Icon(Icons.settings_outlined, color: ink),
           ),
-          const SizedBox(height: AppSpace.s12),
-
-          // Interactive Answer Inputs
-          if (q.options != null && q.options!.isNotEmpty)
-            Column(
-              children: q.options!.map((opt) {
-                final optLetter = opt.substring(0, 1); // e.g. "A", "B", "C"
-                final isSelected = _userAnswers[q.questionNumber] == optLetter;
-
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _userAnswers[q.questionNumber] = optLetter;
-                    });
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.of(context).primaryContainer
-                          : AppColors.of(context).surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.of(context).primary
-                            : AppColors.of(context).outlineVariant,
-                        width: isSelected ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSelected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          size: AppDimensions.iconSmall,
-                          color: isSelected
-                              ? AppColors.of(context).primary
-                              : AppColors.of(context).onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppSpace.s8),
-                        Expanded(
-                          child: Text(
-                            opt,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium!
-                                .copyWith(
-                                  color: isSelected
-                                      ? AppColors.of(context).primary
-                                      : AppColors.of(context).onSurface,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            )
+        ]),
+        if (!enabled)
+          Text('Phần này chưa có audio khả dụng. Không có bản đọc thay thế.',
+              style: TextStyle(color: ink))
+        else ...[
+          if (_audioError != null)
+            Row(children: [
+              Expanded(child: Text(_audioError!, style: TextStyle(color: ink))),
+              FilledButton(onPressed: _starting ? null : _toggle, child: const Text('Thử lại')),
+            ])
           else
-            TextField(
-              decoration: InputDecoration(
-                hintText: 'Nhập câu trả lời...',
-                hintStyle: Theme.of(context)
-                    .textTheme
-                    .bodyMedium!
-                    .copyWith(color: AppColors.of(context).onSurfaceVariant),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                filled: true,
-                fillColor: AppColors.of(context).surfaceContainerLow,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide:
-                      BorderSide(color: AppColors.of(context).outlineVariant),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.input),
-                  borderSide: BorderSide(
-                      color: AppColors.of(context).primary, width: 1.5),
-                ),
+            Row(children: [
+              IconButton(
+                tooltip: _playing ? 'Tạm dừng' : _source == _Source.machine
+                    ? 'Nghe bản đọc máy' : 'Nghe bản ghi gốc',
+                style: IconButton.styleFrom(backgroundColor: AppColors.green, foregroundColor: AppColors.ink),
+                onPressed: _starting ? null : _toggle,
+                icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
               ),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall!
-                  .copyWith(fontWeight: FontWeight.bold),
-              onChanged: (val) {
-                setState(() {
-                  if (val.trim().isEmpty) {
-                    _userAnswers.remove(q.questionNumber);
-                  } else {
-                    _userAnswers[q.questionNumber] = val;
-                  }
-                });
-              },
+              const SizedBox(width: 8),
+              Expanded(child: _starting
+                  ? Text('Đang chuẩn bị...', style: TextStyle(color: ink))
+                  : _source == _Source.original && _duration > Duration.zero
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${_clock(_position)} / ${_clock(_duration)}', style: TextStyle(color: ink)),
+                          Slider(
+                            value: _position.inMilliseconds.toDouble().clamp(0, _duration.inMilliseconds.toDouble()).toDouble(),
+                            max: _duration.inMilliseconds.toDouble(),
+                            onChanged: seekable ? (v) => _seek(Duration(milliseconds: v.round())) : null,
+                          ),
+                        ])
+                      : Text(_source == _Source.machine
+                          ? (_playing ? 'Đang đọc máy' : 'Nghe bản đọc máy')
+                          : (_playing ? 'Đang phát' : 'Nghe bản ghi gốc'), style: TextStyle(color: ink))),
+            ]),
+          if (seekable)
+            Wrap(alignment: WrapAlignment.center, children: [
+              IconButton(tooltip: 'Lùi 5s', icon: Icon(Icons.replay_5_rounded, color: ink),
+                onPressed: () => _seek(_position - const Duration(seconds: 5))),
+              IconButton(tooltip: 'Tiến 5s', icon: Icon(Icons.forward_5_rounded, color: ink),
+                onPressed: () => _seek(_position + const Duration(seconds: 5))),
+            ]),
+          if (_originalUrl != null && _machineText != null)
+            TextButton(
+              onPressed: _switchSource,
+              child: Text(_source == _Source.original ? 'Chọn bản đọc máy' : 'Chọn bản ghi gốc',
+                  style: TextStyle(color: ink)),
             ),
         ],
-      ),
+      ]),
     );
   }
 
-  Widget _buildBottomNavigator(int answered, int total) {
+  /// Only a uniquely labelled, explicit option code may be used as a
+  /// matching dropdown value. Ambiguous source labels remain visible choices.
+  List<({String value, String label})>? _verifiedOptions(List<String> options) {
+    final values = <String>{};
+    final result = <({String value, String label})>[];
+    for (final option in options) {
+      final match = RegExp(r'^([A-Za-z])\s*[.)\-:]\s*(.+)$').firstMatch(option.trim());
+      if (match == null || match.group(2)!.trim().isEmpty) return null;
+      final value = match.group(1)!.toUpperCase();
+      if (!values.add(value)) return null;
+      result.add((value: value, label: option));
+    }
+    return result.isEmpty ? null : result;
+  }
+
+  Widget _input(String id) {
+    final controller = _controllers.putIfAbsent(id, () => TextEditingController(text: _answers[id] ?? ''));
+    final focus = _fieldFocus.putIfAbsent(id, FocusNode.new);
+    return TextField(
+      key: ValueKey('reference-answer-$id'),
+      controller: controller,
+      focusNode: focus,
+      // No forced numeric keyboard: leading zero, spaces or words may be
+      // valid unless the source explicitly supplies a verified input type.
+      keyboardType: TextInputType.text,
+      decoration: const InputDecoration(hintText: 'Nhập đáp án', contentPadding: EdgeInsets.all(10)),
+      onChanged: (value) => _answer(id, value),
+    );
+  }
+
+  Widget _gap(String id, ListeningQuestion q) {
+    final exact = RegExp(r'\[' + q.questionNumber.toString() + r'\]').allMatches(q.questionText).toList();
+    final underscores = RegExp(r'_{2,}').allMatches(q.questionText).toList();
+    final match = exact.length == 1 ? exact.single
+        : exact.isEmpty && underscores.length == 1 ? underscores.single : null;
+    if (match == null) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(q.questionText),
+        const SizedBox(height: 6),
+        _input(id),
+      ]);
+    }
+    final before = q.questionText.substring(0, match.start).trim();
+    final after = q.questionText.substring(match.end).trim();
+    return LayoutBuilder(builder: (context, c) => Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
+        if (before.isNotEmpty) Text(before),
+        SizedBox(width: c.maxWidth < 150 ? c.maxWidth : 150, child: _input(id)),
+        if (after.isNotEmpty) Text(after),
+      ],
+    ));
+  }
+
+  Widget _question(int index, ListeningQuestion q) {
+    final id = _identity(_part, index);
+    final colors = AppColors.of(context);
+    final options = (q.options ?? const <String>[]).where((value) => value.trim().isNotEmpty).toList();
+    final verified = _verifiedOptions(options);
+    final values = verified ?? [
+      for (var i = 0; i < options.length; i++) (value: 'option:$i', label: options[i]),
+    ];
+    Widget input;
+    if (q.type == QuestionType.gapFill) {
+      input = _gap(id, q);
+      if (options.isNotEmpty) {
+        // A supplied word bank is reference content, not a guessed selection.
+        input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          input,
+          const SizedBox(height: 6),
+          for (final choice in options) Text(choice),
+        ]);
+      }
+    } else if (options.isEmpty) {
+      input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(q.questionText),
+        const SizedBox(height: 6),
+        const Text('Chưa có lựa chọn cho câu này.'),
+      ]);
+    } else if (q.type == QuestionType.matching && verified != null) {
+      input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(q.questionText),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          key: ValueKey('reference-matching-$id'),
+          initialValue: values.any((item) => item.value == _answers[id]) ? _answers[id] : null,
+          isExpanded: true,
+          itemHeight: null,
+          decoration: const InputDecoration(hintText: 'Chọn đáp án'),
+          selectedItemBuilder: (_) => [for (final option in values)
+            Align(alignment: Alignment.centerLeft,
+              child: Text(option.label, maxLines: 1, overflow: TextOverflow.ellipsis))],
+          items: [for (final option in values)
+            DropdownMenuItem(value: option.value,
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Text(option.label)))],
+          onChanged: (value) { if (value != null) _answer(id, value); },
+        ),
+      ]);
+    } else {
+      input = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(q.questionText),
+        const SizedBox(height: 6),
+        for (final option in values)
+          Container(
+            margin: const EdgeInsets.only(bottom: 5),
+            decoration: BoxDecoration(
+              color: _answers[id] == option.value ? colors.primaryContainer : colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: colors.outline),
+            ),
+            child: Material(color: Colors.transparent, child: InkWell(
+              key: ValueKey('reference-option-$id-${option.value}'),
+              onTap: () => _answer(id, option.value),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(padding: const EdgeInsets.all(10),
+                child: Row(children: [
+                  Icon(_answers[id] == option.value ? Icons.radio_button_checked : Icons.radio_button_off,
+                    color: _answers[id] == option.value ? colors.onPrimaryContainer : colors.onSurface),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(option.label, style: TextStyle(
+                    color: _answers[id] == option.value ? colors.onPrimaryContainer : colors.onSurface))),
+                ])),
+            )),
+          ),
+      ]);
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        border: Border(
-          top: BorderSide(color: AppColors.of(context).outlineVariant),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
+      key: _questionKeys.putIfAbsent(id, GlobalKey.new),
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(10),
+      decoration: LearnHub.surface(context, depth: 0, radius: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: _answers.containsKey(id) ? LearnHub.sky : colors.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(6),
           ),
-        ],
-      ),
-      child: SafeArea(
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpace.s12,
-          runSpacing: AppSpace.s8,
-          children: [
-            // Open Grid Sheet Button
-            OutlinedButton.icon(
-              onPressed: _showQuestionNavigatorSheet,
-              icon: Icon(Icons.grid_view_rounded,
-                  size: AppDimensions.iconSmall,
-                color: AppColors.of(context).primary,
-              ),
-              label: Text(
-                'Đã làm: $answered/$total',
-                style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.of(context).primary,
-                    ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: AppColors.of(context).outline),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-              ),
-            ),
-            if (_assessmentAvailable)
-              ElevatedButton(
-                onPressed: _confirmSubmit,
-                child: const Text('Nộp bài thi'),
-              )
-            else
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.of(context).surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(AppRadius.button),
-                  border: Border.all(
-                    color: AppColors.of(context).outlineVariant,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: AppDimensions.iconExtraSmall,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Chỉ xem',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ],
-                ),
-              ),
-          ],
+          child: Text('${q.questionNumber}', textAlign: TextAlign.center,
+            style: TextStyle(color: _answers.containsKey(id) ? LearnHub.ink : colors.onSurface)),
         ),
-      ),
-    );
-  }
-
-  void _showQuestionNavigatorSheet() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
-      ),
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                runSpacing: AppSpace.s8,
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Bảng điều hướng câu hỏi',
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.of(context).onSurface),
-                  ),
-                  IconButton(
-                    icon:
-                        const Icon(Icons.close, size: AppDimensions.iconSmall),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.s12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children:
-                    _test.sections.expand((sec) => sec.questions).map((q) {
-                  final hasAns = _userAnswers.containsKey(q.questionNumber) &&
-                      _userAnswers[q.questionNumber]!.trim().isNotEmpty;
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _scrollToQuestion(q.questionNumber);
-                    },
-                    child: Container(
-                      width: 42,
-                      constraints: const BoxConstraints(minHeight: 42),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: hasAns
-                            ? AppColors.of(context).primary
-                            : AppColors.of(context).surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: hasAns
-                              ? AppColors.of(context).primary
-                              : AppColors.of(context).outlineVariant,
-                        ),
-                      ),
-                      child: Text(
-                        '${q.questionNumber}',
-                        style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: hasAns
-                                  ? Colors.white
-                                  : AppColors.of(context).onSurfaceVariant,
-                            ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: AppSpace.s16),
-            ],
-          ),
-        );
-      },
+        const SizedBox(width: 8),
+        Expanded(child: input),
+      ]),
     );
   }
 }

@@ -11,8 +11,11 @@ class ReadingFullQuestion {
     required this.instructions,
     required this.options,
     required this.choose,
+    this.type = '',
   });
 
+  // Read-only UI discriminant from the already validated catalog/server pair.
+  final String type;
   final String id, prompt, instructions;
   final int number, choose;
   final List<ReadingExamOption> options;
@@ -129,6 +132,7 @@ class ReadingFullExam {
           instructions: instructions,
           options: options,
           choose: choose,
+          type: type as String,
         ));
       }
       parts.add(ReadingFullPart(

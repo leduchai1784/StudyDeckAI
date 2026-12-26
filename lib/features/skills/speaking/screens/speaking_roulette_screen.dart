@@ -143,7 +143,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.of(context).primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.of(context).onPrimary,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button)),
             ),
@@ -200,7 +200,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.of(context).outlineVariant,
+                color: AppColors.of(context).surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -222,17 +222,18 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             ElevatedButton.icon(
               onPressed: _spinTheDeck,
               icon: const Icon(Icons.casino_rounded,
-                  size: AppDimensions.iconSmall, color: Colors.white),
+                  size: AppDimensions.iconSmall),
               label: Text(
                 'Bốc Thẻ Câu Hỏi Khác 🎲',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium!
-                    .copyWith(fontWeight: FontWeight.bold),
+                    .copyWith(fontWeight: FontWeight.bold,
+                        color: AppColors.of(context).onPrimary),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.of(context).primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.of(context).onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -259,7 +260,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected ? AppColors.of(context).surface : Colors.transparent,
             borderRadius: BorderRadius.circular(7),
             boxShadow: isSelected
                 ? [
@@ -284,16 +285,16 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
 
   Widget _buildRouletteCardWidget() {
     Color badgeColor = AppColors.of(context).primaryContainer;
-    Color badgeTextColor = AppTheme.brandPrimary;
+    Color badgeTextColor = AppColors.of(context).onPrimaryContainer;
     String partLabel = 'PART 1 INTERVIEW';
 
     if (_currentCard.part == SpeakingPart.part2) {
       badgeColor = const Color(0xFFFEF3C7);
-      badgeTextColor = const Color(0xFFD97706);
+      badgeTextColor = const Color(0xFF92400E);
       partLabel = 'PART 2 CUE CARD';
     } else if (_currentCard.part == SpeakingPart.part3) {
       badgeColor = const Color(0xFFFEE2E2);
-      badgeTextColor = const Color(0xFFDC2626);
+      badgeTextColor = const Color(0xFFB91C1C);
       partLabel = 'PART 3 DISCUSSION';
     }
 
@@ -319,23 +320,27 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
             // Top Row: Part Badge, Topic Name, and Audio button
             Row(
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: badgeColor,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    partLabel,
-                    style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: badgeTextColor,
-                        ),
+                Flexible(
+                  flex: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3.5),
+                    decoration: BoxDecoration(
+                      color: badgeColor,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      partLabel,
+                      style: Theme.of(context).textTheme.labelMedium!.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: badgeTextColor,
+                          ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpace.s8),
                 Expanded(
+                  flex: 2,
                   child: Text(
                     _currentCard.topicName,
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
@@ -384,9 +389,10 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   ActionChip(
                     avatar: const Icon(Icons.lightbulb_outline_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFFD97706)),
+                        color: Color(0xFF92400E)),
                     label: Text('Gợi ý ý (${_currentCard.cuePoints.length})',
-                        style: Theme.of(context).textTheme.bodySmall!),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                            color: const Color(0xFF92400E))),
                     backgroundColor: const Color(0xFFFFFBEB),
                     side: const BorderSide(color: Color(0xFFFDE68A)),
                     onPressed: _showCuePointsModal,
@@ -398,7 +404,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                         color: AppColors.of(context).primary),
                     label: Text(
                         'Từ vựng (${_currentCard.contextualVocab.length})',
-                        style: Theme.of(context).textTheme.bodySmall!),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: AppColors.of(context).onPrimaryContainer)),
                     backgroundColor: AppColors.of(context).primaryContainer,
                     side: BorderSide(color: AppColors.of(context).outline),
                     onPressed: _showVocabListModal,
@@ -407,9 +414,10 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   ActionChip(
                     avatar: const Icon(Icons.auto_awesome_rounded,
                         size: AppDimensions.iconExtraSmall,
-                        color: Color(0xFF16A34A)),
+                        color: Color(0xFF166534)),
                     label: Text('Bài mẫu Band 8.0',
-                        style: Theme.of(context).textTheme.bodySmall!),
+                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                            color: const Color(0xFF166534))),
                     backgroundColor: const Color(0xFFF0FDF4),
                     side: const BorderSide(color: Color(0xFFBBF7D0)),
                     onPressed: _showSampleAnswerModal,
@@ -454,14 +462,15 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                   );
                 },
                 icon: const Icon(Icons.mic_rounded,
-                    size: AppDimensions.iconExtraSmall, color: Colors.white),
+                    size: AppDimensions.iconExtraSmall),
                 label: Text('Luyện Trả Lời Với AI',
                     style: Theme.of(context).textTheme.titleSmall!.copyWith(
                           fontWeight: FontWeight.bold,
+                          color: AppColors.of(context).onPrimary,
                         )),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.of(context).primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.of(context).onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.button)),
@@ -597,7 +606,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                       size: AppDimensions.iconExtraSmall,
                       color: AppColors.of(context).primary),
                   label: Text('${vocab.word}: ${vocab.meaning}',
-                      style: Theme.of(context).textTheme.bodySmall!),
+                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                          color: AppColors.of(context).onPrimaryContainer)),
                   backgroundColor: AppColors.of(context).primaryContainer,
                   side: BorderSide(color: AppColors.of(context).outline),
                   onPressed: () {

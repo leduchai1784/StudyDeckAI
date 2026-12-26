@@ -56,7 +56,7 @@ void main() {
   }
 
   Future<GoRouter> open(WidgetTester tester, double width, double scale,
-      {GlobalKey? captureKey}) async {
+      {GlobalKey? captureKey, ThemeData? theme}) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -105,7 +105,7 @@ void main() {
       final loaded = await GrammarLessonsRepository.instance.getAllLessons();
       expect(loaded.length, visibleSource.length);
       await tester.pumpWidget(MaterialApp.router(
-        theme: AppTheme.lightTheme,
+        theme: theme ?? AppTheme.lightTheme,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
@@ -238,9 +238,18 @@ void main() {
     });
   }
 
-  testWidgets('completion evidence is scoped and never fabricated',
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('completion evidence and contrast $width $brightness',
       (tester) async {
-    final router = await open(tester, 390, 1);
+    final theme = brightness == Brightness.dark
+        ? AppTheme.darkTheme : AppTheme.lightTheme;
+    final router = await open(tester, width, 1, theme: theme);
+    void readable(Color foreground, Color background, double minimum) {
+      final values = [foreground.computeLuminance(), background.computeLuminance()]..sort();
+      expect((values.last + 0.05) / (values.first + 0.05),
+          greaterThanOrEqualTo(minimum));
+    }
     final part = find.byKey(const ValueKey('grammar-part-1'));
     final bar = find.byKey(const ValueKey('grammar-part-progress-1'));
     final count = visibleSource
@@ -268,7 +277,15 @@ void main() {
       expect(find.descendant(
           of: part, matching: find.text('Chưa xác minh tiến độ')), findsOneWidget);
     } else {
-      expect(tester.widget<LinearProgressIndicator>(bar).value, closeTo(1/count, 0.001));
+      final progress = tester.widget<LinearProgressIndicator>(bar);
+      expect(progress.value, closeTo(1/count, 0.001));
+      readable(progress.valueColor!.value!, progress.backgroundColor!, 3);
+      await tap(tester, part);
+      final completed = find.text('Đã xong');
+      expect(completed, findsOneWidget);
+      readable(tester.widget<Text>(completed).style!.color!,
+          AppColors.of(tester.element(completed)).surface, 4.5);
+      await tap(tester, find.byTooltip('Quay lại 6 Phần lớn'));
       expect(find.descendant(
           of: part, matching: find.text('1/$count bài hoàn thành')), findsOneWidget);
     }
@@ -297,5 +314,7 @@ void main() {
         of: part, matching: find.text('Chưa xác minh tiến độ')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-  });
+      });
+    }
+  }
 }
