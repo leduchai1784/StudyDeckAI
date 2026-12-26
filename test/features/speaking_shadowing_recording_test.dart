@@ -105,6 +105,34 @@ void main() {
       });
     }
   }
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Shadowing catalog counts and large text $width', (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: width == 320 ? AppTheme.darkTheme : AppTheme.lightTheme,
+        home: const SpeakingShadowingLibraryScreen(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('5 bài tập · 15 câu'), findsOneWidget);
+      expect(find.textContaining('Band 8'), findsNothing);
+      await tester.tap(find.text('IELTS Speaking'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 bài tập · 9 câu'), findsOneWidget);
+      await tester.tap(find.text('Hội thoại đời sống'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 bài tập · 6 câu'), findsOneWidget);
+      expect(find.textContaining('Band 8'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   test(
     'Audio bytes and reference reach only mock transport, no text fallback',
     () async {
@@ -208,7 +236,13 @@ void main() {
           );
         }
 
-        handle('flutter_tts', (_) async => 1);
+        var missingVoice = false;
+        var speakCalls = 0;
+        handle('flutter_tts', (call) async {
+          if (call.method == 'isLanguageAvailable') return !missingVoice;
+          if (call.method == 'speak') speakCalls++;
+          return 1;
+        });
         handle('plugins.flutter.io/path_provider', (_) async => temporary.path);
         handle('xyz.luan/audioplayers.global', (_) async => null);
         handle('xyz.luan/audioplayers.global/events', (_) async => null);
@@ -284,6 +318,22 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        Future<void> snapshot(String name) async {
+          if (capture != null) {
+            await tester.pump(const Duration(milliseconds: 300));
+            final layer =
+                key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            await tester.runAsync(() async {
+              final image = await layer.toImage(pixelRatio: 2);
+              final data =
+                  await image.toByteData(format: ui.ImageByteFormat.png);
+              File('$capture/${width.toInt()}-shadowing-$name-fixture.png')
+                  .writeAsBytesSync(data!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
+        }
+
         for (final target in [
           find.text('Luyện Shadowing'),
           find.text('Bắt đầu').first,
@@ -291,7 +341,11 @@ void main() {
           await tester.ensureVisible(target);
           await tester.tap(target);
           await tester.pumpAndSettle();
+          if (find.byType(SpeakingShadowingLibraryScreen).evaluate().isNotEmpty) {
+            await snapshot('catalog');
+          }
         }
+        await snapshot('practice');
         final mic = find.byIcon(Icons.mic_rounded).last;
         final micBox = tester.widgetList<Container>(find.ancestor(of: mic,
             matching: find.byType(Container))).firstWhere((box) =>
@@ -329,6 +383,33 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
         }
 
+        final recordingProgress = find.byKey(
+            const ValueKey('shadowing-recording-progress'));
+        expect(tester.widget<LinearProgressIndicator>(recordingProgress).value, 0);
+        await tester.ensureVisible(find.byTooltip('Cài đặt giọng đọc'));
+        await tester.tap(find.byTooltip('Cài đặt giọng đọc'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Anh (UK)'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('0.75x'));
+        await tester.pumpAndSettle();
+        await snapshot('settings');
+        await tester.tap(find.byTooltip('Đóng'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('UK · 0.75x'), findsOneWidget);
+        missingVoice = true;
+        final speechBefore = speakCalls;
+        await tester.ensureVisible(find.text('Nghe lại câu mẫu'));
+        await tester.tap(find.text('Nghe lại câu mẫu'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Thiết bị chưa có giọng đã chọn'), findsOneWidget);
+        expect(speakCalls, speechBefore,
+            reason: 'Do not silently fall back to another accent');
+        missingVoice = false;
+        await tester.tap(find.text('Nghe lại câu mẫu'));
+        await tester.pumpAndSettle();
+        expect(speakCalls, speechBefore + 1);
+        expect(find.textContaining('Thiết bị chưa có giọng đã chọn'), findsNothing);
         expect(find.textContaining('Không chấm điểm IELTS'), findsOneWidget);
         expect(find.text('Câu tiếp theo'), findsOneWidget,
             reason: 'Navigation must not require an AI score');
@@ -336,21 +417,6 @@ void main() {
         expect(find.textContaining('Đang lắng nghe'), findsNothing);
         expect(find.textContaining('Không thể bắt đầu ghi âm'), findsOneWidget);
         expect(find.textContaining('Phát âm:'), findsNothing);
-        Future<void> snapshot(String name) async {
-          if (capture != null) {
-            await tester.pump(const Duration(milliseconds: 300));
-            final layer =
-                key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-            await tester.runAsync(() async {
-              final image = await layer.toImage(pixelRatio: 2);
-              final data =
-                  await image.toByteData(format: ui.ImageByteFormat.png);
-              File('$capture/${width.toInt()}-shadowing-$name-fixture.png')
-                  .writeAsBytesSync(data!.buffer.asUint8List());
-              image.dispose();
-            });
-          }
-        }
 
         await snapshot('mic-error');
         await tester.pumpAndSettle();
@@ -422,6 +488,7 @@ void main() {
         await finish(0);
         await tapText('Luyện lại từ đầu');
         await record('valid');
+        expect(tester.widget<LinearProgressIndicator>(recordingProgress).value, closeTo(1/3, 0.001));
         expect(find.text('Thử nhận xét cục bộ'), findsNothing);
         expect(sent, isEmpty);
         await tester.ensureVisible(find.text('Nghe lại bản ghi'));
@@ -437,6 +504,15 @@ void main() {
         expect(find.text('Nghe lại bản ghi'), findsOneWidget);
         await finish(1);
         await snapshot('partial');
+        final review = find.byKey(const ValueKey('shadowing-review-0'));
+        await tester.ensureVisible(review);
+        await tester.tap(review);
+        await tester.pumpAndSettle();
+        expect(find.text('Tổng kết Shadowing'), findsNothing);
+        expect(find.text('Nghe lại bản ghi'), findsOneWidget);
+        expect(tester.widget<LinearProgressIndicator>(recordingProgress).value,
+            closeTo(1 / 3, 0.001));
+        await finish(1);
         await tapText('Luyện lại từ đầu');
         await finish(0);
         await tapText('Luyện lại từ đầu');
