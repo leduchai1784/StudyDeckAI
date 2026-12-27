@@ -498,17 +498,38 @@ void main() {
         await tester.tap(find.text('Dừng nghe'));
         await tester.pumpAndSettle();
         expect(plays, 1);
+        await tapText('Tự đối chiếu bản ghi');
+        expect(find.text('0/3 mục đã chọn'), findsOneWidget);
+        Future<void> selfReview() async {
+          for (final (index, achieved) in [(0, true), (1, false), (2, true)]) {
+            final key = find.byKey(ValueKey('shadowing-self-$index-$achieved'));
+            await tester.ensureVisible(key);
+            await tester.pumpAndSettle();
+            await tester.tap(key);
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsOneWidget);
+        }
+        await selfReview();
+        await snapshot('self-review');
         await tapText('Luyện lại câu này');
         await record('valid');
+        expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsNothing);
+        await tapText('Tự đối chiếu bản ghi');
+        expect(find.text('0/3 mục đã chọn'), findsOneWidget);
+        await selfReview();
         await record('empty');
+        expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsOneWidget);
         expect(find.text('Nghe lại bản ghi'), findsOneWidget);
         await finish(1);
+        expect(find.text('Đã tự đối chiếu 1/1 bản ghi.'), findsOneWidget);
         await snapshot('partial');
         final review = find.byKey(const ValueKey('shadowing-review-0'));
         await tester.ensureVisible(review);
         await tester.tap(review);
         await tester.pumpAndSettle();
         expect(find.text('Tổng kết Shadowing'), findsNothing);
+        expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsOneWidget);
         expect(find.text('Nghe lại bản ghi'), findsOneWidget);
         expect(tester.widget<LinearProgressIndicator>(recordingProgress).value,
             closeTo(1 / 3, 0.001));
