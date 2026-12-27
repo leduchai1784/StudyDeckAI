@@ -218,6 +218,35 @@ class IpaProgressService extends ChangeNotifier {
     return List.unmodifiable(result);
   }
 
+  /// Distinct pair IDs in retained, completed original attempts on this
+  /// device. This is historical activity, not current catalogue coverage.
+  /// A conflicting or malformed original cannot silently become a zero.
+  Future<int> readCompletedOriginalPairCount() async {
+    lease.validate(writing: true);
+    final entries = await _storage.run(() async =>
+        _readEntries(await _storage.open(), strictIdentity: true));
+    lease.validate(writing: true);
+    final completed = _originalScores(entries.values)
+        .map((attempt) => attempt.categoryId)
+        .toSet();
+    for (final entry in entries.values) {
+      final attempt = entry.attempt;
+      if (attempt.categoryId.trim().isEmpty ||
+          attempt.categoryId != attempt.categoryId.trim()) {
+        throw const FormatException('Invalid IPA pair identity');
+      }
+      // A fork/invalid date cannot establish whether this pair was finished.
+      // If another original already proves the same pair, deduplication means
+      // that the ambiguous attempt cannot alter its retained completion count.
+      if (attempt.parentId == null &&
+          attempt.completed &&
+          !completed.contains(attempt.categoryId)) {
+        throw const FormatException('Uncertain IPA completion');
+      }
+    }
+    return completed.length;
+  }
+
   static ({DateTime completedAt, int correct, int total}) _score(
           IpaPracticeAttempt attempt) =>
       (
@@ -228,9 +257,9 @@ class IpaProgressService extends ChangeNotifier {
         total: attempt.questionIds.length,
       );
 
-  List<IpaPracticeAttempt> _originalScores() {
+  List<IpaPracticeAttempt> _originalScores([Iterable<_Entry>? entries]) {
     final groups = <(String, DateTime), List<_Entry>>{};
-    for (final entry in _entries.values) {
+    for (final entry in entries ?? _entries.values) {
       final attempt = entry.attempt;
       if (attempt.parentId != null) continue;
       final key = (attempt.categoryId, attempt.startedAt.toUtc());
@@ -289,7 +318,8 @@ class IpaProgressService extends ChangeNotifier {
     if (!_disposed && lease.isCurrent) notifyListeners();
   }
 
-  Map<String, _Entry> _readEntries(ScopedPreferences prefs) {
+  Map<String, _Entry> _readEntries(ScopedPreferences prefs,
+      {bool strictIdentity = false}) {
     final raw = prefs.getString('ipa_practice_v1');
     if (raw == null) return {};
     final data = jsonDecode(raw) as Map;
@@ -303,6 +333,9 @@ class IpaProgressService extends ChangeNotifier {
           Map<String, dynamic>.from(e['state'] as Map));
       final hash = e['content_fingerprint'];
       final duplicate = entries.containsKey(state.id);
+      if (strictIdentity && duplicate) {
+        throw const FormatException('Duplicate IPA attempt identity');
+      }
       entries[state.id] = _Entry(state, e['revision'] as int,
           e['operation_id'] as String, e['pending'] as bool,
           conflict: e['conflict'] == true,
