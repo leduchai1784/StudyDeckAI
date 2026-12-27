@@ -882,6 +882,29 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                 },
               ),
             ),
+          if (_search.text.trim().isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: HubTile(
+                key: const ValueKey('reading-original-extended-entry'),
+                icon: Icons.fact_check_outlined,
+                title: 'Luyện đọc 40 câu',
+                description: 'Bài luyện StudyDeck · 3 bài đọc · Có chấm',
+                tint: LearnHub.mint,
+                onTap: () {
+                  final lease = UserScope.instance.capture();
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      settings: activeStudyRouteSettings,
+                      builder: (_) => ReadingOriginalPracticeScreen(
+                        extended: true,
+                        ownerLease: lease,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           _listFooter(),
         ],
       ),
