@@ -164,6 +164,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
         _syncDraftScope();
         setState(() => _openingPractice = false);
         if (prompt.originalChart != null) {
+          // The catalogue shows the durable confirmation itself. Do not let
+          // the editor's transient confirmation toast obscure its action.
+          ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
           unawaited(_refreshOriginalCompletion());
         }
       }
@@ -577,8 +580,10 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               minHeight: 6,
               color: colors.primary,
               backgroundColor: colors.surfaceContainerHighest,
-              semanticsLabel: 'Tiến độ đề tự luyện trên thiết bị',
-              semanticsValue: '$completed/$total đề đã xác nhận',
+              // Keep Flutter's native numeric progress semantics. The exact
+              // receipt numerator and denominator are part of the label.
+              semanticsLabel: 'Tiến độ đề tự luyện trên thiết bị: '
+                  '$completed/$total đề đã xác nhận',
             )
           else
             ExcludeSemantics(
