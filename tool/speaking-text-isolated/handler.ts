@@ -78,7 +78,10 @@ export async function sha256(value: string): Promise<string> {
 }
 function canonical(value: unknown, min: number, max: number): value is string {
   return typeof value === "string" && value.length >= min &&
-    value.length <= max && value.trim() === value && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value);
+    value.length <= max && value.trim() === value && [...value].every((character) => {
+      const u = character.charCodeAt(0);
+      return u >= 32 || u === 9 || u === 10 || u === 13;
+    });
 }
 function part(value: unknown): value is Part {
   return value === "part1" || value === "part2" || value === "part3";

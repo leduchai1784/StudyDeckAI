@@ -104,7 +104,9 @@ class SpeakingTypedReviewPilot {
     if (!available || !_canonical(question.id, 1, 160)) return null;
     final answer = typedAnswer.trim();
     if (!_canonical(answer, 24, 4000) ||
-        _word.allMatches(answer).length < 8) return null;
+        _word.allMatches(answer).length < 8) {
+      return null;
+    }
     final digest = sha256.convert(utf8.encode(answer)).toString();
     if (_sent.contains(digest)) return null;
     final random = Random.secure();

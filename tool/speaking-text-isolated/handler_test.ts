@@ -81,6 +81,7 @@ Deno.test("no unchecked prompt, audio, short answer, wrong digest or missing con
     { promptText: "untrusted prompt" }, { audio: "not allowed" },
     { typedAnswer: "short" }, { digest: "a".repeat(64) },
     { consentVersion: "unknown" }, { consent: false },
+    { typedAnswer: answer + "\u0000" },
   ]) {
     const f = fixture();
     const result = await createSpeakingTextHandler(f.dep)(bytes(await input(changed)), signal());
