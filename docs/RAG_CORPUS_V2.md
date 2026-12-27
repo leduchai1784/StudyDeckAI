@@ -9,13 +9,13 @@ The production account grant, expiry, canonical origin, quota and ordinary Gemin
 Sort the complete detached snapshot by source ID with `localeCompare`, serialize with JSON.stringify, hash UTF-8 bytes with SHA-256. The Deno test pins both complete snapshots and every source ID/revision/digest, checks two nonempty sections per source and the 1,000 UTF-16-unit Flutter citation limit. Mutation of a detached snapshot must not affect the runtime.
 
 - V1 (three sources): `c7b3b50bd9910f7cf6cfe649d991822b67097dba00cd0726d6d29effe8858951` — unchanged historical paired operator corpus hash.
-- V2 (seven sources): `792cba5ffb9afbe8346e2ba1224ed71d4432bdf98aac8c57f2ab23fa77ce0f24`
+- V2 (seven sources): `814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052`
 
 | Source ID | Revision | Original excerpt characters | SHA-256 of note record |
 |---|---:|---:|---|
 | sd-grammar-agreement-01 | 1 | 546 | `8431ce164adc84c9d42f34dae483de80fdffc4470f868e30fb5b585f47f85633` |
 | sd-grammar-articles-01 | 1 | 256 | `f8b1829416f7be78bbd4002f6f039baf8f49a200c0588c632ed3f9fe28138d8b` |
-| sd-grammar-countable-01 | 1 | 655 | `1004107d60596ad301110346f90e853f6bc900abe39f14ebfebd101427ec6131` |
+| sd-grammar-countable-01 | 1 | 655 | `891aea9c26c7ed686a5e003e7ee0dc4a37669ca6e7083f5848086f9d9550e740` |
 | sd-grammar-tense-01 | 1 | 361 | `9b3a79768a0e60714ebd0eb565edc012e2760cb09d399550cf3037cf11a748ce` |
 | sd-grammar-third-conditional-01 | 1 | 563 | `5736164ae8cdf5e0c9c200f7aa3a9a3397bd21a0a577da4713f90e467c1ec98f` |
 | sd-vocab-contrast-01 | 1 | 250 | `a18333a051d735faf8f8fb84ac25247110f27c19427bf4695e61d7f9df1dac7c` |
@@ -46,6 +46,6 @@ An additional 20 wording variants were authored after the retrieval rules were f
 
 Five desired new-source hits remain safe abstentions: much chairs, how to count a piece of advice, a question about *does her friend watches*, *do exercises*, and a Vietnamese unreal-past paraphrase. They are deliberately retained as missed answers, not scored as correct. Explicit cross-topic conflict remains an abstention even when one note might be partially relevant. Generic task requests such as “Help me make a plan for my weekend” and the idiom “make do with a small budget” are not vocabulary retrieval triggers.
 
-All 35 actual added-source hits across the development and additional variants invoke the existing DeepSeek selector helper with an injected fetch and produce **0 provider fetches**. The handler tests additionally verify all four new source IDs on canonical production-origin fixtures, the exact original citation revision and text, and the auth/quota request events with no provider event. The earlier V1 lexical and fixed paired mock tests remain in CI.
+A separate regression checks the plural lesson names “countable nouns” and “uncountable nouns”, including a mixed-article ambiguity. All 35 actual added-source hits across the development and additional variants invoke the existing DeepSeek selector helper with an injected fetch and produce **0 provider fetches**. The handler tests additionally verify all four new source IDs on canonical production-origin fixtures, the exact original citation revision and text, and the auth/quota request events with no provider event. The earlier V1 lexical and fixed paired mock tests remain in CI.
 
 These are technical fixture counts, not user learning gain, live usage, BM25/vector evaluation, production latency, or evidence of a model response on a new source. V2 runtime release still requires a fresh five-file package checksum/typecheck and an approved isolated pilot; it is not general availability.

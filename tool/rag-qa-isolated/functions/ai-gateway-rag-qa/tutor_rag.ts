@@ -33,8 +33,8 @@ const additionsV2 = [
     id: 'sd-grammar-countable-01',
     title: 'Danh từ đếm được và không đếm được',
     revision: 1,
-    aliases: ['countable and uncountable', 'countable noun', 'uncountable noun',
-      'danh từ đếm được', 'danh từ không đếm được'],
+    aliases: ['countable and uncountable', 'countable noun', 'countable nouns',
+      'uncountable noun', 'uncountable nouns', 'danh từ đếm được', 'danh từ không đếm được'],
     sections: [
       "A countable noun can refer to separate units and has singular and plural forms. “An assistant placed two chairs near the door.” An uncountable noun is treated as a mass or an idea in that use: “We need some advice before the trip.” Do not add a/an or a plural ending to advice, information, or equipment in these ordinary meanings.",
       "Use many or a few with plural countable nouns: “a few chairs”. Use much or a little with uncountable nouns: “a little water”. To count units of an uncountable noun, use a measure or container, such as “two bottles of water” or “three pieces of advice”. Some nouns can be countable in one meaning and uncountable in another.",

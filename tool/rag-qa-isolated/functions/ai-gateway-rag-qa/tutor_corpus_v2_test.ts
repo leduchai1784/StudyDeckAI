@@ -96,7 +96,7 @@ const safeMisses = new Set([
 
 const manifests = [
   {"scope":"v1","count":3,"sha":"c7b3b50bd9910f7cf6cfe649d991822b67097dba00cd0726d6d29effe8858951","notes":[{"id":"sd-grammar-articles-01","revision":1,"excerptSize":256,"sha":"f8b1829416f7be78bbd4002f6f039baf8f49a200c0588c632ed3f9fe28138d8b"},{"id":"sd-grammar-tense-01","revision":1,"excerptSize":361,"sha":"9b3a79768a0e60714ebd0eb565edc012e2760cb09d399550cf3037cf11a748ce"},{"id":"sd-vocab-contrast-01","revision":1,"excerptSize":250,"sha":"a18333a051d735faf8f8fb84ac25247110f27c19427bf4695e61d7f9df1dac7c"}]},
-  {"scope":"v2","count":7,"sha":"792cba5ffb9afbe8346e2ba1224ed71d4432bdf98aac8c57f2ab23fa77ce0f24","notes":[{"id":"sd-grammar-agreement-01","revision":1,"excerptSize":546,"sha":"8431ce164adc84c9d42f34dae483de80fdffc4470f868e30fb5b585f47f85633"},{"id":"sd-grammar-articles-01","revision":1,"excerptSize":256,"sha":"f8b1829416f7be78bbd4002f6f039baf8f49a200c0588c632ed3f9fe28138d8b"},{"id":"sd-grammar-countable-01","revision":1,"excerptSize":655,"sha":"1004107d60596ad301110346f90e853f6bc900abe39f14ebfebd101427ec6131"},{"id":"sd-grammar-tense-01","revision":1,"excerptSize":361,"sha":"9b3a79768a0e60714ebd0eb565edc012e2760cb09d399550cf3037cf11a748ce"},{"id":"sd-grammar-third-conditional-01","revision":1,"excerptSize":563,"sha":"5736164ae8cdf5e0c9c200f7aa3a9a3397bd21a0a577da4713f90e467c1ec98f"},{"id":"sd-vocab-contrast-01","revision":1,"excerptSize":250,"sha":"a18333a051d735faf8f8fb84ac25247110f27c19427bf4695e61d7f9df1dac7c"},{"id":"sd-vocab-make-do-01","revision":1,"excerptSize":476,"sha":"cb4469ef7a051f4db97bdf3949a1d81938d5318bb1ab4495eb7404d68239efbc"}]},
+  {"scope":"v2","count":7,"sha":"814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052","notes":[{"id":"sd-grammar-agreement-01","revision":1,"excerptSize":546,"sha":"8431ce164adc84c9d42f34dae483de80fdffc4470f868e30fb5b585f47f85633"},{"id":"sd-grammar-articles-01","revision":1,"excerptSize":256,"sha":"f8b1829416f7be78bbd4002f6f039baf8f49a200c0588c632ed3f9fe28138d8b"},{"id":"sd-grammar-countable-01","revision":1,"excerptSize":655,"sha":"891aea9c26c7ed686a5e003e7ee0dc4a37669ca6e7083f5848086f9d9550e740"},{"id":"sd-grammar-tense-01","revision":1,"excerptSize":361,"sha":"9b3a79768a0e60714ebd0eb565edc012e2760cb09d399550cf3037cf11a748ce"},{"id":"sd-grammar-third-conditional-01","revision":1,"excerptSize":563,"sha":"5736164ae8cdf5e0c9c200f7aa3a9a3397bd21a0a577da4713f90e467c1ec98f"},{"id":"sd-vocab-contrast-01","revision":1,"excerptSize":250,"sha":"a18333a051d735faf8f8fb84ac25247110f27c19427bf4695e61d7f9df1dac7c"},{"id":"sd-vocab-make-do-01","revision":1,"excerptSize":476,"sha":"cb4469ef7a051f4db97bdf3949a1d81938d5318bb1ab4495eb7404d68239efbc"}]},
 ] as const;
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -189,4 +189,11 @@ Deno.test('V2 additions cannot expand the nine provider prompts or rewrite V1 ab
     'runtime V2 receives original note');
   assert(missingTutorEvidence('v1').text.includes('ba chủ đề') &&
     missingTutorEvidence().text.includes('bảy chủ đề'), 'scope-specific unavailable copy');
+});
+
+Deno.test('plural English lesson names resolve without relying on the singular word boundary', () => {
+  for (const question of ['What are countable nouns?', 'What are uncountable nouns?']) {
+    assert(retrieveTutorNote(question)?.id === 'sd-grammar-countable-01', 'plural lesson name');
+  }
+  assert(!retrieveTutorNote('Countable nouns and the definite article?'), 'mixed topics remain ambiguous');
 });
