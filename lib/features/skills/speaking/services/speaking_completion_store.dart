@@ -204,7 +204,9 @@ String? _starterRelease() {
     final asset = StudyDeckSpeakingStarterData.assetFor(topic, question);
     final digest = StudyDeckSpeakingStarterData.audioSha256[question.id];
     if (asset == null || digest == null || !_hash.hasMatch(digest) ||
-        question.questionText.trim().isEmpty) return null;
+        question.questionText.trim().isEmpty) {
+      return null;
+    }
     projection.add([
       topic.id, question.id, question.part.name, question.questionText, asset, digest,
     ]);

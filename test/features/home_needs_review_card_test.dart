@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
@@ -72,7 +73,13 @@ Future<EntryCheckRecommendation> _fixture(UserScope scope) async {
 
 void main() {
   late UserScope scope;
-  setUp(() => scope = UserScope.forTesting()..selectForTesting('review-owner'));
+  setUp(() {
+    // The optional exact local original history is now read alongside this
+    // synthetic server-exact fixture. Keep storage empty and real async I/O
+    // outside the WidgetTest fake clock, without bypassing the resolver.
+    SharedPreferences.setMockInitialValues({});
+    scope = UserScope.forTesting()..selectForTesting('review-owner');
+  });
   tearDown(() => scope.dispose());
 
   Future<GoRouter> open(WidgetTester tester, HomeNeedsReviewCard card, {
@@ -112,7 +119,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('shows genuine aggregate and opens exact route once at $width',
         (tester) async {
-      final recommendation = await _fixture(scope);
+      final recommendation = (await tester.runAsync(() => _fixture(scope)))!;
       var guarded = 0;
       Object? args;
       var returned = 0;
@@ -147,7 +154,7 @@ void main() {
 
   testWidgets('same primary recommendation is shown without a second CTA',
       (tester) async {
-    final recommendation = await _fixture(scope);
+    final recommendation = (await tester.runAsync(() => _fixture(scope)))!;
     var opened = 0;
     await open(tester, HomeNeedsReviewCard(
       state: HomeReviewState.available,
@@ -191,7 +198,7 @@ void main() {
 
   testWidgets('account switch removes private recommendation and disables tap',
       (tester) async {
-    final recommendation = await _fixture(scope);
+    final recommendation = (await tester.runAsync(() => _fixture(scope)))!;
     var opened = 0;
     await open(tester, HomeNeedsReviewCard(
       state: HomeReviewState.available,

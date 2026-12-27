@@ -14,6 +14,7 @@ import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
 import 'package:studydeck_ai/services/user_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -23,8 +24,9 @@ const statsKey = 'studydeck_card_stats_v1_A1';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var owner = 'fixture';
+  var practicePriority = 'reading';
   final requests = <String>[];
-  Completer<void>? authGate, authEntered, readingGate;
+  Completer<void>? authGate, authEntered, recommendationGate;
   var profileUnavailable = false;
   Map<String, dynamic> user() => {
         'id': owner,
@@ -84,12 +86,14 @@ void main() {
               'onboarding_completed_at': '2026-01-01T00:00:00Z',
               'responses': {
                 'time': '10 phút/ngày',
-                'practice_priority': 'reading',
+                'practice_priority': practicePriority,
               },
               'study_minutes': 10,
             };
+          case '/rest/v1/courses':
+            await recommendationGate?.future;
+            body = [];
           case '/rest/v1/reading_tests':
-            await readingGate?.future;
             body = [
               {
                 'id': 'reading-fixture',
@@ -247,12 +251,18 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final gate = Completer<void>();
       await tester.runAsync(() async {
+        // Reading now opens local practice; use a genuinely remote Grammar
+        // lookup to preserve this test's pending-catalog behavior.
+        practicePriority = 'grammar';
+        CloudLearningCatalog.instance.clearCache();
         await signIn('home-pending-${width.toInt()}');
         requests.clear();
-        readingGate = gate;
+        recommendationGate = gate;
       });
       addTearDown(() {
-        readingGate = null;
+        recommendationGate = null;
+        practicePriority = 'reading';
+        CloudLearningCatalog.instance.clearCache();
         if (!gate.isCompleted) gate.complete();
       });
       final router = GoRouter(routes: [
@@ -271,13 +281,14 @@ void main() {
         for (var i = 0; i < 60; i++) {
           await tester.pump(const Duration(milliseconds: 20));
           await Future<void>.delayed(const Duration(milliseconds: 10));
-          if (requests.contains('/rest/v1/reading_tests') &&
+          if (requests.contains('/rest/v1/courses') &&
               find.byType(HomeFoundation).evaluate().isNotEmpty) {
             break;
           }
         }
       });
-      expect(requests, contains('/rest/v1/reading_tests'));
+      expect(requests, contains('/rest/v1/courses'));
+      expect(requests, isNot(contains('/rest/v1/reading_tests')));
       expect(gate.isCompleted, isFalse);
       expect(find.byType(HomeFoundation), findsOneWidget);
       final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
@@ -308,7 +319,7 @@ void main() {
       expect(find.text('Learning catalog'), findsOneWidget);
       await tester.runAsync(() async {
         gate.complete();
-        readingGate = null;
+        recommendationGate = null;
         for (var i = 0; i < 20; i++) {
           await tester.pump(const Duration(milliseconds: 20));
           await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -375,7 +386,7 @@ void main() {
       expect(due(), isNull);
       expect(find.text('Chưa đọc được lịch ôn'), findsOneWidget);
       expect(find.text('Chưa có thẻ đến hạn'), findsNothing);
-      expect(find.text('Reading fixture'), findsOneWidget);
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
       expect(find.text('Ôn ngay'), findsNothing);
       // Reading the saved schedule must not repair or erase corrupted data.
       await tester.runAsync(() async {
@@ -409,14 +420,15 @@ void main() {
       expect(find.text('Chưa đọc được lịch ôn'), findsNothing);
       if (expected == 0) {
         expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
-        expect(find.text('Reading fixture'), findsOneWidget);
+        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
       } else {
         expect(find.textContaining('2 thẻ đến hạn đã lưu'), findsOneWidget);
         expect(find.textContaining('kiểm tra thẻ nào có thể ôn'), findsOneWidget);
         expect(find.text('Ôn ngay'), findsOneWidget);
       }
-      // Home may read the suggested Reading metadata. It must not eagerly
-      // download vocabulary catalogs or look up topic approvals.
+      // Original Reading is bundled. Home must not fetch the preview list
+      // or eagerly download vocabulary catalogs and topic approvals.
+      expect(requests, isNot(contains('/rest/v1/reading_tests')));
       expect(requests.where((path) =>
           const ['/rest/v1/courses', '/rest/v1/lessons', '/rest/v1/vocabulary',
             '/rest/v1/rpc/get_catalog_lessons'].contains(path)), isEmpty);

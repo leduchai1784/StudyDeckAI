@@ -9,6 +9,8 @@ import 'cloud_learning_catalog.dart';
 import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
+import 'original_reading_review_recommendation.dart';
+import 'original_grammar_review_recommendation.dart';
 import 'practice_review_deadline.dart';
 import 'reading_review_recommendation.dart';
 import 'vocabulary_practice_score_repository.dart';
@@ -75,6 +77,12 @@ class VocabularyReviewRecommendation {
         (allowed.isEmpty && grammar == null && reading == null)) {
       return null;
     }
+    // A local original Reading review is considered only under the same
+    // Reading skill filter as its separate server-exact counterpart.
+    final originalReading = reading == null ? null :
+        OriginalReadingReviewRecommendation(scope: _lease.scope, now: _now);
+    final originalGrammar = grammar == null ? null :
+        OriginalGrammarReviewRecommendation(scope: _lease.scope, now: _now);
     final now = _now().toUtc();
     final deadline = PracticeReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
     final candidates = <({
@@ -128,6 +136,39 @@ class VocabularyReviewRecommendation {
             timestamp: candidate.receivedAt,
             priority: VocabularyPracticeKind.values.length + 1,
             resolve: () => readingReview.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    if (originalReading != null) {
+      try {
+        final candidate = await originalReading.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.receivedAt,
+            priority: VocabularyPracticeKind.values.length + 2,
+            resolve: () => originalReading.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
+        // Corrupt, stale or unavailable original history is not a zero score.
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    if (originalGrammar != null) {
+      try {
+        final candidate = await originalGrammar.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.receivedAt,
+            priority: VocabularyPracticeKind.values.length + 3,
+            resolve: () => originalGrammar.resolve(candidate, deadline),
           ));
         }
       } catch (_) {

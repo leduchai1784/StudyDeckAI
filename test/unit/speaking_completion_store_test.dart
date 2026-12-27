@@ -183,7 +183,7 @@ void main() {
     final legacy = rouletteTopic(0);
     await record(store, legacy);
     final previous = (await store.read()).single;
-    final starter = StudyDeckSpeakingStarterData.topic;
+    const starter = StudyDeckSpeakingStarterData.topic;
     expect((await store.readVerifiedStarterCoverage())!.total, 3);
     expect((await store.readVerifiedStarterCoverage())!.completed, 0);
     final prompt = starter.questions.first;

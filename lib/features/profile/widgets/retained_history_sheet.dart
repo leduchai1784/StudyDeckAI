@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
+import '../../../models/roadmap_section_progress.dart';
 import '../../../services/dictation_score_repository.dart';
 import '../../../services/grammar_score_repository.dart';
 import '../../../services/ipa_progress_service.dart';
+import '../../../services/original_practice_profile_repository.dart';
 import '../../../services/reading_cam15_three_receipts.dart';
 import '../../../services/reading_full_score_repository.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
@@ -28,9 +30,13 @@ enum RetainedSource {
   cam15Three,
   dictation,
   grammar,
-  ipa;
+  ipa,
+  readingOriginal,
+  listeningOriginal,
+  grammarOriginal;
 
-  Future<List<_Entry>> _read() async {
+  Future<List<_Entry>> _read(UserLease lease) async {
+    lease.validate(writing: true);
     switch (this) {
       case cefr:
       case ielts:
@@ -89,6 +95,25 @@ enum RetainedSource {
                       '${readingAnswerCoverage(row)}'
             ),
         ];
+      case readingOriginal:
+      case listeningOriginal:
+      case grammarOriginal:
+        final section = switch (this) {
+          RetainedSource.readingOriginal => OriginalPracticeSection.reading,
+          RetainedSource.listeningOriginal => OriginalPracticeSection.listening,
+          RetainedSource.grammarOriginal => OriginalPracticeSection.grammar,
+          _ => throw StateError('Not an original-practice source'),
+        };
+        final rows = await OriginalPracticeProfileRepository(lease: lease)
+            .readHistory(section);
+        return [
+          for (final row in rows)
+            (
+              date: row.date,
+              result: '${row.label == null ? '' : '${row.label}\\n'}'
+                  '${row.correct}/${row.total} câu đúng\\n${row.coverage}'
+            ),
+        ];
       case dictation:
         final rows = await DictationScoreRepository().readHistory();
         return [
@@ -123,7 +148,8 @@ class RetainedHistorySheet extends StatefulWidget {
 }
 
 class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
-  late Future<List<_Entry>> _history = widget.source._read();
+  late Future<List<_Entry>> _history = widget.source._read(widget.lease);
+  int _visible = 30;
 
   String _date(DateTime date) {
     final prefix =
@@ -174,14 +200,15 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
                           HubAction('Thử lại', onPressed: () {
                             if (widget.lease.isCurrent) {
                               setState(() {
-                                _history = widget.source._read();
+                                _history = widget.source._read(widget.lease);
+                                _visible = 30;
                               });
                             }
                           }),
                         ] else if (snapshot.requireData.isEmpty)
                           const Text('Chưa có lượt nào được lưu trên máy này.')
                         else
-                          for (final entry in snapshot.requireData)
+                          for (final entry in snapshot.requireData.take(_visible))
                             Container(
                               decoration: LearnHub.surface(context),
                               padding: const EdgeInsets.all(AppSpace.s16),
@@ -195,6 +222,15 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
                                     Text(entry.result, style: text.titleSmall),
                                   ]),
                             ),
+                        if (snapshot.connectionState == ConnectionState.done &&
+                            snapshot.hasData &&
+                            snapshot.requireData.length > _visible)
+                          OutlinedButton(
+                            onPressed: widget.lease.isCurrent
+                                ? () => setState(() => _visible += 30)
+                                : null,
+                            child: const Text('Xem thêm lượt'),
+                          ),
                       ]),
                 ),
               );

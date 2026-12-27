@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -5,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../data/writing_catalog_repository.dart';
 import '../data/writing_original_task1.dart';
+import '../data/writing_original_completion.dart';
 import '../models/writing_model.dart';
 import 'writing_practice_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -18,6 +21,8 @@ class WritingTestsListScreen extends StatefulWidget {
   State<WritingTestsListScreen> createState() => _WritingTestsListScreenState();
 }
 
+enum _OriginalCompletionView { loading, ready, guest, unavailable }
+
 class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   int _selectedMainTab = 0; // 0: Tất cả, 1: Task 1, 2: Task 2
   String _selectedSubCategory = 'all';
@@ -30,11 +35,26 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   // Text only; no files or preferences are stored by this list.
   final _drafts = <String, String>{};
   int? _draftGeneration;
+  _OriginalCompletionView _completionView = _OriginalCompletionView.loading;
+  Set<String> _completedOriginalIds = const {};
+  int _completionRequest = 0;
+  UserLease? _completionLease;
+
+  _OriginalCompletionView get _visibleCompletionView =>
+      _completionLease?.isCurrent == true ? _completionView
+          : UserScope.instance.owner == null ? _OriginalCompletionView.guest
+          : _OriginalCompletionView.loading;
+
+  bool get _hasOriginalCatalogue =>
+      currentOriginalWritingPromptFingerprints.isNotEmpty &&
+      _prompts.where(isCurrentOriginalWritingPrompt).map((p) => p.id).toSet().length ==
+          currentOriginalWritingPromptFingerprints.length;
 
   @override
   void initState() {
     super.initState();
     UserScope.instance.addListener(_syncDraftScope);
+    _draftGeneration = UserScope.instance.generation;
     _load();
   }
 
@@ -42,6 +62,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   void dispose() {
     UserScope.instance.removeListener(_syncDraftScope);
     _drafts.clear();
+    _completionRequest++;
     _searchController.dispose();
     super.dispose();
   }
@@ -65,7 +86,46 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     if (_draftGeneration != generation) {
       _drafts.clear();
       _draftGeneration = generation;
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {
+          _completedOriginalIds = const {};
+          _completionLease = null;
+          _completionView = _OriginalCompletionView.loading;
+        });
+        unawaited(_refreshOriginalCompletion());
+      }
+    }
+  }
+
+  Future<void> _refreshOriginalCompletion() async {
+    if (!mounted || !_prompts.any(isCurrentOriginalWritingPrompt)) return;
+    final request = ++_completionRequest;
+    final lease = UserScope.instance.capture();
+    setState(() {
+      _completedOriginalIds = const {};
+      _completionLease = lease;
+      _completionView = lease.owner == null
+          ? _OriginalCompletionView.guest : _OriginalCompletionView.loading;
+    });
+    if (lease.owner == null) return;
+    try {
+      final receipts = await WritingOriginalCompletionRepository(lease: lease).read();
+      final current = receipts.where((receipt) =>
+          currentOriginalWritingPromptFingerprints[receipt.promptId] ==
+              receipt.contentFingerprint).map((receipt) => receipt.promptId).toSet();
+      if (mounted && lease.isCurrent && request == _completionRequest) {
+        setState(() {
+          _completedOriginalIds = current;
+          _completionView = _OriginalCompletionView.ready;
+        });
+      }
+    } catch (_) {
+      if (mounted && lease.isCurrent && request == _completionRequest) {
+        setState(() {
+          _completedOriginalIds = const {};
+          _completionView = _OriginalCompletionView.unavailable;
+        });
+      }
     }
   }
 
@@ -103,6 +163,12 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
       if (mounted) {
         _syncDraftScope();
         setState(() => _openingPractice = false);
+        if (prompt.originalChart != null) {
+          // The catalogue shows the durable confirmation itself. Do not let
+          // the editor's transient confirmation toast obscure its action.
+          ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+          unawaited(_refreshOriginalCompletion());
+        }
       }
     }
   }
@@ -128,6 +194,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
           ];
           _loading = false;
         });
+        unawaited(_refreshOriginalCompletion());
       }
     } catch (_) {
       if (mounted) {
@@ -140,6 +207,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               : const <WritingPrompt>[];
           _loading = false;
         });
+        unawaited(_refreshOriginalCompletion());
       }
     }
   }
@@ -402,6 +470,10 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         const SizedBox(height: AppSpace.s12),
                       ],
 
+                      if (_selectedMainTab == 1 && _hasOriginalCatalogue) ...[
+                        _buildOriginalProgress(),
+                        const SizedBox(height: AppSpace.s12),
+                      ],
                       // 4. Header with Count
                       Wrap(
                         runSpacing: AppSpace.s8,
@@ -458,6 +530,95 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     ],
                   ),
                 )),
+    );
+  }
+
+  Widget _buildOriginalProgress() {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final total = currentOriginalWritingPromptFingerprints.length;
+    final view = _visibleCompletionView;
+    final ready = view == _OriginalCompletionView.ready;
+    final completed = ready ? _completedOriginalIds.length : 0;
+    final unavailable = view == _OriginalCompletionView.unavailable;
+    final subtitle = switch (view) {
+      _OriginalCompletionView.loading => 'Đang đọc tiến độ trên thiết bị…',
+      _OriginalCompletionView.guest => 'Đăng nhập để lưu tiến độ.',
+      _OriginalCompletionView.unavailable => 'Chưa đọc được tiến độ · Chạm để thử lại.',
+      _OriginalCompletionView.ready => '$completed/$total đề đã xác nhận trên thiết bị',
+    };
+    final style = text.bodySmall!;
+    final lineHeight = MediaQuery.textScalerOf(context).scale(style.fontSize ?? 12) *
+        (style.height ?? 1.5);
+    return Container(
+      key: const ValueKey('writing-original-progress-panel'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Tiến độ đề tự luyện', style: text.titleSmall),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: lineHeight * 2 + 4,
+            child: InkWell(
+              onTap: unavailable ? _refreshOriginalCompletion : null,
+              child: Text(subtitle,
+                  key: const ValueKey('writing-original-progress-label'),
+                  style: style, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (ready)
+            LinearProgressIndicator(
+              key: const ValueKey('writing-original-progress-bar'),
+              value: completed / total,
+              minHeight: 6,
+              color: colors.primary,
+              backgroundColor: colors.surfaceContainerHighest,
+              // Keep Flutter's native numeric progress semantics. The exact
+              // receipt numerator and denominator are part of the label.
+              semanticsLabel: 'Tiến độ đề tự luyện trên thiết bị: '
+                  '$completed/$total đề đã xác nhận',
+            )
+          else
+            ExcludeSemantics(
+              child: Container(height: 6, color: colors.surfaceContainerHighest),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOriginalCompletionLabel(WritingPrompt prompt) {
+    final colors = AppColors.of(context);
+    final view = _visibleCompletionView;
+    final confirmed = view == _OriginalCompletionView.ready &&
+        _completedOriginalIds.contains(prompt.id);
+    final label = switch (view) {
+      _OriginalCompletionView.loading => 'Đang đọc tiến độ…',
+      _OriginalCompletionView.guest => 'Đăng nhập để lưu tiến độ',
+      _OriginalCompletionView.unavailable => 'Chưa rõ tiến độ',
+      _OriginalCompletionView.ready => confirmed ? 'Đã xác nhận' : 'Chưa xác nhận',
+    };
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 24),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(label,
+          key: ValueKey('writing-original-completion-${prompt.id}'),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: confirmed ? colors.primary : colors.onSurfaceVariant),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          semanticsLabel: view == _OriginalCompletionView.ready
+              ? '$label hoàn thành đề trên thiết bị' : label,
+        ),
+      ),
     );
   }
 
@@ -564,6 +725,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                 padding: EdgeInsets.only(top: 8),
                 child: Text('Đề luyện tập do StudyDeck biên soạn · Dữ liệu minh họa'),
               ),
+            if (isCurrentOriginalWritingPrompt(prompt))
+              _buildOriginalCompletionLabel(prompt),
             if (preview)
               const Padding(
                   padding: EdgeInsets.only(top: 8),

@@ -26,6 +26,7 @@ const b = 'deck_B';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var owner = 'fixture';
+  var readingPreviewReads = 0;
   Map<String, dynamic> user() => {
         'id': owner,
         'aud': 'authenticated',
@@ -77,6 +78,7 @@ void main() {
               'study_minutes': 10,
             };
           case '/rest/v1/reading_tests':
+            readingPreviewReads++;
             body = [
               {
                 'id': 'reading-fixture',
@@ -160,6 +162,7 @@ void main() {
       await tester.runAsync(() async {
         await signIn('personal-resume-$width');
         await seed();
+        readingPreviewReads = 0;
       });
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
@@ -229,7 +232,9 @@ void main() {
             theme: AppTheme.lightTheme,
             routerConfig: router,
           )));
-      expect(find.text('Reading fixture'), findsOneWidget);
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+      expect(find.text('Reading fixture'), findsNothing);
+      expect(readingPreviewReads, 0);
       await tap(find.byIcon(Icons.menu_book_outlined));
       await tap(find.text('Bộ thẻ cá nhân'));
       await tap(find.text('Deck A'));

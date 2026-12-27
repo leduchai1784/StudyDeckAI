@@ -51,7 +51,8 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
     });
     try {
       final load = widget.loadProgress ??
-          MaterialProgressRepository(currentIpaCoverage: true)
+          MaterialProgressRepository(
+                  currentIpaCoverage: true, includeOriginalPractice: true)
               .loadRoadmapProgress;
       final result = await load();
       if (!mounted || !_authorized) return;
@@ -124,8 +125,33 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
             _ProgressRow('Luyện dịch câu', Icons.translate_outlined,
                 LearningArea.writing, data[RoadmapSection.writing]),
           ]),
-          if (data.sections.values.any(
-              (progress) => progress.state == RoadmapProgressState.readFailed))
+          if (data.originalPractice.isNotEmpty) ...[
+            const LearningSection('Bài tự luyện StudyDeck'),
+            const Text(
+              'Bài luyện do StudyDeck biên soạn, tách khỏi kết quả IELTS và học liệu nguồn.',
+            ),
+            _ProgressGroup(rows: [
+              _ProgressRow.original('Reading 40 câu', Icons.chrome_reader_mode_outlined,
+                  LearningArea.reading,
+                  data.originalPractice[OriginalPracticeSection.reading] ??
+                      const ProfileCoverageEvidence.notTracked(),
+                  unitLabel: 'câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
+              _ProgressRow.original('Listening 40 câu', Icons.headphones_outlined,
+                  LearningArea.listening,
+                  data.originalPractice[OriginalPracticeSection.listening] ??
+                      const ProfileCoverageEvidence.notTracked(),
+                  unitLabel: 'câu đã trả lời ở lượt đầu'),
+              _ProgressRow.original('Ngữ pháp tự luyện', Icons.menu_book_outlined,
+                  LearningArea.grammar,
+                  data.originalPractice[OriginalPracticeSection.grammar] ??
+                      const ProfileCoverageEvidence.notTracked(),
+                  unitLabel: 'phần đã làm đủ câu'),
+            ]),
+          ],
+          if (data.sections.values.any((progress) =>
+                  progress.state == RoadmapProgressState.readFailed) ||
+              data.originalPractice.values.any((progress) =>
+                  progress.state == RoadmapProgressState.readFailed))
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
@@ -165,37 +191,45 @@ class _ProgressGroup extends StatelessWidget {
 
 class _ProgressRow extends StatelessWidget {
   const _ProgressRow(this.label, this.icon, this.area, this.progress,
-      {this.unitLabel});
+      {this.unitLabel}) : assert(progress != null), original = null;
+
+  const _ProgressRow.original(this.label, this.icon, this.area, this.original,
+      {required this.unitLabel}) : assert(original != null), progress = null;
 
   final String label;
   final IconData icon;
   final LearningArea area;
-  final RoadmapSectionProgress progress;
+  final RoadmapSectionProgress? progress;
+  final ProfileCoverageEvidence? original;
   final String? unitLabel;
 
-  String get _unit => unitLabel ?? switch (progress.unit) {
+  RoadmapProgressState get _state => progress?.state ?? original!.state;
+  int? get _completed => progress?.completed ?? original?.completed;
+  int? get _total => progress?.total ?? original?.total;
+
+  String get _unit => unitLabel ?? switch (progress?.unit) {
         RoadmapProgressUnit.deckCards => 'thẻ đã học',
         RoadmapProgressUnit.lessons => 'bài đã hoàn thành',
         RoadmapProgressUnit.submittedTests => 'bài đã nộp',
         RoadmapProgressUnit.sentences => 'câu hoàn thành',
-        RoadmapProgressUnit.soundPairs => progress.total == null
+        RoadmapProgressUnit.soundPairs => _total == null
             ? 'cặp âm từng hoàn thành trong lượt còn lưu'
             : 'cặp âm hoàn thành',
         null => '',
       };
 
-  String get _description => switch (progress.state) {
+  String get _description => switch (_state) {
         RoadmapProgressState.measured =>
-          '${progress.completed}/${progress.total} $_unit',
+          '$_completed/$_total $_unit',
         RoadmapProgressState.countOnly =>
-          '${progress.completed} $_unit · Chưa xác định tổng',
+          '$_completed $_unit · Chưa xác định tổng',
         RoadmapProgressState.notTracked => 'Chưa theo dõi tiến độ tổng',
         RoadmapProgressState.readFailed => 'Chưa đọc được dữ liệu',
       };
 
   @override
   Widget build(BuildContext context) {
-    final fraction = progress.fraction;
+    final fraction = progress?.fraction ?? original?.fraction;
     final type = Theme.of(context).textTheme;
     return Column(
       key: ValueKey('learning-progress-$label'),

@@ -80,8 +80,12 @@ flutter:
     - assets/icons/
     - assets/animations/
     - assets/audio/
+    - assets/audio/listening_original/v1/
+    - assets/audio/listening_original/v2/
     # Exam keys remain in the repository for tooling; never bundle them in app.
     - assets/data/eduwords.json
     - assets/data/ielts_topics.json
     - assets/data/ielts_open_topics.json
+    # Exact authored-only local lookup corpus; no assessment keys.
+    - assets/data/tutor_local_lookup_v2.json
     # Speaking/Writing archives are retained for explicit source fixtures, not bundled.
