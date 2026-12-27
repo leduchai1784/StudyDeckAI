@@ -20,11 +20,14 @@ class RecommendationService {
             Set<VocabularyPracticeKind>, bool, bool)? practiceReview,
     Future<EntryCheckRecommendation?> Function(
             Set<VocabularyPracticeKind>, bool, bool, bool)? practiceReviewWithDictation,
+    Future<EntryCheckRecommendation?> Function(
+            Set<VocabularyPracticeKind>, bool, bool, bool, bool)? practiceReviewWithListening,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
         _ieltsStarter = ieltsStarter ?? IeltsStarterResolver(),
         _vocabularyReview = vocabularyReview,
         _practiceReview = practiceReview,
-        _practiceReviewWithDictation = practiceReviewWithDictation;
+        _practiceReviewWithDictation = practiceReviewWithDictation,
+        _practiceReviewWithListening = practiceReviewWithListening;
 
   final EntryCheckRecommender _recommender;
   final IeltsStarterResolver _ieltsStarter;
@@ -36,6 +39,9 @@ class RecommendationService {
   // keep exactly their previous Grammar/Reading/vocabulary behavior.
   final Future<EntryCheckRecommendation?> Function(
       Set<VocabularyPracticeKind>, bool, bool, bool)? _practiceReviewWithDictation;
+  // New opt-in callback keeps the older three/four-argument contracts intact.
+  final Future<EntryCheckRecommendation?> Function(
+      Set<VocabularyPracticeKind>, bool, bool, bool, bool)? _practiceReviewWithListening;
 
   Future<EntryCheckRecommendation?> suggest({
     EntryCheckState? entryCheck,
@@ -72,11 +78,13 @@ class RecommendationService {
     final review = _vocabularyReview;
     final practice = _practiceReview;
     final practiceWithDictation = _practiceReviewWithDictation;
-    if (review != null || practice != null || practiceWithDictation != null) {
+    final practiceWithListening = _practiceReviewWithListening;
+    if (review != null || practice != null || practiceWithDictation != null || practiceWithListening != null) {
       final allowed = <VocabularyPracticeKind>{};
       var allowGrammar = false;
       var allowReading = false;
       var allowDictation = false;
+      var allowListening = false;
       if (roadmapSkills != null && roadmapSkills.isNotEmpty) {
         if (roadmapSkills.contains('cefr') ||
             roadmapSkills.contains('vocabulary')) {
@@ -89,6 +97,7 @@ class RecommendationService {
         allowReading = roadmapSkills.contains('reading');
         // Dictation is a separate support exercise, not IELTS Listening.
         allowDictation = roadmapSkills.contains('dictation');
+        allowListening = roadmapSkills.contains('listening');
       } else if (roadmapSkills != null ||
           priority == null ||
           priority == PracticePriority.noPreference) {
@@ -96,23 +105,30 @@ class RecommendationService {
         allowGrammar = true;
         allowReading = true;
         allowDictation = true;
+        allowListening = true;
       } else if (priority == PracticePriority.vocabulary) {
         allowed.add(VocabularyPracticeKind.cefr);
       } else if (priority == PracticePriority.grammar) {
         allowGrammar = true;
       } else if (priority == PracticePriority.reading) {
         allowReading = true;
+      } else if (priority == PracticePriority.listening) {
+        allowListening = true;
       }
-      final hasPractice = practice != null || practiceWithDictation != null;
+      final hasPractice = practice != null || practiceWithDictation != null ||
+          practiceWithListening != null;
       if (allowed.isNotEmpty ||
           ((allowGrammar || allowReading) && hasPractice) ||
-          (allowDictation && practiceWithDictation != null)) {
+          (allowDictation && (practiceWithDictation != null || practiceWithListening != null)) ||
+          (allowListening && practiceWithListening != null)) {
         try {
-          final optional = practiceWithDictation != null
-              ? practiceWithDictation(allowed, allowGrammar, allowReading, allowDictation)
-              : practice != null
-                  ? practice(allowed, allowGrammar, allowReading)
-                  : review!(allowed);
+          final optional = practiceWithListening != null
+              ? practiceWithListening(allowed, allowGrammar, allowReading, allowDictation, allowListening)
+              : practiceWithDictation != null
+                  ? practiceWithDictation(allowed, allowGrammar, allowReading, allowDictation)
+                  : practice != null
+                      ? practice(allowed, allowGrammar, allowReading)
+                      : review!(allowed);
           final suggestion = await optional
               .timeout(VocabularyReviewRecommendation.defaultMaxWait);
           if (suggestion != null) return suggestion;

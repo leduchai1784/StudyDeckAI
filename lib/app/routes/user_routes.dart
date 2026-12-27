@@ -44,6 +44,8 @@ import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/dictation_library_screen.dart';
 import '../../features/skills/listening/screens/original_dictation_review_entry.dart';
 import '../../services/original_dictation_review_recommendation.dart';
+import '../../features/skills/listening/screens/original_listening_review_entry.dart';
+import '../../services/original_listening_review_recommendation.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
@@ -508,14 +510,21 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/listening/studydeck-practice',
-        redirect: (_, state) => state.extra == null || state.extra is UserLease
+        redirect: (_, state) => state.extra == null || state.extra is UserLease ||
+            state.extra is OriginalListeningReviewLaunch
             ? null : '/listening',
-        pageBuilder: (_, state) => _studyPage(
-          state,
-          ListeningTestScreen.original(
-            launchLease: state.extra as UserLease? ?? UserScope.instance.capture(),
-          ),
-        ),
+        pageBuilder: (_, state) {
+          final extra = state.extra;
+          if (extra is OriginalListeningReviewLaunch) {
+            // Loading/denial must not count as study time. The existing
+            // ListeningTestScreen announces active learning on valid entry.
+            return MaterialPage<void>(key: state.pageKey,
+                child: OriginalListeningReviewEntry(launch: extra));
+          }
+          return _studyPage(state, ListeningTestScreen.original(
+            launchLease: extra as UserLease? ?? UserScope.instance.capture(),
+          ));
+        },
       ),
       GoRoute(
         path: '/listening/suggested',

@@ -109,6 +109,7 @@ void main() {
       final relative=ListeningOriginalAudio.assetFor(id,part)!;
       final file='assets/$relative';
       expect(clip['asset'],file);
+      expect(ListeningOriginalPractice.bundledAudioDigest(id, part), clip['audio_sha256']);
       expect(clip['voice'],'slt');
       expect(clip['duration_seconds'],greaterThan(40));
       expect(sha256.convert(utf8.encode(section.fullTranscript)).toString(),

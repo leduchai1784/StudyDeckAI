@@ -134,7 +134,7 @@ class _ListeningOriginalSummaryState extends State<ListeningOriginalSummary> {
                       if (widget.guest)
                         const Text('Khách: không lưu kết quả sau khi rời bài.')
                       else if (widget.saved)
-                        const Text('Biên nhận lượt nộp đầu lưu trên thiết bị này; chưa đồng bộ đám mây.')
+                        const Text('Biên nhận lượt nộp đầu được giữ; kết quả gần nhất hợp lệ dùng để gợi ý ôn tập. Chỉ lưu trên thiết bị này.')
                       else if (widget.saving)
                         const Text('Đang lưu kết quả...')
                       else ...[
