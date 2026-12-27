@@ -9,10 +9,10 @@ import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
-/// The Home loader must distinguish a known empty history from a skipped,
-/// failed or unavailable optional review read. Never infer specific wrong
+/// The Home loader must distinguish a known empty history from an intentional
+/// deferral, failed or unavailable optional review read. Never infer specific wrong
 /// items from an aggregate score or treat an unavailable read as zero.
-enum HomeReviewState { loading, unavailable, noEvidence, available }
+enum HomeReviewState { loading, deferred, unavailable, noEvidence, available }
 
 /// Renders a candidate already produced by the existing practice-review
 /// resolver, not its generic starter/entry-check fallback. Does not read
@@ -190,6 +190,8 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
     } else {
       message = switch (widget.state) {
         HomeReviewState.loading => 'Đang kiểm tra lịch sử luyện tập…',
+        HomeReviewState.deferred =>
+          'Ưu tiên học tiếp hoặc ôn thẻ đến hạn trước.',
         HomeReviewState.noEvidence =>
           'Chưa có bài cần ôn từ lịch sử đã kiểm tra.',
         _ => 'Chưa kiểm tra được bài cần ôn. Không có dữ liệu lỗi cụ thể.',
