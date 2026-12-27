@@ -111,8 +111,8 @@ class OriginalPracticeProfileRepository {
 
   Future<List<ListeningOriginalReceipt>> _listeningReceipts() async {
     lease.validate(writing: true);
-    final totals = ListeningOriginalPractice.sourceTotals;
-    final titles = ListeningOriginalPractice.sourceTitles;
+    const totals = ListeningOriginalPractice.sourceTotals;
+    const titles = ListeningOriginalPractice.sourceTitles;
     if (totals.isEmpty ||
         totals.keys.toSet().length != titles.keys.toSet().length ||
         totals.entries.any((entry) =>
