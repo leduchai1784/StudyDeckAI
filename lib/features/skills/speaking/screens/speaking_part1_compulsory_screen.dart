@@ -1,5 +1,6 @@
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
@@ -23,6 +24,7 @@ class _SpeakingPart1CompulsoryScreenState
   bool _isLoading = true;
   bool _loadFailed = false;
   final Set<String> _expandedTopicIds = {};
+  bool _openingPractice = false;
 
   @override
   void initState() {
@@ -130,22 +132,36 @@ class _SpeakingPart1CompulsoryScreenState
     );
   }
 
+  Future<void> _openPractice(SpeakingTopic topic, int index) async {
+    if (!mounted || _openingPractice || index < 0 ||
+        index >= topic.questions.length) {
+      return;
+    }
+    final launchLease = UserScope.instance.capture();
+    _openingPractice = true;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          settings: activeStudyRouteSettings,
+          builder: (_) => SpeakingPracticeScreen(
+            topic: topic,
+            initialQuestionIndex: index,
+            launchLease: launchLease,
+          ),
+        ),
+      );
+    } finally {
+      _openingPractice = false;
+    }
+  }
+
   Widget _buildTopicCard(SpeakingTopic topic, bool isExpanded) {
     return SpeakingPart1TopicCard(
       key: ValueKey(topic.id),
       topic: topic,
       expanded: isExpanded,
       onToggle: () => _toggleQuestions(topic.id),
-      onPractice: (questionIndex) => Navigator.push(
-        context,
-        MaterialPageRoute(
-          settings: activeStudyRouteSettings,
-          builder: (context) => SpeakingPracticeScreen(
-            topic: topic,
-            initialQuestionIndex: questionIndex,
-          ),
-        ),
-      ),
+      onPractice: (questionIndex) => _openPractice(topic, questionIndex),
     );
   }
 }

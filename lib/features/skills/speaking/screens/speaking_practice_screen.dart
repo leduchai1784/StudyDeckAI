@@ -1,4 +1,5 @@
 import '../../../../shared/widgets/learn_hub.dart';
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'dart:io';
@@ -17,6 +18,9 @@ import '../../../../shared/widgets/app_back_button.dart';
 class SpeakingPracticeScreen extends StatefulWidget {
   final SpeakingTopic topic;
   final int initialQuestionIndex;
+  // Catalog actions retain their owner from tap through first frame. Direct
+  // routes without a launch context intentionally capture the current owner.
+  final UserLease? launchLease;
   // Optional platform-boundary injection for deterministic file-selection tests.
   final Future<({String path, String name})?> Function()? audioPicker;
 
@@ -24,6 +28,7 @@ class SpeakingPracticeScreen extends StatefulWidget {
     super.key,
     required this.topic,
     this.initialQuestionIndex = 0,
+    this.launchLease,
     this.audioPicker,
   });
 
@@ -38,6 +43,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _inputController = TextEditingController();
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
+  late final UserLease _sessionLease = widget.launchLease ?? _privateMedia.lease;
+  bool _mediaInitialized = false;
   // Web Speaking is text-only. Do not initialize native recorder/player
   // plugins or touch private temporary audio storage on that platform.
   AudioRecorder? _recorder;
@@ -50,7 +57,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   String? _recordingError;
   bool _sessionExpired = false;
   bool _leaving = false;
-  bool get _sessionCurrent => !_sessionExpired && _privateMedia.lease.isCurrent;
+  bool get _sessionCurrent => !_sessionExpired && _sessionLease.isCurrent &&
+      _privateMedia.lease.isCurrent;
   bool get _audioBusy =>
       _isRecording || _recordingTransition || _isPickingAudio;
 
@@ -201,7 +209,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialQuestionIndex;
-    UserScope.instance.addListener(_onScopeChanged);
+    _sessionLease.scope.addListener(_onScopeChanged);
+    // The owner can change after push but before the State is mounted. Do
+    // not initialize speech/player/recorder for a stale route.
+    if (!_sessionCurrent) {
+      _sessionExpired = true;
+      return;
+    }
+    _mediaInitialized = true;
     _initTts();
     if (!kIsWeb) _initAudioPlayer();
 
@@ -290,13 +305,15 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
   @override
   void dispose() {
-    UserScope.instance.removeListener(_onScopeChanged);
-    unawaited(_stopExaminer());
+    _sessionLease.scope.removeListener(_onScopeChanged);
     _prepTimer?.cancel();
     _recordTimer?.cancel();
-    if (!kIsWeb) {
-      _audioPlayer.dispose();
-      _recorder?.dispose();
+    if (_mediaInitialized) {
+      unawaited(_stopExaminer());
+      if (!kIsWeb) {
+        _audioPlayer.dispose();
+        _recorder?.dispose();
+      }
     }
     _inputController.dispose();
     _scrollController.dispose();
@@ -735,7 +752,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StudyTimeRoutePhase(
+        active: _sessionCurrent && _validQuestionRange,
+        child: _buildSessionPage(context),
+      );
+
+  Widget _buildSessionPage(BuildContext context) {
     if (!_sessionCurrent) {
       return Scaffold(
         appBar: AppBar(title: const Text('Luyện nói IELTS')),
