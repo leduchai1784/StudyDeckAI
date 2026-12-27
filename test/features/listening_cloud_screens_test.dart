@@ -75,7 +75,8 @@ void main() {
       {bool fail = false, bool twoSentences = false,
       List<Map<String, dynamic>>? catalogRows,
       List<Map<String, dynamic>>? catalogParts,
-      void Function()? onCatalogParts}) {
+      void Function()? onCatalogParts,
+      void Function(String)? onDetail}) {
     final client = SupabaseClient(
       'https://listening-ui-fixture.invalid',
       'public-fixture-key',
@@ -103,6 +104,7 @@ void main() {
           onCatalogParts?.call();
           body = catalogParts ?? [];
         } else if (req.url.path.endsWith('/listening_sections')) {
+          onDetail?.call('listening');
           body = [
             {
               'id': 'cam10_test1_part1',
@@ -169,6 +171,7 @@ void main() {
             },
           ];
         } else if (req.url.path.endsWith('/dictation_sentences')) {
+          onDetail?.call('dictation');
           body = [
             {
               'id': 1,
@@ -230,6 +233,84 @@ void main() {
       }),
     );
     return ListeningService(client: client);
+  }
+
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final dictation in [false, true]) {
+        final label = dictation ? 'Dictation' : 'Listening reference';
+        testWidgets('$label launch retains owner before mount ($width dark:$dark)',
+            (tester) async {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          UserScope.instance.selectForTesting('launch-owner-a');
+          addTearDown(() => UserScope.instance.selectForTesting(null));
+          final details = <String>[];
+          final ttsCalls = <String>[];
+          final messenger =
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+          messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'),
+              (call) async {
+            ttsCalls.add(call.method);
+            return 1;
+          });
+          ListeningService.overrideForTesting =
+              buildFixtureService(onDetail: details.add);
+          final path = dictation ? '/dictation' : '/listening';
+          final router = GoRouter(initialLocation: path, routes: [
+            GoRoute(path: '/', builder: (_, __) => const Scaffold()),
+            userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == path),
+          ]);
+          addTearDown(router.dispose);
+          await tester.pumpWidget(MaterialApp.router(
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            routerConfig: router,
+          ));
+          await tester.pumpAndSettle();
+          if (!dictation) {
+            await tester.tap(find.text('Cambridge IELTS 10'));
+            await tester.pumpAndSettle();
+          }
+          final entry = find.byKey(ValueKey(dictation
+              ? 'dictation-start-dict_ielts_01'
+              : 'listening-practice-cam10_test1'));
+          await tester.ensureVisible(entry);
+          await tester.pumpAndSettle();
+          await tester.tap(entry);
+          UserScope.instance.selectForTesting('launch-owner-b');
+          await tester.pumpAndSettle();
+          expect(find.text(dictation
+              ? 'Phiên luyện đã kết thúc vì tài khoản thay đổi.'
+              : 'Phiên đã đổi. Hãy quay lại danh sách đề.'), findsOneWidget);
+          expect(details, isEmpty);
+          expect(ttsCalls, isEmpty);
+          expect(find.byType(TextField), findsNothing);
+          expect(await tester.runAsync(() =>
+              DictationScoreRepository().readHistory()), isEmpty);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(entry);
+          await tester.pumpAndSettle();
+          await tester.tap(entry);
+          await tester.pumpAndSettle();
+          expect(details, [dictation ? 'dictation' : 'listening']);
+          expect(find.text(dictation
+              ? 'Phiên luyện đã kết thúc vì tài khoản thay đổi.'
+              : 'Phiên đã đổi. Hãy quay lại danh sách đề.'), findsNothing);
+          expect(find.byType(TextField), findsWidgets);
+          expect(find.text('Nộp bài & Xem điểm'), findsNothing);
+          expect(await tester.runAsync(() =>
+              DictationScoreRepository().readHistory()), isEmpty);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+      }
+    }
   }
 
   testWidgets(
