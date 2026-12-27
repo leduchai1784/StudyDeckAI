@@ -3,6 +3,7 @@ import '../models/material_progress.dart';
 import '../models/roadmap_section_progress.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
 import 'original_practice_profile_repository.dart';
+import 'completion_profile_repository.dart';
 import '../features/skills/writing/data/writing_translation_repository.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/user_deck_progress.dart';
@@ -491,8 +492,12 @@ class MaterialProgressRepository {
     final originals = includeOriginalPractice
         ? await OriginalPracticeProfileRepository(lease: lease).readCoverage()
         : const <OriginalPracticeSection, ProfileCoverageEvidence>{};
+    final completion = includeOriginalPractice
+        ? await CompletionProfileRepository(lease: lease).read()
+        : null;
     lease.validate();
-    return RoadmapProgressSnapshot(sections, originalPractice: originals);
+    return RoadmapProgressSnapshot(sections,
+        originalPractice: originals, completion: completion);
   }
 
   /// Read acknowledged server results separately from the old local result

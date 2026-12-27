@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
-/// Read-only copy of the authored seven-note corpus. This lookup does not
+/// Read-only copy of authored local notes and separately pinned extension.
+/// The seven-note online QA parity bundle remains unchanged. This lookup does not
 /// inspect an account, contact a service, reserve quota, or record history.
 class TutorLocalSource {
   const TutorLocalSource({
@@ -34,6 +35,9 @@ class TutorLocalLookup {
       'fa240bbed29228bbc567e50fbbaa96186a1b0ad3e4ad059e44f96bae65d9e08b';
   static const corpusSha256 =
       '814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052';
+  static const extensionAssetPath = 'assets/data/tutor_local_extension_v3.json';
+  static const extensionAssetSha256 =
+      'f21df7cb14523b9e9f52f835b5a9c9e3fcbd10559fb3482dcf9691122832799c';
   final List<TutorLocalSource> sources;
   final List<_LookupRule> _rules;
   final List<String> _intent;
@@ -42,8 +46,11 @@ class TutorLocalLookup {
   final Map<int, String> _fold;
   final Set<int> _marks;
 
-  static Future<TutorLocalLookup> load({AssetBundle? bundle}) async =>
-      fromAssetText(await (bundle ?? rootBundle).loadString(assetPath));
+  static Future<TutorLocalLookup> load({AssetBundle? bundle}) async {
+    final source = bundle ?? rootBundle;
+    final base = fromAssetText(await source.loadString(assetPath));
+    return base.withLocalExtension(await source.loadString(extensionAssetPath));
+  }
 
   static TutorLocalLookup fromAssetText(String text) {
     // The bundled bytes, including source text, rules and Unicode fold table,
@@ -159,6 +166,67 @@ class TutorLocalLookup {
         strings(conditional['required']),
         Map.unmodifiable(fold),
         Set.unmodifiable(marks));
+  }
+
+  /// A local-only authored supplement. It does not change the agreed online
+  /// pilot corpus, endpoint, authorization, or quota.
+  TutorLocalLookup withLocalExtension(String text) {
+    if (sources.length != 7 ||
+        sha256.convert(utf8.encode(text)).toString() != extensionAssetSha256) {
+      throw const FormatException('Unverified local extension');
+    }
+    final raw = jsonDecode(text);
+    if (raw is! Map<String, dynamic> ||
+        raw['schemaVersion'] != 'studydeck-tutor-local-extension-v3' ||
+        raw['baseCorpusSha256'] != corpusSha256 ||
+        raw['notes'] is! List ||
+        raw['rules'] is! List) {
+      throw const FormatException('Invalid local extension manifest');
+    }
+    final notes = raw['notes'] as List;
+    final rules = raw['rules'] as List;
+    if (notes.length != 12 || rules.length != 12) {
+      throw const FormatException('Invalid local extension size');
+    }
+    List<String> strings(Object? value) {
+      if (value is! List || value.isEmpty ||
+          value.any((x) => x is! String || x.trim().isEmpty)) {
+        throw const FormatException('Invalid extension phrase list');
+      }
+      return List.unmodifiable(value.cast<String>());
+    }
+    final byId = <String, TutorLocalSource>{};
+    final baseIds = sources.map((source) => source.id).toSet();
+    for (final note in notes) {
+      if (note is! Map<String, dynamic> || note['id'] is! String ||
+          note['title'] is! String || note['revision'] != 1) {
+        throw const FormatException('Invalid local extension source');
+      }
+      final id = note['id'] as String;
+      final sections = strings(note['sections']);
+      if (baseIds.contains(id) || byId.containsKey(id) ||
+          !RegExp(r'^sd-(grammar|vocab)-[a-z0-9-]{1,50}$').hasMatch(id) ||
+          sections.length != 2 || sections.join(' ').length > 1000 ||
+          (note['title'] as String).trim().isEmpty) {
+        throw const FormatException('Invalid extension source boundary');
+      }
+      byId[id] = TutorLocalSource(
+          id: id, title: note['title'] as String, revision: 1, sections: sections);
+    }
+    final extraRules = <_LookupRule>[];
+    final ruleIds = <String>{};
+    for (final rule in rules) {
+      if (rule is! Map<String, dynamic> || rule['id'] is! String ||
+          byId[rule['id']] == null || !ruleIds.add(rule['id'] as String)) {
+        throw const FormatException('Invalid local extension rule');
+      }
+      extraRules.add(_LookupRule(byId[rule['id']]!,
+          strings(rule['aliases']), strings(rule['strong']), strings(rule['examples'])));
+    }
+    return TutorLocalLookup._(
+        List.unmodifiable([...sources, ...byId.values]),
+        List.unmodifiable([..._rules, ...extraRules]),
+        _intent, _conditionalId, _conditionalTerms, _fold, _marks);
   }
 
   String _normalize(String value) {

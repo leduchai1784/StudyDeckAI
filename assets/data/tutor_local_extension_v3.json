@@ -1,0 +1,406 @@
+{
+  "schemaVersion": "studydeck-tutor-local-extension-v3",
+  "baseCorpusSha256": "814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052",
+  "notes": [
+    {
+      "id": "sd-grammar-present-continuous-01",
+      "title": "Hiện tại tiếp diễn và hiện tại đơn",
+      "revision": 1,
+      "aliases": [
+        "present continuous",
+        "hiện tại tiếp diễn",
+        "present simple vs continuous",
+        "hiện tại đơn và hiện tại tiếp diễn"
+      ],
+      "sections": [
+        "Use am/is/are + verb-ing for an activity happening now or around the present time. “The students are preparing a poster this week.” Use the present simple for habits and general facts: “They prepare a poster every month.”",
+        "Some verbs commonly describe a state rather than an activity, such as know and belong. In their usual state meanings, use “I know the answer” and “This bag belongs to Hoa”, not “I am knowing the answer”. Context can change a verb's meaning."
+      ]
+    },
+    {
+      "id": "sd-grammar-past-continuous-01",
+      "title": "Quá khứ tiếp diễn",
+      "revision": 1,
+      "aliases": [
+        "past continuous",
+        "quá khứ tiếp diễn"
+      ],
+      "sections": [
+        "Use was/were + verb-ing for a past action in progress at a particular time: “At seven yesterday evening, I was cooking dinner.” It does not by itself say when the activity ended.",
+        "Combine it with a completed past event to show background and interruption: “We were walking home when the lights went out.” Two activities can overlap: “While Dad was cooking, I was setting the table.”"
+      ]
+    },
+    {
+      "id": "sd-grammar-future-choice-01",
+      "title": "Will và be going to",
+      "revision": 1,
+      "aliases": [
+        "will vs going to",
+        "will and going to",
+        "will or going to",
+        "phân biệt will và going to",
+        "tương lai với will và going to",
+        "will và be going to",
+        "will vs be going to"
+      ],
+      "sections": [
+        "Will + base verb can express a spontaneous decision, offer, or prediction: “The phone is ringing. I’ll answer it.” Be going to + base verb commonly expresses an existing intention: “I’m going to visit my grandparents on Sunday.”",
+        "Be going to can also express a prediction based on present evidence: “Look at those dark clouds. It’s going to rain.” Both forms can make predictions, so meaning and context matter more than a rigid rule."
+      ]
+    },
+    {
+      "id": "sd-grammar-passive-01",
+      "title": "Câu bị động",
+      "revision": 1,
+      "aliases": [
+        "passive voice",
+        "passive sentence",
+        "câu bị động",
+        "thể bị động"
+      ],
+      "sections": [
+        "A common passive form is be + past participle. Choose the form of be for the tense: “The rooms are cleaned every morning.” “The rooms were cleaned yesterday.” The subject receives the action rather than performing it.",
+        "Mention the agent with by only when useful: “The bridge was designed by a local engineer.” If the actor is unknown or unimportant, omit it: “The window was broken last night.” Not every verb can form this kind of passive."
+      ]
+    },
+    {
+      "id": "sd-grammar-reported-01",
+      "title": "Câu tường thuật",
+      "revision": 1,
+      "aliases": [
+        "reported speech",
+        "indirect speech",
+        "câu tường thuật",
+        "lời nói gián tiếp"
+      ],
+      "sections": [
+        "When reporting a statement, say can introduce the reported clause and tell normally needs a person: “Mai said that she was tired.” “Mai told me that she was tired.” Pronouns and references change to fit the reporter's viewpoint.",
+        "After a past reporting verb, tense backshift is common: “I live here” can become “He said that he lived there.” A fact that remains true need not always backshift. In reported questions use statement word order: “She asked where I lived”, not “where did I live”."
+      ]
+    },
+    {
+      "id": "sd-grammar-relative-01",
+      "title": "Mệnh đề quan hệ",
+      "revision": 1,
+      "aliases": [
+        "relative clause",
+        "relative clauses",
+        "mệnh đề quan hệ"
+      ],
+      "sections": [
+        "A defining relative clause identifies the person or thing: “The student who borrowed my pen sits here.” Who is typical for people; which for things; that can often replace either in a defining clause.",
+        "A non-defining clause adds extra information and is separated by commas: “My laptop, which I bought last year, still works.” Do not normally use that in a non-defining clause. In defining clauses, an object relative pronoun can often be omitted: “The book I bought is on the desk.”"
+      ]
+    },
+    {
+      "id": "sd-grammar-first-conditional-01",
+      "title": "Câu điều kiện loại một",
+      "revision": 1,
+      "aliases": [
+        "first conditional",
+        "conditional type 1",
+        "type 1 conditional",
+        "câu điều kiện loại một",
+        "câu điều kiện loại 1",
+        "điều kiện loại 1"
+      ],
+      "sections": [
+        "Use the first conditional for a real possible future situation: if + present simple, will + base verb. “If the weather improves, we will cycle to the lake.” The result is possible rather than guaranteed.",
+        "Other modals or an imperative can appear in the result clause: “If you finish early, you can call me.” “If you see a problem, tell the teacher.” In the usual pattern use the present form in the if-clause rather than will."
+      ]
+    },
+    {
+      "id": "sd-grammar-second-conditional-01",
+      "title": "Câu điều kiện loại hai",
+      "revision": 1,
+      "aliases": [
+        "second conditional",
+        "conditional type 2",
+        "type 2 conditional",
+        "câu điều kiện loại hai",
+        "câu điều kiện loại 2",
+        "điều kiện loại 2"
+      ],
+      "sections": [
+        "Use the second conditional to imagine an unlikely or unreal situation now or in the future: if + past simple, would + base verb. “If I lived closer, I would walk to class.” The past form here expresses distance from reality, not necessarily past time.",
+        "Were is common with all persons in formal hypothetical expressions: “If I were you, I would take a break.” Could or might can replace would for possible ability or results. The normal pattern does not put would in the if-clause."
+      ]
+    },
+    {
+      "id": "sd-grammar-comparison-01",
+      "title": "So sánh hơn và so sánh nhất",
+      "revision": 1,
+      "aliases": [
+        "comparative and superlative",
+        "comparatives and superlatives",
+        "comparative adjectives",
+        "superlative adjectives",
+        "so sánh hơn",
+        "so sánh nhất"
+      ],
+      "sections": [
+        "For many short adjectives use -er to compare and -est for the highest degree: small, smaller, smallest. For many longer adjectives use more and most: “This route is more comfortable than that one.” Do not normally combine more with an -er form.",
+        "Some forms are irregular: good, better, best; bad, worse, worst. Use than to introduce the comparison, and normally the before a superlative adjective with a noun: “the fastest train”. Some adjective forms depend on spelling and conventional usage."
+      ]
+    },
+    {
+      "id": "sd-grammar-modals-01",
+      "title": "Động từ khuyết thiếu",
+      "revision": 1,
+      "aliases": [
+        "modal verbs",
+        "modal auxiliary",
+        "động từ khuyết thiếu",
+        "động từ tình thái"
+      ],
+      "sections": [
+        "Most modal verbs such as can, could, may, might, must, should and will take the base verb without to: “You should check the timetable.” They do not take a third-person -s. Use direct inversion in questions: “Can she swim?”",
+        "A modal expresses meaning such as ability, permission, possibility, advice or obligation. Must not means prohibition, whereas do not have to means no obligation: “You must not enter” is different from “You do not have to wait.”"
+      ]
+    },
+    {
+      "id": "sd-vocab-affect-effect-01",
+      "title": "Phân biệt affect và effect",
+      "revision": 1,
+      "aliases": [
+        "affect and effect",
+        "affect vs effect",
+        "affect or effect",
+        "phân biệt affect và effect"
+      ],
+      "sections": [
+        "Affect is commonly a verb meaning influence: “A lack of sleep can affect concentration.” In this example sleep changes how well someone concentrates.",
+        "Effect is commonly a noun meaning a result: “The new schedule had a positive effect on concentration.” There are less common uses of both words in other roles, so use the common verb/noun distinction as a guide rather than an absolute rule."
+      ]
+    },
+    {
+      "id": "sd-vocab-since-for-01",
+      "title": "Phân biệt since và for",
+      "revision": 1,
+      "aliases": [
+        "since and for",
+        "for and since",
+        "since vs for",
+        "for vs since",
+        "phân biệt since và for"
+      ],
+      "sections": [
+        "Since introduces a starting point: “since Monday”, “since 2020”, or a starting clause. “We have lived here since 2020.” The duration is measured from the stated point.",
+        "For introduces a length of time: “for two hours” or “for five years”. “We have lived here for five years.” For also works with completed past durations: “We stayed there for two nights.” Since has other meanings too, such as because, depending on context."
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "sd-grammar-present-continuous-01",
+      "aliases": [
+        " present continuous ",
+        " hien tai tiep dien ",
+        " present simple vs continuous ",
+        " hien tai don va hien tai tiep dien "
+      ],
+      "strong": [
+        " am is are verb ing ",
+        " habit or happening now "
+      ],
+      "examples": [
+        " are preparing a poster ",
+        " i am knowing the answer "
+      ]
+    },
+    {
+      "id": "sd-grammar-past-continuous-01",
+      "aliases": [
+        " past continuous ",
+        " qua khu tiep dien "
+      ],
+      "strong": [
+        " was were verb ing ",
+        " action in progress in the past "
+      ],
+      "examples": [
+        " was cooking dinner ",
+        " were walking home when "
+      ]
+    },
+    {
+      "id": "sd-grammar-future-choice-01",
+      "aliases": [
+        " will vs going to ",
+        " will and going to ",
+        " will or going to ",
+        " phan biet will va going to ",
+        " tuong lai voi will va going to ",
+        " will va be going to ",
+        " will vs be going to "
+      ],
+      "strong": [
+        " spontaneous decision or existing intention ",
+        " prediction based on present evidence "
+      ],
+      "examples": [
+        " i ll answer it ",
+        " it s going to rain "
+      ]
+    },
+    {
+      "id": "sd-grammar-passive-01",
+      "aliases": [
+        " passive voice ",
+        " passive sentence ",
+        " cau bi dong ",
+        " the bi dong "
+      ],
+      "strong": [
+        " be plus past participle ",
+        " subject receives the action "
+      ],
+      "examples": [
+        " rooms were cleaned ",
+        " bridge was designed "
+      ]
+    },
+    {
+      "id": "sd-grammar-reported-01",
+      "aliases": [
+        " reported speech ",
+        " indirect speech ",
+        " cau tuong thuat ",
+        " loi noi gian tiep "
+      ],
+      "strong": [
+        " tense backshift ",
+        " reported question word order "
+      ],
+      "examples": [
+        " asked where i lived ",
+        " said that she was tired "
+      ]
+    },
+    {
+      "id": "sd-grammar-relative-01",
+      "aliases": [
+        " relative clause ",
+        " relative clauses ",
+        " menh de quan he "
+      ],
+      "strong": [
+        " defining and non defining ",
+        " object relative pronoun "
+      ],
+      "examples": [
+        " the book i bought ",
+        " which i bought last year "
+      ]
+    },
+    {
+      "id": "sd-grammar-first-conditional-01",
+      "aliases": [
+        " first conditional ",
+        " conditional type 1 ",
+        " type 1 conditional ",
+        " cau dieu kien loai mot ",
+        " cau dieu kien loai 1 ",
+        " dieu kien loai 1 "
+      ],
+      "strong": [
+        " real possible future conditional ",
+        " if plus present simple will "
+      ],
+      "examples": [
+        " if the weather improves ",
+        " if you finish early "
+      ]
+    },
+    {
+      "id": "sd-grammar-second-conditional-01",
+      "aliases": [
+        " second conditional ",
+        " conditional type 2 ",
+        " type 2 conditional ",
+        " cau dieu kien loai hai ",
+        " cau dieu kien loai 2 ",
+        " dieu kien loai 2 "
+      ],
+      "strong": [
+        " unreal present or future conditional ",
+        " if i were you "
+      ],
+      "examples": [
+        " if i lived closer ",
+        " would walk to class "
+      ]
+    },
+    {
+      "id": "sd-grammar-comparison-01",
+      "aliases": [
+        " comparative and superlative ",
+        " comparatives and superlatives ",
+        " comparative adjectives ",
+        " superlative adjectives ",
+        " so sanh hon ",
+        " so sanh nhat "
+      ],
+      "strong": [
+        " comparative adjective than ",
+        " irregular comparison forms "
+      ],
+      "examples": [
+        " more comfortable than ",
+        " the fastest train "
+      ]
+    },
+    {
+      "id": "sd-grammar-modals-01",
+      "aliases": [
+        " modal verbs ",
+        " modal auxiliary ",
+        " dong tu khuyet thieu ",
+        " dong tu tinh thai "
+      ],
+      "strong": [
+        " modal followed by base verb ",
+        " must not or do not have to "
+      ],
+      "examples": [
+        " should check the timetable ",
+        " can she swim "
+      ]
+    },
+    {
+      "id": "sd-vocab-affect-effect-01",
+      "aliases": [
+        " affect and effect ",
+        " affect vs effect ",
+        " affect or effect ",
+        " phan biet affect va effect "
+      ],
+      "strong": [
+        " influence verb result noun ",
+        " affect concentration or effect "
+      ],
+      "examples": [
+        " affect concentration ",
+        " positive effect on concentration "
+      ]
+    },
+    {
+      "id": "sd-vocab-since-for-01",
+      "aliases": [
+        " since and for ",
+        " for and since ",
+        " since vs for ",
+        " for vs since ",
+        " phan biet since va for "
+      ],
+      "strong": [
+        " starting point or length of time ",
+        " since starting point for duration "
+      ],
+      "examples": [
+        " since 2020 ",
+        " for five years "
+      ]
+    }
+  ]
+}

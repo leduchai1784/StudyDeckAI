@@ -229,7 +229,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                               ],
                             ],
                             const SizedBox(height: AppSpace.s16),
-                            Text('7 chủ đề có sẵn', style: type.titleSmall),
+                            Text('${_lookup!.sources.length} chủ đề có sẵn', style: type.titleSmall),
                             const SizedBox(height: AppSpace.s8),
                             for (final source in _lookup!.sources)
                               OutlinedButton(

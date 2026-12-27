@@ -166,7 +166,7 @@ void main() {
       }
 
       final cards = find.byType(CircleAvatar);
-      expect(cards, findsNWidgets(6));
+      expect(cards, findsNWidgets(7));
       for (final avatar in tester.widgetList<CircleAvatar>(cards)) {
         final icon = avatar.child! as Icon;
         expectReadable(icon.color!, avatar.backgroundColor!, 3,

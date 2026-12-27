@@ -277,7 +277,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             const Divider(),
             _row(context, 'Listening tự luyện StudyDeck',
                 _retained[RetainedSource.listeningOriginal],
-                'Chỉ kết quả lần nộp đầu · Bài StudyDeck biên soạn, không phải điểm IELTS.',
+                'Chỉ kết quả lần nộp đầu mỗi đề · Bài StudyDeck biên soạn, không phải điểm IELTS.',
                 history: RetainedSource.listeningOriginal),
             const Divider(),
             _row(context, 'Ngữ pháp tự luyện StudyDeck',

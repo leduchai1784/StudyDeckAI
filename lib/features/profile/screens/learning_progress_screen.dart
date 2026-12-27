@@ -106,8 +106,21 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                 LearningArea.listening, data[RoadmapSection.listening]),
             _ProgressRow('Reading', Icons.chrome_reader_mode_outlined,
                 LearningArea.reading, data[RoadmapSection.reading]),
-            _ProgressRow('Speaking', Icons.mic_none_outlined,
-                LearningArea.speaking, data[RoadmapSection.speaking]),
+            if (data.completion case final completion?) ...[
+              _ProgressRow.original('Speaking', Icons.mic_none_outlined,
+                  LearningArea.speaking, completion.speaking,
+                  unitLabel: 'câu trả lời gốc đã xác nhận trên thiết bị'),
+              if (completion.forecast case final forecast?)
+                _ProgressRow.original('Speaking Forecast', Icons.mic_none_outlined,
+                    LearningArea.speaking, forecast,
+                    unitLabel: 'câu Forecast hiện hành đã xác nhận'),
+              if (completion.roulette case final roulette?)
+                _ProgressRow.original('Speaking Roulette', Icons.shuffle,
+                    LearningArea.speaking, roulette,
+                    unitLabel: 'câu Roulette hiện hành đã xác nhận'),
+            ] else
+              _ProgressRow('Speaking', Icons.mic_none_outlined,
+                  LearningArea.speaking, data[RoadmapSection.speaking]),
             // The existing Writing counter is for translation sentences, not
             // an IELTS test. Display it separately in supplementary practice.
             const _ProgressRow('Writing', Icons.edit_note_outlined,
@@ -124,6 +137,10 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                 LearningArea.listening, data[RoadmapSection.ipa]),
             _ProgressRow('Luyện dịch câu', Icons.translate_outlined,
                 LearningArea.writing, data[RoadmapSection.writing]),
+            if (data.completion case final completion?)
+              _ProgressRow.original('Shadowing', Icons.record_voice_over_outlined,
+                  LearningArea.speaking, completion.shadowing,
+                  unitLabel: 'câu Shadowing đã xác nhận trên thiết bị'),
           ]),
           if (data.originalPractice.isNotEmpty) ...[
             const LearningSection('Bài tự luyện StudyDeck'),
@@ -136,22 +153,28 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                   data.originalPractice[OriginalPracticeSection.reading] ??
                       const ProfileCoverageEvidence.notTracked(),
                   unitLabel: 'câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
-              _ProgressRow.original('Listening 40 câu', Icons.headphones_outlined,
+              _ProgressRow.original('Listening tự luyện', Icons.headphones_outlined,
                   LearningArea.listening,
                   data.originalPractice[OriginalPracticeSection.listening] ??
                       const ProfileCoverageEvidence.notTracked(),
-                  unitLabel: 'câu đã trả lời ở lượt đầu'),
+                  unitLabel: 'câu đã trả lời ở lượt đầu mỗi đề'),
               _ProgressRow.original('Ngữ pháp tự luyện', Icons.menu_book_outlined,
                   LearningArea.grammar,
                   data.originalPractice[OriginalPracticeSection.grammar] ??
                       const ProfileCoverageEvidence.notTracked(),
                   unitLabel: 'phần đã làm đủ câu'),
+              if (data.completion case final completion?)
+                _ProgressRow.original('Writing tự luyện', Icons.edit_note_outlined,
+                    LearningArea.writing, completion.writing,
+                    unitLabel: 'đề đã xác nhận hoàn thành trên thiết bị'),
             ]),
           ],
           if (data.sections.values.any((progress) =>
                   progress.state == RoadmapProgressState.readFailed) ||
               data.originalPractice.values.any((progress) =>
-                  progress.state == RoadmapProgressState.readFailed))
+                  progress.state == RoadmapProgressState.readFailed) ||
+              (data.completion?.all.any((progress) =>
+                  progress.state == RoadmapProgressState.readFailed) ?? false))
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: OutlinedButton(onPressed: _load, child: const Text('Thử lại')),

@@ -6,6 +6,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_mock_data.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/studydeck_speaking_starter_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/services/speaking_completion_store.dart';
 
@@ -175,6 +176,45 @@ void main() {
       expect((await store.readVerifiedCurrentCoverage()).roulette, isNull);
       expect(await store.readVerifiedRoulettePromptIds(), isNull);
     }
+  });
+
+  test('original StudyDeck starter receipt is separate from legacy coverage and count', () async {
+    final store = SpeakingCompletionStore(scope: scope);
+    final legacy = rouletteTopic(0);
+    await record(store, legacy);
+    final previous = (await store.read()).single;
+    const starter = StudyDeckSpeakingStarterData.topic;
+    expect((await store.readVerifiedStarterCoverage())!.total, 3);
+    expect((await store.readVerifiedStarterCoverage())!.completed, 0);
+    final prompt = starter.questions.first;
+    expect(await store.record(topic: starter, question: prompt,
+        typed: true, recorded: false, confirmedAt: firstTime),
+        SpeakingCompletionWrite.saved);
+    expect(await store.record(topic: starter, question: prompt,
+        typed: true, recorded: false, confirmedAt: firstTime.add(const Duration(days: 1))),
+        SpeakingCompletionWrite.alreadySaved);
+    final receipts = await store.read();
+    expect(receipts.length, 2);
+    expect(receipts.first.sourceRelease, previous.sourceRelease);
+    expect(receipts.last.sourceRelease,
+        matches(r'^studydeck\.speaking\.starter\.authored_us\.v1@[a-f0-9]{64}$'));
+    expect(receipts.last.confirmedAtUtc, firstTime);
+    expect(await store.readCompletedPromptCount(), 1);
+    expect(await store.readLegacyCompletedPromptCount(), 1);
+    expect(await store.readStarterCompletedPromptCount(), 1);
+    expect((await store.readVerifiedCurrentCoverage()).roulette!.completed, 1);
+    expect((await store.readVerifiedCurrentCoverage()).roulette!.total, 4);
+    expect((await store.readVerifiedStarterCoverage())!.completed, 1);
+    final altered = SpeakingQuestion(id: prompt.id, part: prompt.part,
+        questionText: 'Altered reference?', ideaHints: [], usefulVocab: [], sampleAnswerBand8: '');
+    expect(await store.record(topic: starter, question: altered,
+        typed: true, recorded: false, confirmedAt: firstTime),
+        SpeakingCompletionWrite.untracked);
+    scope.selectForTesting('B');
+    final other = SpeakingCompletionStore(scope: scope);
+    expect((await other.readVerifiedStarterCoverage())!.completed, 0);
+    scope.selectForTesting(null);
+    expect(await SpeakingCompletionStore(scope: scope).readVerifiedStarterCoverage(), isNull);
   });
 
   test('unknown or altered prompt, no response and guest cannot write', () async {

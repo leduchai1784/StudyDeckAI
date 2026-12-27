@@ -36,6 +36,16 @@ Future<void> verifyShadowingReferenceAsset(String sentenceId, String asset) asyn
   if (digest == null || asset != '${StudyDeckShadowingAudioData.assetDirectory}/$sentenceId.mp3') {
     throw StateError('Unknown Shadowing reference');
   }
+  await verifyBundledSpeakingReference(asset, digest);
+}
+
+/// Shared local-media integrity guard for independently authored references.
+/// Callers first bind the asset path and digest to their exact source identity.
+Future<void> verifyBundledSpeakingReference(String asset, String digest) async {
+  if (!RegExp(r'^audio/[a-z0-9_]+\.mp3$').hasMatch(asset) ||
+      !RegExp(r'^[a-f0-9]{64}$').hasMatch(digest)) {
+    throw StateError('Invalid local reference identity');
+  }
   final data = await rootBundle.load('assets/$asset');
   if (data.lengthInBytes <= 0 || data.lengthInBytes > 2097152) {
     throw StateError('Invalid Shadowing reference size');

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "topic_id": "speaking_sd_starter_v1",
+  "voice_label": "Giọng tổng hợp Mỹ (StudyDeck)",
+  "engine": "FFmpeg libflite 2.2 (CMU US English synthetic female)",
+  "format": "MP3 mono 16000 Hz, 32 kbps",
+  "notes": "Independent authored speaking prompts; machine-read reference, no score, no imported audio.",
+  "clips": [
+    {
+      "prompt_id": "speaking_sd_starter_v1_q1",
+      "asset": "assets/audio/speaking_sd_starter_v1_q1.mp3",
+      "text_sha256": "82f935582f4dcd565557cadeabef3f866affd3ebfb8d115b0ddb014a03f49aca",
+      "audio_sha256": "5119171bda75b51fcfcca117b4046739447b6c71a89386638fd385ec017882d8",
+      "duration_seconds": 3.384,
+      "bytes": 13760,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)"
+    },
+    {
+      "prompt_id": "speaking_sd_starter_v1_q2",
+      "asset": "assets/audio/speaking_sd_starter_v1_q2.mp3",
+      "text_sha256": "3888be5eab11470f9eab00ad76195b340c48726b6347ccb947b504a08680cf06",
+      "audio_sha256": "e1fc3154d3ed3b017e80750f66acc1708a5ab4e46e1278e7d5554e430b281519",
+      "duration_seconds": 3.852,
+      "bytes": 15632,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)"
+    },
+    {
+      "prompt_id": "speaking_sd_starter_v1_q3",
+      "asset": "assets/audio/speaking_sd_starter_v1_q3.mp3",
+      "text_sha256": "e8a461831a48ed564dfbaa9b6b1ff56d4a24515115401d20477d8390312bff79",
+      "audio_sha256": "247e1cbb704e8cdbe115c44a75add9ca85c38eda59a6f935812614d252669d96",
+      "duration_seconds": 2.988,
+      "bytes": 12176,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)"
+    }
+  ]
+}
