@@ -144,13 +144,21 @@ elif mode in ("scroll-down", "scroll-up"):
     print(x, bottom if mode == "scroll-down" else top,
           x, top if mode == "scroll-down" else bottom)
 elif mode in ("consent", "close"):
-    google, _, _ = unique([item for item in matches("Tiếp tục với Google")
-                          if item[0].get("class") == "android.widget.Button"],
-                         "Google button not found")
+    # Flutter merges the disabled OutlinedButton.icon with the Google image
+    # node on Android API 34. Its live role in APK #39 was ImageView,
+    # not Button. Match only those roles, separately from the title.
+    google, _, (x1, y1, x2, y2) = unique(
+        [item for item in matches("Tiếp tục với Google")
+         if item[0].get("class") in ("android.widget.Button", "android.widget.ImageView")],
+        "Google control not found")
     assert google.get("enabled") == "false" and google.get("clickable") == "false", \
         "Google must be disabled before consent"
-    assert any(item[0].get("class") != "android.widget.Button"
-               for item in matches("Tiếp tục với Google")), "missing login title"
+    assert x2 - x1 >= 88 and y2 - y1 >= 88, "Google control clipped below 44dp"
+    title, _, _ = unique([item for item in matches("Tiếp tục với Google")
+                          if item[0].get("class") == "android.view.View"],
+                         "missing or ambiguous login title")
+    assert title.get("enabled") == "true" and title.get("clickable") == "false", \
+        "login title is not static"
     for label in ("Đồng ý với chính sách bảo mật và điều khoản sử dụng",
                   "Xác nhận điều kiện độ tuổi đăng ký"):
         checkbox, _, _ = unique([item for item in matches(label)
