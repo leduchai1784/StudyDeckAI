@@ -190,13 +190,11 @@ class _ProgressGroup extends StatelessWidget {
 }
 
 class _ProgressRow extends StatelessWidget {
-  const _ProgressRow(this.label, this.icon, this.area,
-      RoadmapSectionProgress progress, {this.unitLabel})
-      : progress = progress, original = null;
+  const _ProgressRow(this.label, this.icon, this.area, this.progress,
+      {this.unitLabel}) : assert(progress != null), original = null;
 
-  const _ProgressRow.original(this.label, this.icon, this.area,
-      ProfileCoverageEvidence original, {required this.unitLabel})
-      : original = original, progress = null;
+  const _ProgressRow.original(this.label, this.icon, this.area, this.original,
+      {required this.unitLabel}) : assert(original != null), progress = null;
 
   final String label;
   final IconData icon;
