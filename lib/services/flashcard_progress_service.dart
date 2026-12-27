@@ -1017,6 +1017,9 @@ class FlashcardProgressService {
       final Set<int> periodicDueIds = {};
 
       for (final deckId in allDeckIds) {
+        // SM2_REVIEW is a virtual queue, not an answer destination. Legacy
+        // queue records cannot establish due cards in a canonical deck.
+        if (deckId.toUpperCase() == 'SM2_REVIEW') continue;
         final stats = await getCardStats(deckId, strict: strict);
         for (final stat in stats.values) {
           final bool isDuePeriodically = stat.lastReviewedAt != null &&
