@@ -33,6 +33,13 @@ jobs:
       - name: Package and typecheck the isolated production function (no deploy)
         run: |
           set -euo pipefail
+          # Candidate-only release: exact source and packager blobs from 10cfc4da1ca794ef6304a5a3a1ff330b44f83a70.
+          test "$(git hash-object 'tool/package_rag_production_pilot.sh')" = 'b7f925e100111c7ecc8c0bb0baa91312e8126fa9'
+          test "$(git hash-object 'tool/rag-qa-isolated/functions/ai-gateway-rag-qa/handler.ts')" = '8132be2d33548e227080265af78b74d465e6ba9f'
+          test "$(git hash-object 'tool/rag-qa-isolated/functions/ai-gateway-rag-qa/qa_handler.ts')" = '67092884c509c5f3c647c9f941d6d6cb8e268ab1'
+          test "$(git hash-object 'tool/rag-qa-isolated/functions/ai-gateway-rag-qa/tutor_deepseek.ts')" = 'bef4a3fc6e6f63944c7084d9523939be2b494aa1'
+          test "$(git hash-object 'tool/rag-qa-isolated/functions/ai-gateway-rag-qa/tutor_rag.ts')" = 'd89dff0bff1ad4c09579ca5d2ff5f91424df0201'
+          test "$(git hash-object 'tool/rag-qa-isolated/functions/ai-gateway-rag-qa/production_entry.ts')" = 'd06145a17594b3c18df92649442d1c0936a9ce36'
           out="$RUNNER_TEMP/studydeck-rag-bundle"
           target="$(bash tool/package_rag_production_pilot.sh "$out")"
           test "$(basename "$target")" = ai-gateway-rag-pilot
@@ -40,6 +47,17 @@ jobs:
           (cd "$target" && sha256sum -c "$out/SHA256SUMS")
           npm exec --yes --package=deno@2.5.6 -- deno check "$target/index.ts"
           if bash tool/package_rag_production_pilot.sh "$out"; then exit 1; fi
+          test "$(find "$target" -maxdepth 1 -type f -printf '%f\n' | sort | tr '\n' ' ')" = 'handler.ts index.ts qa_handler.ts tutor_deepseek.ts tutor_rag.ts '
+          cmp "$target/index.ts" tool/rag-qa-isolated/functions/ai-gateway-rag-qa/production_entry.ts
+          printf '%s\n' '10cfc4da1ca794ef6304a5a3a1ff330b44f83a70' > "$out/SOURCE_REVISION"
+          cat "$out/SOURCE_REVISION" "$out/SHA256SUMS"
+      - name: Archive exact isolated candidate for owner review (no deploy)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rag-pilot-candidate-10cfc4d
+          path: ${{ runner.temp }}/studydeck-rag-bundle/
+          if-no-files-found: error
+          retention-days: 7
   flutter:
     name: Verify Tutor layout, isolation and release build
     runs-on: ubuntu-latest
