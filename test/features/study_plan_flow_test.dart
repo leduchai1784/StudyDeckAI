@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -142,6 +143,97 @@ void main() {
       });
     }
   }
+
+  testWidgets('Agent no-fit remaining time still opens the learning catalog',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('agent-no-fit-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await RoadmapPreferencesService().save(minutes: 30, skills: {'grammar'});
+    final ledger = StudyTimeLedger();
+    await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
+    final router = GoRouter(initialLocation: '/ai/tools/agent', routes: [
+      GoRoute(path: '/ai/tools/agent', builder: (_, __) => MaterialRoadmapScreen(
+        agentFocused: true,
+        repository: _PlanRepo(dueCards: 0),
+        grammarCheckpointLoader: () async => null,
+        planGrammarLoader: () async => const [
+          StudyPlanLesson(id: 'long', title: 'Bài dài hơn quỹ phút',
+            skill: 'grammar', minutes: 12),
+        ],
+      )),
+      GoRoute(path: '/learning', builder: (_, __) => const Scaffold(
+        body: Text('Học tập fixture'),
+      )),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Còn 2 phút. Bài Ngữ pháp mới'), findsOneWidget);
+    final catalog = find.text('Tự chọn học liệu');
+    await tester.ensureVisible(catalog);
+    await tester.tap(catalog);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/learning');
+    expect(find.text('Học tập fixture'), findsOneWidget);
+    expect((await ledger.today(goalMinutes: 30)).milliseconds,
+        28 * Duration.millisecondsPerMinute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Agent retains in-flight plan for unchanged display signal',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('agent-display-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await RoadmapPreferencesService().save(minutes: 30, skills: {'grammar'});
+    final ledger = StudyTimeLedger();
+    final pending = Completer<List<StudyPlanLesson>>();
+    const verified = [
+      StudyPlanLesson(id: 'long', title: 'Bài có thời lượng',
+          skill: 'grammar', minutes: 12),
+    ];
+    var reads = 0;
+    await tester.pumpWidget(MaterialApp(home: MaterialRoadmapScreen(
+      agentFocused: true,
+      repository: _PlanRepo(dueCards: 0),
+      grammarCheckpointLoader: () async => null,
+      planGrammarLoader: () {
+        reads++;
+        return reads == 1 ? pending.future : Future.value(verified);
+      },
+    )));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pump();
+    expect(reads, 1);
+    expect(find.text('Đang tìm bài…'), findsOneWidget);
+    ledger.refreshDisplay();
+    await tester.pump();
+    expect(find.text('Đang tìm bài…'), findsOneWidget);
+    expect(reads, 1);
+    pending.complete(verified);
+    await tester.pumpAndSettle();
+    expect(find.text('12/30 phút đề xuất'), findsOneWidget);
+    await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
+    await tester.pumpAndSettle();
+    expect(find.text('28/30 phút'), findsOneWidget);
+    expect(find.text('Bài có thời lượng'), findsNothing);
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Còn 2 phút. Bài Ngữ pháp mới'), findsOneWidget);
+    expect(reads, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 
   for (final dueCards in [0, 2]) {
     testWidgets(

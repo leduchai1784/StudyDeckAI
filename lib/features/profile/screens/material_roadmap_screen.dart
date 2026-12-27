@@ -68,6 +68,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   bool _skillsExplicitlySaved = false;
   StudyPlan? _studyPlan;
   DailyStudyTime? _agentMeasuredTime;
+  String? _agentMeasuredDay;
+  int _agentTimeRequest = 0;
   bool _extraPlan = false;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
@@ -98,7 +100,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ++_request;
         _clearStudyPlan();
         _data = null;
+        ++_agentTimeRequest;
         _agentMeasuredTime = null;
+        _agentMeasuredDay = null;
         _counts = null;
         _detailActivity = null;
         _detailAnsweredIds = {};
@@ -108,13 +112,24 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
-  void _onAgentTimeChanged() {
-    if (mounted && _lease.isCurrent && _lease.owner != null &&
-        !_loading && ModalRoute.of(context)?.isCurrent == true) {
-      // The same measured ledger can advance across a date boundary or an
-      // actual study save. Do not retain a proposal from the old allowance.
-      _load();
-    }
+  Future<void> _onAgentTimeChanged() async {
+    if (!mounted || !_lease.isCurrent || _lease.owner == null ||
+        _loading || ModalRoute.of(context)?.isCurrent != true) return;
+    final request = ++_agentTimeRequest;
+    final ledger = StudyTimeLedger(scope: _lease.scope);
+    final day = ledger.currentDateKey;
+    final measured = await _readAgentTime();
+    if (!mounted || !_lease.isCurrent || request != _agentTimeRequest ||
+        _loading || ModalRoute.of(context)?.isCurrent != true) return;
+    if (day == _agentMeasuredDay &&
+        measured?.milliseconds == _agentMeasuredTime?.milliseconds) return;
+    // Actual committed time or civil-date changed. A repeated display
+    // refresh with identical evidence must not interrupt an in-flight plan.
+    setState(() {
+      _agentMeasuredDay = day;
+      _agentMeasuredTime = measured;
+      _clearStudyPlan();
+    });
   }
 
   DailyStudyTime? get _agentDailyTime {
@@ -123,6 +138,19 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       milliseconds: measured.milliseconds,
       goalMinutes: _durationSelected ? _duration : null,
     );
+  }
+
+  void _openAgentCatalog() {
+    if (!mounted || !_lease.isCurrent || _opening || _focusedRouteOpening ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    // Học tập is an existing sibling tab, not a second shell route. Release
+    // the AI detail reservation; this action carries no old plan parameters.
+    _focusedRouteOpening = true;
+    final router = GoRouter.of(context);
+    if (router.canPop()) router.pop();
+    router.go('/learning');
   }
 
   Future<DailyStudyTime?> _readAgentTime() async {
@@ -139,6 +167,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   @override
   void dispose() {
     ++_request;
+    ++_agentTimeRequest;
     if (widget.agentFocused) StudyTimeLedger.changes.removeListener(_onAgentTimeChanged);
     UserScope.instance.removeListener(_scopeChanged);
     super.dispose();
@@ -160,7 +189,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final request = ++_request;
     setState(() {
       _loading = true;
-      if (widget.agentFocused) _agentMeasuredTime = null;
+      if (widget.agentFocused) {
+        ++_agentTimeRequest;
+        _agentMeasuredTime = null;
+        _agentMeasuredDay = null;
+      }
       _readingDue = false;
       _clearStudyPlan();
       _error = null;
@@ -194,8 +227,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _skillsExplicitlySaved = plan.savedSkills != null;
         _counts = counts;
         if (widget.agentFocused) {
+          final day = StudyTimeLedger(scope: _lease.scope).currentDateKey;
           final measured = await _readAgentTime();
           if (!mounted || !_lease.isCurrent || request != _request) return;
+          _agentMeasuredDay = day;
           _agentMeasuredTime = measured;
         }
       }
@@ -520,9 +555,15 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _readingSession = null;
     });
     if (widget.agentFocused) {
+      // A fresh explicit planning read supersedes prior display reads.
+      ++_agentTimeRequest;
+      final day = StudyTimeLedger(scope: _lease.scope).currentDateKey;
       final measured = await _readAgentTime();
       if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-      setState(() => _agentMeasuredTime = measured);
+      setState(() {
+        _agentMeasuredDay = day;
+        _agentMeasuredTime = measured;
+      });
       final allowance = _agentDailyTime?.remainingMinutes;
       if (allowance == 0 && !extraPractice) {
         // The target may have been reached since the button was displayed.
@@ -1201,6 +1242,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       ]),
       _section('Gợi ý theo quy tắc'),
       _studyPlanPanel(data),
+      const SizedBox(height: AppSpace.s8),
+      _text('Quỹ phút chỉ là gợi ý. Bạn có thể chọn bài học dài hơn hoặc tiếp tục học sau khi đạt mục tiêu.'),
+      OutlinedButton.icon(
+        onPressed: _opening ? null : _openAgentCatalog,
+        icon: const Icon(Icons.arrow_forward_rounded),
+        label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
+      ),
       const SizedBox(height: 12),
       _text('AI Agent tự động chưa khả dụng. Đây không phải kế hoạch do AI sinh hoặc tự lưu.'),
     ];
