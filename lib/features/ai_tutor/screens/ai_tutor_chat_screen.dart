@@ -5,6 +5,7 @@ import '../widgets/tutor_citation_tile.dart';
 import '../widgets/tutor_local_lookup_sheet.dart';
 import '../services/ai_error.dart';
 import '../services/ai_gateway.dart';
+import '../services/tutor_local_lookup.dart';
 import '../../../core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,9 @@ class AiTutorChatScreen extends StatefulWidget {
   @visibleForTesting
   final AiGateway? testGateway;
 
+  @visibleForTesting
+  final Future<TutorLocalLookup> Function()? localLookupLoader;
+
   const AiTutorChatScreen({
     super.key,
     this.initialPrompt,
@@ -31,6 +35,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.centerOverview = false,
     this.ragAccessCheck,
     this.testGateway,
+    this.localLookupLoader,
   });
 
   @override
@@ -434,7 +439,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _localLookupOpening = true;
     _focusNode.unfocus();
     try {
-      await showTutorLocalLookup(context);
+      await showTutorLocalLookup(context, loadLookup: widget.localLookupLoader);
     } finally {
       _localLookupOpening = false;
     }

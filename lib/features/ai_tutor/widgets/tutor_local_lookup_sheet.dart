@@ -6,14 +6,15 @@ import '../../../core/storage/user_scope.dart';
 import '../services/tutor_local_lookup.dart';
 
 /// Separate deterministic lookup, never a Tutor conversation or RAG grant.
-Future<void> showTutorLocalLookup(BuildContext context) =>
+Future<void> showTutorLocalLookup(BuildContext context,
+        {Future<TutorLocalLookup> Function()? loadLookup}) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const FractionallySizedBox(
+      builder: (_) => FractionallySizedBox(
         heightFactor: .9,
-        child: TutorLocalLookupSheet(),
+        child: TutorLocalLookupSheet(loadLookup: loadLookup),
       ),
     );
 

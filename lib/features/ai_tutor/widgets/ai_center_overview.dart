@@ -7,14 +7,18 @@ import '../../../shared/widgets/learning_ui.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../services/ai_gateway.dart';
 import '../services/ai_error.dart';
+import '../services/tutor_local_lookup.dart';
 import '../screens/ai_tool_detail_screen.dart';
 import 'ai_navigation_gate.dart';
 import 'tutor_local_lookup_sheet.dart';
 
 class AiCenterOverview extends StatefulWidget {
-  const AiCenterOverview({super.key, this.ragAccessCheck});
+  const AiCenterOverview({super.key, this.ragAccessCheck, this.localLookupLoader});
 
   final Future<bool> Function()? ragAccessCheck;
+
+  @visibleForTesting
+  final Future<TutorLocalLookup> Function()? localLookupLoader;
 
   @override
   State<AiCenterOverview> createState() => _AiCenterOverviewState();
@@ -128,7 +132,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     if (!mounted || _localLookupOpening) return;
     _localLookupOpening = true;
     try {
-      await showTutorLocalLookup(context);
+      await showTutorLocalLookup(context, loadLookup: widget.localLookupLoader);
     } finally {
       _localLookupOpening = false;
     }
