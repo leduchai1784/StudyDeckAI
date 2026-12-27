@@ -88,7 +88,9 @@ class _GrammarOriginalPracticeScreenState
     final receipt = _receipt;
     final repository = _receipts;
     if (receipt == null || repository == null ||
-        _saving || _saved || !_current) return;
+        _saving || _saved || !_current) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       await repository.record(receipt);
