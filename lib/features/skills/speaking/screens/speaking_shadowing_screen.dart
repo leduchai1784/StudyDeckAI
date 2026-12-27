@@ -632,7 +632,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 }
                 updateDialog(() => saving = false);
               }
-              if (!ctx.mounted || !_current) return;
+              if (!mounted || !ctx.mounted || !_current) return;
               if (stored > 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Tiến độ Shadowing trên thiết bị: $stored câu đã xác nhận.')));
