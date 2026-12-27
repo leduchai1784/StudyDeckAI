@@ -327,7 +327,7 @@ class IpaBundledAssets {
   final AssetBundle _bundle;
   final _manifests = <String, Future<Map<String, _AudioDigest>>>{};
   final _verified = <String, Uint8List>{};
-  final _v4Banks = <String, Future<Map<String, _V4BankClip>>>{};
+  final _v4Banks = <String, Map<String, _V4BankClip>>{};
 
   Future<Map<String, _V4BankClip>> _readV4Bank(String category) async {
     final definition = IpaBundledCatalog._v4Banks[category];
@@ -384,13 +384,12 @@ class IpaBundledAssets {
   }
 
   Future<Uint8List> _verifiedV4Bytes(IpaBundledClip clip) async {
-    final Map<String, _V4BankClip> clips;
-    try {
-      clips = await _v4Banks.putIfAbsent(clip.categoryId,
-          () => _readV4Bank(clip.categoryId));
-    } catch (_) {
-      _v4Banks.remove(clip.categoryId);
-      rethrow;
+    // Cache only successful, verified banks. Avoid storing a failed in-flight
+    // Future; consecutive retries and cancellation remain independent.
+    var clips = _v4Banks[clip.categoryId];
+    if (clips == null) {
+      clips = await _readV4Bank(clip.categoryId);
+      _v4Banks[clip.categoryId] = clips;
     }
     final expected = clips[clip.word];
     if (expected == null) throw const FormatException('IPA V4 missing word');
