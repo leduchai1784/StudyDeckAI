@@ -20,6 +20,7 @@ import '../models/reading_preview_format.dart';
 import '../models/reading_cam15_three_pin.dart';
 import 'reading_full_exam_screen.dart';
 import 'reading_original_practice_screen.dart';
+import 'reading_typed_original_screen.dart';
 
 typedef _ReadyReading = ({ReadingFullExam exam, AssessmentService? service,
   ReadingCam15ThreeService? cam15ThreeService, UserLease lease});
@@ -63,6 +64,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   bool _checkingScoring = false;
   Object? _scoringFailure;
   bool _openingScoredExam = false;
+  bool _openingTypedOriginal = false;
   bool _openedFromHome = false;
   _ReadyReading? _ready;
   final _bookReady = <String, _ReadyReading>{};
@@ -803,6 +805,21 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     return const SizedBox(height: 12);
   }
 
+  Future<void> _openTypedOriginal() async {
+    if (!mounted || _openingTypedOriginal) return;
+    _openingTypedOriginal = true;
+    final lease = UserScope.instance.capture();
+    FocusScope.of(context).unfocus();
+    try {
+      await Navigator.of(context).push<void>(MaterialPageRoute(
+        settings: activeStudyRouteSettings,
+        builder: (_) => ReadingTypedOriginalScreen(ownerLease: lease),
+      ));
+    } finally {
+      _openingTypedOriginal = false;
+    }
+  }
+
   Widget _catalog(List<ReadingCatalogItem> visible) {
     final grouped = <int, List<ReadingCatalogItem>>{};
     for (final item in visible) {
@@ -904,6 +921,18 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                     ),
                   );
                 },
+              ),
+            ),
+          if (_search.text.trim().isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: HubTile(
+                key: const ValueKey('reading-original-typed-entry'),
+                icon: Icons.fact_check_outlined,
+                title: 'Luyện đọc 15 câu',
+                description: 'StudyDeck · Ghép tiêu đề, điền từ, trắc nghiệm',
+                tint: LearnHub.mint,
+                onTap: _openTypedOriginal,
               ),
             ),
         ],
