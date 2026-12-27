@@ -1,0 +1,30 @@
+name: Writing Task 1 chart contract
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/writing-task1-bar-contract.yml'
+      - 'tool/writing-task1-rubric-isolated/**'
+      - 'lib/features/ai_tutor/services/writing_task1_bar_pilot.dart'
+      - 'test/unit/writing_task1_bar_pilot_test.dart'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tool/writing-task1-rubric-isolated
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Cache pinned Deno
+        run: npm exec --yes --package=deno@2.5.6 -- deno --version
+      - name: Lint and typecheck
+        run: |
+          npm exec --offline --package=deno@2.5.6 -- deno lint *.ts
+          npm exec --offline --package=deno@2.5.6 -- deno check --no-remote *.ts
+      - name: Exercise chart arithmetic, evidence and provider boundary offline
+        run: npm exec --offline --package=deno@2.5.6 -- deno test --no-remote --deny-net --deny-env handler_test.ts
