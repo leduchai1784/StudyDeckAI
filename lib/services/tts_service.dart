@@ -25,6 +25,7 @@ class TtsService {
 
   final FlutterTts _flutterTts = FlutterTts();
   bool _isInitialized = false;
+  bool _needsReload = false;
   Future<void>? _initializing;
   Object? _playbackOwner;
   int _playbackRevision = 0;
@@ -46,6 +47,14 @@ class TtsService {
   bool get isSpeaking => isSpeakingNotifier.value;
 
   Future<void> init() {
+    // Flashcards can request a rate and immediately start speaking. Readers
+    // must see the outcome of settings queued before their initialization.
+    final pending = _settingsTail;
+    if (pending == null) return _ensureInitialized();
+    return pending.then((_) => _ensureInitialized());
+  }
+
+  Future<void> _ensureInitialized() {
     if (_isInitialized) return Future.value();
     return _initializing ??=
         _initialize().whenComplete(() => _initializing = null);
@@ -53,6 +62,12 @@ class TtsService {
 
   Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
+
+    // Never initialize from a rejected value if storage recovery also failed.
+    if (_needsReload) {
+      await prefs.reload();
+      _needsReload = false;
+    }
 
     // 1. Đọc cấu hình giọng đã lưu (Mặc định: US)
     final savedVoice = prefs.getString(_prefVoiceKey);
@@ -99,34 +114,99 @@ class TtsService {
     }
   }
 
-  Future<void> setVoice(TtsVoice newVoice) async {
-    _voice = newVoice;
-    try {
-      await _flutterTts
-          .setLanguage(newVoice.locale)
-          .timeout(const Duration(seconds: 3));
-    } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefVoiceKey, newVoice == TtsVoice.uk ? 'uk' : 'us');
-    settingsVersionNotifier.value++;
+  // A failed legacy preferences write also changes its in-memory cache.
+  // Finish recovery before allowing another audio write to start.
+  Future<void>? _settingsTail;
+
+  Future<bool> _saveSetting(
+    Future<bool> Function(SharedPreferences) write,
+    FutureOr<void> Function() apply,
+  ) {
+    final previous = _settingsTail;
+    Future<bool> save() async {
+      if (previous != null) await previous;
+      try {
+        await _ensureInitialized();
+        final prefs = await SharedPreferences.getInstance();
+        if (_needsReload) {
+          await prefs.reload();
+          _needsReload = false;
+        }
+        var saved = false;
+        try {
+          saved = await write(prefs);
+        } finally {
+          if (!saved) {
+            _needsReload = true;
+            try {
+              await prefs.reload();
+            } catch (_) {
+              await prefs.reload();
+            }
+            _needsReload = false;
+          }
+        }
+        if (!saved) return false;
+        await apply();
+        settingsVersionNotifier.value++;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    final result = save();
+    late final Future<void> tail;
+    tail = result.then<void>((_) {
+      if (identical(_settingsTail, tail)) _settingsTail = null;
+    });
+    _settingsTail = tail;
+    return result;
   }
+
+  // Existing fire-and-forget callers keep their Future<void> contract.
+  Future<void> setVoice(TtsVoice newVoice) async {
+    await trySetVoice(newVoice);
+  }
+
+  Future<bool> trySetVoice(TtsVoice newVoice) => _saveSetting(
+        (prefs) => prefs.setString(_prefVoiceKey, newVoice.name),
+        () async {
+          _voice = newVoice;
+          try {
+            await _flutterTts
+                .setLanguage(newVoice.locale)
+                .timeout(const Duration(seconds: 3));
+          } catch (_) {}
+        },
+      );
 
   Future<void> setAutoPlay(bool enabled) async {
-    _autoPlay = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefAutoPlayKey, enabled);
-    settingsVersionNotifier.value++;
+    await trySetAutoPlay(enabled);
   }
 
+  Future<bool> trySetAutoPlay(bool enabled) => _saveSetting(
+        (prefs) => prefs.setBool(_prefAutoPlayKey, enabled),
+        () {
+          _autoPlay = enabled;
+        },
+      );
+
   Future<void> setSpeechRate(double rate) async {
-    _speechRate = rate;
-    try {
-      await _flutterTts.setSpeechRate(rate).timeout(const Duration(seconds: 3));
-    } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_prefRateKey, rate);
-    settingsVersionNotifier.value++;
+    await trySetSpeechRate(rate);
   }
+
+  Future<bool> trySetSpeechRate(double rate) => _saveSetting(
+        (prefs) => prefs.setDouble(_prefRateKey, rate),
+        () async {
+          _speechRate = rate;
+          try {
+            await _flutterTts
+                .setSpeechRate(rate)
+                .timeout(const Duration(seconds: 3));
+          } catch (_) {}
+        },
+      );
 
   Future<void> speak(String text, {
     Object? playbackOwner,
@@ -167,38 +247,54 @@ class TtsService {
   /// Checked playback for listening tasks. A silent/unresponsive engine must
   /// release the UI and must not count as a successfully heard question.
   Future<void> speakAndWait(String text) async {
-    ++_playbackRevision;
+    final revision = ++_playbackRevision;
+    void checkCurrent() {
+      if (revision != _playbackRevision) {
+        throw const TtsPlaybackException('Đã hủy phát âm thanh.');
+      }
+    }
+
     _playbackOwner = null;
     if (text.trim().isEmpty) {
       throw const TtsPlaybackException('Không có từ để phát.');
     }
     try {
       await init();
+      checkCurrent();
       if (!_isInitialized) {
         throw const TtsPlaybackException(
             'Bộ đọc trên thiết bị chưa sẵn sàng. Hãy kiểm tra giọng đọc tiếng Anh trong cài đặt thiết bị rồi thử lại.');
       }
-      await stop();
+      await _stopNative();
+      checkCurrent();
       await (() async {
         final available = await _flutterTts.isLanguageAvailable(_voice.locale);
+        checkCurrent();
         if (kIsWeb ? available != true : available == false || available == 0) {
           throw const TtsPlaybackException(
               'Thiết bị chưa có giọng đọc tiếng Anh đã chọn. Hãy cài giọng đọc hoặc chọn giọng khác.');
         }
         await _flutterTts.setLanguage(_voice.locale);
+        checkCurrent();
         await _flutterTts.setSpeechRate(_speechRate);
+        checkCurrent();
         await _flutterTts.setVolume(1.0);
+        checkCurrent();
         final completionEnabled = await _flutterTts.awaitSpeakCompletion(true);
+        checkCurrent();
         if (kIsWeb && completionEnabled != 1) {
           throw const TtsPlaybackException(
               'Bộ đọc trên trình duyệt chưa sẵn sàng. Vui lòng thử lại.');
         }
       })()
           .timeout(const Duration(seconds: 5));
+      checkCurrent();
       isSpeakingNotifier.value = true;
+      checkCurrent();
       final result = await _flutterTts
           .speak(text.trim(), focus: true)
           .timeout(const Duration(seconds: 8));
+      checkCurrent();
       // flutter_tts 4.2.5 Web acknowledges awaitSpeakCompletion with 1, but
       // completes the speak future with null from the utterance's onEnd.
       // Do not accept an unchecked null: an unsupported plugin returns null
@@ -208,12 +304,16 @@ class TtsService {
             'Chưa phát được âm thanh. Vui lòng thử lại.');
       }
     } on TimeoutException {
+      checkCurrent();
       _isInitialized = false;
       await stop();
       throw const TtsPlaybackException(
           'Bộ đọc không phản hồi. Bạn có thể thử lại hoặc kiểm tra giọng đọc trong cài đặt thiết bị.');
+    } catch (_) {
+      checkCurrent();
+      rethrow;
     } finally {
-      isSpeakingNotifier.value = false;
+      if (revision == _playbackRevision) isSpeakingNotifier.value = false;
     }
   }
 
@@ -224,10 +324,11 @@ class TtsService {
   }
 
   Future<void> _stopNative() async {
+    final revision = _playbackRevision;
     try {
       await _flutterTts.stop().timeout(const Duration(seconds: 1));
     } catch (_) {}
-    isSpeakingNotifier.value = false;
+    if (revision == _playbackRevision) isSpeakingNotifier.value = false;
   }
 
   void dispose() {

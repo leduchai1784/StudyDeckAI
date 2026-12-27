@@ -49,21 +49,23 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
     }
   }
 
-  Future<void> _save(Future<void> Function() action) async {
+  Future<void> _save(Future<bool> Function() action) async {
     if (_saving) return;
     setState(() {
       _saving = true;
       _error = null;
     });
-    try {
-      await action();
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Chưa lưu được cài đặt. Vui lòng thử lại.');
+    final saved = await action();
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _voice = _tts.voice;
+      _autoPlay = _tts.autoPlay;
+      _rate = _tts.speechRate.clamp(.2, 1.0);
+      if (!saved) {
+        _error = 'Chưa lưu được cài đặt. Vui lòng thử lại.';
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+    });
   }
 
   @override
@@ -99,10 +101,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
                   selected: _voice == voice,
                   onSelected: _saving
                       ? null
-                      : (_) => _save(() async {
-                            await _tts.setVoice(voice);
-                            if (mounted) setState(() => _voice = voice);
-                          })),
+                      : (_) => _save(() => _tts.trySetVoice(voice))),
           ]),
           const LearningSection('Tốc độ đọc'),
           Text('Tốc độ ${_rate.toStringAsFixed(2)}',
@@ -117,7 +116,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
                   _saving ? null : (value) => setState(() => _rate = value),
               onChangeEnd: _saving
                   ? null
-                  : (value) => _save(() => _tts.setSpeechRate(value))),
+                  : (value) => _save(() => _tts.trySetSpeechRate(value))),
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Tự động đọc thẻ'),
@@ -126,10 +125,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
               value: _autoPlay,
               onChanged: _saving
                   ? null
-                  : (value) => _save(() async {
-                        await _tts.setAutoPlay(value);
-                        if (mounted) setState(() => _autoPlay = value);
-                      })),
+                  : (value) => _save(() => _tts.trySetAutoPlay(value))),
           const SizedBox(height: AppSpace.s16),
           OutlinedButton.icon(
               onPressed:
