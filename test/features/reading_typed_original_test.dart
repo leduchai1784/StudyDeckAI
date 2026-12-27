@@ -140,7 +140,9 @@ void main() {
   }
 
   Future<void> fonts(WidgetTester tester) async {
-    if (!const bool.fromEnvironment('AUDIT_CAPTURE')) return;
+    // Production font metrics are the same in ordinary full CI and captured
+    // viewport fixtures; still scroll to lazy targets rather than assume
+    // they are mounted below the fold.
     await tester.runAsync(() async {
       final loader = FontLoader('BeVietnamPro');
       for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
@@ -275,8 +277,19 @@ void main() {
         });
         await capture(tester, '$name-result');
 
-        await tap(tester, find.byKey(const ValueKey('reading-typed-review-wrong')));
+        final wrongFilter = find.byKey(const ValueKey('reading-typed-review-wrong'));
+        if (wrongFilter.evaluate().isEmpty || wrongFilter.hitTestable().evaluate().isEmpty) {
+          await tester.scrollUntilVisible(wrongFilter, 120,
+              scrollable: find.byType(Scrollable).first);
+          await tester.pumpAndSettle();
+        }
+        await tap(tester, wrongFilter);
         final wrong = find.byKey(const ValueKey('reading-typed-review-gap-package'));
+        if (wrong.evaluate().isEmpty || wrong.hitTestable().evaluate().isEmpty) {
+          await tester.scrollUntilVisible(wrong, 120,
+              scrollable: find.byType(Scrollable).first);
+          await tester.pumpAndSettle();
+        }
         await tap(tester, wrong);
         expect(find.text('Bạn trả lời: paper bag'), findsOneWidget);
         expect(find.text('Đáp án: paper envelopes'), findsOneWidget);
