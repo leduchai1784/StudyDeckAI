@@ -253,6 +253,7 @@ void main() {
     ('wet-vs-wait', 'v4'), ('f-h-fat-vs-hat', 'v4'), ('f-p-fan-vs-pan', 'v4'),
     ('so-vs-show', 'v4'), ('tank-vs-thank', 'v4'),
     ('i-vs-ee-it-vs-eat', 'v5'),
+    ('want-vs-wont', 'v6'),
   ]) {
     testWidgets('stored $version clip has exact category binding and completion gate for $category',
         (tester) async {

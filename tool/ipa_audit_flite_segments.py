@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline lexical Segment QA for the twelve exact stored IPA source categories.
+"""Offline lexical Segment QA for the thirteen exact stored IPA source categories.
 
 Requires libflite 2.2 + CMU US slt shared libraries. No network, audio files,
 learner content, or external provider. This checks engine phone labels, not
@@ -26,6 +26,7 @@ EXPECTED = {
     "so-vs-show": {"s", "sh"},
     "tank-vs-thank": {"t", "th"},
     "i-vs-ee-it-vs-eat": {"ih", "iy"},
+    "want-vs-wont": {"aa", "ow"},
 }
 
 def source_pairs():
@@ -76,7 +77,7 @@ def run():
     cache = {}
 
     def phones(word):
-        if word != "he's" and not re.fullmatch(r"[a-z]+", word):
+        if word not in {"he's", "won't"} and not re.fullmatch(r"[a-z]+", word):
             raise ValueError("Not a single lowercase common-word input")
         if word not in cache:
             utterance = f.flite_synth_text(word.encode("ascii"), voice)

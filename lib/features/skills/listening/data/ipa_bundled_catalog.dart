@@ -43,6 +43,7 @@ class IpaBundledCatalog {
 
   // V4 bank *format* is also used by later exact source versions.
   static const Map<String, _V4BankDefinition> _v4Banks = {
+    'want-vs-wont': (path: 'assets/audio/ipa_sd_v6_want-vs-wont.json', sha: '3eb251591263c301487683cfac3011803c487b545a4581e586684b50312603e2'),
     'i-vs-ee-it-vs-eat': (path: 'assets/audio/ipa_sd_v5_i-vs-ee-it-vs-eat.json', sha: 'bfa09be7550b9f65ed3233b007e269db5c5dd1d883e63556249fa69ab9281022'),
     'wet-vs-wait': (path: 'assets/audio/ipa_sd_v4_wet-vs-wait.json', sha: 'e8d939540bc14a71b3b518ee75e541339dd7707a524919216cacecd48252b010'),
     'f-h-fat-vs-hat': (path: 'assets/audio/ipa_sd_v4_f-h-fat-vs-hat.json', sha: 'a87c9622376c8aab78428f0d0ffea2631d7fb874dccdbbb12b446e032cc66096'),
@@ -240,10 +241,25 @@ class IpaBundledCatalog {
         'i_vs_ee_it_vs_eat_q10': (a: 'dip', ipaA: '/dɪp/', b: 'deep', ipaB: '/diːp/', target: 'deep'),
       },
     ),
+    'want-vs-wont': (
+      title: '/ɒ/ – /ɑː/ – /əʊ/', label: 'want / won\'t', version: 'v6',
+      questions: {
+        'want_vs_wont_q1': (a: 'want', ipaA: '/wɑːnt/', b: 'won\'t', ipaB: '/woʊnt/', target: 'want'),
+        'want_vs_wont_q2': (a: 'not', ipaA: '/nɑːt/', b: 'note', ipaB: '/noʊt/', target: 'note'),
+        'want_vs_wont_q3': (a: 'on', ipaA: '/ɑːn/', b: 'own', ipaB: '/oʊn/', target: 'on'),
+        'want_vs_wont_q4': (a: 'rod', ipaA: '/rɑːd/', b: 'road', ipaB: '/roʊd/', target: 'road'),
+        'want_vs_wont_q5': (a: 'bond', ipaA: '/bɑːnd/', b: 'boned', ipaB: '/boʊnd/', target: 'bond'),
+        'want_vs_wont_q6': (a: 'cop', ipaA: '/kɑːp/', b: 'cope', ipaB: '/koʊp/', target: 'cope'),
+        'want_vs_wont_q7': (a: 'pop', ipaA: '/pɑːp/', b: 'pope', ipaB: '/poʊp/', target: 'pop'),
+        'want_vs_wont_q8': (a: 'sock', ipaA: '/sɑːk/', b: 'soak', ipaB: '/soʊk/', target: 'soak'),
+        'want_vs_wont_q9': (a: 'mod', ipaA: '/mɑːd/', b: 'mode', ipaB: '/moʊd/', target: 'mod'),
+        'want_vs_wont_q10': (a: 'con', ipaA: '/kɑːn/', b: 'cone', ipaB: '/koʊn/', target: 'cone'),
+      },
+    ),
   };
 
   static String _assetPath(String version, String category, String word) {
-    if (version == 'v4' || version == 'v5') {
+    if (version == 'v4' || version == 'v5' || version == 'v6') {
       return _v4Banks[category]?.path ?? (throw const FormatException('IPA bank category'));
     }
     if (version == 'v3') {
@@ -260,7 +276,7 @@ class IpaBundledCatalog {
 
   static _PairDefinition? _matchCategory(IpaMinimalPairCategory? pair) {
     if (pair == null) return null;
-    final expectedType = const {'wet-vs-wait', 'i-vs-ee-it-vs-eat'}.contains(pair.id)
+    final expectedType = const {'wet-vs-wait', 'i-vs-ee-it-vs-eat', 'want-vs-wont'}.contains(pair.id)
         ? IpaSoundType.vowel : IpaSoundType.consonant;
     if (pair.soundType != expectedType) return null;
     final definition = _definitions[pair.id];
@@ -308,9 +324,11 @@ class IpaBundledCatalog {
       return null;
     }
     final question = definition.questions[questionId]!;
-    final exactContraction = definition.version == 'v5' &&
+    final exactContraction = (definition.version == 'v5' &&
         pair.id == 'i-vs-ee-it-vs-eat' &&
-        questionId == 'i_vs_ee_it_vs_eat_q3' && word == "he's";
+        questionId == 'i_vs_ee_it_vs_eat_q3' && word == "he's") ||
+        (definition.version == 'v6' && pair.id == 'want-vs-wont' &&
+        questionId == 'want_vs_wont_q1' && word == "won't");
     if ((word != question.a && word != question.b) ||
         (!exactContraction && !RegExp(r'^[a-z]+$').hasMatch(word))) {
       return null;
@@ -499,7 +517,7 @@ class IpaBundledAssets {
     final cacheKey = '${clip.manifestVersion}/$key';
     final cached = _verified[cacheKey];
     if (cached != null) return Uint8List.fromList(cached);
-    if (clip.manifestVersion == 'v4' || clip.manifestVersion == 'v5') {
+    if (clip.manifestVersion == 'v4' || clip.manifestVersion == 'v5' || clip.manifestVersion == 'v6') {
       final bytes = await _verifiedV4Bytes(clip);
       _verified[cacheKey] = Uint8List.fromList(bytes);
       return Uint8List.fromList(bytes);
