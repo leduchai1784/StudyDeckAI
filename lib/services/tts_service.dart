@@ -40,6 +40,7 @@ class TtsService {
   Object? _playbackOwner;
   int _playbackRevision = 0;
   BundledWordPlayback? _wordPlayback;
+  Future<void>? _wordRetirement;
 
   static const String _prefVoiceKey = 'studydeck_tts_voice_v1';
   static const String _prefAutoPlayKey = 'studydeck_tts_autoplay_v1';
@@ -458,7 +459,7 @@ class TtsService {
     } finally {
       if (identical(_wordPlayback, playback)) {
         _wordPlayback = null;
-        await playback.cancel();
+        await _retireWordPlayback(playback);
       }
       if (revision == _playbackRevision) isSpeakingNotifier.value = false;
     }
@@ -470,12 +471,27 @@ class TtsService {
     await _stopNative();
   }
 
+  Future<void> _retireWordPlayback(BundledWordPlayback playback) {
+    final previous = _wordRetirement;
+    late final Future<void> retirement;
+    retirement = Future.wait<void>([
+      if (previous != null) previous,
+      playback.cancel(),
+    ]).then<void>((_) {}).whenComplete(() {
+      if (identical(_wordRetirement, retirement)) _wordRetirement = null;
+    });
+    _wordRetirement = retirement;
+    return retirement;
+  }
+
   Future<void> _stopNative() async {
     final revision = _playbackRevision;
     final wordPlayback = _wordPlayback;
     _wordPlayback = null;
-    if (wordPlayback != null) {
-      await wordPlayback.cancel();
+    if (wordPlayback != null) _retireWordPlayback(wordPlayback);
+    final pendingWord = _wordRetirement;
+    if (pendingWord != null) {
+      await pendingWord;
       if (revision != _playbackRevision) return;
     }
     try {

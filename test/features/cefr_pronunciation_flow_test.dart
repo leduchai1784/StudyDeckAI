@@ -138,7 +138,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final shotKey = GlobalKey();
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // This microphone/recording fixture explicitly uses the mocked native
+    // sample reader; vocabulary bank tests cover bundled word audio separately.
+    SharedPreferences.setMockInitialValues({'studydeck_word_audio_source_v1':'device'});
     UserScope.instance.selectForTesting('cefr-direct');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

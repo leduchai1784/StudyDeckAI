@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -116,8 +115,11 @@ void main() {
     final manifestBytes=Uint8List.fromList(utf8.encode(jsonEncode(manifest)));
     final bank=WordAudioBank(
       expectedManifestDigest:sha256.convert(manifestBytes).toString(),
-      reader:(asset) async => asset==WordAudioBank.manifestAsset?manifestBytes:
-          asset==shard?shardBytes:_asset(asset),
+      reader:(asset) async {
+        if (asset==WordAudioBank.manifestAsset) return manifestBytes;
+        if (asset==shard) return shardBytes;
+        return _asset(asset);
+      },
     );
     await expectLater(bank.lookup(target['word'] as String),throwsA(isA<WordAudioException>()));
   });
@@ -166,6 +168,20 @@ void main() {
     failed.resumeHold!.complete();
     await rejected;
     await failure.cancel();
+  });
+
+  test('cancel during pending prepare retires immediately without waiting for timeout', () async {
+    final clip=(await WordAudioBank().lookup('school'))!;
+    final media=_Transport()..prepareHold=Completer<void>();
+    final playback=BundledWordPlayback(transport:media);
+    final pending=expectLater(playback.playAndWait(clip,1,()=>true),
+        throwsA(isA<WordAudioException>()));
+    await media.prepareStarted.future;
+    await playback.cancel();
+    await pending;
+    expect(media.resumeStarted.isCompleted,isFalse);
+    media.prepareHold!.complete();
+    expect([media.stopped,media.disposed],[1,1]);
   });
 
   test('owner cancellation retires bundled audio and stale media cannot complete', () async {

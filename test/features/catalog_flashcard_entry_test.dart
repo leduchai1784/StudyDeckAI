@@ -90,7 +90,9 @@ class _IeltsTopicsFixture extends CloudLearningCatalog {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // This catalog/navigation fixture mocks only native device speech. The
+    // independent bundled-word tests exercise the real asset bank and player.
+    SharedPreferences.setMockInitialValues({'studydeck_word_audio_source_v1':'device'});
     UserScope.instance.selectForTesting('catalog-study-fixture');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (

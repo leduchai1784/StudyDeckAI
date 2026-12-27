@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:crypto/crypto.dart';
@@ -223,8 +222,16 @@ class BundledWordPlayback {
       : _transport = transport ?? _PluginWordAudioTransport();
   final WordAudioTransport _transport;
   Completer<bool>? _completion;
+  final _cancelSignal = Completer<void>();
   bool _cancelled = false;
   bool _disposed = false;
+
+  Future<void> _phase(Future<void> operation, Duration timeout) =>
+      Future.any<void>([
+        operation,
+        _cancelSignal.future.then<void>((_) =>
+            throw const WordAudioException('Đã hủy phát âm thanh.')),
+      ]).timeout(timeout);
 
   Future<void> playAndWait(WordAudioClip clip, double rate,
       bool Function() isCurrent, {void Function()? onStarted}) async {
@@ -245,12 +252,12 @@ class BundledWordPlayback {
       if (resumeAccepted && !completion.isCompleted) completion.complete(true);
     });
     try {
-      await _transport.prepare(clip.bytes).timeout(const Duration(seconds: 5));
+      await _phase(_transport.prepare(clip.bytes), const Duration(seconds: 5));
       check();
-      await _transport.setRate(rate).timeout(const Duration(seconds: 3));
+      await _phase(_transport.setRate(rate), const Duration(seconds: 3));
       check();
       resumeIssued = true;
-      await _transport.resume().timeout(const Duration(seconds: 5));
+      await _phase(_transport.resume(), const Duration(seconds: 5));
       check();
       resumeAccepted = true;
       onStarted?.call();
@@ -272,6 +279,7 @@ class BundledWordPlayback {
     if (_disposed) return;
     _cancelled = true;
     _disposed = true;
+    if (!_cancelSignal.isCompleted) _cancelSignal.complete();
     final completion = _completion;
     if (completion != null && !completion.isCompleted) completion.complete(false);
     try { await _transport.stop().timeout(const Duration(seconds: 2)); } catch (_) {}
