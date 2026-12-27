@@ -1657,6 +1657,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
               : null,
           onAnswer: (correct) => _answerCard(correct),
           onSpeak: () => _playAudio(currentWord.title),
+          // Automatic samples never cover controls or a recording warning with
+          // a transient notification; explicit playback reports its source.
+          onAutoSpeak: () => _playAudio(currentWord.title,
+              announce: false, announceFailure: false),
         );
     }
   }
