@@ -19,9 +19,10 @@ class GrammarOriginalPracticeScreen extends StatefulWidget {
     required this.sectionId,
     required this.title,
     required this.lease,
+    this.returnLabel = 'Về bài học',
   });
 
-  final String lessonId, sectionId, title;
+  final String lessonId, sectionId, title, returnLabel;
   final UserLease lease;
 
   @override
@@ -311,7 +312,7 @@ class _GrammarOriginalPracticeScreenState
         SecondaryButton(label: 'Luyện lại',
             onPressed: _saving || _submitting ? null : _retry),
         const SizedBox(height: 8),
-        SecondaryButton(label: 'Về bài học',
+        SecondaryButton(label: widget.returnLabel,
             onPressed: _saving ? null : () => Navigator.of(context).pop()),
       ],
     );
