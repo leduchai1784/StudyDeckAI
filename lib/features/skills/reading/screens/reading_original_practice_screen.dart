@@ -91,7 +91,8 @@ class _ReadingOriginalPracticeScreenState
       final ownerLease = widget.ownerLease;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
-          settings: activeStudyRouteSettings,
+          // The score overview is not an activity. The summary screen
+          // announces its study phase only while reviewing actual content.
           builder: (_) => _ReadingOriginalSummary(
             answers: answers,
             returnLabel: returnLabel,
@@ -384,32 +385,35 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
     final displayedFilter = _filter;
     final detail = displayedIndex != null;
     final question = detail ? _filtered[_reviewIndex!] : null;
-    return PopScope(
-      canPop: !detail,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && detail) _back();
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(!detail ? 'Tổng kết bài đọc' :
-              _showPassage ? 'Bài đọc' :
-              _filter == _OriginalReviewFilter.incorrect ? 'Ôn câu sai' : 'Ôn đáp án'),
-          leading: AppBackButton(onPressed: detail ? _back : null),
-        ),
-        bottomNavigationBar: detail && !_showPassage
-            ? SafeArea(top: false, child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                child: PrimaryButton(
-                  label: _reviewIndex! + 1 == _filtered.length
-                      ? 'Về tổng kết' : 'Câu tiếp theo',
-                  onPressed: () => _next(displayedIndex, displayedFilter),
-                ),
-              ))
-            : null,
-        body: ResponsiveContent(
-          reading: true,
-          child: question == null ? _summary(context) :
-              _showPassage ? _passage(context) : _reviewPage(context, question),
+    return StudyTimeRoutePhase(
+      active: detail,
+      child: PopScope(
+        canPop: !detail,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && detail) _back();
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(!detail ? 'Tổng kết bài đọc' :
+                _showPassage ? 'Bài đọc' :
+                _filter == _OriginalReviewFilter.incorrect ? 'Ôn câu sai' : 'Ôn đáp án'),
+            leading: AppBackButton(onPressed: detail ? _back : null),
+          ),
+          bottomNavigationBar: detail && !_showPassage
+              ? SafeArea(top: false, child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: PrimaryButton(
+                    label: _reviewIndex! + 1 == _filtered.length
+                        ? 'Về tổng kết' : 'Câu tiếp theo',
+                    onPressed: () => _next(displayedIndex, displayedFilter),
+                  ),
+                ))
+              : null,
+          body: ResponsiveContent(
+            reading: true,
+            child: question == null ? _summary(context) :
+                _showPassage ? _passage(context) : _reviewPage(context, question),
+          ),
         ),
       ),
     );

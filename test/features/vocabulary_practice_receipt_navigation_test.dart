@@ -84,7 +84,9 @@ void main() {
         'same-frame',
         'unfinished',
         'account-switch',
-        'discard'
+        'discard',
+        'repeat-stay',
+        'stay-then-discard'
       ]) {
         testWidgets('$kind failed receipt survives $mode Back at $width', (
           tester,
@@ -93,8 +95,10 @@ void main() {
           tester.view.physicalSize = Size(width, 844);
           addTearDown(tester.view.reset);
           final platform = SharedPreferencesStorePlatform.instance;
-          final store =
-              _ReceiptStore(mode == 'system' || mode == 'discard' ? 2 : 1);
+          final repeatsDialog = mode == 'repeat-stay' ||
+              mode == 'stay-then-discard';
+          final store = _ReceiptStore(
+              mode == 'system' || mode == 'discard' || repeatsDialog ? 2 : 1);
           SharedPreferencesStorePlatform.instance = store;
           addTearDown(() => SharedPreferencesStorePlatform.instance = platform);
           final cefr = kind == VocabularyPracticeKind.cefr;
@@ -236,7 +240,7 @@ void main() {
             expect(find.text('Chưa lưu được điểm lượt đầu.'), findsOneWidget);
             expect(store.receiptWrites, 1);
             expect(immediate, isEmpty);
-            if (mode == 'system' || mode == 'discard') {
+            if (mode == 'system' || mode == 'discard' || repeatsDialog) {
               await tester.binding.handlePopRoute();
               await tester.pumpAndSettle();
               expect(find.text('Chưa lưu được điểm lượt đầu'), findsOneWidget);
@@ -256,8 +260,23 @@ void main() {
                 expect(tester.takeException(), isNull);
                 return;
               }
-              await tap(find.text('Ở lại'));
-              expect(find.text('Thử lưu lại'), findsOneWidget);
+              if (repeatsDialog) {
+                final stay = tester.widget<TextButton>(
+                    find.widgetWithText(TextButton, 'Ở lại')).onPressed!;
+                final stale = mode == 'repeat-stay'
+                    ? stay
+                    : tester.widget<TextButton>(
+                        find.widgetWithText(TextButton, 'Rời bài')).onPressed!;
+                stay();
+                stale();
+                await tester.pumpAndSettle();
+                expect(tester.takeException(), isNull);
+              } else {
+                await tap(find.text('Ở lại'));
+              }
+              expect(find.text('Thử lưu lại'), findsOneWidget,
+                  reason: 'Staying must not pop the underlying practice page.');
+              expect(store.receiptWrites, 2);
               await tap(find.text('Thử lưu lại'));
               expect(find.text('Đã lưu điểm lượt đầu trên thiết bị.'),
                   findsOneWidget);
@@ -273,7 +292,7 @@ void main() {
           );
           expect(history!.single.correct, 1);
           expect(history.single.total, 2);
-          expect(store.receiptWrites, mode == 'system' ? 3 : 2);
+          expect(store.receiptWrites, mode == 'system' || repeatsDialog ? 3 : 2);
           expect(store.attemptedIds.toSet(), {history.single.attemptId});
           // Reopening without submitting again must not create another receipt.
           await tap(find.text('Mở bộ thẻ'));

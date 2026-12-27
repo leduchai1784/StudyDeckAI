@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/routes/study_time_tracking.dart';
 import '../../../app/theme.dart';
 import '../../../services/tts_service.dart';
 import '../../../shared/widgets/learn_hub.dart';
@@ -114,6 +115,10 @@ class _HomeSituationCardState extends State<HomeSituationCard> {
         if (!mounted) return;
         await showModalBottomSheet<void>(
           context: context,
+          // Home is a nested shell branch; the account's study observer is
+          // attached to the root Navigator, not the branch Navigator.
+          useRootNavigator: true,
+          routeSettings: activeStudyRouteSettings,
           isScrollControlled: true,
           showDragHandle: true,
           builder: (_) => _SituationPractice(situation: situation),

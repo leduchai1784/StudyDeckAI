@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -284,4 +285,52 @@ void main() {
     expect(tester.widget<ElevatedButton>(save).onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Quick-deck same-frame double tap creates only one deck $width/$dark',
+        (tester) async {
+      final service = FlashcardProgressService();
+      await service.createCustomDeck(name: 'Existing');
+      await _mount(tester, width, dark);
+      await _tap(tester, find.text('Thêm từ vựng'));
+      await tester.enterText(find.byType(TextField).first, 'Retained draft');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('+ Tạo Deck mới'));
+      final name = find.descendant(
+          of: find.byType(AlertDialog), matching: find.byType(TextField));
+      await tester.enterText(name, 'One new deck');
+      await tester.pumpAndSettle();
+      final create = find.widgetWithText(ElevatedButton, 'Tạo Deck');
+      expect(tester.widget<ElevatedButton>(create).onPressed, isNotNull);
+
+      // Keep the first write queued while both taps hit the same rendered
+      // callback. This is isolated mock preferences, not learner storage.
+      final release = Completer<void>();
+      final started = Completer<void>();
+      addTearDown(() {
+        if (!release.isCompleted) release.complete();
+      });
+      final blocker = UserScopedStorage().run(() async {
+        started.complete();
+        await release.future;
+      });
+      await tester.pump();
+      expect(started.isCompleted, isTrue);
+      await tester.tap(create);
+      await tester.tap(create);
+      release.complete();
+      await blocker;
+      await tester.pumpAndSettle();
+
+      final decks = await service.getCustomDecks(strict: true);
+      expect(decks.where((deck) => deck.name == 'One new deck'), hasLength(1));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Thêm Từ Vựng Mới'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField).first)
+          .controller!.text, 'Retained draft');
+      expect(await service.getCustomWords(strict: true), isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }

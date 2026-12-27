@@ -803,7 +803,23 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  // Plan tiles carry a rendered proposal. A minute/date refresh, new plan,
+  // or changed preferences may invalidate that proposal before the callback
+  // is invoked. Keep direct/self-selected learning navigation independent.
+  VoidCallback _planAction(int version, VoidCallback action) => () {
+        if (!mounted ||
+            !_lease.isCurrent ||
+            _opening ||
+            version != _planVersion ||
+            _studyPlan == null ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
+        action();
+      };
+
   Widget _studyPlanPanel(MaterialProgressSnapshot data) {
+    final planVersion = _planVersion;
     final plan = _studyPlan;
     final session = _grammarSession;
     final timebox = _grammarTimebox;
@@ -850,14 +866,16 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               'Dành ${plan.reviewMinutes} phút · ${data.dueCards} thẻ đến hạn đã lưu. Kiểm tra thẻ có thể ôn khi mở.',
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(
-              '/flashcard-review',
-              extra: {
-                'level': 'SM2_REVIEW',
-                'levelTitle': 'Ôn đến hạn',
-                'mode': 'smart_review',
-              },
-            ),
+            onTap: _planAction(
+                planVersion,
+                () => _open(
+                      '/flashcard-review',
+                      extra: {
+                        'level': 'SM2_REVIEW',
+                        'levelTitle': 'Ôn đến hạn',
+                        'mode': 'smart_review',
+                      },
+                    )),
           ),
         if (session != null)
           ListTile(
@@ -866,14 +884,16 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             title: Text('Dành ${session.minutes} phút học tiếp'),
             subtitle: Text('Ngữ pháp · ${session.checkpoint.title}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(
-              '/grammar/lesson',
-              extra: {
-                'lessonId': session.checkpoint.lessonId,
-                'resumeSubtopicId': session.checkpoint.subtopicId,
-                'sessionMinutes': session.minutes,
-              },
-            ),
+            onTap: _planAction(
+                planVersion,
+                () => _open(
+                      '/grammar/lesson',
+                      extra: {
+                        'lessonId': session.checkpoint.lessonId,
+                        'resumeSubtopicId': session.checkpoint.subtopicId,
+                        'sessionMinutes': session.minutes,
+                      },
+                    )),
           ),
         for (final lesson in plan.lessons)
           ListTile(
@@ -882,8 +902,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             title: Text(lesson.title),
             subtitle: Text('Ngữ pháp · Khoảng ${lesson.minutes} phút'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                _open('/grammar/lesson', extra: {'lessonId': lesson.id}),
+            onTap: _planAction(
+                planVersion,
+                () => _open('/grammar/lesson',
+                    extra: {'lessonId': lesson.id})),
           ),
         if (_planCatalogUnavailable)
           _text(
@@ -922,7 +944,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: _opening
                 ? null
-                : () => _startVocabularyTimebox(vocabulary.target),
+                : _planAction(planVersion,
+                    () => _startVocabularyTimebox(vocabulary.target)),
           ),
           _text('Đây là quỹ phút gợi ý, không phải đồng hồ đếm ngược '
               'hay thời lượng hoàn thành bộ thẻ. Thời gian học thực được ghi riêng.'),
@@ -936,7 +959,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: _opening
                 ? null
-                : () => _startReadingTimebox(reading.recommendation),
+                : _planAction(planVersion,
+                    () => _startReadingTimebox(reading.recommendation)),
           ),
           _text(reading.recommendation.reason),
           _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
@@ -950,7 +974,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             title: Text('Học trong ${timebox.minutes} phút'),
             subtitle: Text('Ngữ pháp · ${timebox.target.title}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: _opening ? null : () => _startTimebox(timebox.target, timebox.minutes),
+            onTap: _opening
+                ? null
+                : _planAction(planVersion,
+                    () => _startTimebox(timebox.target, timebox.minutes)),
           ),
           _text('Dùng quỹ phút còn lại để học phần này. Đây là đồng hồ phiên '
               'học, không phải ước tính hoàn thành bài. '

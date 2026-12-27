@@ -27,7 +27,9 @@ class _HomeDailyChallengeCardState extends State<HomeDailyChallengeCard> {
     if (!lease.isCurrent) return;
     setState(() => _opening = true);
     try {
-      await Navigator.of(context).push<void>(
+      // Keep the lesson on the observed root Navigator, not Home's nested
+      // shell branch. Opening the Home tile itself does not count time.
+      await Navigator.of(context, rootNavigator: true).push<void>(
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
           builder: (_) => ReadingOriginalPracticeScreen(
