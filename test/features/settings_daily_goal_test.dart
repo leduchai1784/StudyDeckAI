@@ -27,6 +27,9 @@ void main() {
           autoRefreshToken: false, detectSessionInUri: false),
       httpClient: MockClient((request) async {
         requests.add(request);
+        if (request.url.path == '/auth/v1/logout') {
+          return http.Response('', 200, request: request);
+        }
         return http.Response('{}', 503, request: request);
       }),
     );
@@ -90,10 +93,12 @@ void main() {
 
   Future<void> close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox.shrink());
-    // UserScope owns the real session-expiry timer. Clear the fixture lease
-    // and force its session read so fake-clock timers cannot leak into the
-    // next widget test. No live auth operation is involved.
-    UserScope.instance.blockForSignOut(Supabase.instance.client);
+    // Sign out through the fixture SDK, not just block the lease: a genuine
+    // auth event clears UserScope and cancels the session-expiry timer before
+    // the next test. The MockClient handles this request, never a live server.
+    await tester.runAsync(() => Supabase.instance.client.auth
+        .signOut(scope: SignOutScope.local));
+    expect(Supabase.instance.client.auth.currentSession, isNull);
     expect(UserScope.instance.owner, isNull);
     await tester.pumpAndSettle();
   }
@@ -233,8 +238,10 @@ void main() {
   testWidgets('guest daily goal is not editable and requests no private data',
       (tester) async {
     await tester.runAsync(() => signIn('daily-goal-prior'));
-    UserScope.instance.blockForSignOut(Supabase.instance.client);
+    await tester.runAsync(() => Supabase.instance.client.auth
+        .signOut(scope: SignOutScope.local));
     await tester.pump();
+    expect(UserScope.instance.owner, isNull);
     final before = requests.length;
     await open(tester, path: '/settings');
     expect(find.text('Đăng nhập để chỉnh'), findsOneWidget);
