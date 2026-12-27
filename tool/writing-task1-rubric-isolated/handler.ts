@@ -23,7 +23,7 @@ type Binding = Readonly<{
   chartDigest: string;
   essayDigest: string;
 }>;
-type Grant = Readonly<{
+export type Grant = Readonly<{
   owner: string;
   generation: string;
   enabled: boolean;
