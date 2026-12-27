@@ -14,6 +14,7 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/practice_review_deadline.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/original_reading_review_recommendation.dart';
+import '../../../services/original_reading_typed_review_recommendation.dart';
 import '../../../services/original_listening_review_recommendation.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
@@ -696,6 +697,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         vocabulary == null && plan.remainingMinutes > 0) {
       try {
         final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
+        DateTime? localTimestamp;
         try {
           final local = OriginalReadingReviewRecommendation(scope: _lease.scope);
           final localReceipt = await local.readCandidate(deadline, DateTime.now().toUtc());
@@ -705,10 +707,29 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             final launch = candidate?.lesson.extra;
             if (!deadline.expired && launch is OriginalReadingReviewLaunch && launch.isCurrent) {
               reading = candidate;
+              localTimestamp = localReceipt.receivedAt;
             }
           }
         } catch (_) {
           // Malformed local evidence does not suppress an independent Cloud review.
+        }
+        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+        if (!deadline.expired) {
+          try {
+            final typed = OriginalReadingTypedReviewRecommendation(scope: _lease.scope);
+            final receipt = await typed.readCandidate(deadline, DateTime.now().toUtc());
+            if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+            if (receipt != null && !deadline.expired &&
+                (localTimestamp == null || receipt.receivedAt.isAfter(localTimestamp))) {
+              final candidate = await typed.resolve(receipt, deadline);
+              final launch = candidate?.lesson.extra;
+              if (!deadline.expired && launch is OriginalReadingTypedReviewLaunch && launch.isCurrent) {
+                reading = candidate;
+              }
+            }
+          } catch (_) {
+            // A separate invalid typed practice does not replace a valid local review.
+          }
         }
         if (!mounted || !_lease.isCurrent || version != _planVersion) return;
         if (reading == null && !deadline.expired) {
@@ -857,6 +878,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     bool current() => switch (launch) {
       ReadingReviewLaunch value => value.isCurrent,
       OriginalReadingReviewLaunch value => value.isCurrent,
+      OriginalReadingTypedReviewLaunch value => value.isCurrent,
       _ => false,
     };
     if (!current()) return;
@@ -866,6 +888,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       final ready = await (switch (launch) {
         ReadingReviewLaunch value => value.revalidate(),
         OriginalReadingReviewLaunch value => value.revalidate(),
+        OriginalReadingTypedReviewLaunch value => value.revalidate(),
         _ => Future.value(false),
       });
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
@@ -883,7 +906,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       // No attempt, receipt or answers passed to the destination. It loads
       // its preview/detail and independently rechecks the explicit Start.
       await _open(recommendation.lesson.route,
-          extra: launch is OriginalReadingReviewLaunch ? launch : null);
+          extra: launch is OriginalReadingReviewLaunch ||
+               launch is OriginalReadingTypedReviewLaunch ? launch : null);
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -1088,7 +1112,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                     () => _startReadingTimebox(reading.recommendation)),
           ),
           _text(reading.recommendation.reason),
-          if (reading.recommendation.lesson.extra is OriginalReadingReviewLaunch)
+          if (reading.recommendation.lesson.extra is OriginalReadingReviewLaunch ||
+              reading.recommendation.lesson.extra is OriginalReadingTypedReviewLaunch)
             _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
                 'Bạn có thể luyện theo nhịp của mình. Thời gian học thực được ghi riêng.')
           else

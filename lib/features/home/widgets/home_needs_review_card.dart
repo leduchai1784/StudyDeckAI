@@ -7,6 +7,7 @@ import '../../learning/vocabulary_topic_launch.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/original_reading_review_recommendation.dart';
+import '../../../services/original_reading_typed_review_recommendation.dart';
 import '../../../services/original_grammar_review_recommendation.dart';
 import '../../../services/original_dictation_review_recommendation.dart';
 import '../../../services/original_listening_review_recommendation.dart';
@@ -85,6 +86,15 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
       final owner = widget.ownerLease;
       return extra is OriginalReadingReviewLaunch &&
           lesson.id == OriginalReadingReviewLaunch.resourceId &&
+          extra.isCurrent && owner != null &&
+          identical(extra.lease.scope, owner.scope) &&
+          extra.lease.owner == owner.owner &&
+          extra.lease.generation == owner.generation;
+    }
+    if (route == '/reading/studydeck-typed-practice') {
+      final owner = widget.ownerLease;
+      return extra is OriginalReadingTypedReviewLaunch &&
+          lesson.id == OriginalReadingTypedReviewLaunch.resourceId &&
           extra.isCurrent && owner != null &&
           identical(extra.lease.scope, owner.scope) &&
           extra.lease.owner == owner.owner &&
