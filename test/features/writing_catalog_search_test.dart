@@ -397,7 +397,7 @@ void main() {
             await originalFrame(tester, shot, 'original-task1-chart-$suffix');
           }
           final text = find.byType(TextField);
-          final essay = 'Visits rose overall from January to June.';
+          const essay = 'Visits rose overall from January to June.';
           final submit = find.byKey(const ValueKey('writing-submit-essay'));
           expect(tester.widget<ElevatedButton>(submit).onPressed, isNull);
           await tester.ensureVisible(text);
@@ -417,7 +417,8 @@ void main() {
           expect(find.text('Chưa có chấm điểm hay nhận xét AI.'),
               findsOneWidget);
           expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
-          expect(find.widgetWithText(SelectableText, essay), findsOneWidget);
+          expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
+              essay);
           if (scale == 1) {
             await originalFrame(tester, shot, 'original-task1-review-$suffix');
           }
