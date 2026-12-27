@@ -666,9 +666,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   ),
                 ),
                 if (!_ragAvailable && !_ragChecking && _hasOwner && !_isLoading)
-                  TextButton(
+                  IconButton(
+                    tooltip: 'Kiểm tra quyền',
                     onPressed: _refreshRagAccess,
-                    child: const Text('Kiểm tra quyền'),
+                    icon: const Icon(Icons.refresh_rounded),
                   ),
               ],
             ),

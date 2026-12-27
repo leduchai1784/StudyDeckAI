@@ -690,7 +690,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     allowed = true;
-    final check = find.text('Kiểm tra quyền');
+    final check = find.byTooltip('Kiểm tra quyền');
     await tester.ensureVisible(check);
     await tester.tap(check);
     await tester.pumpAndSettle();
