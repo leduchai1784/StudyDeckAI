@@ -278,6 +278,14 @@ void main() {
     await pumpNavigation();
     expect(profileRouter.routerDelegate.currentConfiguration.last.matchedLocation,
         '/settings');
+    // The router updates its matched location before the outgoing page's
+    // reverse animation finishes. Wait for this specific retained route,
+    // not unrelated Home/Profile background spinners.
+    for (var frame = 0;
+        frame < 20 && find.byType(StudyReminderScreen).evaluate().isNotEmpty;
+        frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byType(StudyReminderScreen), findsNothing);
     expect(find.text('Nhắc nhở học tập'), findsOneWidget);
     await tester.ensureVisible(find.text('Trợ giúp & góp ý'));
