@@ -827,9 +827,13 @@ void main() {
           'original-task1-progress-${width.toInt()}-${dark ? 'dark' : 'light'}');
 
       UserScope.instance.selectForTesting('$owner-other');
+      // UserScope invalidates the lease synchronously but intentionally queues
+      // listener notification in a microtask. Flush that microtask and then
+      // test the first rebuilt frame; do not wait for the receipt read.
+      await tester.pump();
       await tester.pump();
       expect(find.text('1/7 đề đã xác nhận trên thiết bị'), findsNothing,
-          reason: 'never display former owner count even in transition');
+          reason: 'first rebuilt frame cannot display former owner count');
       expect(tester.widget<Text>(status).data, isNot('Đã xác nhận'));
       await waitFor(tester, find.text('0/7 đề đã xác nhận trên thiết bị'));
       expect(tester.widget<Text>(status).data, 'Chưa xác nhận');
