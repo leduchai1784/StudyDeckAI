@@ -17,11 +17,17 @@ IpaMinimalPairCategory pair(String id) =>
 
 class _ReplacingBank extends CachingAssetBundle {
   _ReplacingBank(this.target, this.replacement);
-  final String target, replacement;
+  final String target;
+  final ByteData replacement;
 
   @override
-  Future<ByteData> load(String key) =>
-      rootBundle.load(key == target ? replacement : key);
+  Future<ByteData> load(String key) async {
+    if (key == target) {
+      return ByteData.view(Uint8List.fromList(replacement.buffer.asUint8List(
+          replacement.offsetInBytes, replacement.lengthInBytes)).buffer);
+    }
+    return rootBundle.load(key);
+  }
 }
 
 void main() {
@@ -81,7 +87,7 @@ void main() {
     expect(IpaBundledCatalog.clipFor(a, qB.id, 'fate'), isNull);
     expect(IpaBundledCatalog.clipFor(b, qA.id, 'fate'), isNull);
     final invalid = IpaBundledAssets(
-        bundle: _ReplacingBank(clipA.assetPath, clipB.assetPath));
+        bundle: _ReplacingBank(clipA.assetPath, await rootBundle.load(clipB.assetPath)));
     FormatException? rejected;
     try {
       await invalid.verifiedBytes(clipA);
