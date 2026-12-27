@@ -15,6 +15,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_completion.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
@@ -619,4 +620,144 @@ void main() {
       }
     }
   }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets('Original Task 1 explicit completion only $width dark=$dark x $scale',
+            (tester) async {
+          UserScope.instance.selectForTesting(
+              'writing-original-confirm-$width-$dark-$scale');
+          final shot = GlobalKey();
+          await mountEntry(tester, width, dark, shot: shot, scale: scale);
+          final repo = WritingOriginalCompletionRepository(
+              lease: UserScope.instance.capture());
+          Future<List<WritingOriginalCompletionReceipt>> receipts() async =>
+              (await tester.runAsync(repo.read))!;
+          await tester.enterText(find.byType(TextField), 'Community Centre');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          final start = action('Luyện Task 1');
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          final field = find.byType(TextField);
+          final submit = find.byKey(const ValueKey('writing-submit-essay'));
+          await tester.ensureVisible(field);
+          await tester.enterText(field, List.filled(150, '...').join(' '));
+          await tester.pumpAndSettle();
+          expect(tester.widget<ElevatedButton>(submit).onPressed, isNull,
+              reason: 'punctuation-only input cannot satisfy the word target');
+          await tester.enterText(field, 'Short draft.');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.text('Đạt mục tiêu số từ để xác nhận hoàn thành.'),
+              findsOneWidget);
+          expect(find.text('Xác nhận hoàn thành'), findsNothing);
+          expect(await receipts(), isEmpty);
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+
+          final essay = List.filled(150, 'word').join(' ');
+          await tester.ensureVisible(field);
+          await tester.enterText(field, essay);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          final confirm = find.text('Xác nhận hoàn thành');
+          expect(find.text('150 từ · Mục tiêu 150 từ'), findsOneWidget);
+          expect(confirm, findsOneWidget);
+          expect(await receipts(), isEmpty,
+              reason: 'review and reaching target alone cannot save completion');
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+          expect(await receipts(), isEmpty);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(confirm);
+          if (scale == 1) {
+            await originalFrame(tester, shot,
+                'original-task1-confirm-${width.toInt()}-${dark ? 'dark' : 'light'}');
+          }
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pumpAndSettle();
+          final receipt = (await receipts()).single;
+          expect(receipt.promptId, originalWritingTask1.id);
+          expect(receipt.contentFingerprint,
+              currentOriginalWritingPromptFingerprints[originalWritingTask1.id]);
+          expect(tester.widget<TextField>(field).controller!.text, essay);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Đề này đã có xác nhận hoàn thành'), findsOneWidget);
+          expect(confirm, findsNothing);
+          expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+          if (scale == 1) {
+            await originalFrame(tester, shot,
+                'original-task1-confirmed-${width.toInt()}-${dark ? 'dark' : 'light'}');
+          }
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Rời bài'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Đề này đã có xác nhận hoàn thành'), findsOneWidget);
+          expect(confirm, findsNothing);
+          expect((await receipts()).single.confirmedAt, receipt.confirmedAt);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      }
+    }
+  }
+
+  testWidgets('Original Task 1 cannot confirm after account switches in review',
+      (tester) async {
+    UserScope.instance.selectForTesting('writing-original-stale-a');
+    await mountEntry(tester, 390, false);
+    await tester.enterText(find.byType(TextField), 'Community Centre');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final start = action('Luyện Task 1');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, List.filled(150, 'word').join(' '));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('writing-submit-essay')));
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Xác nhận hoàn thành');
+    final queued = tester.widget<FilledButton>(button).onPressed!;
+    UserScope.instance.selectForTesting('writing-original-stale-b');
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
+    expect(find.text('Phiên viết đã kết thúc'), findsOneWidget);
+    // A stale queued dialog-action callback cannot save under the new scope.
+    queued();
+    await tester.pumpAndSettle();
+    final b = WritingOriginalCompletionRepository(lease: UserScope.instance.capture());
+    expect(await tester.runAsync(b.read), isEmpty);
+    UserScope.instance.selectForTesting('writing-original-stale-a');
+    final a = WritingOriginalCompletionRepository(lease: UserScope.instance.capture());
+    expect(await tester.runAsync(a.read), isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
