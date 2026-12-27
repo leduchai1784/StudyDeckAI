@@ -197,7 +197,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // foundation rebuilds; competing callbacks cannot stack another route.
     _historyRouteOpen = true;
     try {
-      await context.push(path);
+      await context.push(path, extra: path.startsWith('/profile/history')
+          ? {'launchLease': _lease}
+          : null);
       return mounted && _lease.isCurrent;
     } finally {
       _historyRouteOpen = false;
@@ -688,7 +690,7 @@ class ProfileFoundation extends StatelessWidget {
     if (lease?.isCurrent == false) return;
     final push = pushQuizHistory;
     if (push == null) {
-      await context.push(path);
+      await context.push(path, extra: {'launchLease': lease});
     } else if (!await push(path)) {
       return;
     }
