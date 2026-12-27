@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,4 +91,122 @@ void main() {
     expect(tester.widget<IconButton>(button).onPressed,isNull);
     expect(tester.takeException(),isNull);
   });
+  for (final width in [320.0,390.0]) {
+    for (final dark in [false,true]) {
+      testWidgets('IELTS word retry cannot override a newer word $width dark=$dark', (tester) async {
+        tester.view.devicePixelRatio=1;
+        tester.view.physicalSize=Size(width,844);
+        addTearDown(tester.view.reset);
+        final messenger=TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final nativeCalls=<MethodCall>[];
+        final byteCalls=<MethodCall>[];
+        final playerEvents=<String,String>{};
+        messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'),(call) async {
+          nativeCalls.add(call);
+          if (call.method=='isLanguageAvailable') return false;
+          return 1;
+        });
+        const global='xyz.luan/audioplayers.global';
+        const players='xyz.luan/audioplayers';
+        for (final name in [global,'$global/events']) {
+          messenger.setMockMethodCallHandler(MethodChannel(name),(_) async=>null);
+        }
+        Future<void> emit(String id,String event) async {
+          await messenger.handlePlatformMessage(
+            playerEvents[id]!,
+            const StandardMethodCodec().encodeSuccessEnvelope({'event':event,'value':true}),
+            null,
+          );
+        }
+        messenger.setMockMethodCallHandler(const MethodChannel(players),(call) async {
+          final args=call.arguments;
+          if (args is Map && args['playerId'] is String) {
+            final id=args['playerId'] as String;
+            if (call.method=='create') {
+              final channel='$players/events/$id';
+              playerEvents[id]=channel;
+              messenger.setMockMethodCallHandler(MethodChannel(channel),(_) async=>null);
+            }
+            if (call.method=='setSourceBytes') {
+              byteCalls.add(call);
+              await emit(id,'audio.onPrepared');
+            }
+            if (call.method=='resume') await emit(id,'audio.onComplete');
+          }
+          if (call.method=='getDuration') return 1000;
+          if (call.method=='getCurrentPosition') return 0;
+          return null;
+        });
+        addTearDown(() {
+          for (final channel in [global,'$global/events',players,...playerEvents.values]) {
+            messenger.setMockMethodCallHandler(MethodChannel(channel),null);
+          }
+        });
+
+        final tts=TtsService();
+        await tester.runAsync(() async {
+          await tts.trySetVoice(TtsVoice.uk);
+          await tts.trySetWordSource(VocabularyWordSource.device);
+        });
+        UserScope.instance.selectForTesting('vocabulary-audio-retry-owner');
+        final topic=_topic(preview:false);
+        (topic['words'] as List).add({'id':102,'title':'book','viword':'quyển sách'});
+        await tester.pumpWidget(MaterialApp(
+          theme:dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder:(context,child)=>MediaQuery(
+            data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
+            child:child!,
+          ),
+          home:IeltsTopicScreen(topic:topic),
+        ));
+        await tester.pumpAndSettle();
+
+        Future<void> advance() async {
+          await tester.runAsync(() async {
+            await Future<void>.delayed(const Duration(milliseconds:25));
+          });
+          await tester.pump(const Duration(milliseconds:50));
+        }
+        Future<SnackBarAction> request(int id,{SnackBarAction? previous}) async {
+          final button=find.byKey(ValueKey('ielts-topic-audio-$id'));
+          await tester.ensureVisible(button);
+          await tester.tap(button);
+          for (var i=0;i<60;i++) {
+            await advance();
+            final actions=tester.widgetList<SnackBarAction>(
+              find.widgetWithText(SnackBarAction,'Nghe bản Mỹ có sẵn'));
+            for (final action in actions) {
+              if (!identical(action,previous)) return action;
+            }
+          }
+          throw StateError('Expected checked device failure with explicit alternative');
+        }
+
+        final old=await request(101);
+        final latest=await request(102,previous:old);
+        final stops=nativeCalls.where((call)=>call.method=='stop').length;
+        old.onPressed(); // delayed tap from the retired school feedback
+        for (var i=0;i<5;i++) { await advance(); }
+        expect(nativeCalls.where((call)=>call.method=='stop'),hasLength(stops));
+        expect(byteCalls,isEmpty);
+
+        latest.onPressed(); // current, deliberate one-time US alternative
+        for (var i=0;i<60 && byteCalls.isEmpty;i++) { await advance(); }
+        expect(byteCalls,hasLength(1));
+        final args=byteCalls.single.arguments as Map;
+        expect(sha256.convert(args['bytes'] as Uint8List).toString(),
+            '4764b7098485e866582fbca7601eab0c630f85ec743faaa495f8d663b6ac45e0');
+        for (var i=0;i<60 && find.text('Giọng tổng hợp Mỹ (StudyDeck)').evaluate().isEmpty;i++) {
+          await advance();
+        }
+        expect(find.text('Giọng tổng hợp Mỹ (StudyDeck)'),findsOneWidget);
+        expect(tts.voice,TtsVoice.uk);
+        expect(tts.wordSource,VocabularyWordSource.device);
+        expect(tester.takeException(),isNull);
+        await tester.runAsync(tts.stop);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
+
 }
