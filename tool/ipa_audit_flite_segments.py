@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline lexical Segment QA for the six exact stored IPA source categories.
+"""Offline lexical Segment QA for the eleven exact stored IPA source categories.
 
 Requires libflite 2.2 + CMU US slt shared libraries. No network, audio files,
 learner content, or external provider. This checks engine phone labels, not
@@ -20,6 +20,11 @@ EXPECTED = {
     "cheap-vs-sheep": {"ch", "sh"},
     "s-z-bus-vs-buzz": {"s", "z"},
     "sing-vs-thing": {"s", "th"},
+    "wet-vs-wait": {"eh", "ey"},
+    "f-h-fat-vs-hat": {"f", "hh"},
+    "f-p-fan-vs-pan": {"f", "p"},
+    "so-vs-show": {"s", "sh"},
+    "tank-vs-thank": {"t", "th"},
 }
 
 def source_pairs():
