@@ -60,9 +60,13 @@ Future<String?> playVocabularyWord(
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(SnackBar(
-      content: Text(message),
+      content: Text(canTryBundled
+          ? '$message\nCó bản Mỹ lưu sẵn của StudyDeck.'
+          : message),
+      // Keep the explicit fallback readable at 320 dp / large text.
+      actionOverflowThreshold: 0.15,
       action: canTryBundled ? SnackBarAction(
-        label: 'Nghe bản Mỹ có sẵn',
+        label: 'Nghe Mỹ',
         onPressed: () {
           if (!context.mounted || !current()) return;
           unawaited(playVocabularyWord(context, tts, word,

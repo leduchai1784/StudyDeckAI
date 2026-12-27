@@ -174,7 +174,7 @@ void main() {
           for (var i=0;i<60;i++) {
             await advance();
             final actions=tester.widgetList<SnackBarAction>(
-              find.widgetWithText(SnackBarAction,'Nghe bản Mỹ có sẵn'));
+              find.widgetWithText(SnackBarAction,'Nghe Mỹ'));
             for (final action in actions) {
               if (!identical(action,previous)) return action;
             }
@@ -185,15 +185,21 @@ void main() {
         try {
           final old=await request(101);
           final latest=await request(102,previous:old);
+          expect(find.textContaining('Có bản Mỹ lưu sẵn của StudyDeck.'),findsOneWidget);
           final stops=nativeCalls.where((call)=>call.method=='stop').length;
           old.onPressed(); // delayed tap from the retired school feedback
           for (var i=0;i<5;i++) { await advance(); }
           expect(nativeCalls.where((call)=>call.method=='stop'),hasLength(stops));
           expect(byteCalls,isEmpty);
   
-          latest.onPressed(); // current, deliberate one-time US alternative
-          for (var i=0;i<60 && byteCalls.isEmpty;i++) { await advance(); }
-          expect(byteCalls,hasLength(1));
+          // The current action is an explicit, deliberate one-time US retry;
+          // let the real async plugin fixture settle outside fake timer time.
+          await tester.runAsync(() async {
+            latest.onPressed();
+            await Future<void>.delayed(const Duration(milliseconds:100));
+          });
+          for (var i=0;i<100 && byteCalls.isEmpty;i++) { await advance(); }
+          expect(byteCalls,hasLength(1),reason:'Native calls: ${nativeCalls.map((call)=>call.method).toList()}; visible messages: ${tester.widgetList<Text>(find.byType(Text)).map((text)=>text.data).whereType<String>().toList()}');
           final args=byteCalls.single.arguments as Map;
           expect(sha256.convert(args['bytes'] as Uint8List).toString(),
               '4764b7098485e866582fbca7601eab0c630f85ec743faaa495f8d663b6ac45e0');
