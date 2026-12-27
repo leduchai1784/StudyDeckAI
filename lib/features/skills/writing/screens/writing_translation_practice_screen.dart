@@ -12,12 +12,14 @@ class WritingTranslationPracticeScreen extends StatefulWidget {
   final WritingTranslationExercise exercise;
   final int initialSentenceIndex;
   final WritingTranslationRepository? repository;
+  final UserLease? launchLease;
 
   const WritingTranslationPracticeScreen({
     super.key,
     required this.exercise,
     this.initialSentenceIndex = 0,
     this.repository,
+    this.launchLease,
   });
 
   @override
@@ -31,7 +33,8 @@ class _WritingTranslationPracticeScreenState
       widget.repository ?? WritingTranslationRepository.instance;
   final _feedback = GlobalKey();
   final _scroll = ScrollController();
-  final _lease = UserScope.instance.capture();
+  late final UserLease _lease =
+      widget.launchLease ?? UserScope.instance.capture();
   final _failedSaves = <int>{};
   bool _saving = false;
   bool _progressReadFailed = false;
