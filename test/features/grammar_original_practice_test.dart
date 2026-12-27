@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -10,6 +15,19 @@ import 'package:studydeck_ai/services/grammar_remaining_assessment_service.dart'
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
 
 void main() {
+  const captureKey = ValueKey('grammar-original-capture');
+  Future<void> capture(WidgetTester tester, String name) async {
+    if (!const bool.fromEnvironment('AUDIT_CAPTURE')) return;
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(captureKey));
+      final image = await boundary.toImage(pixelRatio: 2);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await Directory('/tmp/studydeck-grammar-original').create(recursive: true);
+      await File('${dir.path}/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   const lesson = 'grm_01_word_forms';
   const section = 'grm-word-forms_sub_1';
@@ -25,6 +43,7 @@ void main() {
       expect(entry.value.toSet(), source[entry.key]!.keys.toSet());
       for (final sid in entry.value) {
         sections++;
+        expect(GrammarOriginalPractice.labelFor(entry.key, sid), isNotEmpty);
         final items = GrammarOriginalPractice.questionsFor(entry.key, sid);
         expect(items.length, GrammarOriginalPractice.totalFor(entry.key, sid));
         expect(items.map((q) => q.id).toSet().length, items.length);
@@ -40,6 +59,7 @@ void main() {
           }
         } else {
           mixed++;
+          expect(GrammarOriginalPractice.labelFor(entry.key, sid), endsWith('Bài tập tổng hợp'));
           final expected = [
             for (final other in entry.value)
               if (other != sid)
@@ -90,6 +110,8 @@ void main() {
         expect(blank.wrong, 0);
         expect(blank.blank, questions.length);
         expect(GrammarOriginalReceipt.fromJson(full.toJson()).answers, full.answers);
+        final tampered = full.toJson()..['contentFingerprint'] = 'invalid';
+        expect(() => GrammarOriginalReceipt.fromJson(tampered), throwsFormatException);
       }
     }
   });
@@ -130,6 +152,19 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
         addTearDown(tester.view.reset);
+        if (const bool.fromEnvironment('AUDIT_CAPTURE')) {
+          await tester.runAsync(() async {
+            final fonts = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+              fonts.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await fonts.load();
+            final icons = FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+            await icons.load();
+          });
+        }
+        final fixture = '${width.toInt()}-${dark ? "dark" : "light"}';
         await tester.pumpWidget(MaterialApp(
           theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
           home: GrammarOriginalPracticeScreen(
@@ -141,7 +176,7 @@ void main() {
             data: MediaQueryData.fromView(tester.view).copyWith(
               textScaler: const TextScaler.linear(1.5),
             ),
-            child: child!,
+            child: RepaintBoundary(key: captureKey, child: child!),
           ),
         ));
         await tester.pumpAndSettle();
@@ -151,16 +186,19 @@ void main() {
           await tester.pumpAndSettle();
         }
         await tap(find.byKey(const ValueKey('grammar-original-answer-0-0')));
+        await capture(tester, '$fixture-question');
         await tap(find.text('Câu tiếp'));
         await tap(find.text('Nộp bài'));
         expect(find.text('Còn 1 câu bỏ trống.'), findsOneWidget);
         await tap(find.descendant(
             of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
         expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+        await capture(tester, '$fixture-result');
         expect((await GrammarOriginalReceipts().read()).single.blank, 1);
         expect(await GrammarScoreRepository().readHistory(), isEmpty);
         await tap(find.text('Ôn câu chưa đúng (1)'));
         expect(find.byKey(const ValueKey('grammar-original-review-1')), findsOneWidget);
+        await capture(tester, '$fixture-review');
         await tap(find.text('Về tổng kết'));
         expect(find.text('Đúng 1/2 câu'), findsOneWidget);
         scope.selectForTesting('other-grammar');
