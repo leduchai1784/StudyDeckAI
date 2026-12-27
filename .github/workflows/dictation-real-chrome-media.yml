@@ -1,0 +1,42 @@
+name: Dictation real Chrome bundled playback
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tool/dictation_browser_bundled_audio_test.dart'
+      - '.github/workflows/dictation-real-chrome-media.yml'
+      - 'lib/features/skills/listening/data/dictation_original_practice.dart'
+      - 'lib/features/skills/listening/screens/listening_dictation_screen.dart'
+      - 'assets/audio/dictation_sd_v1_*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dictation-real-chrome-media-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Actual Chrome bundled media backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Actual Chrome audio playback (no media mocks)
+        run: |
+          cp tool/dictation_browser_bundled_audio_test.dart test/dictation_browser_bundled_audio_chrome_test.dart
+          flutter test --no-pub --platform chrome test/dictation_browser_bundled_audio_chrome_test.dart
