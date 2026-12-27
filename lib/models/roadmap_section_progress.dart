@@ -20,6 +20,36 @@ enum RoadmapProgressUnit {
 
 enum RoadmapProgressState { measured, countOnly, notTracked, readFailed }
 
+enum OriginalPracticeSection { reading, listening, grammar }
+
+/// Profile-only coverage from exact local activity receipts, without altering
+/// shared roadmap units or combining them with standard IELTS outcomes.
+class ProfileCoverageEvidence {
+  const ProfileCoverageEvidence._(this.state, this.completed, this.total);
+
+  factory ProfileCoverageEvidence.count(int completed, {int? total}) {
+    if (completed < 0 || (total != null && (total <= 0 || completed > total))) {
+      throw ArgumentError('Invalid Profile coverage counts');
+    }
+    return ProfileCoverageEvidence._(
+      total == null ? RoadmapProgressState.countOnly : RoadmapProgressState.measured,
+      completed,
+      total,
+    );
+  }
+
+  const ProfileCoverageEvidence.notTracked()
+      : this._(RoadmapProgressState.notTracked, null, null);
+
+  const ProfileCoverageEvidence.readFailed()
+      : this._(RoadmapProgressState.readFailed, null, null);
+
+  final RoadmapProgressState state;
+  final int? completed;
+  final int? total;
+  double? get fraction => total == null ? null : completed! / total!;
+}
+
 /// Counts describe activity, not mastery or a placement result.
 class RoadmapSectionProgress {
   const RoadmapSectionProgress._(
@@ -63,14 +93,22 @@ class RoadmapSectionProgress {
 }
 
 class RoadmapProgressSnapshot {
-  RoadmapProgressSnapshot(Map<RoadmapSection, RoadmapSectionProgress> sections)
-    : sections = Map.unmodifiable({
+  RoadmapProgressSnapshot(
+    Map<RoadmapSection, RoadmapSectionProgress> sections, {
+    Map<OriginalPracticeSection, ProfileCoverageEvidence> originalPractice =
+        const {},
+  }) : originalPractice = Map.unmodifiable(originalPractice),
+       sections = Map.unmodifiable({
         for (final section in RoadmapSection.values)
           section:
               sections[section] ?? const RoadmapSectionProgress.notTracked(),
       });
 
   final Map<RoadmapSection, RoadmapSectionProgress> sections;
+
+  /// Separately authored StudyDeck practice, never mixed into IELTS results
+  /// or the ordinary server-backed Grammar coverage.
+  final Map<OriginalPracticeSection, ProfileCoverageEvidence> originalPractice;
 
   RoadmapSectionProgress operator [](RoadmapSection section) =>
       sections[section]!;

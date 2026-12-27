@@ -43,6 +43,7 @@ produce a number.
   content fingerprint and owner are checked, and the latest receipt is
   revalidated at route opening. Blank-only/future/stale/conflicting receipts
   do not imply weakness and cannot become a review recommendation.
+- An original Grammar section with an actual incorrect answered item may be suggested for review. The latest result per exact section and exact section fingerprint/owner are checked, not a percentage aggregated across unlike drills; a newer clean or blank-only attempt for that section suppresses older misses. Mixed reviews remain distinct practice sections. The original grammar direct route does not reopen or grant access to the pending source assessment.
 - Existing eligible server-exact practice and vocabulary recommendations
   remain separate. Competing review candidates are ordered by observed
   completion/receipt recency, never by comparing correctness percentages

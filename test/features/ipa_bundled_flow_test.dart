@@ -1,0 +1,276 @@
+// Synthetic account/catalog fixture using the exact repository b/p snapshot.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/skills/listening/data/ipa_bundled_catalog.dart';
+import 'package:studydeck_ai/features/skills/listening/data/ipa_bundled_playback.dart';
+import 'package:studydeck_ai/features/skills/listening/data/ipa_mock_data.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
+import 'package:studydeck_ai/services/ipa_progress_service.dart';
+import 'package:studydeck_ai/services/listening_service.dart';
+import 'package:studydeck_ai/services/tts_service.dart';
+
+import '../support/ipa_practice_fixtures.dart';
+
+final _pair = IpaMockData.allCategories
+    .firstWhere((p) => p.id == IpaBundledCatalog.categoryId);
+
+class _BundledFixture implements IpaBundledPlayer {
+  final calls = <IpaBundledClip>[];
+  Completer<void>? pending;
+
+  @override
+  Future<void> play(IpaBundledClip clip) {
+    calls.add(clip);
+    pending = Completer<void>();
+    return pending!.future;
+  }
+
+  void finish({bool success = true}) {
+    final current = pending;
+    if (current == null || current.isCompleted) return;
+    if (success) {
+      current.complete();
+    } else {
+      current.completeError(StateError('Synthetic failed playback'));
+    }
+  }
+
+  @override
+  Future<void> stop() async => finish(success: false);
+
+  @override
+  Future<void> dispose() => stop();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late UserScope scope;
+  late IpaProgressService progress;
+  late SupabaseClient catalogClient;
+  late _BundledFixture player;
+  final deviceCalls = <String>[];
+  var activePair = _pair;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    deviceCalls.clear();
+    activePair = _pair;
+    player = _BundledFixture();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
+            (call) async {
+      if (call.method == 'isLanguageAvailable') return true;
+      if (call.method == 'speak') {
+        final args = call.arguments;
+        deviceCalls.add(args is Map ? args['text'] as String : args as String);
+        return 0; // Device unavailable: never fake a successful pronunciation.
+      }
+      return 1;
+    });
+    scope = UserScope.forTesting()..selectForTesting('bundled-ipa-fixture');
+    progress = IpaProgressService(scope: scope, remote: FakeIpaRemote());
+    catalogClient = SupabaseClient(
+        'https://ipa-fixture.invalid', 'public-fixture-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+        httpClient: MockClient((request) async {
+      Object body = [];
+      if (request.url.path.endsWith('/ipa_categories')) {
+        body = [
+          {
+            'id': activePair.id,
+            'sound_pair_title': activePair.soundPairTitle,
+            'word_pair_label': activePair.wordPairLabel,
+            'description': activePair.description,
+            'total_questions': activePair.questions.length,
+            'sound_type': 'consonant',
+          },
+        ];
+      } else if (request.url.path.endsWith('/ipa_questions')) {
+        body = [
+          for (final q in activePair.questions)
+            {
+              'id': q.id,
+              'category_id': activePair.id,
+              'word_a': q.wordA,
+              'ipa_a': q.ipaA,
+              'word_b': q.wordB,
+              'ipa_b': q.ipaB,
+              'target_word': q.targetWord,
+            },
+        ];
+      }
+      return http.Response(jsonEncode(body), 200,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    }));
+    ListeningService.overrideForTesting =
+        ListeningService(client: catalogClient);
+  });
+
+  tearDown(() async {
+    progress.dispose();
+    scope.dispose();
+    ListeningService.overrideForTesting = null;
+    await catalogClient.dispose();
+  });
+
+  Future<void> render(WidgetTester tester, double width,
+      {bool dark = false}) async {
+    await tester.runAsync(() async {
+      await ListeningService.effective.fetchIpaCategories();
+      await TtsService().init();
+      await TtsService().setVoice(TtsVoice.us);
+      await TtsService().setAutoPlay(false);
+    });
+    await tester.binding.setSurfaceSize(Size(width, 850));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = GoRouter(initialLocation: '/ipa', routes: [
+      GoRoute(
+          path: '/ipa',
+          builder: (_, __) => ListeningIpaScreen(
+                progress: progress,
+                initialSoundPairId: activePair.id,
+                bundledPlayer: player,
+              )),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+      builder: (_, child) => MediaQuery(
+          data: MediaQueryData(size: Size(width, 850),
+              textScaler: const TextScaler.linear(1.5)),
+          child: child!),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  Finder choice(String text) => find.descendant(
+      of: find.byWidgetPredicate((w) => w is Visibility && w.visible),
+      matching: find.text(text));
+
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.ensureVisible(target);
+    await tester.pump();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('exact bundled US clip unlocks only after completion at $width',
+        (tester) async {
+      await render(tester, width, dark: width == 320);
+      final q = _pair.questions.first;
+      expect(find.text(IpaBundledCatalog.sourceLabel), findsOneWidget);
+      expect(progress.attempts.single.answers, isEmpty);
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers, isEmpty);
+
+      final speaker = find.byTooltip('Nghe từ cần chọn');
+      await tester.ensureVisible(speaker);
+      await tester.tap(speaker);
+      await tester.pump();
+      expect(player.calls.single.questionId, q.id);
+      expect(player.calls.single.word, q.targetWord);
+      expect(deviceCalls, isEmpty);
+      await tester.tap(choice(q.targetWord));
+      await tester.pump();
+      expect(progress.attempts.single.answers, isEmpty);
+      player.finish();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Nghe lại đề'), findsOneWidget);
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers, {q.id: q.targetWord});
+      expect(progress.localExactPracticeHistory, isEmpty,
+          reason: 'Stored source is not the old TTS fingerprint');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('explicit UK device failure does not substitute US; select stored then retry failed clip',
+      (tester) async {
+    await render(tester, 390);
+    final q = _pair.questions.first;
+    await tap(tester, find.byTooltip('Giọng đọc'));
+    await tap(tester, find.text(TtsVoice.uk.label));
+    await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+    expect(deviceCalls, [q.targetWord]);
+    expect(player.calls, isEmpty);
+    expect(progress.attempts.single.answers, isEmpty);
+    await tap(tester, find.text('Chọn mẫu Mỹ lưu sẵn'));
+    expect(find.text(IpaBundledCatalog.sourceLabel), findsOneWidget);
+    final speaker = find.byTooltip('Nghe từ cần chọn');
+    await tester.ensureVisible(speaker);
+    await tester.tap(speaker);
+    await tester.pump();
+    player.finish(success: false);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chưa phát được mẫu lưu sẵn.'), findsOneWidget);
+    await tap(tester, choice(q.targetWord));
+    expect(progress.attempts.single.answers, isEmpty);
+    await tester.ensureVisible(find.text('Thử lại'));
+    await tester.tap(find.text('Thử lại'));
+    await tester.pump();
+    player.finish();
+    await tester.pumpAndSettle();
+    await tap(tester, choice(q.targetWord));
+    expect(progress.attempts.single.answers, {q.id: q.targetWord});
+    expect(player.calls, hasLength(2));
+  });
+
+  testWidgets('account change stops pending stored clip and no stale answer survives',
+      (tester) async {
+    await render(tester, 390);
+    final old = progress.attempts.single;
+    final speaker = find.byTooltip('Nghe từ cần chọn');
+    await tester.ensureVisible(speaker);
+    await tester.tap(speaker);
+    await tester.pump();
+    expect(player.calls, hasLength(1));
+    scope.selectForTesting('replacement-account');
+    await tester.pumpAndSettle();
+    player.finish();
+    await tester.pumpAndSettle();
+    expect(old.answers, isEmpty);
+    expect(find.byTooltip('Nghe lại đề'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final category in ['k-g-cold-vs-gold', 'm-n-mine-vs-nine']) {
+    testWidgets('stored V2 clip has exact category binding and completion gate for $category',
+        (tester) async {
+      activePair = IpaMockData.allCategories.firstWhere((p) => p.id == category);
+      await render(tester, 390);
+      final q = activePair.questions.first;
+      expect(find.text(IpaBundledCatalog.sourceLabel), findsOneWidget);
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers, isEmpty);
+      final speaker = find.byTooltip('Nghe từ cần chọn');
+      await tester.ensureVisible(speaker);
+      await tester.tap(speaker);
+      await tester.pump();
+      expect(player.calls.single.categoryId, category);
+      expect(player.calls.single.manifestVersion, 'v2');
+      expect(player.calls.single.questionId, q.id);
+      expect(player.calls.single.word, q.targetWord);
+      expect(deviceCalls, isEmpty);
+      expect(progress.attempts.single.answers, isEmpty);
+      player.finish();
+      await tester.pumpAndSettle();
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers, {q.id: q.targetWord});
+      expect(progress.localExactPracticeHistory, isEmpty);
+    });
+  }
+}

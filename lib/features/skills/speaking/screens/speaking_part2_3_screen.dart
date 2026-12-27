@@ -9,6 +9,9 @@ import 'package:flutter/services.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
 import '../data/speaking_forecast_repository.dart';
+import '../services/speaking_completion_store.dart';
+import '../services/speaking_topic_progress_controller.dart';
+import '../widgets/speaking_topic_progress_bars.dart';
 import 'speaking_practice_screen.dart';
 
 class SpeakingPart23Screen extends StatefulWidget {
@@ -27,15 +30,22 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
   bool _isLoading = true;
   bool _loadFailed = false;
   bool _opening = false;
+  final _progress = SpeakingTopicProgressController();
+
+  void _progressChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
+    _progress.addListener(_progressChanged);
     _loadTopics();
   }
 
   @override
   void dispose() {
+    _progress.dispose();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -64,6 +74,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
           .toList();
       _isLoading = false;
     });
+    await _progress.refresh();
   }
 
   void _search(String value) {
@@ -90,6 +101,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
       }
     } finally {
       _opening = false;
+      if (mounted) await _progress.refresh();
     }
   }
 
@@ -168,6 +180,12 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                               color: colors.onSurfaceVariant),
                         ),
                         const SizedBox(height: 10),
+                        if (_progress.state == SpeakingTopicProgressState.error)
+                          TextButton.icon(
+                            onPressed: _progress.refresh,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Thử lại tiến độ'),
+                          ),
                         Expanded(
                           child: displayed.isEmpty
                               ? ListView(
@@ -208,6 +226,7 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
                                     return _Part23TopicCard(
                                       key: ValueKey('speaking-part23-topic-${topic.id}'),
                                       topic: topic,
+                                      completion: _progress.topic(topic.id),
                                       onPractice: () => _openTopic(topic, practice: true),
                                       onView: () => _openTopic(topic, practice: false),
                                     );
@@ -264,8 +283,10 @@ class _Part23TopicCard extends StatelessWidget {
     required this.topic,
     required this.onPractice,
     required this.onView,
+    this.completion,
   });
   final SpeakingTopic topic;
+  final SpeakingTopicCompletion? completion;
   final VoidCallback onPractice;
   final VoidCallback onView;
 
@@ -338,6 +359,9 @@ class _Part23TopicCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
+              SpeakingTopicProgressBars(topic: topic, completion: completion,
+                  parts: const [SpeakingPart.part2, SpeakingPart.part3]),
+              const SizedBox(height: 10),
               LayoutBuilder(builder: (context, constraints) {
                 final largeText = MediaQuery.textScalerOf(context).scale(14) > 17;
                 if (constraints.maxWidth < 250 || largeText) {
@@ -370,6 +394,24 @@ class _SpeakingPart23Detail extends StatefulWidget {
 
 class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
   bool _opening = false;
+  final _progress = SpeakingTopicProgressController();
+
+  void _progressChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _progress.addListener(_progressChanged);
+    _progress.refresh();
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
 
   void _practiceAt(int index) {
     if (_opening || index < 0 || index >= widget.topic.questions.length) return;
@@ -447,6 +489,12 @@ class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+            if (_progress.state == SpeakingTopicProgressState.error)
+              TextButton.icon(
+                onPressed: _progress.refresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Thử lại tiến độ'),
+              ),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: LearnHub.surface(context, radius: AppRadius.card),
@@ -466,6 +514,10 @@ class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
                       icon: const Icon(Icons.copy_rounded),
                     ),
                   ]),
+                  SpeakingTopicProgressBars(topic: topic,
+                      completion: _progress.topic(topic.id),
+                      parts: const [SpeakingPart.part2]),
+                  const SizedBox(height: AppSpace.s8),
                   Text(cue?.questionText ?? topic.title,
                       style: text.titleMedium?.copyWith(
                           color: colors.onSurface,
@@ -498,6 +550,10 @@ class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
             Text('PART 3 · ${discussion.length} câu thảo luận',
                 style: text.titleSmall?.copyWith(
                     color: colors.onSurface, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            SpeakingTopicProgressBars(topic: topic,
+                completion: _progress.topic(topic.id),
+                parts: const [SpeakingPart.part3]),
             const SizedBox(height: 8),
             for (var i = 0; i < discussion.length; i++) ...[
               Material(

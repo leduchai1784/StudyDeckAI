@@ -13,6 +13,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
 import '../models/writing_model.dart';
+import '../data/writing_original_completion.dart';
 import '../widgets/writing_original_chart.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -75,6 +76,12 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   // AI Evaluation state
   bool _isEvaluating = false;
   bool _reviewingLocally = false;
+  bool _originalCompletionConfirmed = false;
+  late final bool _isCurrentOriginal =
+      isCurrentOriginalWritingPrompt(widget.prompt);
+  bool get _canConfirmOriginal => _isCurrentOriginal && _lease.isCurrent &&
+      _lease.owner != null && !_originalCompletionConfirmed &&
+      _wordCount >= widget.prompt.minWords;
   WritingRubricFeedback? _evaluationResult;
 
   // External Attachment state (Image OCR, Word, PDF)
@@ -97,6 +104,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       if (!_isPreview) _startTimer();
     }
     unawaited(_checkRubricAccess());
+    unawaited(_loadOriginalCompletion());
   }
 
   Future<void> _checkRubricAccess() async {
@@ -107,6 +115,44 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       if (mounted && _lease.isCurrent) setState(() => _rubricGranted = allowed);
     } catch (_) {
       // No pilot access is the safe fallback.
+    }
+  }
+
+  Future<void> _loadOriginalCompletion() async {
+    if (!_isCurrentOriginal || !_lease.isCurrent || _lease.owner == null) return;
+    try {
+      final receipts = await WritingOriginalCompletionRepository(lease: _lease).read();
+      final fingerprint = currentOriginalWritingPromptFingerprints[widget.prompt.id];
+      final confirmed = receipts.any((receipt) =>
+          receipt.promptId == widget.prompt.id &&
+          receipt.contentFingerprint == fingerprint);
+      if (mounted && _lease.isCurrent && confirmed) {
+        setState(() => _originalCompletionConfirmed = true);
+      }
+    } catch (_) {
+      // No local confirmation can be claimed when the store is unavailable.
+    }
+  }
+
+  Future<void> _confirmOriginalCompletion() async {
+    if (!_canConfirmOriginal) return;
+    try {
+      await WritingOriginalCompletionRepository(lease: _lease)
+          .confirm(widget.prompt, achievedWords: _wordCount);
+      if (mounted && _lease.isCurrent) {
+        setState(() => _originalCompletionConfirmed = true);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Đã lưu xác nhận hoàn thành trên thiết bị này. '
+              'Không chấm điểm.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted && _lease.isCurrent) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa lưu được xác nhận hoàn thành. '
+              'Bản nháp vẫn còn; mở Nộp bài để thử lại.'),
+        ));
+      }
     }
   }
 
@@ -126,6 +172,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     _textController.clear();
     setState(() {
       _wordCount = 0;
+      _originalCompletionConfirmed = false;
       _evaluationResult = null;
       _rubricError = null;
       _rubricGranted = false;
@@ -148,8 +195,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     });
   }
 
-  static int _countWords(String text) =>
-      text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+  int _countWords(String text) => _isCurrentOriginal
+      ? countOriginalWritingPracticeWords(text)
+      : text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
 
   void _onTextChanged(String text) {
     if (!_lease.isCurrent) return;
@@ -696,7 +744,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _isTimerRunning = false;
     });
     try {
-      await showDialog<void>(
+      final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => ListenableBuilder(
           listenable: _lease.scope,
@@ -722,6 +770,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                           const SizedBox(height: 12),
                           Text(chart.reviewHint),
                         ],
+                        if (_isCurrentOriginal) ...[
+                          const SizedBox(height: 12),
+                          Text(_originalCompletionConfirmed
+                              ? 'Đề này đã có xác nhận hoàn thành trên thiết bị này. Bản nháp hiện tại không được chấm điểm.'
+                              : _lease.owner == null
+                                  ? 'Đăng nhập để lưu xác nhận hoàn thành.'
+                                  : _wordCount < widget.prompt.minWords
+                                      ? 'Đạt mục tiêu số từ để xác nhận hoàn thành.'
+                                      : 'Xác nhận sẽ lưu tiến độ trên thiết bị này, không lưu bài viết hoặc điểm.'),
+                        ],
                         const Divider(height: 24),
                         SelectableText(_textController.text.trim()),
                       ],
@@ -732,11 +790,19 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   onPressed: () => Navigator.pop(ctx),
                   child: Text(current ? 'Sửa bài' : 'Đóng'),
                 ),
+                if (current && _canConfirmOriginal)
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Xác nhận hoàn thành'),
+                  ),
               ],
             );
           },
         ),
       );
+      if (confirmed == true && mounted && _lease.isCurrent) {
+        await _confirmOriginalCompletion();
+      }
     } finally {
       if (mounted) {
         setState(() {

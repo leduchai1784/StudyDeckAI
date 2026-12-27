@@ -11,8 +11,24 @@ test -s "$apk"
 mkdir -p "$output"
 test -e /dev/kvm
 sudo chmod 666 /dev/kvm
-sdkmanager --install emulator "$image"
-echo no | avdmanager create avd --force --name studydeck_smoke --package "$image"
+# Hosted runners expose ANDROID_HOME but do not guarantee the CLI binaries
+# are on PATH. Resolve both from the actual installed SDK, not a guessed
+# external download or runner action.
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+if [[ -x "${JAVA_HOME_17_X64:-}/bin/java" ]]; then
+  export JAVA_HOME="$JAVA_HOME_17_X64"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+sdkmanager_path="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+if [[ ! -x "$sdkmanager_path" ]]; then
+  sdkmanager_path="$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+fi
+avdmanager_path="$(dirname "$sdkmanager_path")/avdmanager"
+test -x "$sdkmanager_path"
+test -x "$avdmanager_path"
+test -x "$ANDROID_HOME/platform-tools/adb"
+"$sdkmanager_path" --install emulator "$image"
+echo no | "$avdmanager_path" create avd --force --name studydeck_smoke --package "$image"
 "$ANDROID_HOME/emulator/emulator" -avd studydeck_smoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect >"$output/emulator.log" 2>&1 &
 emulator_pid=$!
 export ANDROID_SERIAL=emulator-5554

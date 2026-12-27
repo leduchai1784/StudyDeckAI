@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
@@ -49,6 +52,21 @@ Future<MaterialModuleProgress> _listening(MaterialProgressRepository repo) async
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  const captureKey = ValueKey('ipa-profile-capture');
+  Future<void> capture(WidgetTester tester, String name) async {
+    if (!const bool.fromEnvironment('AUDIT_CAPTURE')) return;
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(captureKey));
+      final image = await boundary.toImage(pixelRatio: 2);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await Directory('/tmp/studydeck-profile-original')
+          .create(recursive: true);
+      await File('${dir.path}/$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
   late SupabaseClient client;
   var requests = 0;
   var expectedRequests = 0;
@@ -439,7 +457,7 @@ void main() {
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: const TextScaler.linear(1.5)),
-            child: child!,
+            child: RepaintBoundary(key: captureKey, child: child!),
           ),
         ));
         final row =
@@ -461,6 +479,7 @@ void main() {
           find.descendant(of: row, matching: find.text('33%')),
           findsOneWidget,
         );
+        await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-ipa');
         expect(tester.takeException(), isNull);
         final storage = UserScopedStorage();
         expect(

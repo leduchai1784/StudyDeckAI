@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../models/speaking_model.dart';
+import '../services/speaking_completion_store.dart';
+import '../widgets/speaking_topic_progress_bars.dart';
 
-/// Compact, shared Part 1 catalog card. No progress is inferred from the
-/// source catalog: speaking answers are only retained during a session.
+/// Compact, shared Part 1 card: only verified current-source confirmation
+/// receipts count toward progress; unknown is displayed separately from zero.
 class SpeakingPart1TopicCard extends StatelessWidget {
   const SpeakingPart1TopicCard({
     super.key,
@@ -12,12 +14,14 @@ class SpeakingPart1TopicCard extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.onPractice,
+    this.completion,
   });
 
   final SpeakingTopic topic;
   final bool expanded;
   final VoidCallback onToggle;
   final ValueChanged<int> onPractice;
+  final SpeakingTopicCompletion? completion;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +81,12 @@ class SpeakingPart1TopicCard extends StatelessWidget {
                       topic.titleVi,
                       style: text.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: AppSpace.s8),
+                    SpeakingTopicProgressBars(
+                      topic: topic,
+                      completion: completion,
+                      parts: const [SpeakingPart.part1],
                     ),
                     const SizedBox(height: AppSpace.s8),
                     Wrap(

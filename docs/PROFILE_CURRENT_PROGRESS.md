@@ -46,3 +46,10 @@ These are requirements for future measurement, not claims that unavailable data
 has been computed. Optional local original-practice releases should have
 separately labeled coverage based only on their own canonical versioned
 receipt; do not mix with IELTS certification results.
+
+## Original practice coverage and score history
+
+- Original Reading: current bundled canonical 40-question source; show the largest answered count of one retained submission, not a union of retakes. Retake partial results do not erase earlier full coverage.
+- Original Listening: current canonical 40-question set; immutable owner-bound first submission only. Show correct + wrong (answered), never infer later retakes. Separate score history explicitly identifies first submission.
+- Original Grammar: exact current authored section manifest and receipt fingerprint, 162 distinct canonical (lesson ID, section ID) pairs. Completion requires all questions in the section answered; duplicate full attempts count once, partial attempts do not complete a section. Mixed review sections are section activity, not unique knowledge claims.
+- These are Profile-only source groups; ordinary IELTS Reading/Listening and server Grammar totals remain unchanged. Score history displays actual earned counts, wrong/blank, date, and source label; no official band or CEFR mapping. Typed readers validate the originating owner lease and publish errors, not false zeros, for malformed sources. History UI paginates retained records without deleting them.

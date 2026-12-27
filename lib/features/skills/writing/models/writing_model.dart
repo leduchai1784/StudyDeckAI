@@ -237,6 +237,40 @@ class WritingOriginalMap extends WritingOriginalVisual {
       'không suy diễn nguyên nhân ngoài bản đồ.';
 }
 
+class WritingProcessStep {
+  final String label;
+  final String detail;
+
+  const WritingProcessStep(this.label, this.detail);
+}
+
+class WritingOriginalProcess extends WritingOriginalVisual {
+  final List<WritingProcessStep> steps;
+
+  const WritingOriginalProcess({
+    required super.title,
+    required super.unit,
+    required this.steps,
+  });
+
+  @override
+  String get reviewHint =>
+      'Tự kiểm tra: mô tả đúng thứ tự, đầu vào và kết quả; '
+      'không bổ sung công đoạn ngoài sơ đồ.';
+}
+
+class WritingOriginalMixedChart extends WritingOriginalVisual {
+  final WritingOriginalBarChart bar;
+  final WritingOriginalTable table;
+
+  const WritingOriginalMixedChart({
+    required super.title,
+    required super.unit,
+    required this.bar,
+    required this.table,
+  });
+}
+
 class WritingPrompt {
   final String id;
   final WritingTaskType taskType;

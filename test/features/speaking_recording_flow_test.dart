@@ -204,6 +204,22 @@ void main() {
       await frame('02b-expanded');
       final topic = SpeakingForecastRepository.getAllTopics()
           .firstWhere((topic) => topic.title == 'Computers / Tablets');
+      Future<void> expectCatalogProgress(
+          SpeakingTopic catalogTopic, SpeakingPart part, double value) async {
+        final bar = find.byKey(
+            ValueKey('speaking-topic-progress-${catalogTopic.id}-${part.name}'));
+        await tester.ensureVisible(bar);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<LinearProgressIndicator>(find.descendant(
+              of: bar, matching: find.byType(LinearProgressIndicator))).value,
+          value,
+        );
+      }
+
+      if (width == 320 && scale == 1 && !dark) {
+        await expectCatalogProgress(topic, SpeakingPart.part1, 0);
+      }
       final secondQuestion = find.text(topic.questions[1].questionText);
       await tester.ensureVisible(secondQuestion);
       await tester.tap(secondQuestion);
@@ -478,6 +494,8 @@ void main() {
       expect(find.text('Tự đánh giá: 2/3 mục đạt'), findsOneWidget);
       await press('Về tổng kết');
       await press('Về danh sách chủ đề');
+      await expectCatalogProgress(topic, SpeakingPart.part1, 1);
+      await frame('09a-catalog-progress');
       await back();
       await press('Part 1 · Chủ đề cơ bản');
       expect(find.text('2 chủ đề · 21 câu hỏi'), findsOneWidget);
@@ -641,6 +659,9 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await press('Về danh sách chủ đề');
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part2, 1);
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part3, 1);
+      await frame('14f-catalog-progress');
       await first('Xem đề');
       final last = SpeakingForecastRepository.getAllTopics()
           .firstWhere((t) => t.partNumber == 2)

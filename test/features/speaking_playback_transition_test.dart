@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/skills/speaking/services/speaking_completion_store.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_practice_screen.dart';
 
@@ -35,6 +37,8 @@ void main() {
     int resumes = 0;
     int stops = 0;
     bool platformPlaying = false;
+    bool prepareFails = false;
+    int prepareFailures = 0;
     handle('flutter_tts', (_) async => 1);
     handle('plugins.flutter.io/path_provider', (_) async => temporary.path);
     handle('xyz.luan/audioplayers.global', (_) async => null);
@@ -45,6 +49,10 @@ void main() {
         handle('xyz.luan/audioplayers/events/$id', (_) async => null);
       }
       if (call.method == 'setSourceUrl') {
+        if (prepareFails) {
+          prepareFailures++;
+          throw PlatformException(code: 'decoder_fixture');
+        }
         final id = call.arguments['playerId'];
         await messenger.handlePlatformMessage(
             'xyz.luan/audioplayers/events/$id',
@@ -118,6 +126,10 @@ void main() {
           }
 
           await tap(find.text('Open session'));
+          final retryUnprepared = width == 320 && !dark && transition == 'next';
+          final saveTypedWithUnprepared = width == 390 && dark && transition == 'summary';
+          prepareFails = retryUnprepared || saveTypedWithUnprepared;
+          final failuresBefore = prepareFailures;
           await tap(find.text('Chọn tệp âm thanh'));
           for (var i = 0;
               i < 50 && find.text('answer.m4a').evaluate().isEmpty;
@@ -128,11 +140,46 @@ void main() {
           }
           await tester.pumpAndSettle();
           expect(find.text('answer.m4a'), findsOneWidget);
+          final saveButton = find.byKey(const ValueKey('speaking-save-answer'));
+          if (prepareFails) {
+            final error = find.textContaining('chưa phát được');
+            for (var i = 0; i < 50 && error.evaluate().isEmpty; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 250));
+            }
+            expect(prepareFailures, greaterThan(failuresBefore));
+            expect(error, findsWidgets, reason: 'Decoder failure must finish before retry: '
+                '${tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).toList()}');
+            expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+          }
+          prepareFails = false;
+          if (retryUnprepared) {
+            await tap(find.byIcon(Icons.play_arrow_rounded));
+            for (var i = 0; i < 50 && tester.widget<FilledButton>(saveButton).onPressed == null; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 250));
+            }
+            expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
+            await tap(find.byIcon(Icons.pause_rounded));
+          }
           const answer = 'Answer kept for original question.';
           await tester.ensureVisible(find.byType(TextField));
           await tester.enterText(find.byType(TextField), answer);
           tester.testTextInput.hide();
           await tester.pumpAndSettle();
+          if (retryUnprepared) {
+            final storage = UserScopedStorage();
+            await tester.runAsync(() => storage.run(() async =>
+                (await storage.open()).setString(SpeakingCompletionStore.storageKey, 'bad-fixture')));
+            await tap(saveButton);
+            await tester.pumpAndSettle();
+            expect(find.textContaining('Chưa lưu được tiến độ trên thiết bị'), findsOneWidget);
+            expect(find.text(answer), findsOneWidget);
+            expect(find.text('answer.m4a'), findsOneWidget);
+            expect(find.text('Tiếp tục chỉ trong phiên'), findsOneWidget);
+            await tester.runAsync(() => storage.run(() async =>
+                (await storage.open()).remove(SpeakingCompletionStore.storageKey)));
+          }
           final gate = Completer<void>();
           resumeGate = gate;
           final resumeBefore = resumes;
@@ -146,6 +193,11 @@ void main() {
           await tap(find.byKey(const ValueKey('speaking-save-answer')));
           if (finalQuestion) {
             expect(find.text('Đã hoàn thành 1/1 câu'), findsOneWidget);
+            expect(find.text('Tiến độ đã lưu trên thiết bị: 1/1 câu xác nhận.'), findsOneWidget);
+            if (saveTypedWithUnprepared) {
+              expect(find.text('0 câu có âm thanh · 1 câu có văn bản'), findsOneWidget);
+              expect(find.textContaining('1 tệp chưa phát được lúc xác nhận'), findsOneWidget);
+            }
             if (transition == 'reopen') {
               // Reopening *the same* saved path before the old resume returns
               // must not make the previous playback command current again.
@@ -178,6 +230,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 200));
             await tap(find.byKey(const ValueKey('speaking-save-answer')));
             expect(find.text('Đã hoàn thành 2/2 câu'), findsOneWidget);
+            expect(find.text('Tiến độ đã lưu trên thiết bị: 2/2 câu xác nhận.'), findsOneWidget);
           }
           final firstIndex = finalQuestion ? end : end - 1;
           if (transition != 'reopen') {
@@ -202,6 +255,9 @@ void main() {
         }
       }
     }
+    final receiptCount = await tester.runAsync(() =>
+        SpeakingCompletionStore().readCompletedPromptCount());
+    expect(receiptCount, 2);
     expect(lateResults, isEmpty,
         reason: 'Old native playback resumed after saving its answer');
   });

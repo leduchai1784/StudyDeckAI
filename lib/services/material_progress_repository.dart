@@ -2,6 +2,7 @@ import '../core/storage/user_scope.dart';
 import '../models/material_progress.dart';
 import '../models/roadmap_section_progress.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
+import 'original_practice_profile_repository.dart';
 import '../features/skills/writing/data/writing_translation_repository.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/user_deck_progress.dart';
@@ -23,13 +24,15 @@ class MaterialProgressRepository {
       {FlashcardProgressService? flashcards,
       CloudLearningCatalog? catalog,
       this.loadIpa = true,
-      this.currentIpaCoverage = false})
+      this.currentIpaCoverage = false,
+      this.includeOriginalPractice = false})
       : flashcards = flashcards ?? FlashcardProgressService(),
         catalog = catalog ?? CloudLearningCatalog.instance;
   final FlashcardProgressService flashcards;
   final CloudLearningCatalog catalog;
   final bool loadIpa;
   final bool currentIpaCoverage;
+  final bool includeOriginalPractice;
   final lease = UserScope.instance.capture();
 
   /// The same local strict historical-ID scan used by Home. Do not hydrate
@@ -484,8 +487,12 @@ class MaterialProgressRepository {
       });
     }
     // No completion ledger for general Listening or session-only Speaking.
+    // Separately authored practice has independent versioned local receipts.
+    final originals = includeOriginalPractice
+        ? await OriginalPracticeProfileRepository(lease: lease).readCoverage()
+        : const <OriginalPracticeSection, ProfileCoverageEvidence>{};
     lease.validate();
-    return RoadmapProgressSnapshot(sections);
+    return RoadmapProgressSnapshot(sections, originalPractice: originals);
   }
 
   /// Read acknowledged server results separately from the old local result
