@@ -12,6 +12,7 @@ import '../../../../core/storage/user_scope.dart';
 import '../../../../services/dictation_score_repository.dart';
 import '../../../../services/listening_service.dart';
 import '../models/dictation_model.dart';
+import '../data/dictation_original_practice.dart';
 import '../models/dictation_practice_evidence.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
@@ -25,6 +26,8 @@ class ListeningDictationScreen extends StatefulWidget {
   /// Low-level stop dependency for a deterministic media-race widget test.
   final Future<void> Function()? stopRecordedAudio;
   final Future<void> Function(String url, double speed)? playRecordedAudio;
+  // Test seam: true means this exact bundled file completed, not just started.
+  final Future<bool> Function(String asset, double speed)? playBundledAudio;
 
   const ListeningDictationScreen({
     super.key,
@@ -33,6 +36,7 @@ class ListeningDictationScreen extends StatefulWidget {
     this.isWrongReview = false,
     this.stopRecordedAudio,
     this.playRecordedAudio,
+    this.playBundledAudio,
   });
 
   @override
@@ -45,6 +49,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   bool _isLoadingDetail = false;
   String? _loadError;
   late final AudioPlayer _audioPlayer = AudioPlayer();
+  AudioPlayer? _bundledPlayer;
+  Completer<bool>? _bundledCompletion;
+  bool _deviceSpeechForOriginal = false;
   late final FlutterTts _flutterTts = FlutterTts();
   bool _mediaInitialized = false;
   final TextEditingController _inputController = TextEditingController();
@@ -67,9 +74,25 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   // can unlock it. Native media need only start; Web TTS must acknowledge its
   // supported completion contract to establish successful playback.
   final _heardGeneration = <DictationSentence, int>{};
+  String? _bundledAsset(DictationSentence sentence) =>
+      DictationOriginalPractice.assetFor(_exercise, sentence,
+          wrongReview: widget.isWrongReview);
+
+  bool _usesBundled(DictationSentence sentence) =>
+      _bundledAsset(sentence) != null && !_deviceSpeechForOriginal;
+
   bool _isTts(DictationSentence sentence) =>
-      sentence.audioUrl?.trim().isNotEmpty != true ||
-      _ttsOverrides.contains(sentence);
+      !_usesBundled(sentence) &&
+      (sentence.audioUrl?.trim().isNotEmpty != true ||
+       _ttsOverrides.contains(sentence));
+
+  String _audioSourceLabel(DictationSentence sentence) {
+    if (_usesBundled(sentence)) return DictationOriginalPractice.sourceVoice;
+    if (_isTts(sentence)) {
+      return 'Giọng đọc hệ thống · ${_selectedAccent == 'en-GB' ? 'Anh–Anh' : 'Anh–Mỹ'}';
+    }
+    return 'Bản thu của bài học';
+  }
   bool _showHint = false;
   bool _isChecked = false;
   bool _isRevealed = false;
@@ -119,7 +142,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
     if (_exercise.sentences.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
+        if (mounted && _bundledAsset(_exercise.sentences.first) == null) {
           _playCurrentSentence(isSlow: _isSlow);
         }
       });
@@ -221,6 +244,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _lease.scope.removeListener(_accountChanged);
     ++_playbackGeneration;
     _playerStateSub?.cancel();
+    unawaited(_stopBundledPlayback());
     if (_mediaInitialized) {
       _audioPlayer.dispose();
       try {
@@ -239,8 +263,30 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
+  Future<void> _stopBundledPlayback() async {
+    final player = _bundledPlayer;
+    final completion = _bundledCompletion;
+    _bundledPlayer = null;
+    _bundledCompletion = null;
+    if (completion != null && !completion.isCompleted) {
+      completion.complete(false);
+    }
+    if (player != null) {
+      try {
+        await player.stop().timeout(const Duration(seconds: 1));
+      } catch (_) {}
+      try {
+        await player.dispose().timeout(const Duration(seconds: 1));
+      } catch (_) {}
+    }
+  }
+
   Future<void> _stopAllAudio({int? generation}) async {
     final request = generation ?? ++_playbackGeneration;
+    if (_bundledPlayer != null || _bundledCompletion != null) {
+      await _stopBundledPlayback();
+      if (request != _playbackGeneration) return;
+    }
     // A TTS-only lesson has never started the independent recorded player.
     // Waiting for its native initialization/stop can strand valid speech.
     if (_recordedRequested || widget.stopRecordedAudio != null) {
@@ -278,6 +324,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     final generation = ++_playbackGeneration;
     final speed = isSlow ? 0.75 : 1.0;
     final useTts = _isTts(sentence);
+    final bundled = _usesBundled(sentence) ? _bundledAsset(sentence) : null;
     if (mounted && _current) {
       setState(() {
         _audioError = null;
@@ -286,6 +333,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
     await _stopAllAudio(generation: generation);
     if (!_isActivePlayback(generation)) return;
+
+    if (bundled != null) {
+      await _playBundledSentence(sentence, bundled, speed,
+          generation: generation, isSlow: isSlow);
+      return;
+    }
 
     if (!useTts) {
       _recordedRequested = true;
@@ -318,9 +371,74 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
   }
 
+  // A distinct player per exact request isolates late onComplete events from
+  // stopped or superseded clips. Before completion, Check remains disabled.
+  Future<void> _playBundledSentence(DictationSentence sentence, String asset,
+      double speed, {required int generation, required bool isSlow}) async {
+    AudioPlayer? player;
+    StreamSubscription<void>? completed;
+    StreamSubscription<PlayerState>? states;
+    try {
+      if (!_isActivePlayback(generation)) return;
+      setState(() => _isPlaying = true);
+      bool success;
+      final injected = widget.playBundledAudio;
+      if (injected != null) {
+        success = await injected(asset, speed);
+      } else {
+        final active = AudioPlayer();
+        player = active;
+        _bundledPlayer = active;
+        final completion = Completer<bool>();
+        _bundledCompletion = completion;
+        completed = active.onPlayerComplete.listen((_) {
+          if (!completion.isCompleted) completion.complete(true);
+        }, onError: (Object _) {
+          if (!completion.isCompleted) completion.complete(false);
+        });
+        states = active.onPlayerStateChanged.listen((state) {
+          // Explicit stop before completion is not listening evidence.
+          if (state == PlayerState.stopped && !completion.isCompleted &&
+              !_isActivePlayback(generation)) {
+            completion.complete(false);
+          }
+        });
+        await active.setReleaseMode(ReleaseMode.stop);
+        if (!_isActivePlayback(generation)) return;
+        await active.setSource(AssetSource(asset));
+        if (!_isActivePlayback(generation)) return;
+        await active.setPlaybackRate(speed);
+        if (!_isActivePlayback(generation)) return;
+        await active.resume();
+        if (!_isActivePlayback(generation)) return;
+        success = await completion.future.timeout(const Duration(seconds: 30));
+      }
+      if (!_isActivePlayback(generation)) return;
+      if (success) {
+        setState(() {
+          _isPlaying = false;
+          _heardGeneration.putIfAbsent(sentence, () => generation);
+        });
+      } else {
+        _markAudioFailure(sentence, isSlow: isSlow, wasTts: false,
+            wasBundled: true, generation: generation);
+      }
+    } catch (_) {
+      _markAudioFailure(sentence, isSlow: isSlow, wasTts: false,
+          wasBundled: true, generation: generation);
+    } finally {
+      await completed?.cancel();
+      await states?.cancel();
+      if (player != null && identical(_bundledPlayer, player)) {
+        await _stopBundledPlayback();
+      }
+    }
+  }
+
   void _markAudioFailure(DictationSentence sentence, {
     required bool isSlow,
     required bool wasTts,
+    bool wasBundled = false,
     required int generation,
   }) {
     if (!_isActivePlayback(generation)) return;
@@ -328,7 +446,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _isPlaying = false;
       _audioError = wasTts
           ? 'Chưa phát được giọng đọc hệ thống.'
-          : 'Chưa phát được bản thu của câu này.';
+          : wasBundled
+              ? 'Chưa phát được bản đọc máy có sẵn.'
+              : 'Chưa phát được bản thu của câu này.';
       _failedSentence = sentence;
       _failedSlow = isSlow;
       _failedWasTts = wasTts;
@@ -402,10 +522,24 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
             if (!_failedWasTts)
               TextButton(
                 onPressed: () {
-                  setState(() => _ttsOverrides.add(sentence));
+                  setState(() {
+                    if (_bundledAsset(sentence) != null) {
+                      _deviceSpeechForOriginal = true;
+                    } else {
+                      _ttsOverrides.add(sentence);
+                    }
+                  });
                   unawaited(_playSentence(sentence, isSlow: _failedSlow));
                 },
                 child: const Text('Dùng giọng đọc hệ thống'),
+              ),
+            if (_failedWasTts && _bundledAsset(sentence) != null)
+              TextButton(
+                onPressed: () {
+                  setState(() => _deviceSpeechForOriginal = false);
+                  unawaited(_playSentence(sentence, isSlow: _failedSlow));
+                },
+                child: const Text('Dùng bản đọc máy có sẵn'),
               ),
           ],
         ),
@@ -414,6 +548,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   Future<void> _showVoiceSettings() async {
+    final bundled = _bundledAsset(_exercise.sentences[_currentIndex]) != null;
+    final selected = bundled && !_deviceSpeechForOriginal ? 'bundle' : _selectedAccent;
     final next = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -432,10 +568,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                     onPressed: () => Navigator.pop(ctx),
                     icon: const Icon(Icons.close_rounded)),
               ]),
-              for (final entry in const [('en-GB', 'Anh–Anh'), ('en-US', 'Anh–Mỹ')])
+              for (final entry in [
+                if (bundled) ('bundle', DictationOriginalPractice.sourceVoice),
+                ('en-GB', bundled ? 'Giọng đọc hệ thống · Anh–Anh' : 'Anh–Anh'),
+                ('en-US', bundled ? 'Giọng đọc hệ thống · Anh–Mỹ' : 'Anh–Mỹ'),
+              ])
                 ListTile(
                   title: Text(entry.$2),
-                  trailing: _selectedAccent == entry.$1
+                  trailing: selected == entry.$1
                       ? const Icon(Icons.check_rounded) : null,
                   onTap: () => Navigator.pop(ctx, entry.$1),
                 ),
@@ -444,12 +584,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         ),
       ),
     );
-    if (next == null || !mounted || !_current || next == _selectedAccent) return;
+    if (next == null || !mounted || !_current || next == selected) return;
     await _stopAllAudio();
     if (!mounted || !_current) return;
     setState(() {
-      _accentChanged = true;
-      _selectedAccent = next;
+      if (bundled) _deviceSpeechForOriginal = next != 'bundle';
+      if (next != 'bundle') {
+        _accentChanged = true;
+        _selectedAccent = next;
+      }
       _audioError = null;
       _failedSentence = null;
     });
@@ -521,8 +664,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _originalFeedback.remove(_currentIndex);
       _revealedIndices.remove(_currentIndex);
     });
-    _playCurrentSentence(isSlow: _isSlow);
+    _autoPlayOrStopOriginal(isSlow: _isSlow);
     _unfocus();
+  }
+
+  void _autoPlayOrStopOriginal({required bool isSlow}) {
+    final sentence = _exercise.sentences[_currentIndex];
+    if (_bundledAsset(sentence) != null) {
+      unawaited(_stopAllAudio());
+    } else {
+      _playCurrentSentence(isSlow: isSlow);
+    }
   }
 
   void _moveFrom(int displayedIndex, int offset) {
@@ -540,7 +692,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         _currentIndex = index;
         _loadSentenceState();
       });
-      _playCurrentSentence(isSlow: _isSlow);
+      _autoPlayOrStopOriginal(isSlow: _isSlow);
       _unfocus();
     }
   }
@@ -566,6 +718,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   DictationExercise? _getNextExercise() {
+    final local = DictationOriginalPractice.exercises;
+    final originalIndex = local.indexWhere((e) => e.id == _exercise.id);
+    if (originalIndex != -1) {
+      return originalIndex + 1 < local.length ? local[originalIndex + 1] : null;
+    }
     final all = ListeningService.effective.cachedDictationExercises;
     if (all.isEmpty) return null;
     final currentIdx = all.indexWhere((e) => e.id == _exercise.id);
@@ -603,6 +760,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           if (_recordedRequested || widget.stopRecordedAudio != null)
             (widget.stopRecordedAudio ?? _audioPlayer.stop)(),
           _flutterTts.stop(),
+          if (_bundledPlayer != null || _bundledCompletion != null)
+            _stopBundledPlayback(),
         ]).timeout(const Duration(seconds: 1));
       } catch (_) {
         // The retry can still open even when audio is unavailable.
@@ -618,7 +777,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           builder: (context) => ListeningDictationScreen(
               exercise: reviewEx, isWrongReview: true, launchLease: _lease,
               stopRecordedAudio: widget.stopRecordedAudio,
-              playRecordedAudio: widget.playRecordedAudio),
+              playRecordedAudio: widget.playRecordedAudio,
+              playBundledAudio: widget.playBundledAudio),
         ),
       );
     } finally {
@@ -774,7 +934,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _evidence.clear();
       _heardGeneration.clear();
     });
-    _playCurrentSentence(isSlow: false);
+    _autoPlayOrStopOriginal(isSlow: false);
     _unfocus();
   }
 
@@ -1061,13 +1221,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              _isTts(currentSentence)
-                                  ? 'Giọng đọc hệ thống · ${_selectedAccent == 'en-GB' ? 'Anh–Anh' : 'Anh–Mỹ'}'
-                                  : 'Bản thu của bài học',
+                              _audioSourceLabel(currentSentence),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
-                          if (_isTts(currentSentence))
+                          if (_isTts(currentSentence) || _bundledAsset(currentSentence) != null)
                             IconButton(
                               tooltip: 'Cài đặt giọng đọc',
                               onPressed: _showVoiceSettings,
@@ -1764,7 +1922,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                   MaterialPageRoute(
                       settings: activeStudyRouteSettings,
                       builder: (_) =>
-                          ListeningDictationScreen(exercise: nextExercise, launchLease: _lease)),
+                          ListeningDictationScreen(exercise: nextExercise, launchLease: _lease,
+                            playBundledAudio: widget.playBundledAudio)),
                 );
               },
               style: ElevatedButton.styleFrom(

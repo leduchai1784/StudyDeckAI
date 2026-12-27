@@ -80,12 +80,14 @@ void main() {
       final current = find.byKey(const ValueKey('roulette-question'));
       String question() => tester.widget<Text>(current).data!;
       expect(find.text('4 thẻ hiện có'), findsOneWidget);
+      expect(find.text('0/4'), findsOneWidget);
       expect(find.text('Bốc thẻ khác'), findsOneWidget);
       expect(find.textContaining('Với AI'), findsNothing);
       expect(tester.widget<ElevatedButton>(practice).onPressed, isNotNull);
       await shot('all');
       await tap(find.text('Part 1'));
       expect(find.text('2 thẻ hiện có'), findsOneWidget);
+      expect(find.text('0/2'), findsOneWidget);
       final before = question();
       await tap(draw);
       expect(question(), isNot(before));
@@ -116,6 +118,7 @@ void main() {
       for (final part in [2, 3]) {
         await tap(find.text('Part $part'));
         expect(find.text('1 thẻ trong Part $part'), findsOneWidget);
+        expect(find.text('0/1'), findsOneWidget);
         expect(tester.widget<ElevatedButton>(draw).onPressed, isNull);
         expect(question(), SpeakingMockData.rouletteCards.singleWhere(
             (card) => card.part.index == part - 1).question);
@@ -156,6 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Part 2'));
     await tester.pumpAndSettle();
+    expect(find.text('0/1'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('roulette-practice')));
     await tester.pumpAndSettle();
     final screen = tester.widget<SpeakingPracticeScreen>(
@@ -167,6 +171,35 @@ void main() {
     expect(screen.topic.questions.single.questionText, card.question);
     expect(screen.topic.questions.single.audioDurationSeconds, 120);
     expect(screen.topic.questions.single.ideaHints, card.cuePoints);
+    await tester.enterText(find.byType(TextField),
+        'I want to talk about a memorable place and explain why it matters.');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final confirm = find.text('Xác nhận & xem tổng kết');
+    await tester.ensureVisible(confirm);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã hoàn thành 1/1 câu'), findsOneWidget);
+    final catalog = find.text('Về danh sách chủ đề');
+    await tester.ensureVisible(catalog);
+    await tester.pumpAndSettle();
+    await tester.tap(catalog);
+    await tester.pumpAndSettle();
+    expect(find.text('1/1'), findsOneWidget);
+    await tester.tap(find.text('Part 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('0/1'), findsOneWidget);
+    await tester.tap(find.text('Tất cả'));
+    await tester.pumpAndSettle();
+    expect(find.text('1/4'), findsOneWidget);
+    UserScope.instance.selectForTesting('other-owner');
+    await tester.pumpAndSettle();
+    expect(find.text('0/4'), findsOneWidget);
+    UserScope.instance.selectForTesting(null);
+    await tester.pumpAndSettle();
+    expect(find.text('—/4'), findsOneWidget);
+    expect(find.text('0/4'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

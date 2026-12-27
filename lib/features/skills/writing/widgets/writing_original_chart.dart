@@ -33,6 +33,8 @@ class WritingOriginalChart extends StatelessWidget {
           final WritingOriginalLineChart line => _WritingLineChart(chart: line),
           final WritingOriginalPieChart pie => _WritingPieCharts(chart: pie),
           final WritingOriginalMap map => _WritingMapView(chart: map),
+          final WritingOriginalProcess process => _WritingProcessFlow(chart: process),
+          final WritingOriginalMixedChart mixed => _WritingMixedChart(chart: mixed),
         },
       ],
     );
@@ -463,7 +465,7 @@ class _WritingMapView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('North ↑ · ${chart.unit}', style: text.bodySmall),
+        Text('North is at the top · ${chart.unit}', style: text.bodySmall),
         const SizedBox(height: 12),
         for (final layout in chart.layouts) ...[
           Text(layout.label, style: text.titleSmall),
@@ -515,6 +517,103 @@ class _WritingMapView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
+      ],
+    );
+  }
+}
+
+class _WritingProcessFlow extends StatelessWidget {
+  final WritingOriginalProcess chart;
+
+  const _WritingProcessFlow({required this.chart});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(chart.unit, style: text.bodySmall),
+        const SizedBox(height: 12),
+        for (var i = 0; i < chart.steps.length; i++) ...[
+          if (i > 0)
+            ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Icon(Icons.arrow_downward_rounded,
+                    color: colors.onSurfaceVariant),
+              ),
+            ),
+          Semantics(
+            key: ValueKey('writing-process-step-${i + 1}'),
+            label: 'Step ${i + 1}: ${chart.steps[i].label}. '
+                '${chart.steps[i].detail}',
+            excludeSemantics: true,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text('${i + 1}',
+                        style: text.labelLarge?.copyWith(
+                            color: colors.onPrimaryContainer)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(chart.steps[i].label, style: text.titleSmall),
+                        const SizedBox(height: 4),
+                        Text(chart.steps[i].detail, style: text.bodySmall),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _WritingMixedChart extends StatelessWidget {
+  final WritingOriginalMixedChart chart;
+
+  const _WritingMixedChart({required this.chart});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(chart.bar.title, style: text.titleSmall),
+        const SizedBox(height: 4),
+        _WritingBarChart(chart: chart.bar),
+        const Divider(height: 24),
+        Text(chart.table.title, style: text.titleSmall),
+        const SizedBox(height: 4),
+        _WritingValueTable(
+          unit: chart.table.unit,
+          rowHeading: chart.table.rowHeading,
+          columns: chart.table.columns,
+          rows: chart.table.rows,
+        ),
       ],
     );
   }

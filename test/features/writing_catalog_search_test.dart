@@ -13,8 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_completion.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
@@ -455,7 +457,7 @@ void main() {
         findsOneWidget);
     expect(find.text('Campus map'), findsNothing);
     expect(find.text('Education essay'), findsNothing);
-    expect(action('Luyện Task 1'), findsNWidgets(5));
+    expect(action('Luyện Task 1'), findsNWidgets(7));
     failCatalog = false;
     await tester.tap(find.text('Thử lại'));
     await waitFor(tester, find.text('Education essay'));
@@ -500,6 +502,13 @@ void main() {
     expect(map.layouts.length, 2);
     expect(map.layouts.every((layout) => layout.rows.length == 3 &&
         layout.rows.every((row) => row.length == 3)), isTrue);
+    final process = originalWritingTask1Process.originalChart! as WritingOriginalProcess;
+    expect(process.steps.length, 6);
+    expect(process.steps.every((step) => step.label.isNotEmpty &&
+        step.detail.isNotEmpty), isTrue);
+    final mixed = originalWritingTask1Mixed.originalChart! as WritingOriginalMixedChart;
+    expect(mixed.bar.points.map((point) => point.label),
+        mixed.table.rows.map((row) => row.label));
   });
 
   for (final width in [320.0, 390.0]) {
@@ -514,6 +523,10 @@ void main() {
               'writing-data-Staff-2025', 'Staff, 2025: 35 % of total budget'),
           (WritingCategory.map, 'Community Garden Layout',
               'writing-map-2025-0-2', '2025, North-east: Café'),
+          (WritingCategory.process, 'Recycled Paper Notebooks',
+              'writing-process-step-3', 'Step 3: Pulping. The selected paper is mixed with water.'),
+          (WritingCategory.mixedGraph, 'Museum Visits and Spending',
+              'writing-data-2024-Average spend', '2024, Average spend: 11 £ per visitor'),
         ]) {
           testWidgets(
               'Original ${category.name} form, values and local review at $width dark=$dark x $scale',
@@ -557,6 +570,10 @@ void main() {
             final map = find.byKey(const ValueKey('writing-map-2005'));
             expect(map, category == WritingCategory.map
                 ? findsOneWidget : findsNothing);
+            expect(find.byKey(const ValueKey('writing-process-step-1')),
+                category == WritingCategory.process ? findsOneWidget : findsNothing);
+            expect(find.byKey(const ValueKey('writing-chart-bar-2024')),
+                category == WritingCategory.mixedGraph ? findsOneWidget : findsNothing);
             final data = find.byKey(ValueKey(keyName));
             expect(tester.widget<Semantics>(data).properties.label,
                 accessibleValue);
@@ -567,9 +584,13 @@ void main() {
             if (scale == 1) {
               await originalFrame(tester, shot, 'original-task1-visual-$suffix');
               await tester.ensureVisible(
-                  category == WritingCategory.map
-                      ? find.byKey(const ValueKey('writing-map-2025'))
-                      : find.byKey(const ValueKey('writing-original-data-table')));
+                  switch (category) {
+                    WritingCategory.map =>
+                      find.byKey(const ValueKey('writing-map-2025')),
+                    WritingCategory.process =>
+                      find.byKey(const ValueKey('writing-process-step-6')),
+                    _ => find.byKey(const ValueKey('writing-original-data-table')),
+                  });
               await tester.pumpAndSettle();
               await originalFrame(tester, shot, 'original-task1-values-$suffix');
             }
@@ -600,4 +621,269 @@ void main() {
       }
     }
   }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets('Original Task 1 explicit completion only $width dark=$dark x $scale',
+            (tester) async {
+          UserScope.instance.selectForTesting(
+              'writing-original-confirm-$width-$dark-$scale');
+          final shot = GlobalKey();
+          await mountEntry(tester, width, dark, shot: shot, scale: scale);
+          final repo = WritingOriginalCompletionRepository(
+              lease: UserScope.instance.capture());
+          Future<List<WritingOriginalCompletionReceipt>> receipts() async =>
+              (await tester.runAsync(repo.read))!;
+          await tester.enterText(find.byType(TextField), 'Community Centre');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          final start = action('Luyện Task 1');
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          final field = find.byType(TextField);
+          final submit = find.byKey(const ValueKey('writing-submit-essay'));
+          await tester.ensureVisible(field);
+          await tester.enterText(field, List.filled(150, '...').join(' '));
+          await tester.pumpAndSettle();
+          expect(tester.widget<ElevatedButton>(submit).onPressed, isNull,
+              reason: 'punctuation-only input cannot satisfy the word target');
+          await tester.enterText(field, 'Short draft.');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.text('Đạt mục tiêu số từ để xác nhận hoàn thành.'),
+              findsOneWidget);
+          expect(find.text('Xác nhận hoàn thành'), findsNothing);
+          expect(await receipts(), isEmpty);
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+
+          final essay = List.filled(150, 'word').join(' ');
+          await tester.ensureVisible(field);
+          await tester.enterText(field, essay);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          final confirm = find.text('Xác nhận hoàn thành');
+          expect(find.text('150 từ · Mục tiêu 150 từ'), findsOneWidget);
+          expect(confirm, findsOneWidget);
+          expect(await receipts(), isEmpty,
+              reason: 'review and reaching target alone cannot save completion');
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+          expect(await receipts(), isEmpty);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(confirm);
+          if (scale == 1) {
+            await originalFrame(tester, shot,
+                'original-task1-confirm-${width.toInt()}-${dark ? 'dark' : 'light'}');
+          }
+          await tester.tap(confirm);
+          await tester.pumpAndSettle();
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pumpAndSettle();
+          final receipt = (await receipts()).single;
+          expect(receipt.promptId, originalWritingTask1.id);
+          expect(receipt.contentFingerprint,
+              currentOriginalWritingPromptFingerprints[originalWritingTask1.id]);
+          expect(tester.widget<TextField>(field).controller!.text, essay);
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Đề này đã có xác nhận hoàn thành'), findsOneWidget);
+          expect(confirm, findsNothing);
+          expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+          if (scale == 1) {
+            await originalFrame(tester, shot,
+                'original-task1-confirmed-${width.toInt()}-${dark ? 'dark' : 'light'}');
+          }
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Rời bài'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.textContaining('Đề này đã có xác nhận hoàn thành'), findsOneWidget);
+          expect(confirm, findsNothing);
+          expect((await receipts()).single.confirmedAt, receipt.confirmedAt);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      }
+    }
+  }
+
+  testWidgets('Original Task 1 cannot confirm after account switches in review',
+      (tester) async {
+    UserScope.instance.selectForTesting('writing-original-stale-a');
+    await mountEntry(tester, 390, false);
+    await tester.enterText(find.byType(TextField), 'Community Centre');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final start = action('Luyện Task 1');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    final field = find.byType(TextField);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, List.filled(150, 'word').join(' '));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('writing-submit-essay')));
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Xác nhận hoàn thành');
+    final queued = tester.widget<FilledButton>(button).onPressed!;
+    UserScope.instance.selectForTesting('writing-original-stale-b');
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
+    expect(find.text('Phiên viết đã kết thúc'), findsOneWidget);
+    // A stale queued dialog-action callback cannot save under the new scope.
+    queued();
+    await tester.pumpAndSettle();
+    final b = WritingOriginalCompletionRepository(lease: UserScope.instance.capture());
+    expect(await tester.runAsync(b.read), isEmpty);
+    UserScope.instance.selectForTesting('writing-original-stale-a');
+    final a = WritingOriginalCompletionRepository(lease: UserScope.instance.capture());
+    expect(await tester.runAsync(a.read), isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Original catalogue exact progress after confirmation and owner switch $width dark=$dark',
+        (tester) async {
+      final owner = 'writing-progress-$width-$dark';
+      UserScope.instance.selectForTesting(owner);
+      final shot = GlobalKey();
+      await mountEntry(tester, width, dark, shot: shot, scale: 1.5);
+      await tester.ensureVisible(find.text('Task 1'));
+      await tester.tap(find.text('Task 1'));
+      await tester.pumpAndSettle();
+      final panel = find.byKey(const ValueKey('writing-original-progress-panel'));
+      final bar = find.byKey(const ValueKey('writing-original-progress-bar'));
+      await waitFor(tester, find.text('0/7 đề đã xác nhận trên thiết bị'));
+      expect(tester.widget<LinearProgressIndicator>(bar).value, 0);
+      final originalHeight = tester.getSize(panel).height;
+      await tester.enterText(find.byType(TextField), 'Community Centre');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final status = find.byKey(ValueKey(
+          'writing-original-completion-${originalWritingTask1.id}'));
+      expect(tester.widget<Text>(status).data, 'Chưa xác nhận');
+      final start = action('Luyện Task 1');
+      await tester.ensureVisible(start);
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      const essay =
+            'The bar chart presents the number of visits recorded at a fictional '
+            'community centre during the first six months of the year. Overall, the '
+            'number increased despite two noticeable declines, and May was the busiest '
+            'month while March recorded the fewest visits. In January, the centre '
+            'received 240 visits. This figure rose modestly to 270 in February before '
+            'falling to 210 in March. The sharpest rise occurred between March and '
+            'April, when visits increased by 110 to reach 320. The upward trend '
+            'continued in May, with 390 visits, which was 150 higher than the January '
+            'figure. Although the number declined to 360 in June, it remained above '
+            'every month except May. Taken together, the figures show that the centre '
+            'attracted considerably more visits in the final three months than in the '
+            'first three months, with relatively small fluctuations between the fourth '
+            'and sixth months after the substantial increase in April.';
+      final field = find.byType(TextField);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, essay);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('writing-submit-essay')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận hoàn thành'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rời bài'));
+      await tester.pumpAndSettle();
+      await waitFor(tester, find.text('1/7 đề đã xác nhận trên thiết bị'));
+      expect(tester.widget<LinearProgressIndicator>(bar).value, closeTo(1 / 7, 0.0001));
+      expect(tester.widget<Text>(status).data, 'Đã xác nhận');
+      expect(tester.getSize(panel).height, originalHeight);
+      await tester.ensureVisible(panel);
+      await tester.pumpAndSettle();
+      await originalFrame(tester, shot,
+          'original-task1-progress-${width.toInt()}-${dark ? 'dark' : 'light'}');
+
+      UserScope.instance.selectForTesting('$owner-other');
+      // UserScope invalidates the lease synchronously but intentionally queues
+      // listener notification in a microtask. Flush that microtask and then
+      // test the first rebuilt frame; do not wait for the receipt read.
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('1/7 đề đã xác nhận trên thiết bị'), findsNothing,
+          reason: 'first rebuilt frame cannot display former owner count');
+      expect(tester.widget<Text>(status).data, isNot('Đã xác nhận'));
+      await waitFor(tester, find.text('0/7 đề đã xác nhận trên thiết bị'));
+      expect(tester.widget<Text>(status).data, 'Chưa xác nhận');
+      expect(tester.getSize(panel).height, originalHeight);
+      UserScope.instance.selectForTesting(owner);
+      await waitFor(tester, find.text('1/7 đề đã xác nhận trên thiết bị'));
+      expect(tester.widget<Text>(status).data, 'Đã xác nhận');
+      UserScope.instance.selectForTesting(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng nhập để lưu tiến độ.'), findsOneWidget);
+      expect(bar, findsNothing, reason: 'guest has no measured completion');
+      expect(tester.getSize(panel).height, originalHeight);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('Original catalogue failed receipt read is unknown and retryable',
+      (tester) async {
+    UserScope.instance.selectForTesting('writing-progress-corrupt-fixture');
+    final storage = UserScopedStorage(scope: UserScope.instance);
+    Future<void> setRaw(String raw) async {
+      await storage.run(() async {
+        final prefs = await storage.open();
+        await prefs.setString('writing.original_completion.v1', raw);
+      });
+    }
+    await tester.runAsync(() => setRaw('{invalid'));
+    await mountEntry(tester, 390, false);
+    await tester.ensureVisible(find.text('Task 1'));
+    await tester.tap(find.text('Task 1'));
+    await tester.pumpAndSettle();
+    final unknown = find.text('Chưa đọc được tiến độ · Chạm để thử lại.');
+    await waitFor(tester, unknown);
+    final bar = find.byKey(const ValueKey('writing-original-progress-bar'));
+    expect(bar, findsNothing);
+    expect(find.text('0/7 đề đã xác nhận trên thiết bị'), findsNothing);
+    final status = find.byKey(ValueKey(
+        'writing-original-completion-${originalWritingTask1.id}'));
+    expect(tester.widget<Text>(status).data, 'Chưa rõ tiến độ');
+    final panel = find.byKey(const ValueKey('writing-original-progress-panel'));
+    final height = tester.getSize(panel).height;
+    await tester.runAsync(() => setRaw('[]'));
+    await tester.ensureVisible(unknown);
+    await tester.tap(unknown);
+    await waitFor(tester, find.text('0/7 đề đã xác nhận trên thiết bị'));
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 0);
+    expect(tester.widget<Text>(status).data, 'Chưa xác nhận');
+    expect(tester.getSize(panel).height, height);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

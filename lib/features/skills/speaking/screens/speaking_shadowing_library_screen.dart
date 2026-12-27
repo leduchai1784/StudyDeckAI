@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/routes/study_time_tracking.dart';
@@ -7,6 +9,9 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../data/speaking_shadowing_data.dart';
 import '../models/speaking_shadowing_model.dart';
+import '../services/shadowing_completion_store.dart';
+import '../services/speaking_mode_progress_controller.dart';
+import '../widgets/speaking_mode_progress_bar.dart';
 import 'speaking_shadowing_screen.dart';
 
 class SpeakingShadowingLibraryScreen extends StatefulWidget {
@@ -26,6 +31,26 @@ class _SpeakingShadowingLibraryScreenState
   ];
   int _filter = 0;
   bool _launching = false;
+  final _progress = SpeakingModeProgressController<Map<String, ShadowingCompletionCoverage>>(
+      (lease) => ShadowingCompletionStore(expectedLease: lease)
+          .readVerifiedExerciseCoverage());
+
+  @override
+  void initState() {
+    super.initState();
+    _progress.addListener(_progressChanged);
+    unawaited(_progress.refresh());
+  }
+
+  void _progressChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
 
   Future<void> _open(ShadowingExercise exercise) async {
     if (_launching || exercise.sentences.isEmpty) return;
@@ -39,7 +64,10 @@ class _SpeakingShadowingLibraryScreenState
         ),
       );
     } finally {
-      if (mounted) setState(() => _launching = false);
+      if (mounted) {
+        setState(() => _launching = false);
+        await _progress.refresh();
+      }
     }
   }
 
@@ -88,6 +116,11 @@ class _SpeakingShadowingLibraryScreenState
             Text('${displayed.length} bài tập · $sentenceCount câu',
                 style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
             const SizedBox(height: 8),
+            if (_progress.error)
+              TextButton(
+                onPressed: _progress.refresh,
+                child: const Text('Thử lại tiến độ'),
+              ),
             if (displayed.isEmpty) const Text('Chưa có bài trong mục này.'),
             for (final exercise in displayed)
               Padding(
@@ -131,6 +164,15 @@ class _SpeakingShadowingLibraryScreenState
           const SizedBox(height: 9),
           Text(exercise.title, style: type.titleMedium?.copyWith(
               fontWeight: FontWeight.bold, color: colors.onSurface)),
+          if (exercise.sentences.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SpeakingModeProgressBar(
+              key: ValueKey('shadowing-exercise-progress-${exercise.id}'),
+              label: 'Câu đã xác nhận',
+              completed: _progress.value?[exercise.id]?.completed,
+              total: exercise.sentences.length,
+            ),
+          ],
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,

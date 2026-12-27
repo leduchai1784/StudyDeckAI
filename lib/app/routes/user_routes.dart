@@ -53,6 +53,8 @@ import '../../features/skills/reading/screens/original_reading_review_entry.dart
 import '../../services/original_reading_review_recommendation.dart';
 import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
+import '../../features/grammar/screens/original_grammar_review_entry.dart';
+import '../../services/original_grammar_review_recommendation.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
 import '../../features/skills/speaking/screens/speaking_forecast_screen.dart';
 import '../../features/skills/speaking/screens/speaking_part1_compulsory_screen.dart';
@@ -529,6 +531,17 @@ List<RouteBase> get userRoutes => [
       GoRoute(
         path: '/grammar',
         redirect: (context, state) => '/learning/grammar',
+      ),
+      GoRoute(
+        path: '/grammar/studydeck-practice',
+        redirect: (_, state) => state.extra is OriginalGrammarReviewLaunch
+            ? null : '/learning',
+        pageBuilder: (_, state) => _studyPage(
+          state,
+          OriginalGrammarReviewEntry(
+            launch: state.extra! as OriginalGrammarReviewLaunch,
+          ),
+        ),
       ),
       GoRoute(
         path: '/grammar/lesson',

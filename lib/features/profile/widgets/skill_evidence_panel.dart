@@ -4,12 +4,14 @@ import '../../../app/theme.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/user_deck_progress.dart';
+import '../../../models/roadmap_section_progress.dart';
 import '../../../services/skill_evidence_service.dart';
 import '../../../services/grammar_score_repository.dart';
 import '../../../services/dictation_score_repository.dart';
 import '../../../services/reading_cam15_three_receipts.dart';
 import '../../../services/reading_full_score_repository.dart';
 import '../../../services/ipa_progress_service.dart';
+import '../../../services/original_practice_profile_repository.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 
 import 'retained_history_sheet.dart';
@@ -29,6 +31,12 @@ class _ReadingFullEvidence extends PracticeEvidence {
             count: count);
 
   final ReadingFullPracticeScore latest;
+}
+
+class _OriginalEvidence extends PracticeEvidence {
+  _OriginalEvidence(this.latest, int count)
+      : super(correct: latest.correct, total: latest.total, count: count);
+  final OriginalPracticeScoreEntry latest;
 }
 
 class SkillEvidencePanel extends StatefulWidget {
@@ -163,6 +171,20 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         return rows.isEmpty
             ? const PracticeEvidence()
             : _ReadingFullEvidence(rows.first, rows.length);
+      case RetainedSource.readingOriginal:
+      case RetainedSource.listeningOriginal:
+      case RetainedSource.grammarOriginal:
+        final section = switch (source) {
+          RetainedSource.readingOriginal => OriginalPracticeSection.reading,
+          RetainedSource.listeningOriginal => OriginalPracticeSection.listening,
+          RetainedSource.grammarOriginal => OriginalPracticeSection.grammar,
+          _ => throw StateError('Not an original-practice source'),
+        };
+        final rows = await OriginalPracticeProfileRepository(lease: _lease)
+            .readHistory(section);
+        return rows.isEmpty
+            ? const PracticeEvidence()
+            : _OriginalEvidence(rows.first, rows.length);
       case RetainedSource.dictation:
         final rows = await DictationScoreRepository().readHistory();
         return rows.isEmpty
@@ -247,6 +269,21 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             _row(context, 'Ngữ pháp', _retained[RetainedSource.grammar],
                 'Lượt chấm máy chủ đã lưu trên máy',
                 history: RetainedSource.grammar),
+            const Divider(),
+            _row(context, 'Reading tự luyện StudyDeck',
+                _retained[RetainedSource.readingOriginal],
+                'Đề 40 câu StudyDeck biên soạn · Kết quả lưu trên máy, không phải điểm IELTS.',
+                history: RetainedSource.readingOriginal),
+            const Divider(),
+            _row(context, 'Listening tự luyện StudyDeck',
+                _retained[RetainedSource.listeningOriginal],
+                'Chỉ kết quả lần nộp đầu · Bài StudyDeck biên soạn, không phải điểm IELTS.',
+                history: RetainedSource.listeningOriginal),
+            const Divider(),
+            _row(context, 'Ngữ pháp tự luyện StudyDeck',
+                _retained[RetainedSource.grammarOriginal],
+                'Bài luyện StudyDeck biên soạn · Tách khỏi kết quả ngân hàng câu hỏi nguồn.',
+                history: RetainedSource.grammarOriginal),
             if (_lease.owner != null)
               Align(
                 alignment: Alignment.centerLeft,
@@ -300,6 +337,11 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
           ],
           if (evidence is _ReadingFullEvidence)
             Text(readingAnswerCoverage(evidence.latest), style: text.bodySmall),
+          if (evidence is _OriginalEvidence) ...[
+            if (evidence.latest.label != null)
+              Text(evidence.latest.label!, style: text.bodySmall),
+            Text(evidence.latest.coverage, style: text.bodySmall),
+          ],
           Text(coverage, style: text.bodySmall),
           if (evidence?.correct != null)
             Text(source, style: text.bodySmall),
