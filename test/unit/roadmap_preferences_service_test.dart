@@ -233,4 +233,82 @@ void main() {
     expect(retried.minutes, 30);
     expect(changes, 1);
   });
+
+  test('duration-only Settings save preserves inherited and explicit skills',
+      () async {
+    final prefs = service();
+    final storage = UserScopedStorage();
+    int notifications = 0;
+    void changed() => notifications++;
+    RoadmapPreferencesService.changes.addListener(changed);
+    addTearDown(() => RoadmapPreferencesService.changes.removeListener(changed));
+
+    await prefs.saveMinutes(30);
+    final inherited = await prefs.load();
+    expect(inherited.minutes, 30);
+    expect(inherited.savedGoal, isNull);
+    expect(inherited.savedSkills, isNull);
+    expect(inherited.skills, {'reading'});
+    expect(inherited.profileGoal, 'Giao tiếp');
+    expect(survey.studyMinutes, 10);
+    expect(await storage.run(() async {
+      final p = await storage.open();
+      return [p.containsKey('roadmap.goal'), p.containsKey('roadmap.skills')];
+    }), [false, false]);
+    expect(notifications, 1);
+
+    await prefs.save(goal: 'Xây nền tảng', minutes: 15, skills: {});
+    await prefs.saveMinutes(5);
+    final explicit = await prefs.load();
+    expect(explicit.minutes, 5);
+    expect(explicit.savedGoal, 'Xây nền tảng');
+    expect(explicit.savedSkills, isEmpty);
+    expect(notifications, 3);
+    final daily = await RoadmapProgressService().getDailyGoalSummary(
+        preferences: explicit, includeNextLesson: false);
+    expect(daily.studyTime.goalMinutes, 5);
+    expect(daily.studyTime.milliseconds, 0);
+  });
+
+  test('duration-only save rejects invalid or guest/stale owners', () async {
+    final stale = service();
+    final storage = UserScopedStorage();
+    await expectLater(stale.saveMinutes(60), throwsArgumentError);
+    expect(await storage.run(() async =>
+        (await storage.open()).containsKey('roadmap.minutes')), isFalse);
+    await stale.saveMinutes(15);
+    UserScope.instance.selectForTesting('b');
+    await expectLater(stale.saveMinutes(30), throwsA(isA<UserScopeException>()));
+    expect((await service().load()).minutes, isNull);
+    UserScope.instance.selectForTesting(null);
+    await expectLater(service().saveMinutes(5), throwsA(isA<UserScopeException>()));
+    UserScope.instance.selectForTesting('a');
+    expect((await service().load()).minutes, 15);
+  });
+
+  test('duration-only failed write does not publish or change prior preferences',
+      () async {
+    final original = SharedPreferencesStorePlatform.instance;
+    final store = _FailingStore();
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+    final prefs = service();
+    await prefs.save(goal: 'Giao tiếp', minutes: 15, skills: {});
+    var changes = 0;
+    void changed() => changes++;
+    RoadmapPreferencesService.changes.addListener(changed);
+    addTearDown(() => RoadmapPreferencesService.changes.removeListener(changed));
+
+    store.failNext = true;
+    await expectLater(prefs.saveMinutes(30), throwsStateError);
+    final failed = await prefs.load();
+    expect(failed.minutes, 15);
+    expect(failed.savedGoal, 'Giao tiếp');
+    expect(failed.savedSkills, isEmpty);
+    expect(changes, 0);
+    await prefs.saveMinutes(30);
+    expect((await prefs.load()).minutes, 30);
+    expect(changes, 1);
+  });
+
 }

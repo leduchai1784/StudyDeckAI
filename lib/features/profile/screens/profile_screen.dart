@@ -78,6 +78,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } else if (path == '/' ||
         path == '/ai' ||
         path == '/learning' ||
+        path == '/settings' ||
+        path?.startsWith('/settings/') == true ||
         path?.startsWith('/learning/') == true ||
         path?.startsWith('/ai/') == true) {
       _visitedOtherTab = true;

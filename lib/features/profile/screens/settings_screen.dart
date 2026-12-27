@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/roadmap_preferences_service.dart';
 import '../../../shared/widgets/studydeck_policy.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/theme_mode_picker.dart';
@@ -18,6 +19,196 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final AuthService _authService = AuthService();
   bool _isSigningOut = false;
+  final _durationLease = UserScope.instance.capture();
+  final _preferences = RoadmapPreferencesService();
+  int? _minutes;
+  bool _durationLoading = false, _durationReadFailed = false;
+  bool _durationSaving = false, _durationRefreshPending = false;
+  int _durationVersion = 0;
+
+  bool get _canEditDuration =>
+      _durationLease.isCurrent && _durationLease.owner != null;
+
+  @override
+  void initState() {
+    super.initState();
+    UserScope.instance.addListener(_durationScopeChanged);
+    RoadmapPreferencesService.changes.addListener(_preferencesChanged);
+    _loadDuration();
+  }
+
+  void _durationScopeChanged() {
+    if (!mounted || _durationLease.isCurrent) return;
+    ++_durationVersion;
+    setState(() {
+      _minutes = null;
+      _durationLoading = false;
+      _durationReadFailed = false;
+      _durationSaving = false;
+      _durationRefreshPending = false;
+    });
+  }
+
+  void _preferencesChanged() {
+    if (!mounted || !_canEditDuration) return;
+    if (_durationSaving) {
+      _durationRefreshPending = true;
+    } else {
+      _loadDuration();
+    }
+  }
+
+  @override
+  void dispose() {
+    ++_durationVersion;
+    UserScope.instance.removeListener(_durationScopeChanged);
+    RoadmapPreferencesService.changes.removeListener(_preferencesChanged);
+    super.dispose();
+  }
+
+  Future<void> _loadDuration() async {
+    if (!mounted || !_canEditDuration) return;
+    final version = ++_durationVersion;
+    setState(() {
+      _durationLoading = true;
+      _durationReadFailed = false;
+    });
+    bool current() =>
+        mounted && _canEditDuration && version == _durationVersion;
+    try {
+      final plan = await _preferences.load();
+      if (current()) setState(() => _minutes = plan.minutes);
+    } catch (_) {
+      if (current()) {
+        setState(() {
+          _minutes = null;
+          _durationReadFailed = true;
+        });
+      }
+    } finally {
+      if (current()) setState(() => _durationLoading = false);
+    }
+  }
+
+  String get _durationStatus {
+    if (!_durationLease.isCurrent) return 'Phiên đăng nhập đã thay đổi';
+    if (_durationLease.owner == null) return 'Đăng nhập để chỉnh';
+    if (_durationSaving) return 'Đang lưu';
+    if (_durationLoading) return 'Đang tải';
+    if (_durationReadFailed) return 'Chưa đọc được · Thử lại';
+    return _minutes == null ? 'Chưa đặt' : '$_minutes phút/ngày';
+  }
+
+  VoidCallback? get _durationAction {
+    if (!_canEditDuration || _durationLoading || _durationSaving) return null;
+    return _durationReadFailed ? _loadDuration : _editDuration;
+  }
+
+  Future<void> _editDuration() async {
+    if (!_canEditDuration || _durationLoading || _durationSaving ||
+        _durationReadFailed) {
+      return;
+    }
+    final original = _minutes;
+    int? selected = original;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
+      builder: (sheetContext) => ListenableBuilder(
+        listenable: _durationLease.scope,
+        builder: (context, _) {
+          if (!_canEditDuration) {
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Phiên đăng nhập đã thay đổi.'),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Đóng'),
+                  ),
+                ],
+              ),
+            );
+          }
+          return StatefulBuilder(
+            builder: (context, setDraft) => SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Thời gian học mỗi ngày',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: AppSpace.s8),
+                    const Text(
+                        'Mục tiêu tổng thời gian học thực tế trong ngày, không phải thời lượng tối thiểu của từng bài.'),
+                    const SizedBox(height: AppSpace.s16),
+                    Wrap(
+                      spacing: AppSpace.s8,
+                      runSpacing: AppSpace.s8,
+                      children: [
+                        for (final minutes in RoadmapPreferencesService.durations)
+                          ChoiceChip(
+                            label: Text('$minutes phút'),
+                            selected: selected == minutes,
+                            onSelected: (_) =>
+                                setDraft(() => selected = minutes),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.s16),
+                    FilledButton(
+                      onPressed: selected == null || selected == original
+                          ? null
+                          : () {
+                              if (_canEditDuration) {
+                                Navigator.pop(context, selected);
+                              }
+                            },
+                      child: const Text('Lưu mục tiêu'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Hủy'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (!mounted || !_canEditDuration || picked == null ||
+        picked == original || _durationSaving) {
+      return;
+    }
+    setState(() => _durationSaving = true);
+    try {
+      await _preferences.saveMinutes(picked);
+      if (mounted && _canEditDuration) {
+        setState(() => _minutes = picked);
+      }
+    } catch (_) {
+      if (mounted && _canEditDuration) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Chưa lưu được mục tiêu. Vui lòng thử lại.')));
+      }
+    } finally {
+      if (mounted && _canEditDuration) {
+        setState(() => _durationSaving = false);
+        if (_durationRefreshPending) {
+          _durationRefreshPending = false;
+          _loadDuration();
+        }
+      }
+    }
+  }
 
   Future<void> _handleSignOut() async {
     if (_isSigningOut) return;
@@ -146,7 +337,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _row(Icons.flag_outlined, 'Mục tiêu & trình độ',
                   onTap: () => context.go('/profile')),
               _row(Icons.schedule_outlined, 'Thời gian học mỗi ngày',
-                  status: 'Chưa hỗ trợ chỉnh'),
+                  status: _durationStatus, onTap: _durationAction),
               _row(Icons.notifications_none_rounded, 'Nhắc nhở học tập',
                   status: 'Chưa hỗ trợ'),
             ]),

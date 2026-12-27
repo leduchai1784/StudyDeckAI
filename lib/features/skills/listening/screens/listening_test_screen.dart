@@ -6,6 +6,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../services/listening_service.dart';
@@ -112,6 +113,7 @@ enum _Source { original, machine, unavailable }
 
 class ListeningTestScreen extends StatefulWidget {
   final ListeningTest test;
+  final UserLease? launchLease;
   final int? targetPartNumber;
   // Kept for old callers. This public reference route never scores or times
   // an exam, even if an older link passes true.
@@ -127,6 +129,7 @@ class ListeningTestScreen extends StatefulWidget {
   const ListeningTestScreen({
     super.key,
     required this.test,
+    this.launchLease,
     this.targetPartNumber,
     this.isRealTest = false,
     this.approvedMachineTranscripts = const {},
@@ -171,9 +174,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   @override
   void initState() {
     super.initState();
-    _lease = UserScope.instance.capture();
-    UserScope.instance.addListener(_ownerChanged);
+    _lease = widget.launchLease ?? UserScope.instance.capture();
+    _lease.scope.addListener(_ownerChanged);
     _test = widget.test;
+    if (!_current) return;
     _loadAccent();
     if (_test.sections.isEmpty) {
       _loadDetail();
@@ -555,7 +559,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   @override
   void dispose() {
-    UserScope.instance.removeListener(_ownerChanged);
+    _lease.scope.removeListener(_ownerChanged);
     _loadGeneration++;
     _invalidateMedia();
     for (final controller in _controllers.values) { controller.dispose(); }
@@ -587,7 +591,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       '${value.inMinutes.toString().padLeft(2, '0')}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StudyTimeRoutePhase(
+        active: _current && !_loading && _loadError == null &&
+            _test.sections.isNotEmpty,
+        child: _buildReferencePage(context),
+      );
+
+  Widget _buildReferencePage(BuildContext context) {
     final title = _test.title.isEmpty ? 'Listening' : _test.title;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),

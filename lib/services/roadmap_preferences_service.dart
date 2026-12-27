@@ -88,6 +88,21 @@ class RoadmapPreferencesService {
         );
       });
 
+  /// Change only the daily actual-study target. A Settings edit must not
+  /// materialize inherited survey skills or replace an explicit empty filter.
+  Future<void> saveMinutes(int minutes) async {
+    if (!durations.contains(minutes)) {
+      throw ArgumentError('Invalid daily study target');
+    }
+    _storage.lease.validate(writing: true);
+    await _storage.run(() async {
+      final prefs = await _storage.open();
+      await prefs.setInt('roadmap.minutes', minutes);
+    });
+    _storage.lease.validate(writing: true);
+    _changes.value++;
+  }
+
   Future<void> save({
     String? goal,
     required int minutes,
