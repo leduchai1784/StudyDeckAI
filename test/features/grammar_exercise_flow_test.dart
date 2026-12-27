@@ -797,7 +797,28 @@ void main() {
       final action = find.text('Học trong 10 phút');
       await tester.ensureVisible(action);
       await tester.tap(action);
-      UserScope.instance.selectForTesting('grammar-timebox-owner-b');
+      // This fixture scopes users through its real local Supabase auth stream,
+      // rather than selectForTesting (which is rejected for attached scopes).
+      // Change auth without pumping the queued lesson route's first frame.
+      owner = '$owner-timebox-b';
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
+      await tester.runAsync(() async {
+        await Supabase.instance.client.auth.setInitialSession(jsonEncode({
+          'access_token': 'e30.$payload.test',
+          'refresh_token': 'test-refresh',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'user': {
+            'id': owner, 'aud': 'authenticated', 'role': 'authenticated',
+            'email': 'navigation@example.test', 'created_at': '2026-01-01T00:00:00Z',
+            'app_metadata': {}, 'user_metadata': {'full_name': 'Test learner'},
+          },
+        }));
+        for (var i = 0; i < 20 && UserScope.instance.owner != owner; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      expect(UserScope.instance.owner, owner);
       await settle(tester);
       expect(router.state.uri.path, '/grammar/lesson');
       expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
