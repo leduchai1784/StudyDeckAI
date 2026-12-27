@@ -395,8 +395,17 @@ void main() {
       await tap(find.text('Chưa đọc được lịch ôn'));
       expect(due(), expected);
       final reviewedHome = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
-      expect(reviewedHome.data.reviewState, HomeReviewState.unavailable);
+      // Positive saved due takes the primary action, so the optional review
+      // is intentionally deferred, not a failed or empty history check.
+      expect(reviewedHome.data.reviewState.name,
+          expected > 0 ? 'deferred' : HomeReviewState.unavailable.name);
       expect(reviewedHome.data.reviewRecommendation, isNull);
+      if (expected > 0) {
+        expect(find.text('Ưu tiên học tiếp hoặc ôn thẻ đến hạn trước.'),
+            findsOneWidget);
+        expect(find.text('Chưa kiểm tra được bài cần ôn. Không có dữ liệu lỗi cụ thể.'),
+            findsNothing);
+      }
       expect(find.text('Chưa đọc được lịch ôn'), findsNothing);
       if (expected == 0) {
         expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
