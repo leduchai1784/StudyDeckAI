@@ -221,6 +221,19 @@ class _CefrVocabularyPracticeScreenState
         Navigator.of(context).pop();
         return;
       }
+      // A queued second action must not close the practice route after this
+      // confirmation has already resolved (or been dismissed by Back).
+      var responded = false;
+      void respond(BuildContext dialogContext, bool discard) {
+        if (responded ||
+            !dialogContext.mounted ||
+            ModalRoute.of(dialogContext)?.isCurrent != true) {
+          return;
+        }
+        responded = true;
+        Navigator.of(dialogContext).pop(discard);
+      }
+
       final discard = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -231,11 +244,11 @@ class _CefrVocabularyPracticeScreenState
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
+              onPressed: () => respond(dialogContext, false),
               child: const Text('Ở lại'),
             ),
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
+              onPressed: () => respond(dialogContext, true),
               child: const Text('Rời bài'),
             ),
           ],
