@@ -283,7 +283,7 @@ class IpaBundledAssets {
           duration > 5 ||
           size is! int || size <= 0 || size > 256 * 1024 ||
           digest is! String ||
-          !RegExp(r'^[0-9a-f]{64}
+          !RegExp(r'^[0-9a-f]{64}$').hasMatch(digest)) {
         throw const FormatException('IPA bundled source identity');
       }
       final ipa = IpaBundledCatalog._ipaFor(category, word);
@@ -302,46 +302,6 @@ class IpaBundledAssets {
         throw const FormatException('IPA bundled conflicting audio identity');
       }
       seenAudio[digest] = (category: category, word: word, ipa: ipa, bytes: size);
-      digests['$category/$word'] = (digest: digest, bytes: size);
-    }
-    if (!digests.keys.toSet().containsAll(expectedKeys)) {
-      throw const FormatException('IPA bundled missing source');
-    }
-    return Map.unmodifiable(digests);
-  }
-
-  Future<Uint8List> verifiedBytes(IpaBundledClip clip) async {
-    final key = '${clip.categoryId}/${clip.word}';
-    final cacheKey = '${clip.manifestVersion}/$key';
-    final cached = _verified[cacheKey];
-    if (cached != null) return Uint8List.fromList(cached);
-    final Map<String, _AudioDigest> manifest;
-    try {
-      manifest = await _manifests.putIfAbsent(clip.manifestVersion,
-          () => _readManifest(clip.manifestVersion));
-    } catch (_) {
-      _manifests.remove(clip.manifestVersion);
-      rethrow;
-    }
-    final expected = manifest[key];
-    if (expected == null) {
-      throw const FormatException('IPA bundled word unavailable');
-    }
-    final data = await _bundle.load(clip.assetPath);
-    final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    if (bytes.isEmpty ||
-        bytes.length != expected.bytes ||
-        bytes.length > 256 * 1024 ||
-        sha256.convert(bytes).toString() != expected.digest) {
-      throw const FormatException('IPA bundled audio digest mismatch');
-    }
-    _verified[cacheKey] = Uint8List.fromList(bytes);
-    return Uint8List.fromList(bytes);
-  }
-}
-).hasMatch(digest)) {
-        throw const FormatException('IPA bundled source identity');
-      }
       digests['$category/$word'] = (digest: digest, bytes: size);
     }
     if (!digests.keys.toSet().containsAll(expectedKeys)) {
