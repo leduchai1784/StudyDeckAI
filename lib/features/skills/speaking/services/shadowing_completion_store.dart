@@ -234,7 +234,7 @@ class ShadowingCompletionStore {
     // Only this read projection uses the combined identity. Persisted receipts
     // always retain the individual, immutable source-release identity.
     final combined = '$_currentSource@${sha256.convert(utf8.encode(jsonEncode(releases)))}';
-    return (release: combined, exercises: Map.unmodifiable(result));
+    return (release: combined, exercises: Map<String, ShadowingCompletionCoverage>.unmodifiable(result));
   }
 
   Future<ShadowingCompletionCoverage?> readVerifiedCurrentCoverage() async {

@@ -287,7 +287,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       widget.exercise.sentences[_currentIndex];
 
   Future<void> _playNativeAudio() async {
-    if (!_current || _busy || _summaryOpen || widget.exercise.sentences.isEmpty) return;
+    if (!_current || _busy || widget.exercise.sentences.isEmpty) return;
     if (_bundledModel) {
       await _playBundledModel();
       return;
@@ -414,11 +414,15 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       if (current() && failed) throw StateError('Reference playback failed');
       if (current() && ended) _sampleHeardIds.add(sentence.id);
     } on TimeoutException {
-      if (current()) setState(() => _ttsError =
-          'Bản đọc có sẵn không phản hồi. Hãy thử lại.');
+      if (current()) {
+        setState(() => _ttsError =
+            'Bản đọc có sẵn không phản hồi. Hãy thử lại.');
+      }
     } catch (_) {
-      if (current()) setState(() => _ttsError =
-          'Không phát được bản đọc US có sẵn. Hãy thử lại.');
+      if (current()) {
+        setState(() => _ttsError =
+            'Không phát được bản đọc US có sẵn. Hãy thử lại.');
+      }
     } finally {
       if (current()) {
         await _disposeReference();
