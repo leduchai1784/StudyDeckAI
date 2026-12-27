@@ -127,6 +127,7 @@ class WritingLiteralReview {
       // or an unrelated grouped quantity. A leading currency symbol is OK.
       if (wordChar.hasMatch(before) ||
           wordChar.hasMatch(after) ||
+          before == '+' ||
           before == '-' ||
           before == '−') {
         continue;

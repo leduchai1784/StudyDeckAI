@@ -19,7 +19,7 @@ void main() {
     final result = WritingLiteralReview.fromVisual(
       originalWritingTask1.originalChart!,
       'Maybe visitors may use janitorial services and earn x240, '
-      '240th, -240, −390, 1,390, 390.0, and 3900.',
+      '240th, +240, -240, −390, 1,390, 390.0, and 3900.',
     );
     expect(result.values, isEmpty);
     expect(result.labels, isEmpty);
