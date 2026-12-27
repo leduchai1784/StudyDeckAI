@@ -328,7 +328,12 @@ void main() {
       expect((extra['launchLease'] as UserLease).isCurrent, isFalse);
       expect((lesson.extra as Map).length, 2);
       router.pop();
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // Stale Home intentionally renders an indeterminate loader until the
+      // auth root replaces it. Do not wait for that animation to settle.
+      expect(find.text('Học bài này'), findsNothing);
+      expect(router.canPop(), isFalse);
       expect(returns, 0);
       expect(tester.takeException(), isNull);
     });

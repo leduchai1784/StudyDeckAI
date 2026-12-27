@@ -1,5 +1,6 @@
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/widgets/custom_loading.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -146,8 +147,11 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
       !_isLoading && !_loadFailed &&
       [0, 1, 2].every((group) => _mixedPool(topics, group).isNotEmpty);
 
-  Future<void> _openPractice(SpeakingTopic topic, int index) async {
-    if (_openingPractice || index < 0 || index >= topic.questions.length ||
+  Future<void> _openPractice(SpeakingTopic topic, int index,
+      {UserLease? launchLease}) async {
+    final lease = launchLease ?? UserScope.instance.capture();
+    if (!mounted || !lease.isCurrent || _openingPractice ||
+        index < 0 || index >= topic.questions.length ||
         ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
@@ -158,7 +162,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
           builder: (_) => SpeakingPracticeScreen(
-              topic: topic, initialQuestionIndex: index),
+              topic: topic, initialQuestionIndex: index, launchLease: lease),
         ),
       );
     } finally {
@@ -168,6 +172,7 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
 
   Future<void> _startMockExam() async {
     if (!_canBuildMixed(_topics) || _openingMixed || _openingPractice) return;
+    final launchLease = UserScope.instance.capture();
     _openingMixed = true;
     final random = Random();
     SpeakingTopic draw(int group) {
@@ -283,7 +288,9 @@ class _SpeakingForecastScreenState extends State<SpeakingForecastScreen> {
           );
         },
       );
-      if (mounted && approved == true) await _openPractice(mixed, 0);
+      if (mounted && approved == true && launchLease.isCurrent) {
+        await _openPractice(mixed, 0, launchLease: launchLease);
+      }
     } finally {
       _openingMixed = false;
     }
