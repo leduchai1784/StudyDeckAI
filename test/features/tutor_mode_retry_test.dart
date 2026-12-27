@@ -687,7 +687,7 @@ void main() {
     expect(tester.widget<TextField>(input).controller!.text,
         'Private materials question');
     expect(tester.widget<IconButton>(submit).onPressed, isNull);
-    await tester.testTextInput.hide();
+    FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     allowed = true;
     final check = find.text('Kiểm tra quyền');
