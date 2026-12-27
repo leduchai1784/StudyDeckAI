@@ -270,8 +270,14 @@ void main() {
     expect(reminderPlatform.minuteOfDay, isNull);
     expect(reminderPlatform.count('requestPermission'), 0);
     expect(reminderPlatform.count('enable'), 0);
-    await tester.tap(find.byTooltip('Quay lại'));
+    final reminderBack = find.descendant(
+        of: find.byType(StudyReminderScreen),
+        matching: find.byTooltip('Quay lại')).hitTestable();
+    expect(reminderBack, findsOneWidget);
+    await tester.tap(reminderBack);
     await pumpNavigation();
+    expect(profileRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/settings');
     expect(find.byType(StudyReminderScreen), findsNothing);
     expect(find.text('Nhắc nhở học tập'), findsOneWidget);
     await tester.ensureVisible(find.text('Trợ giúp & góp ý'));
