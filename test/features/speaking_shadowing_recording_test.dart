@@ -564,6 +564,7 @@ void main() {
           expect(find.textContaining('Chưa lưu được tiến độ trên thiết bị'), findsOneWidget);
           expect(find.textContaining('3/3 câu có bản ghi'), findsOneWidget);
           expect(find.text('Hoàn tất chỉ trong phiên'), findsOneWidget);
+          await snapshot('save-failure');
           await tester.runAsync(() => storage.run(() async {
             final prefs = await storage.open();
             if (old == null) {
@@ -576,6 +577,7 @@ void main() {
         await tapText('Hoàn tất');
         expect(find.text('Tổng kết Shadowing'), findsNothing);
         expect(await tester.runAsync(() => store.readCompletedSentenceCount()), 3);
+        await snapshot('saved-progress');
         await tapText('Bắt đầu');
         await record('valid');
         await finish(1);

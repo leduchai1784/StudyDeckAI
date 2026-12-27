@@ -73,6 +73,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   ShadowingAttempt? _reviewAttempt;
   ShadowingReview? _review;
   bool _reviewing = false;
+  bool _summaryOpen = false;
 
   void _clearReview() {
     _reviewAttempt = null;
@@ -564,6 +565,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   }
 
   void _showCompletionDialog() {
+    if (!_current || _summaryOpen) return;
+    _summaryOpen = true;
     unawaited(_stopNativeAudio());
     unawaited(_audioPlayer.stop());
     _clips.removeWhere((_, path) => !_hasFile(path));
@@ -572,7 +575,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     final total = widget.exercise.sentences.map((s) => s.id).toSet().length;
     var saving = false;
     String? saveError;
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (_, updateDialog) => ListenableBuilder(
@@ -632,7 +635,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               if (!ctx.mounted || !_current) return;
               if (stored > 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Đã lưu tiến độ Shadowing trên thiết bị: $stored câu.')));
+                    SnackBar(content: Text('Tiến độ Shadowing trên thiết bị: $stored câu đã xác nhận.')));
               }
               Navigator.pop(ctx);
               if (mounted) Navigator.pop(context);
@@ -725,7 +728,9 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
           },
         ),
       ),
-    );
+    ).whenComplete(() {
+      _summaryOpen = false;
+    }));
   }
 
   String _reviewLabel(int index) {

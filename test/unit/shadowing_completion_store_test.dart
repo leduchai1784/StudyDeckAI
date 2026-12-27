@@ -39,6 +39,10 @@ void main() {
     expect(receipts.first.sourceRelease,
         matches(r'^studydeck\.speaking\.shadowing\.local\.v1@[a-f0-9]{64}$'));
     expect(await store.readCompletedSentenceCount(), 2);
+    final coverage = (await store.readVerifiedCurrentCoverage())!;
+    expect(coverage.completed, 2);
+    expect(coverage.total, exercises.fold<int>(0, (sum, item) => sum + item.sentences.length));
+    expect(coverage.sourceRelease, receipts.singleWhere((item) => item.sentenceId == first.sentences.first.id).sourceRelease);
     final storage = UserScopedStorage(scope: scope);
     final raw = await storage.run(() async =>
         (await storage.open()).getString(ShadowingCompletionStore.storageKey));
@@ -66,7 +70,7 @@ void main() {
     );
     expect(await record(store, {canonical.id}, exercise: altered), 0);
     expect(await record(store, {'shd_unknown'}), 0);
-    expect(await record(store, {}), 0);
+    expect(await record(store, <String>{}), 0);
     expect(await store.readCompletedSentenceCount(), 0);
     scope.selectForTesting(null);
     final guest = ShadowingCompletionStore(scope: scope);
@@ -96,6 +100,23 @@ void main() {
     ]);
     expect(results, [1, 2]);
     expect(await store.readCompletedSentenceCount(), 2);
+  });
+
+  test('verified zero only for exact current manifest; historical release mismatch is count-only', () async {
+    final store = ShadowingCompletionStore(scope: scope);
+    final zero = (await store.readVerifiedCurrentCoverage())!;
+    expect(zero.completed, 0);
+    expect(zero.total, greaterThan(0));
+    await record(store, {first.sentences.first.id});
+    final storage = UserScopedStorage(scope: scope);
+    await storage.run(() async {
+      final prefs = await storage.open();
+      final value = jsonDecode(prefs.getString(ShadowingCompletionStore.storageKey)!) as Map;
+      value['receipts'][0]['sourceRelease'] = 'studydeck.speaking.shadowing.local.v1@${'a' * 64}';
+      await prefs.setString(ShadowingCompletionStore.storageKey, jsonEncode(value));
+    });
+    expect(await store.readCompletedSentenceCount(), 1);
+    expect(await store.readVerifiedCurrentCoverage(), isNull);
   });
 
   test('malformed/duplicate source receipts fail closed without overwrite', () async {

@@ -101,6 +101,12 @@ String? _releaseFor(ShadowingExercise exercise, Set<String> recordedIds) {
   return '$_source@${sha256.convert(utf8.encode(jsonEncode(projection)))}';
 }
 
+class ShadowingCompletionCoverage {
+  const ShadowingCompletionCoverage(this.sourceRelease, this.completed, this.total);
+  final String sourceRelease;
+  final int completed, total;
+}
+
 class ShadowingCompletionStore {
   ShadowingCompletionStore({UserScope? scope, UserLease? expectedLease})
       : _expected = expectedLease,
@@ -164,6 +170,29 @@ class ShadowingCompletionStore {
   }
 
   Future<int> readCompletedSentenceCount() async => (await read()).length;
+
+  /// Measured only against the exact current, static playable source. A
+  /// historical source mismatch remains count-only, not false current zero.
+  Future<ShadowingCompletionCoverage?> readVerifiedCurrentCoverage() async {
+    _validate();
+    if (kIsWeb || _storage.lease.owner == null) return null;
+    final receipts = await read();
+    const source = SpeakingShadowingData.allExercises;
+    if (source.isEmpty || source.first.sentences.isEmpty) return null;
+    final release = _releaseFor(source.first, {source.first.sentences.first.id});
+    if (release == null) return null;
+    final currentKeys = {
+      for (final exercise in source)
+        for (final sentence in exercise.sentences)
+          jsonEncode([release, exercise.id, sentence.id]),
+    };
+    if (currentKeys.isEmpty || receipts.any((receipt) =>
+        receipt.sourceRelease != release || !currentKeys.contains(receipt._key))) {
+      return null;
+    }
+    _validate();
+    return ShadowingCompletionCoverage(release, receipts.length, currentKeys.length);
+  }
 
   /// Call ONLY after the learner explicitly finishes the practice session
   /// and the screen has a playable, decoder-validated recording per supplied

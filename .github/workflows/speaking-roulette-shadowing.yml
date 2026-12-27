@@ -45,10 +45,11 @@ jobs:
             done
           done
           for width in 320 390; do
-            for frame in mic-error empty partial self-review pilot-consent pilot-review; do
+            for frame in mic-error empty partial self-review pilot-consent pilot-review saved-progress; do
               test -s "$SPEAKING_CAPTURE_DIR/$width-shadowing-$frame-fixture.png"
             done
           done
+          test -s "$SPEAKING_CAPTURE_DIR/320-shadowing-save-failure-fixture.png"
       - name: Upload fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

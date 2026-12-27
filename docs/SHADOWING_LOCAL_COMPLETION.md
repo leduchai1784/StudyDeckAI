@@ -21,6 +21,9 @@ with retry or explicitly finish session-only.
 
 `ShadowingCompletionStore().readCompletedSentenceCount()` is a strict
 historical distinct local confirmation count for Profile. It does not mix
-with the separate Forecast/Roulette original answer receipt count and must
-not be presented as a progress denominator, percentage or score absent
-current source parity.
+with the separate Forecast/Roulette original answer receipt count and is separate from the Forecast/Roulette answer count. Optional
+`readVerifiedCurrentCoverage()` returns measured completion only against
+exact currently playable static release and IDs; any historical release/ID
+mismatch, guest, or unsupported Web recording yields null measured coverage
+and preserves historical count. A verified source can report genuine zero;
+never infer pronunciation, proficiency or an official score.
