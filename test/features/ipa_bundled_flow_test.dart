@@ -60,10 +60,12 @@ void main() {
   late SupabaseClient catalogClient;
   late _BundledFixture player;
   final deviceCalls = <String>[];
+  var activePair = _pair;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     deviceCalls.clear();
+    activePair = _pair;
     player = _BundledFixture();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
@@ -86,20 +88,20 @@ void main() {
       if (request.url.path.endsWith('/ipa_categories')) {
         body = [
           {
-            'id': _pair.id,
-            'sound_pair_title': _pair.soundPairTitle,
-            'word_pair_label': _pair.wordPairLabel,
-            'description': _pair.description,
-            'total_questions': _pair.questions.length,
+            'id': activePair.id,
+            'sound_pair_title': activePair.soundPairTitle,
+            'word_pair_label': activePair.wordPairLabel,
+            'description': activePair.description,
+            'total_questions': activePair.questions.length,
             'sound_type': 'consonant',
           },
         ];
       } else if (request.url.path.endsWith('/ipa_questions')) {
         body = [
-          for (final q in _pair.questions)
+          for (final q in activePair.questions)
             {
               'id': q.id,
-              'category_id': _pair.id,
+              'category_id': activePair.id,
               'word_a': q.wordA,
               'ipa_a': q.ipaA,
               'word_b': q.wordB,
@@ -138,7 +140,7 @@ void main() {
           path: '/ipa',
           builder: (_, __) => ListeningIpaScreen(
                 progress: progress,
-                initialSoundPairId: _pair.id,
+                initialSoundPairId: activePair.id,
                 bundledPlayer: player,
               )),
     ]);
@@ -244,4 +246,31 @@ void main() {
     expect(find.byTooltip('Nghe lại đề'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final category in ['k-g-cold-vs-gold', 'm-n-mine-vs-nine']) {
+    testWidgets('stored V2 clip has exact category binding and completion gate for $category',
+        (tester) async {
+      activePair = IpaMockData.allCategories.firstWhere((p) => p.id == category);
+      await render(tester, 390);
+      final q = activePair.questions.first;
+      expect(find.text(IpaBundledCatalog.sourceLabel), findsOneWidget);
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers, isEmpty);
+      final speaker = find.byTooltip('Nghe từ cần chọn');
+      await tester.ensureVisible(speaker);
+      await tester.tap(speaker);
+      await tester.pump();
+      expect(player.calls.single.categoryId, category);
+      expect(player.calls.single.manifestVersion, 'v2');
+      expect(player.calls.single.questionId, q.id);
+      expect(player.calls.single.word, q.targetWord);
+      expect(deviceCalls, isEmpty);
+      expect(progress.attempts.single.answers, isEmpty);
+      player.finish();
+      await tester.pumpAndSettle();
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers, {q.id: q.targetWord});
+      expect(progress.localExactPracticeHistory, isEmpty);
+    });
+  }
 }
