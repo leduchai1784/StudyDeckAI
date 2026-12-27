@@ -45,61 +45,76 @@ void main() {
         EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
   }
 
-  for (final width in [320.0, 390.0]) {
-    for (final dark in [false, true]) {
-      testWidgets('CEFR launch owner before loader mount $width dark=$dark',
-          (tester) async {
-        tester.view.physicalSize = Size(width, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final router = GoRouter(
-            initialLocation: '/learning/vocabulary', routes: userRoutes);
-        addTearDown(router.dispose);
-        await tester.pumpWidget(MaterialApp.router(
-          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-          routerConfig: router,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(1.5)),
-            child: child!,
-          ),
-        ));
-        await settle(tester);
-        final entry = find.widgetWithText(InkWell, 'C1');
-        await tester.scrollUntilVisible(entry, 200,
-            scrollable: find.byType(Scrollable).first);
-        await tester.pumpAndSettle();
-        expect(entry.hitTestable(), findsOneWidget);
-        final a = FlashcardProgressService();
-        expect(await tester.runAsync(() => a.getDeckProgress('C1')), isNull);
-        await tester.tap(entry);
-        // No loader or flashcard has mounted after the first tap yet.
-        expect(find.byType(FlashcardReviewScreen), findsNothing);
-        expect(find.byType(VocabularyTopicLoader), findsNothing);
-        UserScope.instance.selectForTesting('cefr-catalog-entry-other-owner');
-        final b = FlashcardProgressService();
-        expect(await tester.runAsync(() => b.getDeckProgress('C1')), isNull);
-        await settle(tester);
-        final progress = await tester.runAsync(() => b.getDeckProgress('C1'));
-        expect(progress, isNull,
-            reason: 'A tap must not create B checkpoint. Current route: '
-                '${router.routerDelegate.currentConfiguration.last.matchedLocation}');
-        expect(find.byType(FlashcardReviewScreen), findsNothing);
-        await tester.tap(find.byTooltip('Quay lại'));
-        await settle(tester);
-        expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
-            '/learning/vocabulary');
-        expect(find.text('Từ vựng · CEFR'), findsOneWidget);
-        await tester.scrollUntilVisible(entry, 150,
-            scrollable: find.byType(Scrollable).first);
-        await tester.pumpAndSettle();
-        await tester.tap(entry.hitTestable());
-        await settle(tester);
-        expect(find.byType(FlashcardReviewScreen), findsOneWidget);
-        expect(await tester.runAsync(() => b.getDeckProgress('C1')), isNotNull);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-      });
-    }
+  for (final (width, dark, returnToA) in [
+    (320.0, false, false),
+    (320.0, true, false),
+    (390.0, false, false),
+    (390.0, true, false),
+    (390.0, true, true),
+  ]) {
+    testWidgets(
+        'CEFR launch owner before loader mount $width dark=$dark returnToA=$returnToA',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router =
+          GoRouter(initialLocation: '/learning/vocabulary', routes: userRoutes);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ));
+      await settle(tester);
+      final entry = find.widgetWithText(InkWell, 'C1');
+      await tester.scrollUntilVisible(entry, 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(entry.hitTestable(), findsOneWidget);
+      final a = FlashcardProgressService();
+      expect(await tester.runAsync(() => a.getDeckProgress('C1')), isNull);
+      await tester.tap(entry);
+      // No loader or flashcard has mounted after the first tap yet.
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+      expect(find.byType(VocabularyTopicLoader), findsNothing);
+      UserScope.instance.selectForTesting('cefr-catalog-entry-other-owner');
+      final b = FlashcardProgressService();
+      expect(await tester.runAsync(() => b.getDeckProgress('C1')), isNull);
+      if (returnToA) {
+        UserScope.instance.selectForTesting('cefr-catalog-entry-fixture');
+      }
+      final current = FlashcardProgressService();
+      await settle(tester);
+      final progress =
+          await tester.runAsync(() => current.getDeckProgress('C1'));
+      expect(progress, isNull,
+          reason:
+              'A stale tap must not create a new generation checkpoint. Current route: '
+              '${router.routerDelegate.currentConfiguration.last.matchedLocation}');
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+      expect(
+          find.textContaining('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await settle(tester);
+      expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+          '/learning/vocabulary');
+      expect(find.text('Từ vựng · CEFR'), findsOneWidget);
+      await tester.scrollUntilVisible(entry, 150,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(entry.hitTestable());
+      await settle(tester);
+      expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      expect(await tester.runAsync(() => current.getDeckProgress('C1')),
+          isNotNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
 }
