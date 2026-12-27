@@ -599,6 +599,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   Widget _buildReferencePage(BuildContext context) {
     final title = _test.title.isEmpty ? 'Listening' : _test.title;
+    final displayedPart = _part;
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(leading: const AppBackButton(tooltip: 'Đóng'), title: Text(title)),
@@ -622,8 +623,16 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           ? null
           : SafeArea(top: false, child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-              child: _part + 1 < _test.sections.length
-                  ? FilledButton(onPressed: () => _switchPart(_part + 1), child: const Text('Part tiếp theo'))
+              child: displayedPart + 1 < _test.sections.length
+                  ? FilledButton(
+                      onPressed: () {
+                        // Both taps before repaint still belong to the same
+                        // displayed Part, not to the newly selected one.
+                        if (_part != displayedPart) return;
+                        _switchPart(displayedPart + 1);
+                      },
+                      child: const Text('Part tiếp theo'),
+                    )
                   : OutlinedButton(onPressed: () => Navigator.maybePop(context), child: const Text('Về danh sách đề')),
             )),
     );
