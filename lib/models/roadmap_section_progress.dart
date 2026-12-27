@@ -122,6 +122,7 @@ class RoadmapProgressSnapshot {
     Map<OriginalPracticeSection, ProfileCoverageEvidence> originalPractice =
         const {},
     this.completion,
+    this.authoredDictation,
   }) : originalPractice = Map.unmodifiable(originalPractice),
        sections = Map.unmodifiable({
         for (final section in RoadmapSection.values)
@@ -135,6 +136,10 @@ class RoadmapProgressSnapshot {
   /// or the ordinary server-backed Grammar coverage.
   final Map<OriginalPracticeSection, ProfileCoverageEvidence> originalPractice;
   final CompletionProfileSnapshot? completion;
+
+  /// Profile-only latest retained coverage of the exact authored themes.
+  /// Kept separate from the bounded historical general Dictation counter.
+  final ProfileCoverageEvidence? authoredDictation;
 
   RoadmapSectionProgress operator [](RoadmapSection section) =>
       sections[section]!;
