@@ -241,7 +241,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         final router = GoRouter(initialLocation: '/local-profile', routes: [
-          GoRoute(path: '/local-profile', builder: (_, _) => const Scaffold(
+          GoRoute(path: '/local-profile', builder: (context, state) => const Scaffold(
             body: SingleChildScrollView(
               child: SkillEvidencePanel(history: [], historyUnavailable: false),
             ),
