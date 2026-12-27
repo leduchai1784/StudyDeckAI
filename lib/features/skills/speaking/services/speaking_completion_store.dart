@@ -1,0 +1,303 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/storage/user_scope.dart';
+import '../../../../core/storage/user_scoped_storage.dart';
+import '../data/speaking_forecast_repository.dart';
+import '../data/speaking_mock_data.dart';
+import '../models/speaking_model.dart';
+
+enum SpeakingCompletionKind { typed, recorded, typedAndRecorded }
+
+enum SpeakingCompletionWrite { saved, alreadySaved, guest, untracked }
+
+/// Local confirmation metadata only. It is not a score, proficiency estimate,
+/// answer transcript, recording, acoustic evidence, or cloud history.
+class SpeakingCompletionReceipt {
+  const SpeakingCompletionReceipt._({
+    required this.sourceRelease,
+    required this.topicId,
+    required this.promptId,
+    required this.part,
+    required this.confirmedAtUtc,
+    required this.kind,
+  });
+
+  final String sourceRelease, topicId, promptId;
+  final SpeakingPart part;
+  final DateTime confirmedAtUtc;
+  final SpeakingCompletionKind kind;
+
+  String get _key => jsonEncode([sourceRelease, topicId, part.name, promptId]);
+
+  Map<String, dynamic> _json() => {
+        'sourceRelease': sourceRelease,
+        'topicId': topicId,
+        'promptId': promptId,
+        'part': part.name,
+        'confirmedAtUtc': confirmedAtUtc.toIso8601String(),
+        'kind': kind.name,
+      };
+
+  static SpeakingCompletionReceipt _parse(Object? value) {
+    if (value is! Map<String, dynamic> ||
+        !_exact(value, {
+          'sourceRelease', 'topicId', 'promptId', 'part', 'confirmedAtUtc', 'kind',
+        }) ||
+        value['sourceRelease'] is! String ||
+        value['topicId'] is! String ||
+        value['promptId'] is! String ||
+        value['part'] is! String ||
+        value['confirmedAtUtc'] is! String ||
+        value['kind'] is! String) {
+      throw const FormatException('Invalid Speaking completion receipt');
+    }
+    final source = value['sourceRelease'] as String;
+    final topicId = value['topicId'] as String;
+    final promptId = value['promptId'] as String;
+    final part = _enumByName(SpeakingPart.values, value['part'] as String);
+    final kind = _enumByName(
+        SpeakingCompletionKind.values, value['kind'] as String);
+    final dateText = value['confirmedAtUtc'] as String;
+    final date = DateTime.tryParse(dateText);
+    if (part == null || kind == null || date == null || !date.isUtc ||
+        date.toIso8601String() != dateText ||
+        !_validStoredIdentity(source, topicId, promptId, part)) {
+      throw const FormatException('Invalid Speaking completion receipt');
+    }
+    return SpeakingCompletionReceipt._(
+      sourceRelease: source,
+      topicId: topicId,
+      promptId: promptId,
+      part: part,
+      confirmedAtUtc: date,
+      kind: kind,
+    );
+  }
+
+  static T? _enumByName<T extends Enum>(List<T> values, String name) {
+    for (final value in values) {
+      if (value.name == name) return value;
+    }
+    return null;
+  }
+}
+
+bool _exact(Map<String, dynamic> value, Set<String> keys) =>
+    value.length == keys.length && keys.every(value.containsKey);
+
+const _forecastSource = 'studydeck.catalog.v1.speaking_forecast';
+const _rouletteSource = 'studydeck.speaking.roulette.local.v1';
+final _hash = RegExp(r'^[a-f0-9]{64}$');
+final _forecastCompulsory = RegExp(r'^speaking_p1_compulsory_[1-9][0-9]*$');
+final _forecastPart1 = RegExp(r'^speaking_p1_t[1-9][0-9]*$');
+final _forecastPart23 = RegExp(r'^speaking_p23_t[1-9][0-9]*$');
+final _positive = RegExp(r'^[1-9][0-9]*$');
+final _roulettePrompt = RegExp(r'^roulette_[0-9]{2,6}$');
+
+bool _withNumber(String value, String prefix) =>
+    value.startsWith(prefix) && _positive.hasMatch(value.substring(prefix.length));
+
+bool _forecastIdentity(String topicId, String promptId, SpeakingPart part) {
+  if (topicId.length > 120 || promptId.length > 160) return false;
+  if (_forecastCompulsory.hasMatch(topicId) || _forecastPart1.hasMatch(topicId)) {
+    return part == SpeakingPart.part1 && _withNumber(promptId, '${topicId}_q');
+  }
+  if (!_forecastPart23.hasMatch(topicId)) return false;
+  return switch (part) {
+    SpeakingPart.part2 => promptId == '${topicId}_cue',
+    SpeakingPart.part3 => _withNumber(promptId, '${topicId}_p3_q'),
+    SpeakingPart.part1 => false,
+  };
+}
+
+bool _validStoredIdentity(
+    String release, String topicId, String promptId, SpeakingPart part) {
+  if (release.startsWith('$_forecastSource@')) {
+    return _hash.hasMatch(release.substring(_forecastSource.length + 1)) &&
+        _forecastIdentity(topicId, promptId, part);
+  }
+  if (release.startsWith('$_rouletteSource@')) {
+    return _hash.hasMatch(release.substring(_rouletteSource.length + 1)) &&
+        _roulettePrompt.hasMatch(promptId) && topicId == 'roulette_$promptId';
+  }
+  return false;
+}
+
+String _release(String source, List<List<Object>> projection) {
+  // Source is public catalog metadata, never the learner's submitted response.
+  // The full source digest distinguishes two revisions with reused prompt IDs.
+  projection.sort((a, b) {
+    final topic = (a[0] as String).compareTo(b[0] as String);
+    return topic != 0 ? topic : (a[1] as String).compareTo(b[1] as String);
+  });
+  final digest = sha256.convert(utf8.encode(jsonEncode(projection))).toString();
+  return '$source@$digest';
+}
+
+/// Verify the exact displayed question against the current playable source.
+/// Direct/fixture-only arbitrary route parameters never become a receipt.
+String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
+  final roulette = SpeakingMockData.rouletteCards;
+  for (final card in roulette) {
+    if (topic.id != 'roulette_${card.id}' || question.id != card.id) continue;
+    if (question.part != card.part || question.questionText != card.question ||
+        !listEquals(question.ideaHints, card.cuePoints) ||
+        (question.cueCardPrompts?.isNotEmpty ?? false)) {
+      return null;
+    }
+    if (roulette.isEmpty ||
+        roulette.any((item) => !_roulettePrompt.hasMatch(item.id)) ||
+        roulette.map((item) => item.id).toSet().length != roulette.length) {
+      return null;
+    }
+    return _release(_rouletteSource, [
+      for (final item in roulette)
+        ['roulette_${item.id}', item.id, item.part.name, item.question, item.cuePoints],
+    ]);
+  }
+
+  final topics = SpeakingForecastRepository.getAllTopics();
+  if (topics.length != 112 ||
+      topics.map((item) => item.id).toSet().length != topics.length) {
+    return null;
+  }
+  final entries = <List<Object>>[];
+  final seen = <String>{};
+  var matched = false;
+  for (final knownTopic in topics) {
+    for (final known in knownTopic.questions) {
+      if (!_forecastIdentity(knownTopic.id, known.id, known.part) ||
+          !seen.add(known.id) || known.questionText.trim().isEmpty ||
+          (known.part == SpeakingPart.part2 &&
+              !(known.cueCardPrompts?.isNotEmpty ?? false))) {
+        return null;
+      }
+      final points = known.cueCardPrompts ?? const <String>[];
+      entries.add([
+        knownTopic.id, known.id, known.part.name, known.questionText, points,
+      ]);
+      if (knownTopic.id == topic.id && known.id == question.id &&
+          known.part == question.part && known.questionText == question.questionText &&
+          listEquals(points, question.cueCardPrompts ?? const <String>[])) {
+        matched = true;
+      }
+    }
+  }
+  if (!matched || entries.length != 576) return null;
+  return _release(_forecastSource, entries);
+}
+
+class SpeakingCompletionStore {
+  SpeakingCompletionStore({UserScope? scope, UserLease? expectedLease})
+      : _expected = expectedLease,
+        _storage = UserScopedStorage(scope: expectedLease?.scope ?? scope);
+
+  /// One versioned preferences key inside the existing owner scope envelope.
+  static const storageKey = 'speaking.completion_receipts.v1';
+  static const _maxReceipts = 4096;
+  final UserLease? _expected;
+  final UserScopedStorage _storage;
+
+  void _validate({bool writing = false}) {
+    final expected = _expected;
+    if (expected != null) {
+      expected.validate(writing: writing);
+      if (expected.owner != _storage.lease.owner ||
+          expected.generation != _storage.lease.generation ||
+          !identical(expected.scope, _storage.lease.scope)) {
+        throw const UserScopeException();
+      }
+    }
+    _storage.lease.validate(writing: writing);
+  }
+
+  static List<SpeakingCompletionReceipt> _decode(String? raw) {
+    if (raw == null) return [];
+    if (raw.length > 2500000) {
+      throw const FormatException('Invalid Speaking completion store');
+    }
+    try {
+      final value = jsonDecode(raw);
+      if (value is! Map<String, dynamic> ||
+          !_exact(value, {'version', 'receipts'}) ||
+          value['version'] != 1 || value['receipts'] is! List ||
+          (value['receipts'] as List).length > _maxReceipts) {
+        throw const FormatException('Invalid Speaking completion store');
+      }
+      final result = <SpeakingCompletionReceipt>[];
+      final seen = <String>{};
+      for (final item in value['receipts'] as List) {
+        final receipt = SpeakingCompletionReceipt._parse(item);
+        if (!seen.add(receipt._key)) {
+          throw const FormatException('Duplicate Speaking completion receipt');
+        }
+        result.add(receipt);
+      }
+      return result;
+    } catch (_) {
+      throw const FormatException('Invalid Speaking completion store');
+    }
+  }
+
+  /// Strict, account-scoped historical count. A missing receipt is not a zero
+  /// score; denominator/current catalogue parity is a separate consumer decision.
+  Future<List<SpeakingCompletionReceipt>> read() async {
+    _validate();
+    if (_storage.lease.owner == null) return const [];
+    final receipts = await _storage.run(() async {
+      _validate();
+      return _decode((await _storage.open()).getString(storageKey));
+    });
+    _validate();
+    return List.unmodifiable(receipts);
+  }
+
+  Future<int> readCompletedPromptCount() async => (await read()).length;
+
+  /// Only the original, current source prompt and explicit confirmation
+  /// with typed words and/or a platform-prepared local recording qualify.
+  /// Caller must separately verify its own current screen/lease and media state.
+  Future<SpeakingCompletionWrite> record({
+    required SpeakingTopic topic,
+    required SpeakingQuestion question,
+    required bool typed,
+    required bool recorded,
+    required DateTime confirmedAt,
+  }) async {
+    _validate();
+    if (_storage.lease.owner == null) return SpeakingCompletionWrite.guest;
+    if (!typed && !recorded) return SpeakingCompletionWrite.untracked;
+    final release = _sourceFor(topic, question);
+    if (release == null) return SpeakingCompletionWrite.untracked;
+    final kind = typed && recorded
+        ? SpeakingCompletionKind.typedAndRecorded
+        : typed ? SpeakingCompletionKind.typed : SpeakingCompletionKind.recorded;
+    final receipt = SpeakingCompletionReceipt._(
+      sourceRelease: release, topicId: topic.id, promptId: question.id,
+      part: question.part, confirmedAtUtc: confirmedAt.toUtc(), kind: kind,
+    );
+    _validate(writing: true);
+    final outcome = await _storage.run(() async {
+      _validate(writing: true);
+      final prefs = await _storage.open();
+      final existing = _decode(prefs.getString(storageKey));
+      if (existing.any((item) => item._key == receipt._key)) {
+        return SpeakingCompletionWrite.alreadySaved;
+      }
+      if (existing.length >= _maxReceipts) {
+        throw StateError('Speaking completion receipt limit reached');
+      }
+      await prefs.setString(storageKey, jsonEncode({
+        'version': 1,
+        'receipts': [...existing.map((item) => item._json()), receipt._json()],
+      }));
+      _validate(writing: true);
+      return SpeakingCompletionWrite.saved;
+    });
+    _validate(writing: true);
+    return outcome;
+  }
+}
