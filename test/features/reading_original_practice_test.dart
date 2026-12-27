@@ -146,7 +146,18 @@ void main() {
       await tester.tap(finish);
       await tester.pumpAndSettle();
       expect(find.text('Tổng kết bài đọc'), findsOneWidget);
-      expect(find.text('Đúng 1/6 câu'), findsOneWidget);
+      // The summary intentionally restores its previous deep scroll offset.
+      // Bring the score card back into the viewport before verifying it.
+      final score = find.text('Đúng 1/6 câu');
+      await tester.scrollUntilVisible(
+        score,
+        -160,
+        scrollable: find
+            .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(score, findsOneWidget);
       await tapInList(find.text('Luyện lại'));
       expect(find.text('A library for bicycles'), findsOneWidget);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
