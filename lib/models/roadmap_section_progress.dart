@@ -7,6 +7,7 @@ enum RoadmapSection {
   writing,
   ielts,
   ipa,
+  dictation,
 }
 
 enum RoadmapProgressUnit {
