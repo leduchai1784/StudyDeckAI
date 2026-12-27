@@ -718,10 +718,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                         Text(_evaluationResult == null
                             ? 'Chưa có chấm điểm hay nhận xét AI.'
                             : 'Đã có nhận xét AI cho bản nháp này. Kết quả chỉ để luyện tập, chưa lưu điểm.'),
-                        if (widget.prompt.originalChart != null) ...[
+                        if (widget.prompt.originalChart case final chart?) ...[
                           const SizedBox(height: 12),
-                          const Text('Tự kiểm tra: nêu xu hướng chính, so sánh '
-                              'các tháng và dùng đúng số liệu trên biểu đồ.'),
+                          Text(chart.reviewHint),
                         ],
                         const Divider(height: 24),
                         SelectableText(_textController.text.trim()),
@@ -1026,13 +1025,14 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
           ),
           if (widget.prompt.originalChart case final chart?) ...[
             const SizedBox(height: 16),
-            WritingOriginalChart(chart: chart),
+            WritingOriginalChart(
+                key: const ValueKey('writing-original-visual'), chart: chart),
           ],
           if (_isPreview)
             const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                    'Nguồn đề chưa có hình biểu đồ/bản đồ. Đề này chỉ có thể xem trước.')),
+                    'Nguồn đề chưa có hình biểu đồ/bản đồ đã xác minh. Đề này chỉ có thể xem trước.')),
         ],
       ),
     );

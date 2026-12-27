@@ -1,8 +1,19 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/network/supabase_service.dart';
+import '../core/storage/user_scope.dart';
 import '../features/skills/listening/models/dictation_model.dart';
 import '../features/skills/listening/models/listening_test_model.dart';
+
+/// The smallest current IPA scoring identities needed for activity coverage.
+/// This deliberately excludes audio, examples, meanings and other lesson data.
+typedef IpaCoverageQuestion = ({
+  String wordA,
+  String wordB,
+  String targetWord,
+});
+
+typedef IpaCoverageCatalog = Map<String, Map<String, IpaCoverageQuestion>>;
 
 /// Loads public Listening catalog data (Cambridge tests, Dictation, IPA) from
 /// Supabase Data API using explicit ascending pagination and lazy detail fetches.
@@ -309,6 +320,108 @@ class ListeningService {
       // Never fall back to cached reference or bundled demo material.
       return null;
     }
+  }
+
+  /// Bounded current catalogue metadata for Profile only. The ordinary IPA
+  /// practice catalogue is account-visible, not an expert-score cohort.
+  /// Reject partial or ambiguous data instead of publishing a smaller total.
+  /// Never loads media, lesson explanations, or the full practice payload.
+  Future<IpaCoverageCatalog> fetchIpaProgressCatalog(UserLease lease) async {
+    lease.validate(writing: true);
+    const maxPairs = 64;
+    const maxQuestions = 800;
+    final categoriesResponse = await client
+        .from('ipa_categories')
+        .select('id,total_questions')
+        .order('id', ascending: true)
+        .limit(maxPairs + 1)
+        .count(CountOption.exact)
+        .retry(enabled: false)
+        .timeout(const Duration(seconds: 2));
+    lease.validate(writing: true);
+    final categories = categoriesResponse.data;
+    if (categories.isEmpty ||
+        categories.length > maxPairs ||
+        categoriesResponse.count != categories.length) {
+      throw const FormatException('IPA progress catalogue unavailable.');
+    }
+    final counts = <String, int>{};
+    var total = 0;
+    for (final row in categories) {
+      final id = row['id'];
+      final count = row['total_questions'];
+      if (row.length != 2 ||
+          id is! String ||
+          id.isEmpty ||
+          id != id.trim() ||
+          counts.containsKey(id) ||
+          count is! int ||
+          count < 1 ||
+          count > 100) {
+        throw const FormatException('Invalid IPA progress category.');
+      }
+      counts[id] = count;
+      total += count;
+    }
+    if (total > maxQuestions) {
+      throw const FormatException('IPA progress catalogue exceeds limit.');
+    }
+    final questionsResponse = await client
+        .from('ipa_questions')
+        .select('id,category_id,word_a,word_b,target_word')
+        .inFilter('category_id', counts.keys.toList())
+        .order('category_id', ascending: true)
+        .order('id', ascending: true)
+        .limit(total + 1)
+        .count(CountOption.exact)
+        .retry(enabled: false)
+        .timeout(const Duration(seconds: 2));
+    lease.validate(writing: true);
+    final rows = questionsResponse.data;
+    if (rows.length != total || questionsResponse.count != total) {
+      throw const FormatException('Truncated or changed IPA catalogue.');
+    }
+
+    final pairs = <String, Map<String, IpaCoverageQuestion>>{
+      for (final id in counts.keys) id: {},
+    };
+    final seen = <String>{};
+    for (final row in rows) {
+      final id = row['id'];
+      final category = row['category_id'];
+      final a = row['word_a'];
+      final b = row['word_b'];
+      final target = row['target_word'];
+      if (row.length != 5 ||
+          id is! String ||
+          id.isEmpty ||
+          id != id.trim() ||
+          !seen.add(id) ||
+          category is! String ||
+          !pairs.containsKey(category) ||
+          a is! String ||
+          a.trim().isEmpty ||
+          b is! String ||
+          b.trim().isEmpty ||
+          a.trim() == b.trim() ||
+          (target != a && target != b)) {
+        throw const FormatException('Invalid IPA progress question.');
+      }
+      pairs[category]![id] = (
+        wordA: a,
+        wordB: b,
+        targetWord: target as String,
+      );
+    }
+    for (final entry in pairs.entries) {
+      if (entry.value.length != counts[entry.key]) {
+        throw const FormatException('IPA pair coverage is incomplete.');
+      }
+    }
+    return Map.unmodifiable({
+      for (final entry in pairs.entries)
+        entry.key: Map<String, IpaCoverageQuestion>.unmodifiable(entry.value),
+    });
   }
 
   Future<List<IpaMinimalPairCategory>> fetchIpaCategories({

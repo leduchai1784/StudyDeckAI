@@ -51,14 +51,80 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SupabaseClient client;
   var requests = 0;
+  var expectedRequests = 0;
+  var catalogAvailable = false;
+  List<Map<String, Object>>? overrideCategories;
+  List<Map<String, Object>>? overrideQuestions;
+  var switchDuringFirstRead = false;
+  int? overrideCategoryCount;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('owner-a');
     requests = 0;
+    expectedRequests = 0;
+    catalogAvailable = false;
+    overrideCategories = null;
+    overrideQuestions = null;
+    switchDuringFirstRead = false;
+    overrideCategoryCount = null;
     client = SupabaseClient('https://ipa.invalid', 'fixture', httpClient:
-        MockClient((_) async {
+        MockClient((request) async {
       requests++;
-      return http.Response('{}', 503);
+      if (!catalogAvailable) return http.Response('{}', 503);
+      final path = request.url.path;
+      final query = request.url.queryParameters;
+      List<Map<String, Object>> rows;
+      if (path.endsWith('/ipa_categories')) {
+        expect(query['select'], 'id,total_questions');
+        expect(query['limit'], '65');
+        rows = overrideCategories ?? [
+          {'id': 'pair', 'total_questions': 2},
+          {'id': 'other-pair', 'total_questions': 1},
+          {'id': 'changed-pair', 'total_questions': 2},
+        ];
+        if (switchDuringFirstRead) {
+          UserScope.instance.selectForTesting('owner-b');
+          UserScope.instance.selectForTesting('owner-a');
+        }
+      } else if (path.endsWith('/ipa_questions')) {
+        expect(query['select'], 'id,category_id,word_a,word_b,target_word');
+        expect(query['limit'], '6');
+        rows = overrideQuestions ?? [
+          for (final q in pair.questions)
+            {
+              'id': q.id,
+              'category_id': pair.id,
+              'word_a': q.wordA,
+              'word_b': q.wordB,
+              'target_word': q.targetWord,
+            },
+          {
+            'id': 'other-question',
+            'category_id': 'other-pair',
+            'word_a': 'pin',
+            'word_b': 'bin',
+            'target_word': 'pin',
+          },
+          for (final q in pair.questions)
+            {
+              'id': 'changed-${q.id}',
+              'category_id': 'changed-pair',
+              'word_a': q.wordA,
+              'word_b': q.wordB,
+              'target_word': q.targetWord,
+            },
+        ];
+      } else {
+        throw StateError('Unexpected progress API: $path');
+      }
+      final count = path.endsWith('/ipa_categories')
+          ? overrideCategoryCount ?? rows.length
+          : rows.length;
+      return http.Response(jsonEncode(rows), 200, request: request,
+          headers: {
+            'content-type': 'application/json',
+            'content-range': '0-${rows.length - 1}/$count',
+          });
     }));
     ListeningService.overrideForTesting = ListeningService(client: client);
   });
@@ -66,7 +132,7 @@ void main() {
     ListeningService.overrideForTesting = null;
     UserScope.instance.selectForTesting(null);
     await client.dispose();
-    expect(requests, 0);
+    expect(requests, expectedRequests);
   });
 
   for (final full in [false, true]) {
@@ -192,6 +258,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('IPA Profile progress and historical detail at $width',
         (tester) async {
+      expectedRequests = 1;
       await tester.runAsync(() => _seed([_short()]));
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 844);
@@ -208,8 +275,15 @@ void main() {
           child: child!,
         ),
       ));
-      await tester.pumpAndSettle();
       final row = find.byKey(const ValueKey('learning-progress-Phân biệt âm IPA'));
+      final elapsed = Stopwatch()..start();
+      while (row.evaluate().isEmpty &&
+          elapsed.elapsed < const Duration(seconds: 6)) {
+        await tester.runAsync(() =>
+            Future<void>.delayed(const Duration(milliseconds: 25)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
       expect(find.descendant(of: row,
@@ -224,5 +298,177 @@ void main() {
       expect(find.textContaining('1/1 câu'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+  test('Known complete catalogue and no local originals is measured zero',
+      () async {
+    catalogAvailable = true;
+    expectedRequests = 2;
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
+    final ipa = result[RoadmapSection.ipa];
+    expect(ipa.state, RoadmapProgressState.measured);
+    expect(ipa.completed, 0);
+    expect(ipa.total, 3);
+    expect(ipa.fraction, 0);
+  });
+
+  test('A disputed current original cannot become measured zero', () async {
+    catalogAvailable = true;
+    expectedRequests = 2;
+    final storage = UserScopedStorage();
+    final raw = jsonEncode({
+      'version': 1,
+      'attempts': [
+        entry(_short()),
+        entry(attempt('conflicted-current', 2), conflict: true),
+      ],
+    });
+    await storage.run(
+        () async => (await storage.open()).setString('ipa_practice_v1', raw));
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
+    expect(result[RoadmapSection.ipa].state, RoadmapProgressState.countOnly);
+    expect(result[RoadmapSection.ipa].completed, 1);
+    expect(result[RoadmapSection.ipa].fraction, isNull);
+    expect(
+      await storage.run(
+          () async => (await storage.open()).getString('ipa_practice_v1')),
+      raw,
+    );
+  });
+
+  test('Truncated metadata keeps historical completion without a total',
+      () async {
+    catalogAvailable = true;
+    expectedRequests = 2;
+    overrideQuestions = [
+      {
+        'id': 'q1',
+        'category_id': 'pair',
+        'word_a': 'bad',
+        'word_b': 'bed',
+        'target_word': 'bad',
+      },
+    ];
+    await _seed([attempt('prior', 1)]);
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
+    final ipa = result[RoadmapSection.ipa];
+    expect(ipa.state, RoadmapProgressState.countOnly);
+    expect(ipa.completed, 1);
+    expect(ipa.fraction, isNull);
+  });
+
+  test('Duplicate or oversized catalogue fails before question fetch',
+      () async {
+    catalogAvailable = true;
+    expectedRequests = 2;
+    await _seed([attempt('prior', 1)]);
+    for (final categories in [
+      [
+        {'id': 'pair', 'total_questions': 2},
+        {'id': 'pair', 'total_questions': 2},
+      ],
+      [
+        for (var i = 0; i < 65; i++)
+          {'id': 'pair-$i', 'total_questions': 10},
+      ],
+    ]) {
+      overrideCategories = categories;
+      final result = await MaterialProgressRepository(currentIpaCoverage: true)
+          .loadRoadmapProgress();
+      expect(result[RoadmapSection.ipa].state, RoadmapProgressState.countOnly);
+      expect(result[RoadmapSection.ipa].completed, 1);
+    }
+  });
+
+  test('Server cap cannot silently shrink a valid-looking category list',
+      () async {
+    catalogAvailable = true;
+    expectedRequests = 1;
+    overrideCategoryCount = 4;
+    await _seed([attempt('prior', 1)]);
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
+    expect(result[RoadmapSection.ipa].state, RoadmapProgressState.countOnly);
+    expect(result[RoadmapSection.ipa].completed, 1);
+  });
+
+  test('Owner generation switch during metadata never reads questions',
+      () async {
+    catalogAvailable = true;
+    expectedRequests = 1;
+    switchDuringFirstRead = true;
+    final raw = await _seed([attempt('prior', 1)]);
+    final repository = MaterialProgressRepository(currentIpaCoverage: true);
+    await expectLater(
+      repository.loadRoadmapProgress(),
+      throwsA(isA<UserScopeException>()),
+    );
+    final storage = UserScopedStorage();
+    expect(
+      await storage.run(
+          () async => (await storage.open()).getString('ipa_practice_v1')),
+      raw,
+    );
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Current IPA exact distinct coverage at $width dark=$dark',
+          (tester) async {
+        catalogAvailable = true;
+        expectedRequests = 2;
+        final raw = await tester.runAsync(() => _seed([
+          attempt('zero-score-original', 1, zero: true),
+          attempt('duplicate-retake', 2),
+          inPair(attempt('obsolete', 3), 'changed-pair'),
+          inPair(attempt('child-only', 4, parentId: 'prior'), 'other-pair'),
+          _short(),
+        ]));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final router =
+            GoRouter(initialLocation: '/profile/progress', routes: userRoutes);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        final row =
+            find.byKey(const ValueKey('learning-progress-Phân biệt âm IPA'));
+        final elapsed = Stopwatch()..start();
+        while (row.evaluate().isEmpty &&
+            elapsed.elapsed < const Duration(seconds: 6)) {
+          await tester.runAsync(() =>
+              Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(row);
+        expect(
+          find.descendant(of: row, matching: find.text('1/3 cặp âm hoàn thành')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: row, matching: find.text('33%')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        final storage = UserScopedStorage();
+        expect(
+          await tester.runAsync(() => storage.run(
+              () async => (await storage.open()).getString('ipa_practice_v1'))),
+          raw,
+        );
+      });
+    }
   }
 }
