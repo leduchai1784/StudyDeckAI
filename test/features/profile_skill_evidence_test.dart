@@ -402,6 +402,36 @@ void main() {
     });
   }
 
+  test('PostgREST schema status distinguishes exact codes, denial, empty and zero',
+      () async {
+    await signIn('source-status-transport');
+    final service = SkillEvidenceService(Supabase.instance.client);
+    const missing = {'42P01', '42703', 'PGRST204', 'PGRST205'};
+    for (final code in [
+      ...missing, '42501', 'PGRST301', 'PGRST000', 'XX000',
+    ]) {
+      cloudErrors['reading'] = code;
+      final evidence = await service.reading();
+      expect(evidence.unavailable, isTrue, reason: code);
+      expect(evidence.schemaUnavailable, missing.contains(code), reason: code);
+      expect(evidence.correct, isNull, reason: code);
+      expect(evidence.total, isNull, reason: code);
+    }
+    cloudErrors.clear();
+    final empty = await service.reading();
+    expect(empty.unavailable, isFalse);
+    expect(empty.schemaUnavailable, isFalse);
+    expect(empty.correct, isNull);
+    // New authentication generation must not re-use the original service.
+    await signIn('score-zero-transport');
+    await expectLater(service.reading(), throwsA(isA<UserScopeException>()));
+    final zero = await SkillEvidenceService(Supabase.instance.client).reading();
+    expect(zero.unavailable, isFalse);
+    expect(zero.schemaUnavailable, isFalse);
+    expect(zero.correct, 0);
+    expect(zero.total, 6);
+  });
+
   for (final width in [320.0, 390.0]) {
     testWidgets('Shared score source absent is distinct from denial, local zero and empty at $width',
         (tester) async {
