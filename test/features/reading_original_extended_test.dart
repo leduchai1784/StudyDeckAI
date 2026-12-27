@@ -13,7 +13,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('extended practice has three independent passages and 40 exact keys', () {
-    final questions = ReadingOriginalExtended.questions;
+    const questions = ReadingOriginalExtended.questions;
     expect(ReadingOriginalExtended.passages.length, 3);
     expect(ReadingOriginalExtended.titles.toSet().length, 3);
     expect(questions.length, 40);

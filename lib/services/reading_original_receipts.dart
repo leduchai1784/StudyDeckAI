@@ -42,7 +42,7 @@ class ReadingOriginalReceipt {
     if (!_validId.hasMatch(attemptId)) {
       throw const FormatException('Invalid original Reading attempt ID');
     }
-    final questions = ReadingOriginalExtended.questions;
+    const questions = ReadingOriginalExtended.questions;
     for (final entry in answers.entries) {
       if (entry.key < 0 ||
           entry.key >= questions.length ||
