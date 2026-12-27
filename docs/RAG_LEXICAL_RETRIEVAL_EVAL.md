@@ -1,5 +1,7 @@
 # Tutor lexical retrieval V2, authored source fixture evaluation
 
+**Historical three-note V1 corpus scope.** This report's counts and original fixture labels remain unchanged after the separate [seven-note corpus V2 expansion](RAG_CORPUS_V2.md). Do not interpret the lexical version label as the later corpus version.
+
 The pilot remains one explicitly approved account at a time on the canonical Web origin with an expiry. The three original StudyDeck notes and their IDs, revisions, aliases, and text remain byte-for-field unchanged. V2 does not index imported curricula, private learner messages, assessment keys, or external textbooks.
 
 ## Retrieval change
