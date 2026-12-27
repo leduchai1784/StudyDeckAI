@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
@@ -16,6 +17,8 @@ import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.da
 import 'package:studydeck_ai/features/grammar/screens/grammar_lesson_detail_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
+import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 
 import 'catalog_fixture.dart';
 
@@ -56,12 +59,12 @@ void main() {
   }
 
   Future<GoRouter> open(WidgetTester tester, double width, double scale,
-      {GlobalKey? captureKey, ThemeData? theme}) async {
+      {GlobalKey? captureKey, ThemeData? theme, bool guest = false}) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
-    UserScope.instance.selectForTesting('direct-grammar-$width-$scale');
+    UserScope.instance.selectForTesting(guest ? null : 'direct-grammar-$width-$scale');
     addTearDown(() => UserScope.instance.selectForTesting(null));
     GrammarLessonsRepository.instance.clearCache();
     final actualLesson = userRoutes
@@ -136,6 +139,49 @@ void main() {
       }
     });
   }
+
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Grammar catalog launch retains owner before mount $width dark:$dark',
+          (tester) async {
+        final router = await open(tester, width, 1.5,
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme);
+        await tap(tester, find.byKey(const ValueKey('grammar-part-1')));
+        final entry = find.byKey(ValueKey('grammar-lesson-$firstId'));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        UserScope.instance.selectForTesting('grammar-launch-owner-b');
+        await settle(tester);
+        expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+        expect(tester.widget<StudyTimeRoutePhase>(
+            find.byType(StudyTimeRoutePhase)).active, isFalse);
+        expect(await tester.runAsync(() => GrammarScoreRepository().readHistory()), isEmpty);
+        expect(await tester.runAsync(() => GrammarStudyCheckpointRepository().load()), isNull);
+        router.pop();
+        await settle(tester);
+        await tap(tester, entry);
+        expect(find.text('Phiên đăng nhập đã thay đổi.'), findsNothing);
+        expect(tester.widget<StudyTimeRoutePhase>(
+            find.byType(StudyTimeRoutePhase)).active, isTrue);
+        expect(await tester.runAsync(() => GrammarScoreRepository().readHistory()), isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
+
+  testWidgets('Grammar catalog guest can intentionally enter public lesson',
+      (tester) async {
+    await open(tester, 320, 1.5, guest: true);
+    await tap(tester, find.byKey(const ValueKey('grammar-part-1')));
+    await tap(tester, find.byKey(ValueKey('grammar-lesson-$firstId')));
+    expect(find.text('Phiên đăng nhập đã thay đổi.'), findsNothing);
+    expect(tester.widget<StudyTimeRoutePhase>(
+        find.byType(StudyTimeRoutePhase)).active, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   for (final (width, scale) in [
     (320.0, 1.0), (390.0, 1.0), (320.0, 1.5), (390.0, 1.5)

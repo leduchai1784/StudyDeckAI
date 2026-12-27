@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/storage/user_scope.dart';
 import '../../../models/vocabulary_catalog.dart';
+import '../../learning/vocabulary_topic_launch.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
@@ -137,7 +138,15 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
         await context.push(lesson.route);
       } else {
         // Destination uses its normal current catalog/exact-section checks.
-        await context.push(lesson.route, extra: extra);
+        await context.push(
+          lesson.route,
+          extra: lesson.route == '/grammar/lesson' && extra is Map
+              ? {...extra, 'launchLease': lease}
+              : lesson.route == '/ielts-topic' &&
+                      extra is VocabularyTopicSummary
+                  ? VocabularyTopicLaunch(extra, lease)
+                  : extra,
+        );
       }
       if (mounted && lease.isCurrent) await widget.onReturned?.call();
     }

@@ -10,6 +10,7 @@ import '../../../models/vocabulary_catalog.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../learning/vocabulary_topic_launch.dart';
 import '../services/ai_rule_suggestion.dart';
 
 /// One real rule suggestion at a time. No ranking claim or provider request.
@@ -179,7 +180,16 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         await context.push<void>(lesson.route);
       } else {
         if (!mounted) return;
-        await context.push<void>(lesson.route, extra: lesson.extra);
+        // Bind the original owner only to the transient route payload.
+        // The recommendation itself retains its raw catalog identity so
+        // eligibility/identity rechecks never compare or persist a lease.
+        final extra = lesson.route == '/grammar/lesson' &&
+                launch is Map<String, dynamic>
+            ? {...launch, 'launchLease': _lease}
+            : lesson.route == '/ielts-topic' && launch is VocabularyTopicSummary
+                ? VocabularyTopicLaunch(launch, _lease)
+                : launch;
+        await context.push<void>(lesson.route, extra: extra);
       }
       if (_owns(request)) setState(() => _result = null);
     } on TimeoutException {

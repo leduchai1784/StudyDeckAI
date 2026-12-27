@@ -24,6 +24,8 @@ import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
+import '../../../models/vocabulary_catalog.dart';
+import '../../learning/vocabulary_topic_launch.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
 import '../widgets/home_situation_card.dart';
@@ -411,6 +413,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final firstLesson =
         !hasContinuing && !hasReview && !personalChoice ? data.firstLesson : null;
     final launch = firstLesson?.extra;
+    // Bind a displayed lesson to the same owner generation as its Home data.
+    final lessonOwner = data.ownerLease ?? UserScope.instance.capture();
     final readingReview = launch is ReadingReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
@@ -551,8 +555,23 @@ class _HomeFoundationState extends State<HomeFoundation> {
       } else if (firstLesson != null && readingReview != null) {
         await openReadingReview(readingReview, firstLesson);
       } else if (firstLesson != null) {
-        await context.push(firstLesson.route, extra: firstLesson.extra);
-        if (context.mounted) await onActivityReturned?.call();
+        if (!lessonOwner.isCurrent ||
+            !identical(data.firstLesson, firstLesson)) {
+          return;
+        }
+        final extra = firstLesson.extra;
+        await context.push(
+          firstLesson.route,
+          extra: firstLesson.route == '/grammar/lesson' && extra is Map
+              ? {...extra, 'launchLease': lessonOwner}
+              : firstLesson.route == '/ielts-topic' &&
+                      extra is VocabularyTopicSummary
+                  ? VocabularyTopicLaunch(extra, lessonOwner)
+                  : extra,
+        );
+        if (context.mounted && lessonOwner.isCurrent) {
+          await onActivityReturned?.call();
+        }
       } else {
         context.go('/learning');
       }

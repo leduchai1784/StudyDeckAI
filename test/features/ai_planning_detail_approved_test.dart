@@ -150,7 +150,10 @@ void main() {
     await tester.ensureVisible(lesson);
     await tester.tap(lesson);
     await tester.pumpAndSettle();
-    expect(opened, {'lessonId': 'fixture-grammar'});
+    final payload = Map<String, Object?>.from(opened!);
+    expect(payload.remove('launchLease'),
+        isA<UserLease>().having((lease) => lease.isCurrent, 'current', isTrue));
+    expect(payload, {'lessonId': 'fixture-grammar'});
     expect(find.text('Fixture lesson route'), findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
