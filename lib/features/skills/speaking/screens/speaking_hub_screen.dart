@@ -1,9 +1,17 @@
+import 'dart:async';
+
 import '../../../../shared/responsive/responsive_builder.dart';
+import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import '../data/speaking_forecast_repository.dart';
+import '../data/studydeck_speaking_starter_data.dart';
+import '../services/speaking_completion_store.dart';
+import '../services/speaking_mode_progress_controller.dart';
+import 'speaking_practice_screen.dart';
 import '../models/speaking_model.dart';
 import 'speaking_shadowing_library_screen.dart';
 import 'speaking_part1_compulsory_screen.dart';
@@ -22,6 +30,51 @@ class SpeakingHubScreen extends StatefulWidget {
 class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   late final Future<void> _catalog = SpeakingForecastRepository.ensureLoaded();
   bool _openingAi = false;
+  bool _openingStarter = false;
+  final _starterProgress = SpeakingModeProgressController<SpeakingCompletionCoverage>(
+      (lease) => SpeakingCompletionStore(expectedLease: lease).readVerifiedStarterCoverage());
+
+  @override
+  void initState() {
+    super.initState();
+    _starterProgress.addListener(_starterProgressChanged);
+    unawaited(_starterProgress.refresh());
+  }
+
+  void _starterProgressChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _starterProgress.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openStarter() async {
+    if (_openingStarter || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final lease = UserScope.instance.capture();
+    _openingStarter = true;
+    try {
+      await Navigator.push<void>(context, MaterialPageRoute(
+        settings: activeStudyRouteSettings,
+        builder: (_) => SpeakingPracticeScreen(
+          topic: StudyDeckSpeakingStarterData.topic,
+          launchLease: lease,
+        ),
+      ));
+    } finally {
+      _openingStarter = false;
+      if (mounted) await _starterProgress.refresh();
+    }
+  }
+
+  String _starterSubtitle() {
+    final value = _starterProgress.value;
+    final total = StudyDeckSpeakingStarterData.topic.questions.length;
+    if (value == null || value.total != total) return 'Chưa xác định · $total câu';
+    return 'Đã xác nhận ${value.completed}/$total câu';
+  }
 
   void _openAi() {
     if (!mounted || _openingAi) return;
@@ -99,6 +152,18 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                     color: AppColors.of(context).onSurfaceVariant,
                     letterSpacing: 0.8,
                   ),
+            ),
+            const SizedBox(height: AppSpace.s12),
+
+            // Independent local authored starter, direct to the three questions.
+            _buildActionTile(
+              context,
+              icon: Icons.record_voice_over_outlined,
+              iconBgColor: LearnHub.mint,
+              iconColor: LearnHub.ink,
+              title: 'StudyDeck · Khởi động nói',
+              subtitle: _starterSubtitle(),
+              onTap: _openStarter,
             ),
             const SizedBox(height: AppSpace.s12),
 
