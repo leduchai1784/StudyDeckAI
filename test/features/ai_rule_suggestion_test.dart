@@ -58,6 +58,15 @@ void main() {
           builder: (_, __) => AiToolDetailScreen(
               tool: AiTool.recommendation, ruleSuggestionLoader: loader),
         ),
+        GoRoute(
+          path: '/ai',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/recommendation'),
+              child: const Text('Mở lại gợi ý'),
+            ),
+          ),
+        ),
         GoRoute(path: '/', builder: (_, __) => const Text('Trang chủ fixture')),
         GoRoute(
             path: '/learning',
@@ -352,6 +361,94 @@ void main() {
     await tap(tester, 'Mở bài gợi ý');
     expect(reads, 4);
     expect(opens, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('expired recommendation can return and reopen for new owner at $width',
+        (tester) async {
+      final scope = UserScope.instance;
+      final owners = <String?>[];
+      var opens = 0;
+      final router = await render(tester, width: width, loader: (lease) async {
+        owners.add(lease.owner);
+        return _candidate(lease.owner!);
+      }, onOpen: (_) => opens++);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(owners, ['ai-rule-fixture']);
+      expect(find.text('Bài ai-rule-fixture'), findsOneWidget);
+      final staleCatalog = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Tự chọn học liệu')).onPressed!;
+      final staleOpen = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Mở bài gợi ý')).onPressed!;
+
+      scope.selectForTesting('different-owner');
+      staleCatalog();
+      staleOpen();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/recommendation');
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.text('Đăng nhập để xem gợi ý theo thiết lập của bạn.'), findsNothing);
+      expect(find.text('Tự chọn học liệu'), findsNothing);
+      expect(find.text('Bài ai-rule-fixture'), findsNothing);
+      expect(find.text('Tìm bài gợi ý'), findsNothing);
+      expect(opens, 0);
+
+      // Even A -> B -> A must not resurrect the original owner lease.
+      scope.selectForTesting('ai-rule-fixture');
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      scope.selectForTesting('different-owner');
+      final recovery = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Về không gian AI')).onPressed!;
+      recovery();
+      recovery();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ai');
+      await tap(tester, 'Mở lại gợi ý');
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsNothing);
+      expect(find.text('Tìm bài gợi ý'), findsOneWidget);
+      expect(find.text('Bài ai-rule-fixture'), findsNothing);
+      recovery(); // Disposed callback has no effect on fresh detail.
+      await tester.pumpAndSettle();
+      expect(find.text('Tìm bài gợi ý'), findsOneWidget);
+      expect(find.text('Mở lại gợi ý'), findsNothing);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(owners, ['ai-rule-fixture', 'different-owner']);
+      expect(find.text('Bài different-owner'), findsOneWidget);
+      await tap(tester, 'Mở bài gợi ý');
+      expect(owners, ['ai-rule-fixture', 'different-owner', 'different-owner']);
+      expect(opens, 1);
+      expect(find.text('Bài học fixture'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      // Exercise the same recovery from a detail pushed by the AI tab:
+      // release the old reservation before switching to the existing tab.
+      scope.selectForTesting('third-owner');
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      await tap(tester, 'Về không gian AI');
+      expect(router.state.uri.path, '/ai');
+      expect(find.text('Mở lại gợi ý'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('actual guest retains catalog access without private rule lookup',
+      (tester) async {
+    UserScope.instance.selectForTesting(null);
+    var reads = 0;
+    final router = await render(tester, loader: (_) async {
+      reads++;
+      return _candidate('unexpected');
+    });
+    expect(find.text('Đăng nhập để xem gợi ý theo thiết lập của bạn.'), findsOneWidget);
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsNothing);
+    expect(find.text('Về không gian AI'), findsNothing);
+    expect(find.text('Tìm bài gợi ý'), findsNothing);
+    await tap(tester, 'Tự chọn học liệu');
+    expect(router.state.uri.path, '/learning');
+    expect(reads, 0);
     expect(tester.takeException(), isNull);
   });
 

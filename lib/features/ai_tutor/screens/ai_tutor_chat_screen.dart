@@ -59,6 +59,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   late UserLease _draftLease;
   String _inactiveDraft = '';
   bool get _ragAvailable => _ragLease?.isCurrent ?? false;
+  bool get _hasOwner => _draftLease.isCurrent && _draftLease.owner != null;
+  bool get _canCompose => _hasOwner && _aiService.isAvailable;
 
   // Danh sách câu hỏi gợi ý chuẩn theo 4 kỹ năng IELTS (Listening, Speaking, Reading, Writing)
   @override
@@ -146,7 +148,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         // Preserve ordinary entry's existing one-time auto-send only when
         // its draft was neither edited nor cleared. Materials never auto-send.
         if (_textController.text == prompt &&
-            _aiService.isAvailable &&
+            _canCompose &&
             widget.initialMode != 'studydeck_materials' &&
             _selectedMode != 'studydeck_materials') {
           _sendMessage(prompt, mode: widget.initialMode ?? _selectedMode);
@@ -191,7 +193,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   Future<void> _sendMessage(String text, {String? mode}) async {
-    if (!_aiService.isAvailable ||
+    if (!_canCompose ||
         text.trim().isEmpty ||
         aiTutorPromptTooLong(text) ||
         _isLoading ||
@@ -292,6 +294,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       _onUserChanged();
       return;
     }
+    if (!_hasOwner) return;
     const materials = 'studydeck_materials';
     // Suggestions already open before an account switch may outlive access.
     if (mode == materials && !_ragAvailable) return;
@@ -340,6 +343,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _confirmClearHistory() {
+    if (!_hasOwner || _historyLoading || _isLoading) return;
     final lease = _draftLease;
     final request = _requestId;
     final service = _aiService;
@@ -443,13 +447,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         actions: [
           IconButton(
               tooltip: 'Lịch sử hội thoại',
-              onPressed: _historyLoading || _historyLoadFailed
+              onPressed: !_hasOwner || _historyLoading || _historyLoadFailed
                   ? null
                   : _showHistory,
               icon: const Icon(Icons.history_rounded)),
           IconButton(
               tooltip: 'Hội thoại mới',
-              onPressed: _isLoading || _historyLoading
+              onPressed: !_hasOwner || _isLoading || _historyLoading
                   ? null
                   : messages.isEmpty && !_historyLoadFailed
                       ? () => _textController.clear()
@@ -504,6 +508,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _showHistory() {
+    if (!_hasOwner || _historyLoading || _historyLoadFailed) return;
     final lease = _draftLease;
     final messages = _aiService.messages;
     showModalBottomSheet<void>(
@@ -524,7 +529,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     Text('Lịch sử hội thoại',
                         style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: AppSpace.s16),
-                    if (!lease.isCurrent || messages.isEmpty)
+                    if (!lease.isCurrent)
+                      const Text('Phiên đăng nhập đã thay đổi.')
+                    else if (messages.isEmpty)
                       const Text('Chưa có tin nhắn đã lưu.'),
                     for (final message in lease.isCurrent
                         ? messages
@@ -609,7 +616,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 label: 'Hỏi đáp',
                 key: const ValueKey('ai-tutor-mode-chat'),
                 selected: !materials,
-                onPressed: !_isLoading
+                onPressed: _hasOwner && !_isLoading
                     ? () {
                         if (materials) _selectMode('all');
                       }
@@ -651,6 +658,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _showSuggestions() {
+    if (!_canCompose || _historyLoading || _historyLoadFailed || _isLoading) {
+      return;
+    }
     _focusNode.unfocus();
     final lease = _draftLease;
     final materials = _selectedMode == 'studydeck_materials';
@@ -677,7 +687,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         sheetMaterials ?? (_selectedMode == 'studydeck_materials');
     bool canPick() =>
         lease.isCurrent &&
-        _aiService.isAvailable &&
+        lease.owner != null &&
+        _canCompose &&
         !_historyLoading &&
         !_historyLoadFailed &&
         !_isLoading &&
@@ -846,7 +857,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       );
 
   Widget _buildInputBar() {
-    final available = _aiService.isAvailable;
+    final hasOwner = _hasOwner;
+    final available = _canCompose;
     final ready = available && !_historyLoading && !_historyLoadFailed;
     final canSend =
         ready && (_selectedMode != 'studydeck_materials' || _ragAvailable);
@@ -865,7 +877,14 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!available) ...[
+            if (!hasOwner) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text('Đăng nhập để gửi câu hỏi cho AI Tutor.',
+                    style: Theme.of(context).textTheme.bodySmall),
+              ),
+              const SizedBox(height: AppSpace.s8),
+            ] else if (!available) ...[
               Text(
                   'AI Tutor hiện chưa khả dụng. Bạn có thể xem lịch sử đã lưu.',
                   style: Theme.of(context).textTheme.bodySmall),

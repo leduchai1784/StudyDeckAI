@@ -82,6 +82,28 @@ void main() {
           lessThan(tester.getTopLeft(recommendation).dy));
       expect(tester.getTopLeft(agent).dx,
           closeTo(tester.getTopLeft(recommendation).dx, 0.1));
+      // One discoverable button for each card, not nested duplicates.
+      final semantics = tester.ensureSemantics();
+      try {
+        for (final label in ['Lộ trình học', 'Gợi ý bài học']) {
+          await tester.ensureVisible(find.text(label));
+          await tester.pumpAndSettle();
+          final nodes = find.semantics.byLabel(RegExp(label)).evaluate();
+          expect(nodes, hasLength(1));
+          final node = nodes.single;
+          expect(node.flagsCollection.isButton, isTrue);
+          expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+          tester.semantics.tap(find.semantics.byLabel(RegExp(label)));
+          await tester.pumpAndSettle();
+          expect(tester.widget<AiToolDetailScreen>(
+              find.byType(AiToolDetailScreen)).tool,
+              label == 'Lộ trình học' ? AiTool.agent : AiTool.recommendation);
+          router.pop();
+          await tester.pumpAndSettle();
+        }
+      } finally {
+        semantics.dispose();
+      }
       await tester.ensureVisible(find.text('Gợi ý bài học'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gợi ý bài học'));

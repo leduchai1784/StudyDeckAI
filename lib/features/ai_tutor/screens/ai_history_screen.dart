@@ -48,6 +48,14 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
   Future<void> _load() async {
     final lease = _lease;
     if (!lease.isCurrent) return;
+    if (lease.owner == null) {
+      setState(() {
+        _messages = const [];
+        _loading = false;
+        _error = false;
+      });
+      return;
+    }
     setState(() {
       _loading = true;
       _error = false;
@@ -82,9 +90,14 @@ class _AiHistoryScreenState extends State<AiHistoryScreen> {
                 'Hội thoại của tài khoản này trên thiết bị. Tin mới nhất hiển thị trước.',
           ),
           const SizedBox(height: AppSpace.s16),
-          if (active && _loading)
+          if (!active || lease.owner == null)
+            const LearningStatePanel(
+              kind: LearningStateKind.unauthorized,
+              message: 'Đăng nhập để xem lịch sử hội thoại của bạn.',
+            )
+          else if (_loading)
             const LearningStatePanel(kind: LearningStateKind.loading)
-          else if (active && _error)
+          else if (_error)
             LearningStatePanel(kind: LearningStateKind.error, onRetry: _load)
           else ...[
             if (messages.isEmpty)
