@@ -22,12 +22,14 @@ class MaterialProgressRepository {
   MaterialProgressRepository(
       {FlashcardProgressService? flashcards,
       CloudLearningCatalog? catalog,
-      this.loadIpa = true})
+      this.loadIpa = true,
+      this.currentIpaCoverage = false})
       : flashcards = flashcards ?? FlashcardProgressService(),
         catalog = catalog ?? CloudLearningCatalog.instance;
   final FlashcardProgressService flashcards;
   final CloudLearningCatalog catalog;
   final bool loadIpa;
+  final bool currentIpaCoverage;
   final lease = UserScope.instance.capture();
 
   /// The same local strict historical-ID scan used by Home. Do not hydrate
@@ -287,9 +289,7 @@ class MaterialProgressRepository {
 
   /// Read-only overview. An existing activity ledger is not a full catalog.
   /// Return a percentage only when completion IDs and catalog IDs correspond.
-  Future<RoadmapProgressSnapshot> loadRoadmapProgress({
-    bool currentIpaCoverage = false,
-  }) async {
+  Future<RoadmapProgressSnapshot> loadRoadmapProgress() async {
     lease.validate();
     if (lease.owner == null) return RoadmapProgressSnapshot({});
     final sections = <RoadmapSection, RoadmapSectionProgress>{};

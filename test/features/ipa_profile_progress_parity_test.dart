@@ -303,8 +303,8 @@ void main() {
       () async {
     catalogAvailable = true;
     expectedRequests = 2;
-    final result = await MaterialProgressRepository()
-        .loadRoadmapProgress(currentIpaCoverage: true);
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
     final ipa = result[RoadmapSection.ipa];
     expect(ipa.state, RoadmapProgressState.measured);
     expect(ipa.completed, 0);
@@ -325,8 +325,8 @@ void main() {
     });
     await storage.run(
         () async => (await storage.open()).setString('ipa_practice_v1', raw));
-    final result = await MaterialProgressRepository()
-        .loadRoadmapProgress(currentIpaCoverage: true);
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
     expect(result[RoadmapSection.ipa].state, RoadmapProgressState.countOnly);
     expect(result[RoadmapSection.ipa].completed, 1);
     expect(result[RoadmapSection.ipa].fraction, isNull);
@@ -351,8 +351,8 @@ void main() {
       },
     ];
     await _seed([attempt('prior', 1)]);
-    final result = await MaterialProgressRepository()
-        .loadRoadmapProgress(currentIpaCoverage: true);
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
     final ipa = result[RoadmapSection.ipa];
     expect(ipa.state, RoadmapProgressState.countOnly);
     expect(ipa.completed, 1);
@@ -375,8 +375,8 @@ void main() {
       ],
     ]) {
       overrideCategories = categories;
-      final result = await MaterialProgressRepository()
-          .loadRoadmapProgress(currentIpaCoverage: true);
+      final result = await MaterialProgressRepository(currentIpaCoverage: true)
+          .loadRoadmapProgress();
       expect(result[RoadmapSection.ipa].state, RoadmapProgressState.countOnly);
       expect(result[RoadmapSection.ipa].completed, 1);
     }
@@ -388,8 +388,8 @@ void main() {
     expectedRequests = 1;
     overrideCategoryCount = 4;
     await _seed([attempt('prior', 1)]);
-    final result = await MaterialProgressRepository()
-        .loadRoadmapProgress(currentIpaCoverage: true);
+    final result = await MaterialProgressRepository(currentIpaCoverage: true)
+        .loadRoadmapProgress();
     expect(result[RoadmapSection.ipa].state, RoadmapProgressState.countOnly);
     expect(result[RoadmapSection.ipa].completed, 1);
   });
@@ -400,9 +400,9 @@ void main() {
     expectedRequests = 1;
     switchDuringFirstRead = true;
     final raw = await _seed([attempt('prior', 1)]);
-    final repository = MaterialProgressRepository();
+    final repository = MaterialProgressRepository(currentIpaCoverage: true);
     await expectLater(
-      repository.loadRoadmapProgress(currentIpaCoverage: true),
+      repository.loadRoadmapProgress(),
       throwsA(isA<UserScopeException>()),
     );
     final storage = UserScopedStorage();
