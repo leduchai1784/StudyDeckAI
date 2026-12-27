@@ -14,6 +14,8 @@ import '../../../../app/theme.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../models/speaking_shadowing_model.dart';
+import '../data/studydeck_shadowing_audio_data.dart';
+import '../services/shadowing_reference_audio.dart';
 import '../services/shadowing_audio_pilot.dart';
 import '../services/shadowing_self_review.dart';
 import '../services/shadowing_completion_store.dart';
@@ -31,10 +33,13 @@ class ShadowingPilotFixture extends InheritedWidget {
 
 class SpeakingShadowingScreen extends StatefulWidget {
   final ShadowingExercise exercise;
+  @visibleForTesting
+  final ShadowingReferenceAudio Function()? referenceAudioFactory;
 
   const SpeakingShadowingScreen({
     super.key,
     required this.exercise,
+    this.referenceAudioFactory,
   });
 
   @override
@@ -48,6 +53,11 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   late final _completionStore = ShadowingCompletionStore(expectedLease: _privateMedia.lease);
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
+  ShadowingReferenceAudio? _referencePlayer;
+  StreamSubscription<void>? _referenceEvents;
+  Completer<void>? _referenceCompleted;
+  final _sampleHeardIds = <String>{};
+  bool get _bundledModel => StudyDeckShadowingAudioData.isBundledExercise(widget.exercise.id);
 
   int _currentIndex = 0;
   bool _isPlayingNative = false;
@@ -218,12 +228,12 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   void initState() {
     super.initState();
     UserScope.instance.addListener(_sessionChanged);
-    _ttsReady = _initTts();
+    _ttsReady = _bundledModel ? Future.value(false) : _initTts();
     _initAudioPlayer();
 
     // Auto-play sentence on screen open
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_current && widget.exercise.sentences.isNotEmpty) {
+      if (_current && !_bundledModel && widget.exercise.sentences.isNotEmpty) {
         _playNativeAudio();
       }
     });
@@ -264,7 +274,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
     try {
-      _flutterTts.stop();
+      if (!_bundledModel) _flutterTts.stop();
+      unawaited(_disposeReference());
       _audioPlayer.stop();
       _audioPlayer.dispose();
       _audioRecorder.dispose();
@@ -276,7 +287,11 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       widget.exercise.sentences[_currentIndex];
 
   Future<void> _playNativeAudio() async {
-    if (!_current || _busy || widget.exercise.sentences.isEmpty) return;
+    if (!_current || _busy || _summaryOpen || widget.exercise.sentences.isEmpty) return;
+    if (_bundledModel) {
+      await _playBundledModel();
+      return;
+    }
     final token = ++_ttsRequest;
     final sentence = _currentSentence;
     bool current() => _current && !_busy && token == _ttsRequest &&
@@ -333,11 +348,93 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     }
   }
 
+  Future<void> _disposeReference() async {
+    final player = _referencePlayer;
+    final events = _referenceEvents;
+    final completion = _referenceCompleted;
+    _referencePlayer = null;
+    _referenceEvents = null;
+    _referenceCompleted = null;
+    if (completion != null && !completion.isCompleted) completion.complete();
+    try { await events?.cancel(); } catch (_) {}
+    if (player != null) {
+      try { await player.stop().timeout(const Duration(seconds: 3)); } catch (_) {}
+      try { await player.dispose().timeout(const Duration(seconds: 3)); } catch (_) {}
+    }
+  }
+
+  Future<void> _playBundledModel() async {
+    final token = ++_ttsRequest;
+    final sentence = _currentSentence;
+    bool current() => _current && !_busy && !_summaryOpen &&
+        token == _ttsRequest && sentence.id == _currentSentence.id;
+    if (!current()) return;
+    setState(() {
+      _isPlayingNative = true;
+      _isPlayingUser = false;
+      _ttsError = null;
+    });
+    try {
+      await _disposeReference();
+      await _audioPlayer.stop();
+      if (!current()) return;
+      final asset = StudyDeckShadowingAudioData.assetFor(widget.exercise, sentence);
+      if (asset == null) throw StateError('Unknown reference');
+      await verifyShadowingReferenceAsset(sentence.id, asset)
+          .timeout(const Duration(seconds: 8));
+      if (!current()) return;
+      final player = widget.referenceAudioFactory?.call() ??
+          ShadowingBundledReferenceAudio();
+      final completion = Completer<void>();
+      _referencePlayer = player;
+      _referenceCompleted = completion;
+      var resumed = false;
+      var ended = false;
+      var failed = false;
+      _referenceEvents = player.completed.listen((_) {
+        if (current() && resumed && !completion.isCompleted &&
+            identical(player, _referencePlayer)) {
+          ended = true;
+          completion.complete();
+        }
+      }, onError: (Object _) {
+        if (current() && !completion.isCompleted &&
+            identical(player, _referencePlayer)) {
+          failed = true;
+          completion.complete();
+        }
+      });
+      await player.prepare(asset).timeout(const Duration(seconds: 8));
+      if (!current()) return;
+      await player.resume().timeout(const Duration(seconds: 5));
+      if (!current()) return;
+      resumed = true;
+      await completion.future.timeout(const Duration(seconds: 30));
+      // A resume return, stop, timeout or stale event is not playback evidence.
+      if (current() && failed) throw StateError('Reference playback failed');
+      if (current() && ended) _sampleHeardIds.add(sentence.id);
+    } on TimeoutException {
+      if (current()) setState(() => _ttsError =
+          'Bản đọc có sẵn không phản hồi. Hãy thử lại.');
+    } catch (_) {
+      if (current()) setState(() => _ttsError =
+          'Không phát được bản đọc US có sẵn. Hãy thử lại.');
+    } finally {
+      if (current()) {
+        await _disposeReference();
+        if (current()) setState(() => _isPlayingNative = false);
+      }
+    }
+  }
+
   Future<void> _stopNativeAudio() async {
     final token = ++_ttsRequest;
-    try {
-      await _flutterTts.stop().timeout(const Duration(seconds: 3));
-    } catch (_) {}
+    await _disposeReference();
+    if (!_bundledModel) {
+      try {
+        await _flutterTts.stop().timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
     if (mounted && token == _ttsRequest) {
       setState(() => _isPlayingNative = false);
     }
@@ -539,7 +636,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
   void _openSentence(int index, {bool playModel = true}) {
     if (!_current || _busy || index < 0 || index >= widget.exercise.sentences.length) return;
-    if (!playModel) {
+    if (!playModel || _bundledModel) {
       unawaited(_stopNativeAudio());
       unawaited(_audioPlayer.stop());
     }
@@ -551,8 +648,9 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
       _ttsError = null;
       _recordSeconds = 0;
       _isPlayingUser = false;
+      if (_bundledModel) _isPlayingNative = false;
     });
-    if (playModel) unawaited(_playNativeAudio());
+    if (playModel && !_bundledModel) unawaited(_playNativeAudio());
   }
 
   void _nextSentence(int displayedIndex) {
@@ -923,12 +1021,13 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
           Row(children: [
             Expanded(
               child: Text(
-                'Máy đọc · ${_selectedAccent == 'en-GB' ? 'UK' : 'US'} · '
-                '${_speechRate == 0.44 ? '1.0x' : '0.75x'}',
+                _bundledModel ? 'Bản đọc máy US có sẵn · 1.0x' :
+                    'Máy đọc · ${_selectedAccent == 'en-GB' ? 'UK' : 'US'} · '
+                    '${_speechRate == 0.44 ? '1.0x' : '0.75x'}',
                 style: type.labelMedium?.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
-            IconButton(
+            if (!_bundledModel) IconButton(
               tooltip: 'Cài đặt giọng đọc',
               onPressed: _busy ? null : _showVoiceSettings,
               icon: const Icon(Icons.settings_outlined),
@@ -937,14 +1036,16 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
           const SizedBox(height: 4),
           Text(sentence.englishText,
               style: type.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text(sentence.phonetic,
+          if (sentence.phonetic.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(sentence.phonetic,
               style: AppTheme.ipaStyle(
                 context: context,
                 fontSize: 13,
                 color: colors.onSurfaceVariant,
                 fontWeight: FontWeight.normal,
               )),
+          ],
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
@@ -970,12 +1071,17 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 (_isPlayingNative ? _stopNativeAudio : _playNativeAudio),
             icon: Icon(_isPlayingNative ? Icons.stop_rounded :
                 Icons.volume_up_rounded),
-            label: Text(_isPlayingNative ? 'Dừng phát' : 'Nghe lại câu mẫu'),
+            label: Text(_isPlayingNative ? 'Dừng phát' :
+                (_bundledModel && !_sampleHeardIds.contains(sentence.id)
+                    ? 'Nghe câu mẫu' : 'Nghe lại câu mẫu')),
             style: OutlinedButton.styleFrom(
                 foregroundColor: colors.onSurface,
                 minimumSize: const Size(0, 44),
                 side: BorderSide(color: colors.outline)),
           ),
+          if (_bundledModel && _sampleHeardIds.contains(sentence.id))
+            Text('Đã nghe trọn câu mẫu', style: type.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant)),
           if (_ttsError != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
