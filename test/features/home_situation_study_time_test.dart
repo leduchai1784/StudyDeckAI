@@ -132,13 +132,84 @@ void main() {
           expect(observer.active.value, isTrue);
           await advance(10);
 
-          root.currentState!.pop();
-          await tester.pumpAndSettle();
+          if (situation) {
+            final current = HomeSituation.forDate(now);
+            final answer = find.descendant(
+                of: exercise, matching: find.text(current.phrase));
+            await tester.ensureVisible(answer);
+            await tester.tap(answer);
+            await tester.pumpAndSettle();
+            expect(find.text('Xong'), findsOneWidget);
+            expect(observer.active.value, isTrue);
+            await tester.ensureVisible(find.text('Xong'));
+            await tester.tap(find.text('Xong'));
+            await tester.pumpAndSettle();
+          } else {
+            Future<void> tap(Finder target) async {
+              await tester.ensureVisible(target);
+              await tester.tap(target);
+              await tester.pumpAndSettle();
+            }
+
+            await tap(find.byKey(const ValueKey('reading-original-questions')));
+            for (var i = 0; i < 5; i++) {
+              await tap(find.text('Câu tiếp'));
+            }
+            await tap(find.text('Nộp bài'));
+            expect(find.text('Còn 6 câu bỏ trống.'), findsOneWidget);
+            expect(observer.active.value, isFalse);
+            await advance(10);
+            await tap(find.descendant(
+                of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
+            expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+            expect(find.text('Đúng 0/6 câu'), findsOneWidget);
+            expect(observer.active.value, isFalse,
+                reason: 'Viewing only a score must not be credited as study');
+            await advance(10);
+            final review = find.byKey(
+                const ValueKey('reading-original-review-question-0'));
+            await tester.scrollUntilVisible(
+              review,
+              120,
+              scrollable: find.descendant(
+                of: find.byKey(const PageStorageKey('reading-original-summary')),
+                matching: find.byType(Scrollable),
+              ).first,
+            );
+            await tap(review);
+            expect(find.text('Ôn đáp án'), findsOneWidget);
+            expect(observer.active.value, isTrue);
+            await advance(10);
+            final passage = find.text('Xem đoạn bài đọc');
+            await tester.scrollUntilVisible(
+              passage,
+              120,
+              scrollable: find.descendant(
+                of: find.byKey(
+                    const ValueKey('reading-original-focused-review-0')),
+                matching: find.byType(Scrollable),
+              ).first,
+            );
+            await tap(passage);
+            expect(find.text('Bài đọc'), findsOneWidget);
+            expect(observer.active.value, isTrue);
+            await advance(10);
+            await tap(find.byTooltip('Quay lại'));
+            expect(find.text('Ôn đáp án'), findsOneWidget);
+            expect(observer.active.value, isTrue);
+            await tap(find.byTooltip('Quay lại'));
+            expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+            expect(observer.active.value, isFalse);
+            await advance(10);
+            root.currentState!.pop();
+            await tester.pumpAndSettle();
+          }
           expect(entry, findsOneWidget);
           expect(observer.active.value, isFalse);
           await advance(10);
           await tester.runAsync(() async {
-            expect((await ledger.today()).milliseconds, 20000);
+            expect((await ledger.today()).milliseconds,
+                situation ? 20000 : 40000);
             expect(await ledger.recordedDays(),
                 {StudyTimeLedger.dateKey(now)});
           });
