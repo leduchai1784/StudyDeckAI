@@ -54,7 +54,9 @@ void main() {
         expect(request.method, 'GET');
         reads++;
         if (failCatalog) {
-          return http.Response('Unavailable', 503, request: request);
+          return http.Response(jsonEncode({'message': 'Unavailable'}), 400,
+              request: request,
+              headers: {'content-type': 'application/json; charset=utf-8'});
         }
         final List<Map<String, dynamic>> rows;
         if (request.url.pathSegments.last == 'courses') {
@@ -359,7 +361,7 @@ void main() {
           await mountEntry(tester, width, dark, shot: shot, scale: scale);
           final suffix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
           final search = find.byType(TextField);
-          await tester.enterText(search, 'Community Centre Visits');
+          await tester.enterText(search, 'Community Centre');
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pumpAndSettle();
           expect(find.text('Community Centre Visits'), findsOneWidget);
