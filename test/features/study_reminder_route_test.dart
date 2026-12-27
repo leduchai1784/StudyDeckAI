@@ -30,43 +30,47 @@ void main() {
   testWidgets('Settings reminder route opens, remains passive and returns',
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    UserScope.instance.selectForTesting('reminder-route-fixture');
-    final platform = FakeStudyReminderPlatform()..install();
-    addTearDown(platform.uninstall);
-    final router = GoRouter(initialLocation: '/settings', routes: userRoutes);
-    addTearDown(router.dispose);
-    tester.view.physicalSize = const Size(320, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(ProviderScope(
-      child: MaterialApp.router(
-        theme: AppTheme.lightTheme,
-        routerConfig: router,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.5)),
-          child: child!,
+    try {
+      UserScope.instance.selectForTesting('reminder-route-fixture');
+      final platform = FakeStudyReminderPlatform()..install();
+      addTearDown(platform.uninstall);
+      final router = GoRouter(initialLocation: '/settings', routes: userRoutes);
+      addTearDown(router.dispose);
+      tester.view.physicalSize = const Size(320, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp.router(
+          theme: AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
         ),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    final entry = find.text('Nhắc nhở học tập');
-    await tester.ensureVisible(entry);
-    await tester.tap(entry);
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/settings/reminders');
-    expect(find.byType(StudyReminderScreen), findsOneWidget);
-    expect(find.text('Đang tắt'), findsOneWidget);
-    expect(platform.count('requestPermission'), 0);
-    expect(platform.count('enable'), 0);
-    await tester.tap(find.byTooltip('Quay lại'));
-    await tester.pumpAndSettle();
-    expect(find.byType(StudyReminderScreen), findsNothing);
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(platform.count('requestPermission'), 0);
-    expect(tester.takeException(), isNull);
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      final entry = find.text('Nhắc nhở học tập');
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/settings/reminders');
+      expect(find.byType(StudyReminderScreen), findsOneWidget);
+      expect(find.text('Đang tắt'), findsOneWidget);
+      expect(platform.count('requestPermission'), 0);
+      expect(platform.count('enable'), 0);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StudyReminderScreen), findsNothing);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(platform.count('requestPermission'), 0);
+      expect(tester.takeException(), isNull);
+    } finally {
+      // Flutter verifies debug globals before registered test teardown runs.
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }
