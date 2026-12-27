@@ -140,7 +140,7 @@ String _release(String source, List<List<Object>> projection) {
 /// Verify the exact displayed question against the current playable source.
 /// Direct/fixture-only arbitrary route parameters never become a receipt.
 String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
-  final roulette = SpeakingMockData.rouletteCards;
+  const roulette = SpeakingMockData.rouletteCards;
   for (final card in roulette) {
     if (topic.id != 'roulette_${card.id}' || question.id != card.id) continue;
     if (question.part != card.part || question.questionText != card.question ||

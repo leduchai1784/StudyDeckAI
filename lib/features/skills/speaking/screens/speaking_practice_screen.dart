@@ -1072,7 +1072,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ],
               _buildRecordingSection(),
               const SizedBox(height: 14),
-              const Text(_privacy, textAlign: TextAlign.center),
+              Text(_privacy, textAlign: TextAlign.center),
               const SizedBox(height: 8),
             ] else ...[
               Text('Câu trả lời của bạn',
