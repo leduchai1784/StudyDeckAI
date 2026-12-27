@@ -61,11 +61,13 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
   String? _currentPart;
   int _readinessRevision = 0, _bookRevision = 0, _detailRevision = 0;
   bool _checkingScoring = false;
+  Object? _scoringFailure;
   bool _openingScoredExam = false;
   bool _openedFromHome = false;
   _ReadyReading? _ready;
   final _bookReady = <String, _ReadyReading>{};
   final _bookChecked = <String>{};
+  final _bookFailures = <String, Object>{};
   final _publicRequests = <(String, int), Future<List<ReadingCatalogPassage>>>{};
 
   List<ReadingCatalogPassage> get _sections => _passages ?? const [];
@@ -225,12 +227,14 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     ++_readinessRevision;
     _ready = null;
     _checkingScoring = false;
+    _scoringFailure = null;
   }
 
   void _invalidateBookScoring() {
     ++_bookRevision;
     _bookReady.clear();
     _bookChecked.clear();
+    _bookFailures.clear();
   }
 
   void _scoringOwnerChanged() {
@@ -293,9 +297,28 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
           }
         } catch (_) {
           // Missing content or authorization never turns into a scored entry.
+          // Allow an explicit recheck; transient transport failures must not
+          // strand the learner on a blank slot until changing screens.
+          if (mounted && revision == _bookRevision && lease.isCurrent) {
+            setState(() => _bookFailures[item.id] = Object());
+          }
         }
       }());
     }
+  }
+
+  void _retryBookScoring(ReadingCatalogItem item, Object failure) {
+    if (!mounted || _book != item.book || _selected != null ||
+        !identical(_bookFailures[item.id], failure)) {
+      return;
+    }
+    // Consume this failure before starting another request. Old callbacks,
+    // including double taps or callbacks from a previous book, are inert.
+    setState(() {
+      _bookFailures.remove(item.id);
+      _bookChecked.remove(item.id);
+    });
+    _checkBookScoring();
   }
 
   Future<void> _checkScoring(
@@ -303,7 +326,10 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
     final lease = UserScope.instance.capture();
     if (!_candidate(item) || lease.owner == null) return;
     final revision = ++_readinessRevision;
-    setState(() => _checkingScoring = true);
+    setState(() {
+      _checkingScoring = true;
+      _scoringFailure = null;
+    });
     try {
       final ready = await _resolveScoring(item, passages, lease);
       if (mounted && revision == _readinessRevision && lease.isCurrent) {
@@ -311,11 +337,25 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
       }
     } catch (_) {
       // Content, key eligibility and authorization each fail closed to preview.
+      if (mounted && revision == _readinessRevision && lease.isCurrent) {
+        setState(() => _scoringFailure = Object());
+      }
     } finally {
       if (mounted && revision == _readinessRevision) {
         setState(() => _checkingScoring = false);
       }
     }
+  }
+
+  void _retryDetailScoring(Object failure) {
+    final item = _selected;
+    final passages = _passages;
+    if (!mounted || !_openedFromHome || _checkingScoring ||
+        !identical(_scoringFailure, failure) ||
+        item == null || passages == null) {
+      return;
+    }
+    unawaited(_checkScoring(item, passages));
   }
 
   Future<void> _openScoredExam({_ReadyReading? candidate,
@@ -431,6 +471,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
 
   Widget _exercise() {
     final colors = AppColors.of(context);
+    final scoringFailure = _scoringFailure;
     final section = _sections.isEmpty
         ? null
         : _sections.firstWhere((p) => p.id == _currentPart,
@@ -444,10 +485,19 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
           Text(_openedFromHome && _checkingScoring
                   ? 'Đang xác minh khả năng chấm đề.'
                   : _openedFromHome && _ready == null
-                      ? 'Đề chỉ xem · Không chấm điểm hoặc lưu tiến độ.'
+                      ? scoringFailure != null
+                          ? 'Đề chỉ xem · Chưa xác minh được chấm điểm.'
+                          : 'Đề chỉ xem · Không chấm điểm hoặc lưu tiến độ.'
                       : 'Xem trước · Không chấm điểm',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleSmall),
+          if (_openedFromHome && scoringFailure != null &&
+              !_checkingScoring) ...[
+            const SizedBox(height: 6),
+            SecondaryButton(
+                label: 'Kiểm tra lại chấm điểm',
+                onPressed: () => _retryDetailScoring(scoringFailure)),
+          ],
           if (_openedFromHome && _ready != null)
             const Text('Lựa chọn xem trước không chuyển sang lượt thi.',
                 textAlign: TextAlign.center),
@@ -840,40 +890,60 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
 
   Widget _scoreSlot(ReadingCatalogItem item) {
     final ready = _bookReady[item.id];
-    // Reserve the same accessible button height in checking/unavailable
-    // states; no dormant score button, semantics, or invented eligibility.
+    final failure = _bookFailures[item.id];
+    final pending = _bookChecked.contains(item.id) &&
+        ready == null && failure == null;
+    // Keep the same position for checking, retry and verified scoring.
+    // No dormant score button or invented eligibility for a failed check.
     return LayoutBuilder(builder: (context, bounds) {
       final theme = Theme.of(context);
-      final style = theme.filledButtonTheme.style;
       const states = <WidgetState>{};
-      final padding = (style?.padding?.resolve(states) ??
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 14))
-          .resolve(Directionality.of(context));
-      final painter = TextPainter(
-        text: TextSpan(
-          text: 'Làm đề 40 câu',
-          style: style?.textStyle?.resolve(states) ?? theme.textTheme.labelLarge,
-        ),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        locale: Localizations.maybeLocaleOf(context),
-      )..layout(maxWidth: math.max(1.0, bounds.maxWidth - padding.horizontal));
+      double actionHeight(String label, ButtonStyle? style) {
+        final padding = (style?.padding?.resolve(states) ??
+                const EdgeInsets.symmetric(horizontal: 20, vertical: 14))
+            .resolve(Directionality.of(context));
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: style?.textStyle?.resolve(states) ?? theme.textTheme.labelLarge,
+          ),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout(maxWidth: math.max(1.0, bounds.maxWidth - padding.horizontal));
+        final height = math.max(
+          math.max(48.0, style?.minimumSize?.resolve(states)?.height ?? 48.0),
+          painter.height + padding.vertical,
+        ).ceilToDouble();
+        painter.dispose();
+        return height;
+      }
+
       final height = math.max(
-        math.max(48.0, style?.minimumSize?.resolve(states)?.height ?? 48.0),
-        painter.height + padding.vertical,
-      ).ceilToDouble();
-      painter.dispose();
+        actionHeight('Làm đề 40 câu', theme.filledButtonTheme.style),
+        actionHeight('Kiểm tra lại chấm điểm', theme.outlinedButtonTheme.style),
+      );
       return SizedBox(
         width: double.infinity,
         height: height,
-        child: ready == null || !ready.lease.isCurrent
-            ? null
-            : PrimaryButton(
+        child: ready != null && ready.lease.isCurrent
+            ? PrimaryButton(
                 label: 'Làm đề 40 câu',
                 onPressed: _openingScoredExam
                     ? null
                     : () => _openScoredExam(candidate: ready, item: item),
-              ),
+              )
+            : failure != null
+                ? SecondaryButton(
+                    label: 'Kiểm tra lại chấm điểm',
+                    onPressed: () => _retryBookScoring(item, failure),
+                  )
+                : pending
+                    ? Center(
+                        child: Text('Đang kiểm tra…',
+                            style: theme.textTheme.bodySmall),
+                      )
+                    : null,
       );
     });
   }
