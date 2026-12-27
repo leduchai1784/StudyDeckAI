@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'app/app.dart';
 import 'core/network/supabase_service.dart';
 import 'core/di/service_locator.dart';
+import 'features/notifications/services/study_reminder_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,5 +18,6 @@ void main() async {
     return;
   }
   await setupServiceLocator();
+  StudyReminderService.instance.start();
   runApp(const StudyDeckApp());
 }
