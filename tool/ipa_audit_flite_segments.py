@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline lexical Segment QA for the eleven exact stored IPA source categories.
+"""Offline lexical Segment QA for the twelve exact stored IPA source categories.
 
 Requires libflite 2.2 + CMU US slt shared libraries. No network, audio files,
 learner content, or external provider. This checks engine phone labels, not
@@ -25,6 +25,7 @@ EXPECTED = {
     "f-p-fan-vs-pan": {"f", "p"},
     "so-vs-show": {"s", "sh"},
     "tank-vs-thank": {"t", "th"},
+    "i-vs-ee-it-vs-eat": {"ih", "iy"},
 }
 
 def source_pairs():
@@ -38,11 +39,13 @@ def source_pairs():
             continue
         rows = re.findall(
             r"IpaQuestion\(\s*id: '([^']+)',\s*wordA: '([^']+)',"
-            r"\s*ipaA: '[^']+',\s*wordB: '([^']+)',"
+            r"\s*ipaA: '[^']+',\s*wordB: '((?:\\'|[^'])+)',"
             r"\s*ipaB: '[^']+',\s*targetWord: '[^']+'", questions)
         if len(rows) != 10 or len({row[0] for row in rows}) != 10:
             raise ValueError(f"Incomplete exact category: {category}")
-        categories[category] = rows
+        categories[category] = [
+            (qid, a, b.replace("\\'", "'")) for qid, a, b in rows
+        ]
     if set(categories) != set(EXPECTED):
         raise ValueError("Missing exact source category")
     return categories
@@ -73,7 +76,7 @@ def run():
     cache = {}
 
     def phones(word):
-        if not re.fullmatch(r"[a-z]+", word):
+        if word != "he's" and not re.fullmatch(r"[a-z]+", word):
             raise ValueError("Not a single lowercase common-word input")
         if word not in cache:
             utterance = f.flite_synth_text(word.encode("ascii"), voice)

@@ -41,7 +41,9 @@ class IpaBundledCatalog {
   static const manifestV3Path = 'assets/audio/ipa_sd_v3_manifest.json';
   static const manifestV3Sha256 = 'f753ff920b463273f70b4195d2db94cc6fdc692f34c18c7fe6e256f6eedec7e3';
 
+  // V4 bank *format* is also used by later exact source versions.
   static const Map<String, _V4BankDefinition> _v4Banks = {
+    'i-vs-ee-it-vs-eat': (path: 'assets/audio/ipa_sd_v5_i-vs-ee-it-vs-eat.json', sha: 'bfa09be7550b9f65ed3233b007e269db5c5dd1d883e63556249fa69ab9281022'),
     'wet-vs-wait': (path: 'assets/audio/ipa_sd_v4_wet-vs-wait.json', sha: 'e8d939540bc14a71b3b518ee75e541339dd7707a524919216cacecd48252b010'),
     'f-h-fat-vs-hat': (path: 'assets/audio/ipa_sd_v4_f-h-fat-vs-hat.json', sha: 'a87c9622376c8aab78428f0d0ffea2631d7fb874dccdbbb12b446e032cc66096'),
     'f-p-fan-vs-pan': (path: 'assets/audio/ipa_sd_v4_f-p-fan-vs-pan.json', sha: 'bf2f866918a1854411b9c4b8585370062988ed21724b139061e61fde3f8b3fb5'),
@@ -223,10 +225,25 @@ class IpaBundledCatalog {
         'tank_vs_thank_q10': (a: 'oat', ipaA: '/oʊt/', b: 'oath', ipaB: '/oʊθ/', target: 'oath'),
       },
     ),
+    'i-vs-ee-it-vs-eat': (
+      title: '/ɪ/ – /iː/', label: 'it / eat', version: 'v5',
+      questions: {
+        'i_vs_ee_it_vs_eat_q1': (a: 'it', ipaA: '/ɪt/', b: 'eat', ipaB: '/iːt/', target: 'it'),
+        'i_vs_ee_it_vs_eat_q2': (a: 'bin', ipaA: '/bɪn/', b: 'bean', ipaB: '/biːn/', target: 'bean'),
+        'i_vs_ee_it_vs_eat_q3': (a: 'his', ipaA: '/hɪz/', b: 'he\'s', ipaB: '/hiːz/', target: 'his'),
+        'i_vs_ee_it_vs_eat_q4': (a: 'sit', ipaA: '/sɪt/', b: 'seat', ipaB: '/siːt/', target: 'seat'),
+        'i_vs_ee_it_vs_eat_q5': (a: 'fill', ipaA: '/fɪl/', b: 'feel', ipaB: '/fiːl/', target: 'fill'),
+        'i_vs_ee_it_vs_eat_q6': (a: 'sick', ipaA: '/sɪk/', b: 'seek', ipaB: '/siːk/', target: 'seek'),
+        'i_vs_ee_it_vs_eat_q7': (a: 'sin', ipaA: '/sɪn/', b: 'seen', ipaB: '/siːn/', target: 'sin'),
+        'i_vs_ee_it_vs_eat_q8': (a: 'tin', ipaA: '/tɪn/', b: 'teen', ipaB: '/tiːn/', target: 'teen'),
+        'i_vs_ee_it_vs_eat_q9': (a: 'hip', ipaA: '/hɪp/', b: 'heap', ipaB: '/hiːp/', target: 'hip'),
+        'i_vs_ee_it_vs_eat_q10': (a: 'dip', ipaA: '/dɪp/', b: 'deep', ipaB: '/diːp/', target: 'deep'),
+      },
+    ),
   };
 
   static String _assetPath(String version, String category, String word) {
-    if (version == 'v4') {
+    if (version == 'v4' || version == 'v5') {
       return _v4Banks[category]?.path ?? (throw const FormatException('IPA bank category'));
     }
     if (version == 'v3') {
@@ -243,7 +260,7 @@ class IpaBundledCatalog {
 
   static _PairDefinition? _matchCategory(IpaMinimalPairCategory? pair) {
     if (pair == null) return null;
-    final expectedType = pair.id == 'wet-vs-wait'
+    final expectedType = const {'wet-vs-wait', 'i-vs-ee-it-vs-eat'}.contains(pair.id)
         ? IpaSoundType.vowel : IpaSoundType.consonant;
     if (pair.soundType != expectedType) return null;
     final definition = _definitions[pair.id];
@@ -291,8 +308,11 @@ class IpaBundledCatalog {
       return null;
     }
     final question = definition.questions[questionId]!;
+    final exactContraction = definition.version == 'v5' &&
+        pair.id == 'i-vs-ee-it-vs-eat' &&
+        questionId == 'i_vs_ee_it_vs_eat_q3' && word == "he's";
     if ((word != question.a && word != question.b) ||
-        !RegExp(r'^[a-z]+$').hasMatch(word)) {
+        (!exactContraction && !RegExp(r'^[a-z]+$').hasMatch(word))) {
       return null;
     }
     return IpaBundledClip._(pair.id, questionId, word, definition.version);
@@ -479,7 +499,7 @@ class IpaBundledAssets {
     final cacheKey = '${clip.manifestVersion}/$key';
     final cached = _verified[cacheKey];
     if (cached != null) return Uint8List.fromList(cached);
-    if (clip.manifestVersion == 'v4') {
+    if (clip.manifestVersion == 'v4' || clip.manifestVersion == 'v5') {
       final bytes = await _verifiedV4Bytes(clip);
       _verified[cacheKey] = Uint8List.fromList(bytes);
       return Uint8List.fromList(bytes);
