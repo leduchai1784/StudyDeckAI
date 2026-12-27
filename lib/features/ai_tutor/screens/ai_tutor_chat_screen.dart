@@ -56,6 +56,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   String _selectedMode = 'all';
   UserLease? _ragLease;
   bool _ragChecking = false;
+  int _ragProbeId = 0;
   late UserLease _draftLease;
   String _inactiveDraft = '';
   bool get _ragAvailable => _ragLease?.isCurrent ?? false;
@@ -87,6 +88,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Future<void> _refreshRagAccess() async {
     if (!mounted || widget.centerOverview) return;
     final lease = UserScope.instance.capture();
+    final probe = ++_ragProbeId;
     setState(() {
       _ragLease = null;
       _ragChecking = lease.owner != null;
@@ -98,7 +100,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     } catch (_) {
       // A failed access probe is not permission to use the ordinary provider.
     }
-    if (mounted && lease.isCurrent) {
+    if (mounted && lease.isCurrent && probe == _ragProbeId) {
       setState(() {
         _ragChecking = false;
         _ragLease = granted ? lease : null;
@@ -245,6 +247,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     } catch (error) {
       if (!ownsRequest()) return;
       if (_textController.text.isEmpty) _textController.text = messageText;
+      final refreshMaterialsAccess = !readingHistory &&
+          resolvedMode == 'studydeck_materials' &&
+          error is AiException &&
+          error.code == AiErrorCode.insufficientContext;
       setState(() {
         // A fresh send may discover history corruption after the visible
         // screen loaded successfully. Fail closed until explicit recovery,
@@ -252,10 +258,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         _historyLoadFailed = readingHistory || error is AiHistoryReadException;
         _lastError = _historyLoadFailed
             ? const AiHistoryReadException().message
-            : AiException.messageFor(error);
+            : refreshMaterialsAccess
+                ? 'Không gửi được câu hỏi theo học liệu. Bản nháp vẫn được giữ.'
+                : AiException.messageFor(error);
         _failedPrompt = messageText;
         _failedMode = resolvedMode;
       });
+      if (refreshMaterialsAccess) await _refreshRagAccess();
     } finally {
       if (ownsRequest()) {
         setState(() {
@@ -639,18 +648,29 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             ),
           ]),
           if (!keyboardOpen && (materials || !_ragAvailable))
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                materials
-                    ? _ragAvailable
-                        ? 'Đang hỏi theo học liệu StudyDeck'
-                        : _ragChecking
-                            ? 'Đang kiểm tra quyền học liệu…'
-                            : 'Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'
-                    : ordinaryStatus,
-                style: type.labelSmall,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      materials
+                          ? _ragAvailable
+                              ? 'Đang hỏi theo học liệu StudyDeck'
+                              : _ragChecking
+                                  ? 'Đang kiểm tra quyền học liệu…'
+                                  : 'Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'
+                          : ordinaryStatus,
+                      style: type.labelSmall,
+                    ),
+                  ),
+                ),
+                if (!_ragAvailable && !_ragChecking && _hasOwner && !_isLoading)
+                  TextButton(
+                    onPressed: _refreshRagAccess,
+                    child: const Text('Kiểm tra quyền'),
+                  ),
+              ],
             ),
         ],
       ),
@@ -712,14 +732,26 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           'writing',
           Icons.edit_note_outlined,
         ),
-      (
-        'Từ vựng theo chủ đề',
-        materials
-            ? 'Học liệu có gợi ý từ vựng theo chủ đề nào?'
-            : 'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.',
-        'general',
-        Icons.style_outlined,
-      ),
+      if (materials) ...[
+        (
+          'Dùng mạo từ a/an',
+          'Khi nào dùng mạo từ a và an?',
+          'grammar',
+          Icons.menu_book_outlined,
+        ),
+        (
+          'Phân biệt borrow/lend',
+          'Phân biệt borrow và lend.',
+          'general',
+          Icons.style_outlined,
+        ),
+      ] else
+        (
+          'Từ vựng theo chủ đề',
+          'Hướng dẫn tôi học từ vựng IELTS theo chủ đề.',
+          'general',
+          Icons.style_outlined,
+        ),
     ];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpace.s20),
