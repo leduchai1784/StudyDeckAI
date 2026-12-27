@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/storage/user_scope.dart';
+import '../../skills/writing/models/writing_model.dart';
 
 class WritingTask1ChartPoint {
   const WritingTask1ChartPoint(this.label, this.value);
@@ -22,6 +23,29 @@ class WritingTask1BarSnapshot {
     required this.maximum,
     required List<WritingTask1ChartPoint> points,
   }) : points = List.unmodifiable(points);
+
+  static WritingTask1BarSnapshot? fromOriginalPrompt(WritingPrompt prompt) {
+    final original = prompt.originalChart;
+    if (original == null || prompt.taskType != WritingTaskType.task1 ||
+        prompt.category != WritingCategory.barChart ||
+        prompt.imageUrl?.trim().isNotEmpty == true ||
+        prompt.id != WritingTask1BarPilot.promptId) {
+      return null;
+    }
+    final snapshot = WritingTask1BarSnapshot(
+        promptId: prompt.id,
+        promptText: prompt.promptText,
+        title: original.title,
+        unit: original.unit,
+        maximum: original.maximum,
+        points: [
+          for (final point in original.points)
+            WritingTask1ChartPoint(point.label, point.value),
+        ]);
+    return snapshot.digest == WritingTask1BarPilot.originalChartDigest
+        ? snapshot
+        : null;
+  }
 
   final String promptId, promptText, title, unit;
   final int maximum;

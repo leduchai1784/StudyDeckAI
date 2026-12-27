@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/writing_task1_bar_pilot.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
 
 const excerpt = 'May recorded 390 visits, 150 more than January.';
 final essay = List.filled(25, excerpt).join(' ');
@@ -53,7 +54,10 @@ void main() {
   tearDown(() => scope.dispose());
 
   test('chart digest equals the exact displayed original; any changed value fails', () {
-    expect(chart().digest, WritingTask1BarPilot.originalChartDigest);
+    final actual = WritingTask1BarSnapshot.fromOriginalPrompt(originalWritingTask1);
+    expect(actual, isNotNull);
+    expect(actual!.digest, WritingTask1BarPilot.originalChartDigest);
+    expect(chart().digest, actual.digest);
     expect(chart(may: 391).digest, isNot(chart().digest));
     final fixture = WritingTask1BarPilot.fixture((_) async {
       fail('unexpected transport');

@@ -22,6 +22,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   int reads = 0;
+  bool failCatalog = false;
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     const prompts = [
@@ -52,6 +53,11 @@ void main() {
       httpClient: MockClient((request) async {
         expect(request.method, 'GET');
         reads++;
+        if (failCatalog) {
+          return http.Response(jsonEncode({'message': 'Unavailable'}), 400,
+              request: request,
+              headers: {'content-type': 'application/json; charset=utf-8'});
+        }
         final List<Map<String, dynamic>> rows;
         if (request.url.pathSegments.last == 'courses') {
           expect(request.url.queryParameters['topic'],
@@ -93,6 +99,7 @@ void main() {
   tearDownAll(() => Supabase.instance.dispose());
   setUp(() {
     reads = 0;
+    failCatalog = false;
     WritingCatalogRepository.instance.clearCache();
     UserScope.instance.selectForTesting('writing-catalog-search-fixture');
   });
@@ -206,7 +213,8 @@ void main() {
     });
   }
 
-  Future<void> mountEntry(WidgetTester tester, double width, bool dark) async {
+  Future<void> mountEntry(WidgetTester tester, double width, bool dark,
+      {GlobalKey? shot, double scale = 1.5, bool expectRemote = true}) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -224,11 +232,12 @@ void main() {
       routerConfig: router,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
-            .copyWith(textScaler: const TextScaler.linear(1.5)),
-        child: child!,
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: shot == null ? child! : RepaintBoundary(key: shot, child: child),
       ),
     ));
-    await waitFor(tester, find.text('Education essay'));
+    await waitFor(tester, find.text(
+        expectRemote ? 'Education essay' : 'Community Centre Visits'));
     await tester.pumpAndSettle();
   }
 
@@ -327,4 +336,131 @@ void main() {
       });
     }
   }
+
+  Future<void> originalFrame(WidgetTester tester, GlobalKey shot,
+      String name) async {
+    final capture = Platform.environment['WRITING_CATALOG_CAPTURE_DIR'];
+    if (capture == null) return;
+    final layer = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final image = await layer.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$capture/$name.png')
+          .writeAsBytesSync(png!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets(
+            'Original Task 1 real entry, chart and draft $width dark=$dark x $scale',
+            (tester) async {
+          final shot = GlobalKey();
+          await mountEntry(tester, width, dark, shot: shot, scale: scale);
+          final suffix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
+          final search = find.byType(TextField);
+          await tester.enterText(search, 'Community Centre');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          expect(find.text('Community Centre Visits'), findsOneWidget);
+          expect(find.textContaining('StudyDeck biên soạn'), findsOneWidget);
+          expect(find.text('Education essay'), findsNothing);
+          final start = action('Luyện Task 1');
+          await tester.ensureVisible(start);
+          await tester.pumpAndSettle();
+          if (scale == 1) {
+            await originalFrame(tester, shot, 'original-task1-list-$suffix');
+          }
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          final practice = find.byType(WritingPracticeScreen);
+          expect(practice, findsOneWidget);
+          final prompt = tester.widget<WritingPracticeScreen>(practice).prompt;
+          expect(prompt.minWords, 150);
+          expect(prompt.timeMinutes, 20);
+          expect(prompt.targetBand, isEmpty);
+          expect(prompt.sampleEssayBand8, isEmpty);
+          expect(find.text('Scale: 0–500 visits'), findsOneWidget);
+          expect(find.textContaining('StudyDeck biên soạn'), findsOneWidget);
+          expect(find.text('Chấm bài bằng AI'), findsNothing);
+          final jan = find.byKey(const ValueKey('writing-chart-bar-Jan'));
+          final may = find.byKey(const ValueKey('writing-chart-bar-May'));
+          expect(tester.getSize(may).width / tester.getSize(jan).width,
+              closeTo(390 / 240, 0.001));
+          final mayPoint =
+              find.byKey(const ValueKey('writing-chart-point-May'));
+          expect(tester.widget<Semantics>(mayPoint).properties.label,
+              'May: 390 visits');
+          await tester.ensureVisible(mayPoint);
+          await tester.pumpAndSettle();
+          if (scale == 1) {
+            await originalFrame(tester, shot, 'original-task1-chart-$suffix');
+          }
+          final text = find.byType(TextField);
+          const essay = 'Visits rose overall from January to June.';
+          final submit = find.byKey(const ValueKey('writing-submit-essay'));
+          expect(tester.widget<ElevatedButton>(submit).onPressed, isNull);
+          await tester.ensureVisible(text);
+          await tester.enterText(text, essay);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+          addTearDown(tester.view.resetViewInsets);
+          await tester.pumpAndSettle();
+          expect(tester.getBottomLeft(submit).dy,
+              lessThanOrEqualTo(644));
+          tester.view.resetViewInsets();
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.text('Xem lại bài viết'), findsOneWidget);
+          expect(find.text('7 từ · Mục tiêu 150 từ'), findsOneWidget);
+          expect(find.text('Chưa có chấm điểm hay nhận xét AI.'),
+              findsOneWidget);
+          expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
+          expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
+              essay);
+          if (scale == 1) {
+            await originalFrame(tester, shot, 'original-task1-review-$suffix');
+          }
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextField>(text).controller!.text, essay);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Rời bài'));
+          await tester.pumpAndSettle();
+          expect(find.text('Có bản nháp trong phiên'), findsOneWidget);
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextField>(text).controller!.text, essay);
+          expect(reads, 2);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      }
+    }
+  }
+
+  testWidgets('Original Task 1 remains distinct on remote catalogue failure',
+      (tester) async {
+    failCatalog = true;
+    await mountEntry(tester, 390, false, expectRemote: false);
+    expect(find.textContaining('Chưa tải được đề Writing trực tuyến'),
+        findsOneWidget);
+    expect(find.text('Campus map'), findsNothing);
+    expect(find.text('Education essay'), findsNothing);
+    expect(action('Luyện Task 1'), findsOneWidget);
+    failCatalog = false;
+    await tester.tap(find.text('Thử lại'));
+    await waitFor(tester, find.text('Education essay'));
+    expect(find.text('Community Centre Visits'), findsOneWidget);
+    expect(find.text('Campus map'), findsOneWidget);
+    expect(find.textContaining('Chưa tải được đề Writing trực tuyến'),
+        findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

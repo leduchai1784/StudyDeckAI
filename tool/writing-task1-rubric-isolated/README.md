@@ -5,9 +5,9 @@ StudyDeck-authored fictional bar chart introduced by #398:
 `studydeck-original-task1-community-visits-v1`. The canonical chart projection
 contains exact prompt text, title, unit, maximum and six ordered rows (Jan–Jun);
 its SHA-256 is pinned in both server and Dart fixture. Any change to the chart
-requires a reviewed new contract/version, not silent scoring. At present this
-module can run independently of the chart screen; the future caller must map
-the exact chart displayed by #398 to the immutable snapshot. No other Task 1
+requires a reviewed new contract/version, not silent scoring. The Dart adapter includes `fromOriginalPrompt` to project the exact chart
+displayed by merged #398, with a direct parity test; no UI enable or production
+transport is added. No other Task 1
 chart, map, diagram or downloaded image is accepted.
 
 A minimum 150 A–Z word tokens and bounded essay are required. Authenticated
