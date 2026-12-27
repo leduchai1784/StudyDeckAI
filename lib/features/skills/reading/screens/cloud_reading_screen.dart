@@ -882,6 +882,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                 },
               ),
             ),
+          _listFooter(),
           if (_search.text.trim().isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -905,7 +906,6 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                 },
               ),
             ),
-          _listFooter(),
         ],
       ),
     );
