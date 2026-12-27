@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../models/listening_test_model.dart';
@@ -471,6 +473,55 @@ class ListeningOriginalPractice {
   static bool isCanonical(ListeningTest source) =>
       identical(source, test) || identical(source, secondTest);
 
+  // Actual bundled MP3 identities. The existing media test independently
+  // verifies every exact manifest digest against the shipped MP3 bytes and
+  // full authored transcript; this also binds review evidence to that audio.
+  static const _bundleAudioDigests = <String, List<String>>{
+    id: [
+      '63866a1a43c6b43d9b314c73939204fd6c5624781416255f2760f3faf645d412',
+      '2c7303ca593f827f8a59daaf96ba8a12e64560e33a66cc915ec84474d820e997',
+      '920690f416579892a4fad41e71a76cee10624bd5f358f0ec27df36a70fad4061',
+      '60cb3ddd5fcb03e84f6ee81998e72b52963bd3d2fe337a84c461dc0f50cfa0a3',
+    ],
+    secondId: [
+      'a63126d4e8cc9e85d0f27e38fd9f7bb8f0e7b907b064eabb4e0b9a70fb919dcf',
+      '7c358066f3ad4c2ab6f0f59fe9b151f90c64d6a80bcf09f8e3d720b6f30f808f',
+      'adb4575623269be6f341f2da7f23ab506f59d8d8d0c5ab8a6b7e6206ff6ff4c7',
+      '6ca25561ef58b2d690156910e9ea7ff315e08aafdb3f9a18433f23f45531f92e',
+    ],
+  };
+
+  static String? bundledAudioDigest(String sourceId, int partNumber) {
+    final hashes = _bundleAudioDigests[sourceId];
+    if (hashes == null || partNumber < 1 || partNumber > hashes.length) {
+      return null;
+    }
+    return hashes[partNumber - 1];
+  }
+
+  /// Canonical, ordered identity of the entire authored exercise. Any change
+  /// in the exact questions, choices, answer keys, instructions, transcripts,
+  /// supporting evidence or media identities invalidates a previous review.
+  static String contentFingerprint(String sourceId) {
+    final source = requireSource(sourceId);
+    final identity = [
+      'studydeck-listening-content-v1',
+      source.id, source.title, source.subtitle, source.bookSeries,
+      source.bandTarget, source.durationMinutes, source.totalQuestions,
+      for (final section in source.sections) [
+        section.partNumber, section.sectionTitle, section.sectionInstruction,
+        section.fullTranscript, section.audioUrl, 'slt-us-studydeck',
+        bundledAudioDigest(sourceId, section.partNumber),
+        for (final q in section.questions) [
+          q.questionNumber, q.type.name, q.questionText, q.options,
+          q.correctAnswer, q.alternativeAnswers, q.explanation,
+          q.audioTimestampSeconds, q.transcriptEvidence,
+        ],
+      ],
+    ];
+    return sha256.convert(utf8.encode(jsonEncode(identity))).toString();
+  }
+
   static String answerText(ListeningQuestion question, String answer) {
     for (final option in question.options ?? const <String>[]) {
       if (option.startsWith('$answer. ')) return option;
@@ -578,14 +629,16 @@ class ListeningOriginalReceipt {
   // An equal timestamp with conflicting counts cannot identify the newest
   // submission. Retain the time fence (without any score) so an old retry
   // cannot resurrect stale review evidence.
-  static ({DateTime time, ListeningOriginalReceipt? receipt})? _parseLatest(
+  static ({DateTime time, String fingerprint, ListeningOriginalReceipt? receipt})? _parseLatest(
       String? raw, String sourceId) {
     final total = ListeningOriginalPractice.requireSource(sourceId).totalQuestions;
     if (raw == null) return null;
     final decoded = jsonDecode(raw);
     if (decoded is! Map || decoded['kind'] != _latestKind ||
         decoded['source'] != sourceId || decoded['total'] is! int ||
-        decoded['total'] != total || decoded['submittedAt'] is! String) {
+        decoded['total'] != total || decoded['submittedAt'] is! String ||
+        decoded['fingerprint'] is! String ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(decoded['fingerprint'] as String)) {
       throw const FormatException('Invalid latest original Listening receipt');
     }
     final time = DateTime.tryParse(decoded['submittedAt'] as String);
@@ -593,17 +646,21 @@ class ListeningOriginalReceipt {
         time.toIso8601String() != decoded['submittedAt']) {
       throw const FormatException('Invalid latest original Listening time');
     }
+    final fingerprint = decoded['fingerprint'] as String;
     if (decoded['ambiguous'] == true) {
-      if (decoded.length != 5 || decoded.containsKey('correct') ||
+      if (decoded.length != 6 || decoded.containsKey('correct') ||
           decoded.containsKey('wrong') || decoded.containsKey('blank')) {
         throw const FormatException('Invalid ambiguous Listening receipt');
       }
-      return (time: time, receipt: null);
+      return (time: time, fingerprint: fingerprint, receipt: null);
     }
-    if (decoded.containsKey('ambiguous') || decoded.length != 7) {
+    if (decoded.containsKey('ambiguous') || decoded.length != 8) {
       throw const FormatException('Invalid latest original Listening fields');
     }
-    return (time: time, receipt: _parse(raw, sourceId));
+    final receipt = _parse(raw, sourceId);
+    return (time: time, fingerprint: fingerprint,
+      receipt: fingerprint == ListeningOriginalPractice.contentFingerprint(sourceId)
+          ? receipt : null);
   }
 
   /// Exact latest receipts from the two fixed authored sets, one owner
@@ -648,15 +705,16 @@ class ListeningOriginalReceipt {
       if (first == null) {
         await prefs.setString(_key(sourceId), jsonEncode(_json()));
       }
-      if (latest == null || submittedAt.isAfter(latest.time)) {
+      final fingerprint = ListeningOriginalPractice.contentFingerprint(sourceId);
+      if (latest == null || latest.fingerprint != fingerprint || submittedAt.isAfter(latest.time)) {
         await prefs.setString(_latestKey(sourceId), jsonEncode({
-          ..._json(), 'kind': _latestKind,
+          ..._json(), 'kind': _latestKind, 'fingerprint': fingerprint,
         }));
       } else if (submittedAt == latest.time && latest.receipt != null &&
           !same(latest.receipt, this)) {
         await prefs.setString(_latestKey(sourceId), jsonEncode({
           'source': sourceId, 'total': total, 'kind': _latestKind,
-          'submittedAt': submittedAt.toIso8601String(), 'ambiguous': true,
+          'fingerprint': fingerprint, 'submittedAt': submittedAt.toIso8601String(), 'ambiguous': true,
         }));
       }
       return true;

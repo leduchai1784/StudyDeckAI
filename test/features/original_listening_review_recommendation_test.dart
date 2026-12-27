@@ -154,8 +154,9 @@ void main() {
 
   test('malformed latest source version or counts fail closed', () async {
     final storage = UserScopedStorage(scope: scope);
-    final key = 'listening:$first:latest:v1';
+    const key = 'listening:$first:latest:v1';
     await submit(receipt(first, yesterday));
+    final fingerprint = ListeningOriginalPractice.contentFingerprint(first);
     for (final corrupt in [
       {'kind': 'legacy-first', 'source': first, 'total': 40, 'correct': 0,
         'wrong': 1, 'blank': 39, 'submittedAt': newer.toIso8601String()},
@@ -164,11 +165,36 @@ void main() {
       {'kind': 'studydeck-listening-latest-v1', 'source': first, 'total': 40,
         'correct': 0, 'wrong': 1, 'blank': 40, 'submittedAt': newer.toIso8601String()},
     ]) {
-      await storage.run(() async => (await storage.open()).setString(key, jsonEncode(corrupt)));
+      await storage.run(() async => (await storage.open()).setString(key, jsonEncode({...corrupt, 'fingerprint': fingerprint})));
       await expectLater(ListeningOriginalReceipt.loadLatestAll(scope), throwsA(isA<FormatException>()));
       expect(await VocabularyReviewRecommendation(decks: {}, now: () => now)
           .suggest({}, listening: resolver()), isNull);
     }
+  });
+
+  test('changed canonical fingerprint refuses old recommendation and real new submission replaces it', () async {
+    await submit(receipt(first, yesterday));
+    final service = resolver();
+    final launch = (await recommendation(service)).lesson.extra as OriginalListeningReviewLaunch;
+    final original = ListeningOriginalPractice.contentFingerprint(first);
+    final other = ListeningOriginalPractice.contentFingerprint(second);
+    expect(original, matches(r'^[0-9a-f]{64}$'));
+    expect(original, isNot(other));
+    final storage = UserScopedStorage(scope: scope);
+    const key = 'listening:$first:latest:v1';
+    await storage.run(() async {
+      final prefs = await storage.open();
+      final row = jsonDecode(prefs.getString(key)!) as Map<String, dynamic>;
+      expect(row['fingerprint'], original);
+      row['fingerprint'] = other;
+      await prefs.setString(key, jsonEncode(row));
+    });
+    expect(await ListeningOriginalReceipt.loadLatest(scope), isNull);
+    expect(await service.readCandidate(deadline(), now), isNull);
+    expect(await launch.revalidate(), isFalse);
+    expect((await ListeningOriginalReceipt.loadFirst(scope))!.wrong, 1);
+    await submit(receipt(first, newer));
+    expect((await service.readCandidate(deadline(), now))!.wrong, 1);
   });
 
   test('guest, different owner, old A-B-A lease cannot save or resolve', () async {

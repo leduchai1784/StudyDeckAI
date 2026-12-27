@@ -83,7 +83,9 @@ class OriginalListeningReviewRecommendation {
     candidates.sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
     // Equal-time wrong receipts across sets cannot choose a recent target.
     if (candidates.length > 1 &&
-        candidates[0].submittedAt == candidates[1].submittedAt) return null;
+        candidates[0].submittedAt == candidates[1].submittedAt) {
+      return null;
+    }
     return candidates.first;
   }
 
@@ -92,7 +94,9 @@ class OriginalListeningReviewRecommendation {
     if (_lease.owner == null || !_lease.isCurrent || deadline.expired) return null;
     final latest = await readCandidate(deadline, _now().toUtc());
     if (!_lease.isCurrent || deadline.expired ||
-        !ListeningOriginalReceipt.same(latest, receipt)) return null;
+        !ListeningOriginalReceipt.same(latest, receipt)) {
+      return null;
+    }
     final title = ListeningOriginalPractice.sourceTitles[receipt.sourceId];
     if (title == null) return null;
     final launch = OriginalListeningReviewLaunch._(
