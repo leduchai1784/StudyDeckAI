@@ -20,6 +20,8 @@ import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_plan_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
+import 'package:studydeck_ai/services/original_reading_review_recommendation.dart';
+import 'package:studydeck_ai/services/reading_original_receipts.dart';
 
 class _PlanRepo extends MaterialProgressRepository {
   _PlanRepo({
@@ -60,7 +62,8 @@ class _LocalPlanRepo extends MaterialProgressRepository {
 void main() {
   for (final width in [320.0, 390.0]) {
     for (final brightness in [Brightness.light, Brightness.dark]) {
-    testWidgets('Agent offers original Reading practice within measured timebox at $width/$brightness',
+    for (final mode in ['reading', 'listening', 'review', 'stale-review']) {
+    testWidgets('Agent offers original $mode practice within measured timebox at $width/$brightness',
         (tester) async {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
@@ -69,7 +72,19 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       UserScope.instance.selectForTesting('original-plan-owner');
       addTearDown(() => UserScope.instance.selectForTesting(null));
-      await RoadmapPreferencesService().save(minutes: 30, skills: {'reading'});
+      final isListening = mode == 'listening';
+      final isReview = mode == 'review' || mode == 'stale-review';
+      final route = isListening ? '/listening/studydeck-practice' : '/reading/studydeck-practice';
+      final receipt = ReadingOriginalReceipt.fromAnswers(
+        attemptId: ReadingOriginalReceipt.newAttemptId(),
+        receivedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 4)),
+        answers: {0: 0, 1: 0, 2: 0},
+      );
+      if (isReview) {
+        expect(receipt.wrong, greaterThanOrEqualTo(2));
+        await ReadingOriginalReceipts().record(receipt);
+      }
+      await RoadmapPreferencesService().save(minutes: 30, skills: {isListening ? 'listening' : 'reading'});
       final ledger = StudyTimeLedger();
       await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
       Object? opened;
@@ -80,9 +95,9 @@ void main() {
           grammarCheckpointLoader: () async => throw StateError('grammar excluded'),
           planGrammarLoader: () async => throw StateError('grammar excluded'),
         )),
-        GoRoute(path: '/reading/studydeck-practice', builder: (_, state) {
+        GoRoute(path: route, builder: (_, state) {
           opened = state.extra;
-          return const Scaffold(body: Text('Original Reading route fixture'));
+          return const Scaffold(body: Text('Original practice route fixture'));
         }),
       ]);
       addTearDown(router.dispose);
@@ -100,18 +115,40 @@ void main() {
       await tester.tap(propose);
       await tester.pumpAndSettle();
       expect(find.text('2/2 phút đề xuất'), findsOneWidget);
-      final action = find.text('Dành 2 phút luyện đọc');
+      final action = find.text(isListening ? 'Dành 2 phút luyện nghe' : isReview ? 'Dành 2 phút đọc/luyện lại' : 'Dành 2 phút luyện đọc');
       expect(action, findsOneWidget);
       final oldTap = tester.widget<ListTile>(find.ancestor(of: action, matching: find.byType(ListTile))).onTap!;
-      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
-      expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
+      if (isReview) {
+        expect(find.textContaining('sai ${receipt.wrong} câu'), findsOneWidget);
+      } else {
+        expect(find.text(isListening ? 'Luyện nghe StudyDeck · 4 Part · 40 câu' : 'Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+        expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
+      }
+      if (mode == 'stale-review') {
+        await ReadingOriginalReceipts().record(ReadingOriginalReceipt.fromAnswers(
+          attemptId: ReadingOriginalReceipt.newAttemptId(),
+          receivedAt: DateTime.now().toUtc(), answers: {},
+        ));
+      }
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pumpAndSettle();
-      expect(find.text('Original Reading route fixture'), findsOneWidget);
-      expect(opened, isA<UserLease>().having(
-        (lease) => lease.isCurrent, 'current', isTrue,
-      ));
+      if (mode == 'stale-review') {
+        expect(opened, isNull);
+        expect(find.textContaining('Chưa mở được đề Reading'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        return;
+      }
+      expect(find.text('Original practice route fixture'), findsOneWidget);
+      if (isReview) {
+        expect(opened, isA<OriginalReadingReviewLaunch>().having(
+          (launch) => launch.isCurrent, 'current', isTrue,
+        ));
+      } else {
+        expect(opened, isA<UserLease>().having(
+          (lease) => lease.isCurrent, 'current', isTrue,
+        ));
+      }
       expect((await RoadmapPreferencesService().load()).minutes, 30);
       router.pop();
       await tester.pumpAndSettle();
@@ -120,9 +157,10 @@ void main() {
       oldTap();
       await tester.pumpAndSettle();
       expect(opened, isNull);
-      expect(find.text('Original Reading route fixture'), findsNothing);
+      expect(find.text('Original practice route fixture'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+    }
     }
   }
 
