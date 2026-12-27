@@ -505,7 +505,7 @@ class ListeningOriginalReceipt {
     if (raw == null) return null;
     final decoded = jsonDecode(raw);
     if (decoded is! Map || decoded['source'] != ListeningOriginalPractice.id ||
-        decoded['total'] != ListeningOriginalPractice.total) {
+        decoded['total'] is! int || decoded['total'] != ListeningOriginalPractice.total) {
       throw const FormatException('Invalid original Listening receipt');
     }
     final correct = decoded['correct'];
@@ -519,7 +519,8 @@ class ListeningOriginalReceipt {
       throw const FormatException('Invalid original Listening receipt counts');
     }
     final submitted = DateTime.tryParse(timestamp);
-    if (submitted == null || !submitted.isUtc) {
+    if (submitted == null || !submitted.isUtc ||
+        submitted.toIso8601String() != timestamp) {
       throw const FormatException('Invalid original Listening receipt time');
     }
     return ListeningOriginalReceipt._(

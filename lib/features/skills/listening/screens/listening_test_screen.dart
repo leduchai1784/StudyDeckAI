@@ -338,7 +338,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   void _switchPart(int index) {
     if (!_current || _submitting || _receipt != null || index == _part ||
-        index < 0 || index >= _test.sections.length) return;
+        index < 0 || index >= _test.sections.length) {
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     _invalidateMedia();
     setState(() {
@@ -369,7 +371,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   Future<void> _toggle() async {
     if (!_current || _starting || _source == _Source.unavailable ||
-        _receipt != null || _submitting) return;
+        _receipt != null || _submitting) {
+      return;
+    }
     final mode = _source;
     final generation = _mediaGeneration;
     if (_playing) {
@@ -459,10 +463,12 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         _subscriptions.addAll([
           speech.completed.listen((_) {
             completed = true;
-            if (current()) setState(() {
-              _playing = false;
-              recordCompleted();
-            });
+            if (current()) {
+              setState(() {
+                _playing = false;
+                recordCompleted();
+              });
+            }
           }),
           speech.failed.listen((_) {
             if (current()) _mediaFailure(generation, mode);

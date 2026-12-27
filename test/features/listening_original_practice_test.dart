@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
 import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_hub_screen.dart';
@@ -45,14 +50,14 @@ void main() {
   });
 
   test('40 unique original keys with per-item evidence present in bounded scripts', () {
-    final test = ListeningOriginalPractice.test;
+    const test = ListeningOriginalPractice.test;
     expect(test.totalQuestions, 40);
     expect(test.bookSeries, isNull);
     expect(test.bandTarget, isEmpty);
     expect(test.sections.map((s) => s.partNumber), [1,2,3,4]);
     final questions = test.sections.expand((s) => s.questions).toList();
     expect(questions.map((q) => q.questionNumber), List.generate(40,(i)=>i+1));
-    final explicitlyReviewed = ['Nora','Saturday','10:30','12','8','gloves',
+    const explicitlyReviewed = ['Nora','Saturday','10:30','12','8','gloves',
       'puncture','garden','24','guide','B','C','A','B','C','A','C','B','A','C',
       'C','A','D','B','D','C','A','B','C','D','shelter','pollinators','mulch',
       'nests','drought','matter','gravel','bias','temperature','community'];
@@ -116,6 +121,20 @@ void main() {
     expect(first.submittedAt, mixed.submittedAt);
   });
 
+  test('malformed receipt fails closed rather than displaying zero progress', () async {
+    final scope = UserScope.forTesting();
+    addTearDown(scope.dispose);
+    scope.selectForTesting('malformed');
+    final storage = UserScopedStorage(scope: scope);
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setString('listening:studydeck-listening-original-v1:first:v1',
+          '{"source":"studydeck-listening-original-v1","correct":40,"wrong":0,"blank":1,"total":40,"submittedAt":"2026-12-27T00:00:00.000Z"}');
+    });
+    await expectLater(ListeningOriginalReceipt.loadFirst(scope),
+        throwsA(isA<FormatException>()));
+  });
+
   testWidgets('original forty-question practice available directly from Listening',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen()));
@@ -153,18 +172,46 @@ void main() {
         addTearDown(tester.view.reset);
         UserScope.instance.selectForTesting('learner-A');
         final speeches = <_SpeechFixture>[];
+        final capture = Platform.environment['LISTENING_ORIGINAL_CAPTURE_DIR'];
+        final shot = GlobalKey();
+        if (capture != null) {
+          await tester.runAsync(() async {
+            final loader = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular','Medium','SemiBold','Bold']) {
+              loader.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await loader.load();
+            await (FontLoader('MaterialIcons')
+                ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+          });
+        }
+        Future<void> frame(String name) async {
+          if (capture == null) return;
+          await tester.pump();
+          final boundary = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+          await tester.runAsync(() async {
+            final image = await boundary.toImage(pixelRatio: 2);
+            final png = await image.toByteData(format: ui.ImageByteFormat.png);
+            final theme = dark ? 'dark' : 'light';
+            File('$capture/${width.toInt()}-$theme-$name.png')
+                .writeAsBytesSync(png!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
         await tester.pumpWidget(MaterialApp(
           theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-            child: child!,
+            child: RepaintBoundary(key: shot, child: child!),
           ),
           home: ListeningHubScreen(
             originalSpeechFactory: () { final s = _SpeechFixture(); speeches.add(s); return s; },
           ),
         ));
         await tester.pumpAndSettle();
+        await frame('hub');
         await tap(tester,find.byKey(const ValueKey('listening-studydeck-original')));
+        await frame('entry');
         final field = find.byKey(const ValueKey('reference-answer-0:0'));
         await show(tester,field);
         expect(tester.widget<TextField>(field).enabled,isFalse);
@@ -175,7 +222,7 @@ void main() {
         await tap(tester,find.text('Thử lại'),up:true);
         expect(speeches.length,2);
         // Score must not unlock merely because speak returned a successful start.
-        expect(find.text('Đã nghe trọn vẹn 0/4 Part'),findOneWidget);
+        expect(find.text('Đã nghe trọn vẹn 0/4 Part'),findsOneWidget);
         speeches.last.ends.add(null);
         await tester.pumpAndSettle();
         await show(tester,field);
@@ -188,6 +235,7 @@ void main() {
         speeches.last.ends.add(null);
         await tester.pumpAndSettle();
         await tap(tester,find.byKey(const ValueKey('reference-option-1:0-A')));
+        await frame('choice');
         await tap(tester,find.byKey(const ValueKey('reference-part-2')),up:true);
         await tap(tester,find.byTooltip('Nghe bản đọc máy'),up:true);
         speeches.last.ends.add(null);
@@ -195,6 +243,7 @@ void main() {
         final matching = find.byKey(const ValueKey('reference-matching-2:0'));
         await tap(tester,matching);
         await tap(tester,find.text('C. Priya').last);
+        await frame('matching');
         await tap(tester,find.byKey(const ValueKey('reference-part-3')),up:true);
         final submit = find.byKey(const ValueKey('original-listening-submit'));
         expect(tester.widget<FilledButton>(submit).onPressed,isNull);
@@ -212,28 +261,30 @@ void main() {
         expect(tester.widget<TextField>(field).controller!.text,'Nora');
         await tap(tester,find.byKey(const ValueKey('reference-part-3')),up:true);
         await tap(tester,submit);
-        expect(find.text('Còn 37 câu bỏ trống.'),findOneWidget);
+        expect(find.text('Còn 37 câu bỏ trống.'),findsOneWidget);
         await tap(tester,find.text('Làm tiếp'));
         expect(find.byKey(const ValueKey('original-listening-score')),findsNothing);
         await tap(tester,submit);
         await tap(tester,find.widgetWithText(TextButton,'Nộp bài'));
-        expect(find.text('2/40'),findOneWidget);
-        expect(find.text('Bản đọc máy · Không phải điểm IELTS'),findOneWidget);
+        expect(find.text('2/40'),findsOneWidget);
+        expect(find.text('Bản đọc máy · Không phải điểm IELTS'),findsOneWidget);
+        await frame('result');
         final receipt = (await ListeningOriginalReceipt.loadFirst(UserScope.instance))!;
         expect([receipt.correct,receipt.wrong,receipt.blank],[2,1,37]);
         await tap(tester,find.text('Ôn câu sai'));
-        expect(find.byKey(const ValueKey('original-listening-review-11')),findOneWidget);
-        expect(find.text('Đáp án: B. To store fruit'),findOneWidget);
+        expect(find.byKey(const ValueKey('original-listening-review-11')),findsOneWidget);
+        expect(find.text('Đáp án: B. To store fruit'),findsOneWidget);
+        await frame('review');
         await tap(tester,find.text('Bỏ trống'));
-        expect(find.byKey(const ValueKey('original-listening-review-2')),findOneWidget);
+        expect(find.byKey(const ValueKey('original-listening-review-2')),findsOneWidget);
         await tap(tester,find.byTooltip('Quay lại'));
-        expect(find.text('2/40'),findOneWidget);
+        expect(find.text('2/40'),findsOneWidget);
         await tap(tester,find.text('Làm lại'));
-        expect(find.text('Đã làm: 0/40'),findOneWidget);
+        expect(find.text('Đã làm: 0/40'),findsOneWidget);
         expect((await ListeningOriginalReceipt.loadFirst(UserScope.instance))!.correct,2);
         UserScope.instance.selectForTesting('learner-B');
         await tester.pumpAndSettle();
-        expect(find.text('Phiên đã đổi. Hãy quay lại danh sách đề.'),findOneWidget);
+        expect(find.text('Phiên đã đổi. Hãy quay lại danh sách đề.'),findsOneWidget);
         expect(await ListeningOriginalReceipt.loadFirst(UserScope.instance),isNull);
         expect(tester.takeException(),isNull);
       });
@@ -277,11 +328,11 @@ void main() {
       }
     }
     await tap(tester,find.byKey(const ValueKey('original-listening-submit')));
-    expect(find.text('40/40'),findOneWidget);
+    expect(find.text('40/40'),findsOneWidget);
     expect(find.text('Ôn câu sai'),findsNothing);
     final guestText = find.text('Khách: không lưu kết quả sau khi rời bài.');
     await show(tester,guestText);
-    expect(guestText,findOneWidget);
+    expect(guestText,findsOneWidget);
     expect(await ListeningOriginalReceipt.loadFirst(UserScope.instance),isNull);
     expect(tester.takeException(),isNull);
   });
