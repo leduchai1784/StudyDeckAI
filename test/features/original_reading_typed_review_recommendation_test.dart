@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
@@ -150,6 +154,91 @@ void main() {
       }
     }
   }
+
+  for (final state in ['valid', 'denied', 'stale']) {
+    testWidgets('typed review route credits only validated practice: $state', (tester) async {
+      final weak = receipt({'head-a':'h2','head-b':'h2'}, now);
+      final clean = receipt({}, now.add(const Duration(minutes: 1)));
+      var selected = <ReadingTypedOriginalReceipt>[weak];
+      Completer<List<ReadingTypedOriginalReceipt>>? held;
+      var wall = now.add(const Duration(minutes: 2));
+      var elapsed = 0;
+      final service = OriginalReadingTypedReviewRecommendation(
+        scope: scope, now: () => wall,
+        readHistory: () => held?.future ?? Future.value(selected),
+      );
+      final candidate = (await service.readCandidate(deadline(), wall))!;
+      final recommendation = (await service.resolve(candidate, deadline()))!;
+      final observer = StudyTimeNavigatorObserver();
+      final meter = StudyTimeMeter(elapsedMilliseconds: () => elapsed, wallNow: () => wall);
+      final ledger = StudyTimeLedger(scope: scope, now: () => wall);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final router = GoRouter(observers: [observer], routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(body: HomeNeedsReviewCard(
+          state: HomeReviewState.available, ownerLease: scope.capture(),
+          recommendation: recommendation,
+        ))),
+        userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == recommendation.lesson.route),
+      ]);
+      Future<void> advance(int seconds) async {
+        elapsed += seconds * 1000;
+        wall = wall.add(Duration(seconds: seconds));
+        await tester.pump(Duration(seconds: seconds));
+        await tester.pump();
+      }
+      try {
+        await tester.pumpWidget(MaterialApp.router(
+          routerConfig: router,
+          builder: (_, child) => StudyTimeTracking(
+            observer: observer, active: observer.active,
+            meter: meter, ledger: ledger, child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(observer.active.value, isFalse);
+        await advance(10);
+
+        final release = Completer<List<ReadingTypedOriginalReceipt>>();
+        held = release;
+        router.push<void>(recommendation.lesson.route, extra: recommendation.lesson.extra);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(observer.active.value, isFalse, reason: 'Held validation is not learning');
+        await advance(1);
+        if (state == 'denied') selected = [clean, weak];
+        if (state == 'stale') scope.selectForTesting('reading-b');
+        held = null;
+        release.complete(selected);
+        await tester.pumpAndSettle();
+        expect(observer.active.value, state == 'valid');
+        expect(find.byType(ReadingTypedOriginalScreen),
+            state == 'valid' ? findsOneWidget : findsNothing);
+        await advance(10);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(observer.active.value, isFalse);
+        await advance(10);
+        if (state != 'stale') {
+          final actual = await tester.runAsync(() => ledger.today());
+          expect(actual?.milliseconds ?? 0, state == 'valid' ? 10000 : 0);
+        } else {
+          final otherLedger = StudyTimeLedger(scope: scope, now: () => wall);
+          final actual = await tester.runAsync(() => otherLedger.today());
+          expect(actual?.milliseconds ?? 0, 0);
+        }
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
+        observer.active.dispose();
+        observer.revision.dispose();
+      }
+    });
+  }
+
   testWidgets('Home exact original review is recognized and duplicate is not reopened', (tester) async {
     await missed();
     final service = local();

@@ -17,6 +17,9 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/reading_full_exam_screen.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/reading_typed_original_screen.dart';
+import 'package:studydeck_ai/services/reading_typed_original_receipts.dart';
+import 'package:studydeck_ai/services/reading_original_receipts.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
@@ -227,6 +230,7 @@ void main() {
         grammarCheckpointLoader: () async => checkpoint,
       )),
       userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/reading'),
+      userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/reading/studydeck-typed-practice'),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
@@ -248,6 +252,59 @@ void main() {
   Future<List<Map<String,Object>>> saved() async =>
       (await ReadingFullScoreRepository().readReceipts())
           .map((receipt) => receipt.toJson()).toList();
+
+
+  ReadingTypedOriginalReceipt typedReceipt(Map<String, String> answers,
+      {Duration ago = const Duration(minutes: 4)}) =>
+      ReadingTypedOriginalReceipt.fromAnswers(
+        attemptId: ReadingTypedOriginalReceipt.newAttemptId(),
+        receivedAt: DateTime.now().toUtc().subtract(ago),
+        answers: answers,
+      );
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Agent chooses newest exact local typed Reading and opens 15 questions at $width',
+        (tester) async {
+      await preferences({'reading'}, 10);
+      final typed = typedReceipt({'head-a':'h1','head-b':'h1','head-c':'h1'});
+      await ReadingTypedOriginalReceipts().record(typed);
+      await ReadingOriginalReceipts().record(ReadingOriginalReceipt.fromAnswers(
+        attemptId: ReadingOriginalReceipt.newAttemptId(),
+        receivedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 10)),
+        answers: {0: 0, 1: 0, 2: 0},
+      ));
+      final router = await openPlan(tester, width);
+      await tap(tester, 'Xem gợi ý hôm nay');
+      await waitFor(tester, () => find.text('Dành 10 phút đọc/luyện lại').evaluate().isNotEmpty);
+      await settle(tester);
+      expect(find.textContaining('đúng 1/15 câu'), findsOneWidget);
+      expect(find.textContaining('The community seed library'), findsOneWidget);
+      expect(calls, isEmpty);
+      await tap(tester, 'Dành 10 phút đọc/luyện lại');
+      await waitFor(tester, () => find.byType(ReadingTypedOriginalScreen).evaluate().isNotEmpty);
+      await settle(tester);
+      expect(router.routeInformationProvider.value.uri.path, '/reading/studydeck-typed-practice');
+      expect(find.text('Luyện đọc 15 câu'), findsOneWidget);
+      expect(calls, isEmpty);
+      expect((await ReadingTypedOriginalReceipts().read()).single.toJson(), typed.toJson());
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Agent stale typed evidence at tap does not re-open', (tester) async {
+    await preferences({'reading'}, 10);
+    await ReadingTypedOriginalReceipts().record(typedReceipt({'head-a':'h2','head-b':'h2'}));
+    await openPlan(tester, 390);
+    await tap(tester, 'Xem gợi ý hôm nay');
+    await waitFor(tester, () => find.text('Dành 10 phút đọc/luyện lại').evaluate().isNotEmpty);
+    await ReadingTypedOriginalReceipts().record(typedReceipt(
+        {'head-a':'h1','head-b':'h4'}, ago: Duration.zero));
+    await tap(tester, 'Dành 10 phút đọc/luyện lại');
+    await waitFor(tester, () => find.textContaining('Chưa mở được đề Reading').evaluate().isNotEmpty);
+    expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
+    expect(find.text('Dành 10 phút đọc/luyện lại'), findsNothing);
+    expect(calls, isEmpty);
+  });
 
   for (final width in [320.0, 390.0]) {
     testWidgets('Reading allocation opens only exact detail at $width', (tester) async {

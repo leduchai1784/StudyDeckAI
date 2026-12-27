@@ -644,8 +644,9 @@ List<RouteBase> get userRoutes => [
         path: '/reading/studydeck-typed-practice',
         redirect: (_, state) => state.extra is OriginalReadingTypedReviewLaunch
             ? null : '/reading',
-        pageBuilder: (_, state) => _studyPage(state,
-          OriginalReadingTypedReviewEntry(
+        pageBuilder: (_, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: OriginalReadingTypedReviewEntry(
             launch: state.extra as OriginalReadingTypedReviewLaunch,
           ),
         ),
