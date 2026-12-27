@@ -64,6 +64,9 @@ void main() {
     for (final dark in [false, true]) {
       testWidgets('local lookup stays clear at ${width}dp 2x dark=$dark with no provider/history write',
           (tester) async {
+        // Real bundle IO completes outside Flutter's fake animation clock.
+        // Prime the exact verified asset; the sheet still uses its production loader.
+        await tester.runAsync(() => TutorLocalLookup.load());
         SharedPreferences.setMockInitialValues({});
         UserScope.instance.selectForTesting('local-fixture-$width-$dark');
         await tester.binding.setSurfaceSize(Size(width, 760));
@@ -164,6 +167,7 @@ void main() {
 
   testWidgets('guest can open local lookup in existing Tutor hero and scope change clears query',
       (tester) async {
+    await tester.runAsync(() => TutorLocalLookup.load());
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting(null);
     final router = GoRouter(routes: [

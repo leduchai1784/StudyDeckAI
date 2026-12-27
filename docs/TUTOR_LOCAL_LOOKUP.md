@@ -5,8 +5,8 @@ The Tutor overview card and Tutor chat have a separate **Tra cứu học liệu 
 Only the seven StudyDeck-authored versioned notes are bundled. The JSON asset contains the exact source sections, IDs, revisions and normalized lexical rules derived from the same corpus contract as isolated TS retrieval. No exam keys, learner content, external readings or uploads are indexed. On load, Dart validates the exact asset SHA-256 before parsing. A mismatch or unreadable asset fails closed, without showing source/search controls. The TS CI test verifies the full source/rule snapshot, corpus digest, and the Unicode lowercase/NFD/ascii-fold table. Both TS and Dart run the same 92 independently labelled technical lookup questions (including known safe abstentions and accent/punctuation cases); no provider call is needed. A unique topic opens a genuine original note; multiple topics or no match abstain. Clicking a known topic browses the same local source directly. Source details are presented as original text with source title and revision, not generated advice.
 
 - Corpus V2 SHA-256: `814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052`
-- Local bundle SHA-256: `4ba68f9d9cafb8be8eab17ef4652c665fca01cefbbc54db47082ddd6e72b3bf9`
-- Normalization table: 492 non-ASCII folds and 327 combining-mark ranges generated from the TS lowercase/NFD contract.
+- Local bundle SHA-256: `fa240bbed29228bbc567e50fbbaa96186a1b0ad3e4ad059e44f96bae65d9e08b`
+- Normalization table: 492 non-ASCII folds and 310 combining-mark ranges pinned to the Deno 2.5.6 TS lowercase/NFD contract (Unicode 15); the Flutter bundle is independent of browser Unicode versions.
 - V1 paired-provider comparison remains frozen with its original three-note source/hash and no expanded call budget.
 - Local source search results are not model evidence or official scores.
 

@@ -20,7 +20,7 @@ Deno.test('bundled local source lookup has exact seven-note TS source/rule and v
     corpusSha256 === '814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052',
     'seven-note version digest');
   check(await hash(JSON.stringify(asset, null, 2) + '\n') ===
-    '4ba68f9d9cafb8be8eab17ef4652c665fca01cefbbc54db47082ddd6e72b3bf9', 'pinned local asset digest');
+    'fa240bbed29228bbc567e50fbbaa96186a1b0ad3e4ad059e44f96bae65d9e08b', 'pinned local asset digest');
 });
 
 // Derive each Unicode fold from the same lowercase/NFD/mark-stripping
