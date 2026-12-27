@@ -436,41 +436,49 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   Widget _originalExerciseTile(DictationExercise exercise) {
     final theme = exercise.id.split('-').last;
     final count = exercise.sentences.length;
+    final title = exercise.title.replaceFirst('StudyDeck · ', '');
     final receipt = _originalLatest(exercise);
-    final String label;
+    final incompatible = receipt == null && _originalHistoryCurrent &&
+        _latestScores.containsKey(exercise.id);
+    // Preserve the compact direct chips for a first visit/guest with no
+    // retained result. Expand only a chip with actual current evidence.
+    final Widget label;
     if (receipt != null) {
-      label = 'Đã kiểm tra ${receipt.checkedCount}/$count câu · Lượt gần nhất';
-    } else if (_originalHistoryCurrent) {
-      label = _latestScores.containsKey(exercise.id)
-          ? '$count câu · Chưa có kết quả khớp'
-          : '$count câu · Chưa có lượt còn lưu';
-    } else {
-      // A failed/pending history or a guest never appears as zero progress.
-      label = '$count câu';
-    }
-    final colors = AppColors.of(context);
-    return ListTile(
-      key: ValueKey('dictation-original-$theme'),
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(Icons.volume_up_rounded, color: colors.primary),
-      title: Text(exercise.title.replaceFirst('StudyDeck · ', '')),
-      subtitle: Column(
+      label = Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label),
-          if (receipt != null) ...[
-            const SizedBox(height: AppSpace.s4),
-            LinearProgressIndicator(
+          Text(title),
+          Text('Đã kiểm tra ${receipt.checkedCount}/$count câu · Lượt gần nhất'),
+          const SizedBox(height: AppSpace.s4),
+          SizedBox(
+            width: 120,
+            child: LinearProgressIndicator(
               key: ValueKey('dictation-original-progress-$theme'),
               value: receipt.checkedCount / count,
-              semanticsLabel: 'Số câu đã kiểm tra ở lượt gần nhất',
-              semanticsValue: '${receipt.checkedCount}/$count',
+              semanticsLabel: 'Lượt gần nhất, ${receipt.checkedCount}/$count câu đã kiểm tra',
+              semanticsValue: (receipt.checkedCount * 100 / count).round().toString(),
             ),
-          ],
+          ),
         ],
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => _openExercise(exercise),
+      );
+    } else if (incompatible) {
+      label = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title),
+          Text('$count câu · Chưa có kết quả khớp'),
+        ],
+      );
+    } else {
+      label = Text('$title · $count câu');
+    }
+    return ActionChip(
+      key: ValueKey('dictation-original-$theme'),
+      label: label,
+      avatar: const Icon(Icons.volume_up_rounded),
+      onPressed: () => _openExercise(exercise),
     );
   }
 
@@ -504,10 +512,11 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               Text('15 câu · Bản đọc máy có sẵn',
                 style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: AppSpace.s8),
-              for (var i = 0; i < exercises.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
-                _originalExerciseTile(exercises[i]),
-              ],
+              Wrap(
+                spacing: AppSpace.s8,
+                runSpacing: AppSpace.s8,
+                children: [for (final exercise in exercises) _originalExerciseTile(exercise)],
+              ),
             ],
           ),
         ),
