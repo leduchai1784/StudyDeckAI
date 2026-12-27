@@ -236,9 +236,10 @@ void main() {
       Finder result(String text) =>
           find.descendant(of: sheet, matching: find.textContaining(text));
       final before = requests;
-      expect(find.text('Xem lịch sử'), findsNWidgets(10));
+      expect(find.text('Xem lịch sử'), findsNWidgets(11));
       for (final label in [
         'Reading tự luyện StudyDeck',
+        'Reading 15 câu StudyDeck',
         'Listening tự luyện StudyDeck',
         'Ngữ pháp tự luyện StudyDeck',
       ]) {
@@ -249,6 +250,9 @@ void main() {
         expect(find.descendant(of: row, matching: find.text('Xem lịch sử')),
             findsOneWidget);
       }
+      await open('Reading 15 câu StudyDeck');
+      expect(result('Chưa có lượt nào được lưu trên máy này.'), findsOneWidget);
+      await back();
       await open('Từ vựng CEFR');
       expect(result('Chưa đọc được'), findsOneWidget);
       final storage = UserScopedStorage();
