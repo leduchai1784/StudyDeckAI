@@ -9,6 +9,8 @@ import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
+import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/reading_typed_original_screen.dart';
 import 'package:studydeck_ai/services/original_reading_typed_review_recommendation.dart';
@@ -153,6 +155,60 @@ void main() {
     });
       }
     }
+  }
+
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Home primary no-preference typed review retains exact title and opens $width',
+        (tester) async {
+      await missed();
+      final service = local();
+      final candidate = (await service.readCandidate(deadline(), now))!;
+      final recommendation = (await service.resolve(candidate, deadline()))!;
+      final owner = scope.capture();
+      var returns = 0;
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SingleChildScrollView(child: HomeFoundation(
+            onActivityReturned: () async { returns++; },
+            data: HomeSnapshot(
+              streak: 0, dueCount: 0, warmup: true,
+              ownerLease: owner, firstLesson: recommendation.lesson,
+              reviewRecommendation: recommendation, reviewState: HomeReviewState.available,
+              roadmap: const RoadmapDailyGoalSummary(
+                studyTime: DailyStudyTime(), completedLessons: 0,
+                subtitle: '', nextLessonId: '', nextLessonTitle: '',
+                nextLessonRoute: '/learning',
+              ),
+            ),
+          )),
+        )),
+        userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == recommendation.lesson.route),
+      ]);
+      addTearDown(router.dispose);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+        routerConfig: router,
+        builder: (_, child) => MediaQuery(
+          data: MediaQueryData.fromView(tester.view).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('The community seed library'), findsOneWidget);
+      expect(find.text('Thử một bài khởi động'), findsNothing);
+      await tester.ensureVisible(find.text('Luyện lại bài đọc'));
+      await tester.tap(find.text('Luyện lại bài đọc'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReadingTypedOriginalScreen), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(returns, 1);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final state in ['valid', 'denied', 'stale']) {

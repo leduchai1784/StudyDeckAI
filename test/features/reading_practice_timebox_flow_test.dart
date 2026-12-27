@@ -283,7 +283,9 @@ void main() {
       await tap(tester, 'Dành 10 phút đọc/luyện lại');
       await waitFor(tester, () => find.byType(ReadingTypedOriginalScreen).evaluate().isNotEmpty);
       await settle(tester);
-      expect(router.routeInformationProvider.value.uri.path, '/reading/studydeck-typed-practice');
+      // Imperative push preserves the declarative URL; the actual mounted
+      // typed practice and pop stack prove the destination instead.
+      expect(router.canPop(), isTrue);
       expect(find.text('Luyện đọc 15 câu'), findsOneWidget);
       expect(calls, isEmpty);
       expect((await ReadingTypedOriginalReceipts().read()).single.toJson(), typed.toJson());

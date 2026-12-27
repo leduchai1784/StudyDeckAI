@@ -695,7 +695,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           : personalChoice
                               ? 'Tiếp tục một bộ thẻ cá nhân'
                               : firstLesson != null && data.warmup &&
-                                      readingReview == null
+                                      readingReview == null && typedReadingReview == null
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',
