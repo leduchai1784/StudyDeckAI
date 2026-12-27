@@ -411,6 +411,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final firstLesson =
         !hasContinuing && !hasReview && !personalChoice ? data.firstLesson : null;
     final launch = firstLesson?.extra;
+    // Bind a displayed lesson to the same owner generation as its Home data.
+    final lessonOwner = data.ownerLease ?? UserScope.instance.capture();
     final readingReview = launch is ReadingReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
@@ -551,8 +553,20 @@ class _HomeFoundationState extends State<HomeFoundation> {
       } else if (firstLesson != null && readingReview != null) {
         await openReadingReview(readingReview, firstLesson);
       } else if (firstLesson != null) {
-        await context.push(firstLesson.route, extra: firstLesson.extra);
-        if (context.mounted) await onActivityReturned?.call();
+        if (!lessonOwner.isCurrent ||
+            !identical(data.firstLesson, firstLesson)) {
+          return;
+        }
+        final extra = firstLesson.extra;
+        await context.push(
+          firstLesson.route,
+          extra: firstLesson.route == '/grammar/lesson' && extra is Map
+              ? {...extra, 'launchLease': lessonOwner}
+              : extra,
+        );
+        if (context.mounted && lessonOwner.isCurrent) {
+          await onActivityReturned?.call();
+        }
       } else {
         context.go('/learning');
       }

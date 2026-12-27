@@ -116,10 +116,11 @@ void main() {
       var guarded = 0;
       Object? args;
       var returned = 0;
+      final lease = scope.capture();
       final router = await open(tester, HomeNeedsReviewCard(
         state: HomeReviewState.available,
         recommendation: recommendation,
-        ownerLease: scope.capture(),
+        ownerLease: lease,
         onOpen: (launch) async { guarded++; await launch(); },
         onReturned: () async { returned++; },
       ), width: width, onGrammar: (extra) { args = extra; });
@@ -131,7 +132,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(guarded, 1);
       expect(args, {'lessonId': GrammarNounsAssessmentService.lessonId,
-        'initialSubtopicIndex': 0});
+        'initialSubtopicIndex': 0, 'launchLease': lease});
+      expect((recommendation.lesson.extra as Map).length, 2);
+      expect((args as Map)['launchLease'], same(lease));
       expect(find.text('Grammar review destination'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();

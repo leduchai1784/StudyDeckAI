@@ -137,7 +137,12 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
         await context.push(lesson.route);
       } else {
         // Destination uses its normal current catalog/exact-section checks.
-        await context.push(lesson.route, extra: extra);
+        await context.push(
+          lesson.route,
+          extra: lesson.route == '/grammar/lesson' && extra is Map
+              ? {...extra, 'launchLease': lease}
+              : extra,
+        );
       }
       if (mounted && lease.isCurrent) await widget.onReturned?.call();
     }
