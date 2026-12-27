@@ -32,6 +32,7 @@ class IpaBundledCatalog {
   // V1 identities retained for the original independently reviewed b/p batch.
   static const categoryId = 'b-p-big-vs-pig';
   static const sourceLabel = 'Giọng Mỹ tổng hợp · lưu sẵn';
+  static const partialSourceLabel = 'Giọng Mỹ lưu sẵn · chỉ câu này';
   static const manifestPath = 'assets/audio/ipa_sd_v1_manifest.json';
   static const manifestSha256 =
       'bb310b49b0ad0b9095de5dbfb2c05cb3f3511e240a22d509efcac0c68bb05ecc';
@@ -43,6 +44,8 @@ class IpaBundledCatalog {
 
   // V4 bank *format* is also used by later exact source versions.
   static const Map<String, _V4BankDefinition> _v4Banks = {
+    'cat-vs-cut': (path: 'assets/audio/ipa_sd_partial_v1_cat-vs-cut.json', sha: '0d94da0b6f1ba2df73772b86a97c81badd872a4a242858cede53cb4c5297862e'),
+    'h-r-hat-vs-rat': (path: 'assets/audio/ipa_sd_partial_v1_h-r-hat-vs-rat.json', sha: '01f9df2a428e1b68a1b9b3cd4a74b6210e068231d16b3a71881e720d9e0a9037'),
     'want-vs-wont': (path: 'assets/audio/ipa_sd_v6_want-vs-wont.json', sha: '3eb251591263c301487683cfac3011803c487b545a4581e586684b50312603e2'),
     'i-vs-ee-it-vs-eat': (path: 'assets/audio/ipa_sd_v5_i-vs-ee-it-vs-eat.json', sha: 'bfa09be7550b9f65ed3233b007e269db5c5dd1d883e63556249fa69ab9281022'),
     'wet-vs-wait': (path: 'assets/audio/ipa_sd_v4_wet-vs-wait.json', sha: 'e8d939540bc14a71b3b518ee75e541339dd7707a524919216cacecd48252b010'),
@@ -256,10 +259,38 @@ class IpaBundledCatalog {
         'want_vs_wont_q10': (a: 'con', ipaA: '/kɑːn/', b: 'cone', ipaB: '/koʊn/', target: 'cone'),
       },
     ),
+    'cat-vs-cut': (
+      title: '/æ/ – /ʌ/', label: 'cat / cut', version: 'partial-v1',
+      questions: {
+        'cat_vs_cut_q1': (a: 'cat', ipaA: '/kæt/', b: 'cut', ipaB: '/kʌt/', target: 'cat'),
+        'cat_vs_cut_q2': (a: 'bad', ipaA: '/bæd/', b: 'bud', ipaB: '/bʌd/', target: 'bud'),
+        'cat_vs_cut_q3': (a: 'fan', ipaA: '/fæn/', b: 'fun', ipaB: '/fʌn/', target: 'fan'),
+        'cat_vs_cut_q4': (a: 'hat', ipaA: '/hæt/', b: 'hut', ipaB: '/hʌt/', target: 'hut'),
+        'cat_vs_cut_q6': (a: 'ran', ipaA: '/ræn/', b: 'run', ipaB: '/rʌn/', target: 'run'),
+        'cat_vs_cut_q7': (a: 'sang', ipaA: '/sæŋ/', b: 'sung', ipaB: '/sʌŋ/', target: 'sang'),
+        'cat_vs_cut_q8': (a: 'back', ipaA: '/bæk/', b: 'buck', ipaB: '/bʌk/', target: 'buck'),
+        'cat_vs_cut_q9': (a: 'hang', ipaA: '/hæŋ/', b: 'hung', ipaB: '/hʌŋ/', target: 'hang'),
+        'cat_vs_cut_q10': (a: 'mad', ipaA: '/mæd/', b: 'mud', ipaB: '/mʌd/', target: 'mud'),
+      },
+    ),
+    'h-r-hat-vs-rat': (
+      title: '/h/ – /r/', label: 'hat / rat', version: 'partial-v1',
+      questions: {
+        'h_r_hat_vs_rat_q1': (a: 'hat', ipaA: '/hæt/', b: 'rat', ipaB: '/ræt/', target: 'hat'),
+        'h_r_hat_vs_rat_q2': (a: 'head', ipaA: '/hed/', b: 'red', ipaB: '/red/', target: 'red'),
+        'h_r_hat_vs_rat_q4': (a: 'hang', ipaA: '/hæŋ/', b: 'rang', ipaB: '/ræŋ/', target: 'rang'),
+        'h_r_hat_vs_rat_q5': (a: 'hate', ipaA: '/heɪt/', b: 'rate', ipaB: '/reɪt/', target: 'hate'),
+        'h_r_hat_vs_rat_q6': (a: 'hot', ipaA: '/hɑːt/', b: 'rot', ipaB: '/rɑːt/', target: 'rot'),
+        'h_r_hat_vs_rat_q7': (a: 'hair', ipaA: '/her/', b: 'rare', ipaB: '/rer/', target: 'hair'),
+        'h_r_hat_vs_rat_q8': (a: 'hip', ipaA: '/hɪp/', b: 'rip', ipaB: '/rɪp/', target: 'rip'),
+        'h_r_hat_vs_rat_q9': (a: 'hail', ipaA: '/heɪl/', b: 'rail', ipaB: '/reɪl/', target: 'hail'),
+        'h_r_hat_vs_rat_q10': (a: 'hose', ipaA: '/hoʊz/', b: 'rose', ipaB: '/roʊz/', target: 'rose'),
+      },
+    ),
   };
 
   static String _assetPath(String version, String category, String word) {
-    if (version == 'v4' || version == 'v5' || version == 'v6') {
+    if (version == 'v4' || version == 'v5' || version == 'v6' || version == 'partial-v1') {
       return _v4Banks[category]?.path ?? (throw const FormatException('IPA bank category'));
     }
     if (version == 'v3') {
@@ -276,7 +307,7 @@ class IpaBundledCatalog {
 
   static _PairDefinition? _matchCategory(IpaMinimalPairCategory? pair) {
     if (pair == null) return null;
-    final expectedType = const {'wet-vs-wait', 'i-vs-ee-it-vs-eat', 'want-vs-wont'}.contains(pair.id)
+    final expectedType = const {'wet-vs-wait', 'i-vs-ee-it-vs-eat', 'want-vs-wont', 'cat-vs-cut'}.contains(pair.id)
         ? IpaSoundType.vowel : IpaSoundType.consonant;
     if (pair.soundType != expectedType) return null;
     final definition = _definitions[pair.id];
@@ -300,14 +331,14 @@ class IpaBundledCatalog {
 
   static bool hasMatchingClip(IpaMinimalPairCategory? pair) {
     final definition = _matchCategory(pair);
-    if (pair == null || definition == null) return false;
+    if (pair == null || definition == null || definition.version == 'partial-v1') return false;
     return pair.questions.any((q) => _questionMatches(definition, q) &&
         pair.questions.where((item) => item.id == q.id).length == 1);
   }
 
   static bool coversPair(IpaMinimalPairCategory? pair) {
     final definition = _matchCategory(pair);
-    if (pair == null || definition == null) return false;
+    if (pair == null || definition == null || definition.version == 'partial-v1') return false;
     final count = definition.questions.length;
     return pair.questions.length == count &&
         pair.questions.map((q) => q.id).toSet().length == count &&
@@ -315,10 +346,36 @@ class IpaBundledCatalog {
         pair.questions.every((q) => _questionMatches(definition, q));
   }
 
+  /// Partial sources never enable the category-wide default. Only a complete
+  /// current ten-question snapshot with unique IDs, including the known
+  /// unbundled question ID, is eligible for an explicit per-question choice.
+  static bool hasPartialSource(IpaMinimalPairCategory? pair) {
+    final definition = _matchCategory(pair);
+    if (pair == null || definition == null || definition.version != 'partial-v1') return false;
+    final excluded = switch (pair.id) {
+      'cat-vs-cut' => 'cat_vs_cut_q5',
+      'h-r-hat-vs-rat' => 'h_r_hat_vs_rat_q3',
+      _ => '',
+    };
+    final expectedIds = {...definition.questions.keys, excluded};
+    final actual = pair.questions.map((q) => q.id).toSet();
+    return excluded.isNotEmpty && pair.questions.length == 10 &&
+        actual.length == 10 && actual.containsAll(expectedIds) &&
+        (pair.declaredTotalQuestions ?? pair.questions.length) == 10;
+  }
+
+  static bool coversPartialQuestion(IpaMinimalPairCategory? pair, String? questionId) {
+    if (pair == null || questionId == null || !hasPartialSource(pair)) return false;
+    final definition = _definitions[pair.id]!;
+    final matching = pair.questions.where((q) => q.id == questionId).toList();
+    return matching.length == 1 && _questionMatches(definition, matching.single);
+  }
+
   static IpaBundledClip? clipFor(
       IpaMinimalPairCategory? pair, String? questionId, String word) {
     final definition = _matchCategory(pair);
     if (pair == null || definition == null || questionId == null) return null;
+    if (definition.version == 'partial-v1' && !coversPartialQuestion(pair, questionId)) return null;
     final matches = pair.questions.where((q) => q.id == questionId).toList();
     if (matches.length != 1 || !_questionMatches(definition, matches.single)) {
       return null;
@@ -517,7 +574,7 @@ class IpaBundledAssets {
     final cacheKey = '${clip.manifestVersion}/$key';
     final cached = _verified[cacheKey];
     if (cached != null) return Uint8List.fromList(cached);
-    if (clip.manifestVersion == 'v4' || clip.manifestVersion == 'v5' || clip.manifestVersion == 'v6') {
+    if (clip.manifestVersion == 'v4' || clip.manifestVersion == 'v5' || clip.manifestVersion == 'v6' || clip.manifestVersion == 'partial-v1') {
       final bytes = await _verifiedV4Bytes(clip);
       _verified[cacheKey] = Uint8List.fromList(bytes);
       return Uint8List.fromList(bytes);

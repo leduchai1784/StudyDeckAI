@@ -23,7 +23,7 @@ import '../models/dictation_model.dart';
 import '../models/ipa_practice_attempt.dart';
 
 enum _IpaPage { catalog, detail, practice, result }
-enum _IpaAudioChoice { bundledUs, deviceUs, deviceUk }
+enum _IpaAudioChoice { bundledUs, partialStoredUs, deviceUs, deviceUk }
 
 // A remote history merge may advance the same active attempt without opening
 // another attempt. Successful playback belongs to this exact question only.
@@ -65,6 +65,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   final IpaBrowserPlayback _browserPlayback = IpaBrowserPlayback();
   late final IpaBundledPlayer _bundledAudio;
   bool _bundleSelected = false;
+  _IpaListenKey? _partialStoredKey;
   String? _audioPairId;
   List<IpaMinimalPairCategory> _categories = const [];
   _IpaPage _page = _IpaPage.catalog;
@@ -103,6 +104,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       targetWord: targetWord,
     );
   }
+
+  bool get _partialSelected => _partialStoredKey != null && _partialStoredKey == _listenKey;
+  bool get _partialAvailable => IpaBundledCatalog.coversPartialQuestion(_pair, _listenKey?.questionId);
+  bool get _usesStored => _bundleSelected || _partialSelected;
 
   bool get _heard {
     final key = _listenKey;
@@ -146,6 +151,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       unawaited(_stopAudio());
     }
     setState(() {
+      if (_partialStoredKey != key) _partialStoredKey = null;
       if (_heardFor != key) {
         _heardFor = null;
         _heardFingerprint = null;
@@ -302,6 +308,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   void _configureAudioFor(IpaMinimalPairCategory? pair) {
     if (_audioPairId != pair?.id) {
+      _partialStoredKey = null;
       _audioPairId = pair?.id;
       // Explicitly labelled stored US clips are the default only for a
       // matching pair and US preference. UK remains the requested device voice.
@@ -312,7 +319,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     }
   }
 
-  String get _voiceLabel => _bundleSelected
+  String get _voiceLabel => _partialSelected
+      ? IpaBundledCatalog.partialSourceLabel
+      : _bundleSelected
       ? IpaBundledCatalog.sourceLabel
       : _fallbackLocale == null
           ? 'Giọng tổng hợp · ${_voice.label}'
@@ -320,6 +329,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   Future<void> _stopAudio() async {
     final generation = ++_audioGeneration;
+    _partialStoredKey = null;
     _fallbackLocale = null;
     _heardFingerprint = null;
     _heardFor = null;
@@ -345,7 +355,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     final generation = ++_audioGeneration;
     final playedAttempt = target ? _attempt : null;
     final playedPair = _pair;
-    final bundled = _bundleSelected;
+    final bundled = _usesStored;
     bool currentPlayback() =>
         mounted &&
         _progress.lease.isCurrent &&
@@ -584,7 +594,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       _audioError = null;
       _audioErrorFor = null;
     });
-    if (!latest.completed && TtsService().autoPlay) {
+    // A partial bank is a deliberate, question-local choice. Never start a
+    // new device clip automatically after the stored choice has ended.
+    if (!latest.completed && TtsService().autoPlay &&
+        !IpaBundledCatalog.hasPartialSource(pair)) {
       final question =
           pair.questions.firstWhere((q) => q.id == latest.currentId);
       unawaited(_play(question.targetWord,
@@ -594,7 +607,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   String? _currentFingerprint(IpaPracticeAttempt attempt) {
     final pair = _pair;
-    if (pair == null || _bundleSelected) return null;
+    if (pair == null || _usesStored) return null;
     return ipaScoringContentFingerprint(
       pair, attempt, locale: _tts.voice.locale,
       rate: _tts.speechRate, browserTts: kIsWeb,
@@ -649,11 +662,16 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         await _openAttempt(next);
       });
 
-  Future<void> _chooseAudio(_IpaAudioChoice choice) async {
+  Future<void> _chooseAudio(_IpaAudioChoice choice,
+      {_IpaListenKey? partialOrigin, int? partialNavigation}) async {
+    final choosingPartial = choice == _IpaAudioChoice.partialStoredUs;
     if (!_progress.lease.isCurrent ||
         (_approvedReview && !_reviewLeaseIsCurrent) ||
         (choice == _IpaAudioChoice.bundledUs &&
-            !IpaBundledCatalog.hasMatchingClip(_pair))) {
+            !IpaBundledCatalog.hasMatchingClip(_pair)) ||
+        (choosingPartial && (_playing || partialOrigin == null ||
+            partialNavigation != _navigationGeneration ||
+            partialOrigin != _listenKey || !_partialAvailable))) {
       return;
     }
     final generation = ++_audioGeneration;
@@ -668,17 +686,32 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     });
     try {
       await _bundledAudio.stop();
-      if (choice == _IpaAudioChoice.bundledUs) {
+      if (choosingPartial) {
+        if (mounted && generation == _audioGeneration &&
+            _progress.lease.isCurrent && partialNavigation == _navigationGeneration &&
+            partialOrigin == _listenKey && _partialAvailable) {
+          setState(() {
+            _bundleSelected = false;
+            _partialStoredKey = partialOrigin;
+          });
+        }
+      } else if (choice == _IpaAudioChoice.bundledUs) {
         // Stored US is a separate source; do not change global TTS settings.
         if (mounted && generation == _audioGeneration) {
-          setState(() => _bundleSelected = true);
+          setState(() {
+            _partialStoredKey = null;
+            _bundleSelected = true;
+          });
         }
       } else {
         await _tts.setVoice(choice == _IpaAudioChoice.deviceUk
             ? TtsVoice.uk
             : TtsVoice.us);
         if (mounted && generation == _audioGeneration) {
-          setState(() => _bundleSelected = false);
+          setState(() {
+            _partialStoredKey = null;
+            _bundleSelected = false;
+          });
         }
       }
     } finally {
@@ -711,6 +744,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final menuOrigin = _listenKey;
+    final menuNavigation = _navigationGeneration;
     return StudyTimeRoutePhase(
       active: !_loading && _loadError == null && _pair != null &&
           (_page == _IpaPage.detail ||
@@ -737,12 +772,18 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               PopupMenuButton<_IpaAudioChoice>(
                 tooltip: 'Giọng đọc',
                 enabled: !_playing && _progress.lease.isCurrent,
-                onSelected: _chooseAudio,
+                onSelected: (choice) => _chooseAudio(choice, partialOrigin: menuOrigin,
+                    partialNavigation: menuNavigation),
                 itemBuilder: (_) => [
                   if (IpaBundledCatalog.hasMatchingClip(_pair))
                     const PopupMenuItem(
                       value: _IpaAudioChoice.bundledUs,
                       child: Text(IpaBundledCatalog.sourceLabel),
+                    ),
+                  if (_partialAvailable)
+                    const PopupMenuItem(
+                      value: _IpaAudioChoice.partialStoredUs,
+                      child: Text(IpaBundledCatalog.partialSourceLabel),
                     ),
                   PopupMenuItem(
                       value: _IpaAudioChoice.deviceUk,
@@ -1032,22 +1073,32 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           q.wordA.trim() != q.wordB.trim() &&
           (q.targetWord == q.wordA || q.targetWord == q.wordB));
 
-  Widget _retryAudio({bool target = false}) => Column(children: [
-        Semantics(liveRegion: true, child: _note(_audioError!, error: true)),
+  Widget _retryAudio({bool target = false}) {
+    final origin = _listenKey;
+    final navigation = _navigationGeneration;
+    final partial = target && _partialAvailable &&
+        origin?.questionId == _failedQuestionId &&
+        IpaBundledCatalog.clipFor(_pair, _failedQuestionId, _failedWord) != null;
+    final full = IpaBundledCatalog.hasMatchingClip(_pair) &&
+        IpaBundledCatalog.clipFor(_pair, _failedQuestionId, _failedWord) != null;
+    return Column(children: [
+      Semantics(liveRegion: true, child: _note(_audioError!, error: true)),
+      TextButton(
+        onPressed: _playing
+            ? null
+            : () => _play(_failedWord,
+                target: target, questionId: _failedQuestionId),
+        child: const Text('Thử lại'),
+      ),
+      if (!_usesStored && (partial || full))
         TextButton(
-          onPressed: _playing
-              ? null
-              : () => _play(_failedWord,
-                  target: target, questionId: _failedQuestionId),
-          child: const Text('Thử lại'),
+          onPressed: _playing ? null : () => _chooseAudio(
+              partial ? _IpaAudioChoice.partialStoredUs : _IpaAudioChoice.bundledUs,
+              partialOrigin: origin, partialNavigation: navigation),
+          child: Text(partial ? 'Chọn mẫu Mỹ cho câu này' : 'Chọn mẫu Mỹ lưu sẵn'),
         ),
-        if (!_bundleSelected &&
-            IpaBundledCatalog.clipFor(_pair, _failedQuestionId, _failedWord) != null)
-          TextButton(
-            onPressed: _playing ? null : () => _chooseAudio(_IpaAudioChoice.bundledUs),
-            child: const Text('Chọn mẫu Mỹ lưu sẵn'),
-          ),
-      ]);
+    ]);
+  }
 
   Widget _sample(String word, String ipa, String questionId) => OutlinedButton.icon(
       onPressed: _playing ? null : () => _play(word, questionId: questionId),
@@ -1189,6 +1240,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       ),
       const SizedBox(height: AppSpace.s8),
       Text(_voiceLabel, textAlign: TextAlign.center, style: _type.bodySmall),
+      if (IpaBundledCatalog.hasPartialSource(_pair) && !_partialSelected)
+        _note(_partialAvailable
+            ? 'Có mẫu Mỹ lưu sẵn cho câu này trong Giọng đọc.'
+            : 'Chưa có mẫu lưu sẵn cho câu này.'),
       if (_audioError != null) _retryAudio(target: true),
       const SizedBox(height: AppSpace.s16),
       _choice(q, first: true),

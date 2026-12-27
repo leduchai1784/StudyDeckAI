@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline lexical Segment QA for the thirteen exact stored IPA source categories.
+"""Offline lexical Segment QA for the thirteen complete + two partial stored IPA source categories.
 
 Requires libflite 2.2 + CMU US slt shared libraries. No network, audio files,
 learner content, or external provider. This checks engine phone labels, not
@@ -29,6 +29,12 @@ EXPECTED = {
     "want-vs-wont": {"aa", "ow"},
 }
 
+# Exact, independently reviewed subsets. Unlisted question IDs remain device-only.
+PARTIAL = {
+    "cat-vs-cut": ({"ae", "ah"}, {"cat_vs_cut_q5"}),
+    "h-r-hat-vs-rat": ({"hh", "r"}, {"h_r_hat_vs_rat_q3"}),
+}
+
 def source_pairs():
     data = SOURCE.read_text(encoding="utf-8")
     categories = {}
@@ -36,7 +42,7 @@ def source_pairs():
         r"IpaMinimalPairCategory\(\s*id: '([^']+)',"
         r"[\s\S]*?questions: \[([\s\S]*?)\n\s*\],\s*\),", data):
         category, questions = cat.groups()
-        if category not in EXPECTED:
+        if category not in EXPECTED and category not in PARTIAL:
             continue
         rows = re.findall(
             r"IpaQuestion\(\s*id: '([^']+)',\s*wordA: '([^']+)',"
@@ -44,10 +50,19 @@ def source_pairs():
             r"\s*ipaB: '[^']+',\s*targetWord: '[^']+'", questions)
         if len(rows) != 10 or len({row[0] for row in rows}) != 10:
             raise ValueError(f"Incomplete exact category: {category}")
+        if category in PARTIAL:
+            excluded = PARTIAL[category][1]
+            prefix = category.replace("-", "_")
+            expected_ids = {f"{prefix}_q{i}" for i in range(1, 11)}
+            if {row[0] for row in rows} != expected_ids or not excluded.issubset(expected_ids):
+                raise ValueError(f"Partial exact IDs changed: {category}")
+            rows = [row for row in rows if row[0] not in excluded]
+            if len(rows) != 9:
+                raise ValueError(f"Invalid partial count: {category}")
         categories[category] = [
             (qid, a, b.replace("\\'", "'")) for qid, a, b in rows
         ]
-    if set(categories) != set(EXPECTED):
+    if set(categories) != set(EXPECTED) | set(PARTIAL):
         raise ValueError("Missing exact source category")
     return categories
 
@@ -109,7 +124,7 @@ def run():
             ok = (
                 len(first) == len(second)
                 and len(differences) == 1
-                and set(differences[0]) == EXPECTED[category]
+                and set(differences[0]) == (PARTIAL[category][0] if category in PARTIAL else EXPECTED[category])
             )
             output.append({
                 "category_id": category, "question_id": qid,
