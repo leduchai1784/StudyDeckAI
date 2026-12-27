@@ -46,11 +46,12 @@ class TtsService {
   double get speechRate => _speechRate;
   bool get isSpeaking => isSpeakingNotifier.value;
 
-  Future<void> init() async {
+  Future<void> init() {
     // Flashcards can request a rate and immediately start speaking. Readers
     // must see the outcome of settings queued before their initialization.
-    await _settingsTail;
-    await _ensureInitialized();
+    final pending = _settingsTail;
+    if (pending == null) return _ensureInitialized();
+    return pending.then((_) => _ensureInitialized());
   }
 
   Future<void> _ensureInitialized() {
@@ -115,13 +116,15 @@ class TtsService {
 
   // A failed legacy preferences write also changes its in-memory cache.
   // Finish recovery before allowing another audio write to start.
-  Future<void> _settingsTail = Future<void>.value();
+  Future<void>? _settingsTail;
 
   Future<bool> _saveSetting(
     Future<bool> Function(SharedPreferences) write,
     FutureOr<void> Function() apply,
   ) {
-    final result = _settingsTail.then((_) async {
+    final previous = _settingsTail;
+    Future<bool> save() async {
+      if (previous != null) await previous;
       try {
         await _ensureInitialized();
         final prefs = await SharedPreferences.getInstance();
@@ -150,8 +153,14 @@ class TtsService {
       } catch (_) {
         return false;
       }
+    }
+
+    final result = save();
+    late final Future<void> tail;
+    tail = result.then<void>((_) {
+      if (identical(_settingsTail, tail)) _settingsTail = null;
     });
-    _settingsTail = result.then<void>((_) {});
+    _settingsTail = tail;
     return result;
   }
 
