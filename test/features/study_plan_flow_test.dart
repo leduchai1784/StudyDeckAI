@@ -268,7 +268,10 @@ void main() {
         await tester.ensureVisible(session);
         await tester.tap(session);
         await tester.pumpAndSettle();
-        expect(opened, {
+        final payload = Map<String, Object?>.from(opened!);
+        expect(payload.remove('launchLease'),
+            isA<UserLease>().having((lease) => lease.isCurrent, 'current', isTrue));
+        expect(payload, {
           'lessonId': 'grammar-fixture',
           'resumeSubtopicId': 'topic-two',
           'sessionMinutes': remaining,
