@@ -118,12 +118,15 @@ class _CambridgeTestsListScreenState extends State<CambridgeTestsListScreen> {
   }
 
   Future<void> _openPractice(ListeningTest test) async {
-    if (_openingPractice) return;
+    if (_openingPractice || !mounted || !_lease.isCurrent) return;
+    final lease = _lease;
     _openingPractice = true;
     try {
       await Navigator.of(context).push(MaterialPageRoute<void>(
         settings: activeStudyRouteSettings,
-        builder: (_) => ListeningTestScreen(test: test, isRealTest: false),
+        builder: (_) => ListeningTestScreen(
+          test: test, isRealTest: false, launchLease: lease,
+        ),
       ));
     } finally {
       _openingPractice = false;

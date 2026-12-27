@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -288,6 +289,8 @@ void main() {
               : 'Phiên đã đổi. Hãy quay lại danh sách đề.'), findsOneWidget);
           expect(details, isEmpty);
           expect(ttsCalls, isEmpty);
+          expect(tester.widget<StudyTimeRoutePhase>(
+              find.byType(StudyTimeRoutePhase)).active, isFalse);
           expect(find.byType(TextField), findsNothing);
           expect(await tester.runAsync(() =>
               DictationScoreRepository().readHistory()), isEmpty);
