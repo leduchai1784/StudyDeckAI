@@ -82,7 +82,14 @@ void main() {
     expect(IpaBundledCatalog.clipFor(b, qA.id, 'fate'), isNull);
     final invalid = IpaBundledAssets(
         bundle: _ReplacingBank(clipA.assetPath, clipB.assetPath));
-    await expectLater(invalid.verifiedBytes(clipA), throwsFormatException);
+    FormatException? rejected;
+    try {
+      await invalid.verifiedBytes(clipA);
+    } on FormatException catch (error) {
+      rejected = error;
+    }
+    expect(rejected, isNotNull);
+    expect(rejected?.message, 'IPA V4 bank digest');
     final normal = IpaBundledAssets();
     expect(await normal.verifiedBytes(clipA),
         orderedEquals(await normal.verifiedBytes(clipB)));

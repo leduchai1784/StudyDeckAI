@@ -93,7 +93,7 @@ void main() {
             'word_pair_label': activePair.wordPairLabel,
             'description': activePair.description,
             'total_questions': activePair.questions.length,
-            'sound_type': 'consonant',
+            'sound_type': activePair.soundType.name,
           },
         ];
       } else if (request.url.path.endsWith('/ipa_questions')) {
