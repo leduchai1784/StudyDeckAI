@@ -18,6 +18,7 @@ import '../../../../shared/widgets/learn_hub.dart';
 
 class ListeningDictationScreen extends StatefulWidget {
   final DictationExercise? exercise;
+  final UserLease? launchLease;
   /// A wrong-only child is for review, not a new original score.
   final bool isWrongReview;
 
@@ -28,6 +29,7 @@ class ListeningDictationScreen extends StatefulWidget {
   const ListeningDictationScreen({
     super.key,
     this.exercise,
+    this.launchLease,
     this.isWrongReview = false,
     this.stopRecordedAudio,
     this.playRecordedAudio,
@@ -42,8 +44,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   late DictationExercise _exercise;
   bool _isLoadingDetail = false;
   String? _loadError;
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  final FlutterTts _flutterTts = FlutterTts();
+  late final AudioPlayer _audioPlayer = AudioPlayer();
+  late final FlutterTts _flutterTts = FlutterTts();
+  bool _mediaInitialized = false;
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
   StreamSubscription? _playerStateSub;
@@ -83,8 +86,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   final _revealedIndices = <int>{};
   final _evidence = DictationPracticeEvidence();
   bool _reviewOpening = false;
-  final _lease = UserScope.instance.capture();
-  final _scores = DictationScoreRepository();
+  late final UserLease _lease = widget.launchLease ?? UserScope.instance.capture();
+  late final DictationScoreRepository _scores = DictationScoreRepository();
   DictationPracticeScore? _originalScore;
   bool _expired = false;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
@@ -96,7 +99,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   @override
   void initState() {
     super.initState();
-    UserScope.instance.addListener(_accountChanged);
+    _lease.scope.addListener(_accountChanged);
     _exercise = widget.exercise ??
         const DictationExercise(
           id: '',
@@ -106,6 +109,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           durationMinutes: 5,
           sentences: [],
         );
+    if (!_current) {
+      _expired = true;
+      return;
+    }
+    _mediaInitialized = true;
     _initAudioPlayer();
     _initTts();
 
@@ -210,13 +218,15 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   @override
   void dispose() {
-    UserScope.instance.removeListener(_accountChanged);
+    _lease.scope.removeListener(_accountChanged);
     ++_playbackGeneration;
     _playerStateSub?.cancel();
-    _audioPlayer.dispose();
-    try {
-      _flutterTts.stop();
-    } catch (_) {}
+    if (_mediaInitialized) {
+      _audioPlayer.dispose();
+      try {
+        _flutterTts.stop();
+      } catch (_) {}
+    }
     _inputController.dispose();
     _inputFocusNode.dispose();
     super.dispose();
@@ -606,7 +616,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
           builder: (context) => ListeningDictationScreen(
-              exercise: reviewEx, isWrongReview: true,
+              exercise: reviewEx, isWrongReview: true, launchLease: _lease,
               stopRecordedAudio: widget.stopRecordedAudio,
               playRecordedAudio: widget.playRecordedAudio),
         ),
@@ -749,7 +759,13 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StudyTimeRoutePhase(
+        active: _current && !_isLoadingDetail && _loadError == null &&
+            _exercise.sentences.isNotEmpty && !_isFinished,
+        child: _buildExercisePage(context),
+      );
+
+  Widget _buildExercisePage(BuildContext context) {
     if (!_current) {
       return Scaffold(
         appBar: AppBar(title: const Text('Chép chính tả')),
@@ -1721,13 +1737,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           if (nextExercise != null) ...[
             ElevatedButton(
               onPressed: () {
+                if (!_current) return;
                 _stopAllAudio();
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
                       settings: activeStudyRouteSettings,
                       builder: (_) =>
-                          ListeningDictationScreen(exercise: nextExercise)),
+                          ListeningDictationScreen(exercise: nextExercise, launchLease: _lease)),
                 );
               },
               style: ElevatedButton.styleFrom(

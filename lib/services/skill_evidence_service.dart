@@ -9,12 +9,16 @@ class PracticeEvidence {
     this.correct,
     this.total,
     this.count = 0,
-    this.unavailable = false,
-  });
+    bool unavailable = false,
+    this.schemaUnavailable = false,
+  }) : unavailable = unavailable || schemaUnavailable;
 
   final int? correct, total;
   final int count;
   final bool unavailable;
+  /// The shared score table or a required column is absent from the current
+  /// server/schema cache. This is not an empty history and may change later.
+  final bool schemaUnavailable;
 
   static PracticeEvidence vocabulary(List<QuizSession> sessions,
       {required bool unavailable}) {
@@ -60,19 +64,26 @@ class SkillEvidenceService {
   final SupabaseClient _client;
   final UserLease _lease;
   static const historyLimit = 20;
+  // PostgreSQL undefined table/column and their PostgREST schema-cache
+  // equivalents only. A permission/JWT/network error is not a missing schema.
+  static const _missingSchemaCodes = {'42P01', '42703', 'PGRST204', 'PGRST205'};
 
   Future<PracticeEvidence> reading() =>
       _load('reading_results', 'score', 'total_questions');
   Future<PracticeEvidence> listening() =>
       _load('listening_results', 'correct_count', 'total_count');
 
-  Future<PracticeEvidence> _load(
-      String table, String correct, String total) async {
+  void _validateCurrentOwner() {
     _lease.validate(writing: true);
     if (_client.auth.currentUser?.id != _lease.owner ||
         _client.auth.currentSession?.isExpired != false) {
       throw const UserScopeException();
     }
+  }
+
+  Future<PracticeEvidence> _load(
+      String table, String correct, String total) async {
+    _validateCurrentOwner();
     try {
       final rows = await _client
           .from(table)
@@ -83,16 +94,17 @@ class SkillEvidenceService {
           .order('id', ascending: false)
           .limit(historyLimit)
           .timeout(const Duration(seconds: 8));
-      _lease.validate(writing: true);
-      if (_client.auth.currentUser?.id != _lease.owner ||
-          _client.auth.currentSession?.isExpired != false) {
-        throw const UserScopeException();
-      }
+      _validateCurrentOwner();
       return parseRows(rows, _lease.owner!, correct, total);
     } on UserScopeException {
       rethrow;
+    } on PostgrestException catch (error) {
+      _validateCurrentOwner();
+      return PracticeEvidence(
+          unavailable: true,
+          schemaUnavailable: _missingSchemaCodes.contains(error.code));
     } catch (_) {
-      _lease.validate();
+      _validateCurrentOwner();
       return const PracticeEvidence(unavailable: true);
     }
   }

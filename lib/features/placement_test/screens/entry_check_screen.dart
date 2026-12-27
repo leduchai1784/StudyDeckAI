@@ -62,6 +62,7 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
   EntryCheckSyncInfo _syncInfo =
       const EntryCheckSyncInfo(EntryCheckSyncStatus.localOnly);
   bool _syncBusy = false;
+  bool _openingResult = false;
   int _syncRead = 0;
   int _revision = 0;
 
@@ -247,13 +248,13 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
   }
 
   void _exit() {
-    if (_busy) return;
+    if (!_current || _busy || _openingResult) return;
     _setup?.suspendEntryCheck();
     context.go('/');
   }
 
   void _back() {
-    if (_busy) return;
+    if (!_current || _busy || _openingResult) return;
     final value = _data;
     if (value?.status == EntryCheckStatus.inProgress &&
         value!.currentIndex > 0) {
@@ -504,6 +505,31 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
     ];
   }
 
+  Future<void> _openResultRoute(String route,
+      {Object? extra, bool replace = false}) async {
+    // The result may be retained while auth or a sync action changes. A tap
+    // queued before the next rebuild cannot dispatch another owner's action.
+    if (!_current || _busy || _openingResult || _data?.isComplete != true ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _openingResult = true;
+    try {
+      if (replace) {
+        context.go(route);
+      } else {
+        await context.push(
+          route,
+          extra: route == '/grammar/lesson' && extra is Map
+              ? {...extra, 'launchLease': _lease}
+              : extra,
+        );
+      }
+    } finally {
+      _openingResult = false;
+    }
+  }
+
   Widget _actions(EntryCheckQuestion? question) {
     if (question != null) {
       final value = _data!;
@@ -520,27 +546,37 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
                       : _store.moveTo(value.currentIndex + 1)));
     }
     if (_data?.isComplete == true) {
+      // Bind the action to the lesson shown in this frame. A late suggestion
+      // cannot silently change a queued "Chọn bài" tap into another route.
+      final lesson = _recommendation?.lesson;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-        PrimaryButton(
-            label: _recommendation == null
+          PrimaryButton(
+            label: lesson == null
                 ? 'Chọn bài trong Học tập'
                 : 'Mở bài đề xuất',
-            onPressed: () {
-              final lesson = _recommendation?.lesson;
-              if (lesson == null) {
-                context.go('/learning');
-              } else {
-                context.push(lesson.route, extra: lesson.extra);
-              }
-            }),
-        TextButton(
-            onPressed: () => context.push('/profile/roadmap'),
-            child: const Text('Xem lộ trình')),
-        TextButton(onPressed: _exit, child: const Text('Về Trang chủ')),
-      ]);
+            onPressed: _busy
+                ? null
+                : () {
+                    if (lesson == null) {
+                      _openResultRoute('/learning', replace: true);
+                    } else if (identical(_recommendation?.lesson, lesson)) {
+                      _openResultRoute(lesson.route, extra: lesson.extra);
+                    }
+                  },
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => _openResultRoute('/profile/roadmap'),
+            child: const Text('Xem lộ trình'),
+          ),
+          TextButton(
+            onPressed: _busy ? null : _exit,
+            child: const Text('Về Trang chủ'),
+          ),
+        ],
+      );
     }
     if (_lease.owner == null || _loading || _failed) {
       return TextButton(onPressed: _exit, child: const Text('Về Trang chủ'));
