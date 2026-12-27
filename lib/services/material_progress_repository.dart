@@ -409,13 +409,12 @@ class MaterialProgressRepository {
       await read(RoadmapSection.ipa, () async {
         final ipa = IpaProgressService();
         try {
-          await ipa.load(synchronize: false);
-          if (ipa.localError != null) {
-            return const RoadmapSectionProgress.readFailed();
-          }
-          // Local receipts describe past attempts, not the current catalog.
-          // Keep read failures distinct and never preload pairs for this view.
-          return const RoadmapSectionProgress.notTracked();
+          final count = await ipa.readCompletedOriginalPairCount();
+          // Retained original attempts are evidence of past completion, not
+          // current catalog coverage. No remote fetch or inferred denominator.
+          return RoadmapSectionProgress.count(
+            RoadmapProgressUnit.soundPairs, count,
+          );
         } finally {
           ipa.dispose();
         }

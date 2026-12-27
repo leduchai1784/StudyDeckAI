@@ -174,7 +174,8 @@ class _ProgressRow extends StatelessWidget {
         RoadmapProgressUnit.lessons => 'bài đã hoàn thành',
         RoadmapProgressUnit.submittedTests => 'bài đã nộp',
         RoadmapProgressUnit.sentences => 'câu hoàn thành',
-        RoadmapProgressUnit.soundPairs => 'cặp âm hoàn thành',
+        RoadmapProgressUnit.soundPairs =>
+          'cặp âm từng hoàn thành trong lượt còn lưu',
         null => '',
       };
 
