@@ -17,6 +17,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
+import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_words.dart';
@@ -470,6 +471,94 @@ void main() {
       router.pop();
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path, '/');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+  }
+
+  // Older builds could retain a progress/stats namespace named SM2_REVIEW.
+  // That is a virtual queue, never a resumable learner deck or a canonical
+  // source of due evidence. Read it without modifying or deleting the record.
+  for (final scenario in ['none', 'due', 'resume']) {
+    testWidgets('Home excludes virtual review records with $scenario evidence',
+        (tester) async {
+      final service = FlashcardProgressService();
+      final now = DateTime.now();
+      await service.saveDeckProgress(UserDeckProgress(
+        deckId: 'SM2_REVIEW',
+        totalCards: 2,
+        completedCards: 1,
+        status: DeckStatus.inProgress,
+        lastStudiedIndex: 1,
+        lastStudiedAt: now,
+      ));
+      await service.saveCardStats('SM2_REVIEW', {
+        1012: CardLearningStat(
+          wordId: 1012,
+          deckId: 'SM2_REVIEW',
+          incorrectCount: 1,
+        ),
+      });
+      if (scenario == 'due') {
+        await service.saveCardStats('A2', {
+          1011: CardLearningStat(
+            wordId: 1011,
+            deckId: 'A2',
+            incorrectCount: 1,
+          ),
+        });
+      } else if (scenario == 'resume') {
+        await service.saveDeckProgress(UserDeckProgress(
+          deckId: 'A2',
+          totalCards: 3,
+          status: DeckStatus.inProgress,
+          lastStudiedIndex: 1,
+          lastStudiedAt: now.subtract(const Duration(minutes: 5)),
+        ));
+      }
+      final storage = UserScopedStorage();
+      Future<List<String?>> virtualBytes() => storage.run(() async {
+            final prefs = await storage.open();
+            return [
+              prefs.getString('studydeck_deck_progress_v1_SM2_REVIEW'),
+              prefs.getString('studydeck_card_stats_v1_SM2_REVIEW'),
+            ];
+          });
+      final before = await virtualBytes();
+      expect(before.every((value) => value?.isNotEmpty == true), isTrue);
+      final router = await open(tester, '/');
+      final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(home.data.continuingDeck,
+          scenario == 'resume' ? 'A2' : isNull);
+      expect(home.data.dueCount, scenario == 'due' ? 1 : 0);
+      expect(find.textContaining('Bộ SM2_REVIEW'), findsNothing);
+      expect(await virtualBytes(), before);
+
+      if (scenario == 'none') {
+        expect(find.text('Học tiếp'), findsNothing);
+        expect(find.text('Ôn ngay'), findsNothing);
+      } else {
+        final start = find.text(scenario == 'due' ? 'Ôn ngay' : 'Học tiếp');
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        await settle(tester);
+        final screen = tester.widget<FlashcardReviewScreen>(
+            find.byType(FlashcardReviewScreen));
+        expect(screen.level, scenario == 'due' ? 'SM2_REVIEW' : 'A2');
+        expect(screen.mode, scenario == 'due' ? 'smart_review' : 'study');
+        expect(find.text('A2 word 1'), findsOneWidget);
+        if (scenario == 'due') {
+          expect(find.text('Đang xem 1/1'), findsOneWidget);
+          expect(find.text('A2 word 2'), findsNothing);
+        } else {
+          expect(screen.startIndex, 1);
+          expect(find.text('Đang xem 2/3'), findsOneWidget);
+        }
+        router.pop();
+        await settle(tester);
+      }
+      expect(await virtualBytes(), before);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     });

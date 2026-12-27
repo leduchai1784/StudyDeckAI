@@ -154,7 +154,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final active =
           decks.values
               .where((d) =>
-                  d.deckId.toUpperCase() != 'PERSONAL' &&
+                  !const {'PERSONAL', 'SM2_REVIEW'}
+                      .contains(d.deckId.toUpperCase()) &&
                   d.status == DeckStatus.inProgress)
               .toList()
             ..sort(
