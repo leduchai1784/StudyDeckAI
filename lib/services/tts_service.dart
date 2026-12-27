@@ -25,6 +25,7 @@ class TtsService {
 
   final FlutterTts _flutterTts = FlutterTts();
   bool _isInitialized = false;
+  bool _needsReload = false;
   Future<void>? _initializing;
   Object? _playbackOwner;
   int _playbackRevision = 0;
@@ -60,6 +61,12 @@ class TtsService {
 
   Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
+
+    // Never initialize from a rejected value if storage recovery also failed.
+    if (_needsReload) {
+      await prefs.reload();
+      _needsReload = false;
+    }
 
     // 1. Đọc cấu hình giọng đã lưu (Mặc định: US)
     final savedVoice = prefs.getString(_prefVoiceKey);
@@ -118,11 +125,23 @@ class TtsService {
       try {
         await _ensureInitialized();
         final prefs = await SharedPreferences.getInstance();
+        if (_needsReload) {
+          await prefs.reload();
+          _needsReload = false;
+        }
         var saved = false;
         try {
           saved = await write(prefs);
         } finally {
-          if (!saved) await prefs.reload();
+          if (!saved) {
+            _needsReload = true;
+            try {
+              await prefs.reload();
+            } catch (_) {
+              await prefs.reload();
+            }
+            _needsReload = false;
+          }
         }
         if (!saved) return false;
         await apply();

@@ -24,13 +24,23 @@ class _Store extends InMemorySharedPreferencesStore {
   String? target;
   _Failure? failure;
   final attempts = <Object>[];
+  int failedReads = 0;
+
+  @override
+  Future<Map<String, Object>> getAll() async {
+    if (failedReads > 0) {
+      failedReads--;
+      throw StateError('synthetic read failure');
+    }
+    return super.getAll();
+  }
 
   @override
   Future<bool> setValue(String type, String key, Object value) async {
     if (key == 'flutter.$target') {
       attempts.add(value);
       if (attempts.length == 1) {
-        started.complete();
+        if (!started.isCompleted) started.complete();
         await hold?.future;
         if (failure == _Failure.exception) {
           throw StateError('synthetic device write failure');
@@ -174,6 +184,17 @@ void main() {
       expect((await store.getAll())['flutter.unrelated'], 'retained');
     });
 
+    test('cache recovery retries a temporary read failure after $failure',
+        () async {
+      store
+        ..target = _voice
+        ..failure = failure
+        ..failedReads = 1;
+      expect(await tts.trySetVoice(TtsVoice.uk), isFalse);
+      expect(await snapshot(_voice), expected('us', 0));
+      expect(native, isEmpty);
+    });
+
     test('legacy callers consume $failure without native changes', () async {
       for (final (key, save) in [
         (_voice, () => tts.setVoice(TtsVoice.uk)),
@@ -210,9 +231,28 @@ void main() {
               ),
               child: child!,
             ),
-            home: const AudioSettingsScreen(),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AudioSettingsScreen(),
+                      ),
+                    ),
+                    child: const Text('Audio'),
+                  ),
+                ),
+              ),
+            ),
           ));
           await tester.pumpAndSettle();
+          Future<void> openAudio() async {
+            await tester.tap(find.text('Audio'));
+            await tester.pumpAndSettle();
+          }
+
+          await openAudio();
           final slider = find.byType(Slider);
           final error = find.textContaining('Chưa lưu');
           Future<void> selectRate() async {
@@ -232,6 +272,15 @@ void main() {
             'slider': tester.widget<Slider>(slider).value,
             'oldLabel': find.text('Tốc độ 0.48').evaluate().length,
           };
+
+          if (dark) {
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+            await openAudio();
+            expect(error, findsNothing);
+            expect(tester.widget<Slider>(slider).value, .48);
+            expect(find.text('Tốc độ 0.48'), findsOneWidget);
+          }
 
           // Re-select the same speed through the actual control.
           await selectRate();
