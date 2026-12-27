@@ -69,6 +69,25 @@ class _ReadingOriginalPracticeScreenState
 
   void _selectQuestion(int index) => _switchView(questions: true, index: index);
 
+  Widget _guardOverlay(BuildContext context, WidgetBuilder current,
+      WidgetBuilder expired) {
+    final lease = widget.ownerLease;
+    if (lease == null) return current(context);
+    return ListenableBuilder(
+      listenable: lease.scope,
+      builder: (context, _) =>
+          lease.isCurrent ? current(context) : expired(context),
+    );
+  }
+
+  Widget _expiredDialog(BuildContext context) => AlertDialog(
+    title: const Text('Phiên học đã đổi tài khoản.'),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context),
+          child: const Text('Đóng')),
+    ],
+  );
+
   Future<void> _submit() async {
     if (_submitting || widget.ownerLease?.isCurrent == false) return;
     _submitting = true;
@@ -78,7 +97,7 @@ class _ReadingOriginalPracticeScreenState
       if (blank > 0) {
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => _guardOverlay(context, (context) => AlertDialog(
             title: const Text('Nộp bài đọc?'),
             content: Text('Còn $blank câu bỏ trống.'),
             actions: [
@@ -91,7 +110,7 @@ class _ReadingOriginalPracticeScreenState
                 child: const Text('Nộp bài'),
               ),
             ],
-          ),
+          ), _expiredDialog),
         );
         if (confirmed != true) return;
       }
@@ -142,6 +161,7 @@ class _ReadingOriginalPracticeScreenState
   Widget build(BuildContext context) => _PracticeLeaseBoundary(
         lease: widget.ownerLease,
         builder: _buildPractice,
+        title: widget.extended ? 'Luyện đọc 40 câu' : 'Thử thách hôm nay',
       );
 
   Widget _buildPractice(BuildContext context) {
@@ -300,7 +320,7 @@ class _ReadingOriginalPracticeScreenState
     final index = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
+      builder: (context) => _guardOverlay(context, (context) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .70),
           child: Column(
@@ -342,7 +362,16 @@ class _ReadingOriginalPracticeScreenState
             ],
           ),
         ),
-      ),
+      ), (context) => SafeArea(
+        child: ListTile(
+          title: const Text('Phiên học đã đổi tài khoản.'),
+          trailing: IconButton(
+            tooltip: 'Đóng',
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+      )),
     );
     if (index != null && mounted && !_submitting &&
         widget.ownerLease?.isCurrent != false) {
@@ -451,7 +480,8 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
 
   @override
   Widget build(BuildContext context) => _PracticeLeaseBoundary(
-      lease: widget.ownerLease, builder: _buildSummary);
+      lease: widget.ownerLease, builder: _buildSummary,
+      title: widget.extended ? 'Luyện đọc 40 câu' : 'Thử thách hôm nay');
 
   void _openReview(int index, {_OriginalReviewFilter? filter}) {
     if (!_current) return;
@@ -734,10 +764,12 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
 /// opened it. Keep the guard through route replacement and retries. Existing
 /// standalone catalog entry is unchanged when no lease is supplied.
 class _PracticeLeaseBoundary extends StatelessWidget {
-  const _PracticeLeaseBoundary({required this.lease, required this.builder});
+  const _PracticeLeaseBoundary({required this.lease, required this.builder,
+      required this.title});
 
   final UserLease? lease;
   final WidgetBuilder builder;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -752,7 +784,7 @@ class _PracticeLeaseBoundary extends StatelessWidget {
               child: Scaffold(
                 appBar: AppBar(
                   leading: const AppBackButton(),
-                  title: const Text('Thử thách hôm nay'),
+                  title: Text(title),
                 ),
                 body: const Center(
                   child: Padding(

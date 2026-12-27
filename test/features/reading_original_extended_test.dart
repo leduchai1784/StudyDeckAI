@@ -10,6 +10,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_original_practice.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/reading_original_practice_screen.dart';
 import 'package:studydeck_ai/services/reading_original_receipts.dart';
 
 import 'cloud_reading_screen_test.dart' show FixtureReadingService;
@@ -188,4 +189,48 @@ void main() {
       });
     }
   }
+  for (final submit in [false, true]) {
+    testWidgets('account change masks original Reading overlay submit=$submit', (tester) async {
+      final scope = UserScope.forTesting()..selectForTesting('a');
+      addTearDown(scope.dispose);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: ReadingOriginalPracticeScreen(extended: true, ownerLease: scope.capture()),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('reading-original-jump')));
+      await tester.pumpAndSettle();
+      if (submit) {
+        final last = find.byKey(const ValueKey('reading-original-jump-39'));
+        await tester.scrollUntilVisible(last, 140,
+            scrollable: find.descendant(
+              of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+        await tester.pumpAndSettle();
+        await tester.tap(last.hitTestable());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Nộp bài'));
+        await tester.pumpAndSettle();
+        expect(find.text('Còn 40 câu bỏ trống.'), findsOneWidget);
+      } else {
+        expect(find.byKey(const ValueKey('reading-original-jump-0')), findsOneWidget);
+      }
+      scope.selectForTesting('b');
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên học đã đổi tài khoản.'), findsOneWidget);
+      expect(find.text('Còn 40 câu bỏ trống.'), findsNothing);
+      expect(find.byKey(const ValueKey('reading-original-jump-0')), findsNothing);
+      expect(await ReadingOriginalReceipts(scope: scope).read(), isEmpty);
+      if (submit) {
+        await tester.tap(find.text('Đóng'));
+      } else {
+        await tester.tap(find.byTooltip('Đóng'));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Tài khoản đã thay đổi. Hãy mở lại bài.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
 }
