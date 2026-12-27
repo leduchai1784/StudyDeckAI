@@ -324,11 +324,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   Future<void> _stopStarterFromButton() async {
-    final generation = _starterAudioGeneration + 1;
-    await _stopExaminer();
-    if (mounted && _sessionCurrent && generation == _starterAudioGeneration) {
-      setState(() => _isSpeaking = false);
-    }
+    if (!mounted || !_sessionCurrent) return;
+    // _stopExaminer invalidates the generation and detaches the old player
+    // synchronously. Let the control reflect Stop immediately; the old
+    // cleanup cannot affect a new playback attempt.
+    final stopping = _stopExaminer();
+    setState(() => _isSpeaking = false);
+    await stopping;
   }
 
   Future<void> _playStarterExaminer() async {

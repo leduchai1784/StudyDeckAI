@@ -192,6 +192,8 @@ void main() {
       await tap('Nghe lại câu hỏi', settle: false);
       await waitUntil(() => players.length == 3 && players.last.resumed == 1);
       await tap('Dừng phát');
+      await waitUntil(() => players.last.stopped > 0 &&
+          find.text('Nghe lại câu hỏi').evaluate().isNotEmpty);
       players.last.ends.add(null);
       await tester.pumpAndSettle();
       expect(find.text('Nghe lại câu hỏi'), findsOneWidget);
