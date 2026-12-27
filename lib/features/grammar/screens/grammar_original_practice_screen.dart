@@ -205,9 +205,10 @@ class _GrammarOriginalPracticeScreenState
       padding: const EdgeInsets.all(16),
       children: [
         Text(widget.title, style: Theme.of(context).textTheme.titleMedium,
-            maxLines: 3, overflow: TextOverflow.ellipsis),
+            maxLines: 2, overflow: TextOverflow.ellipsis),
         const SizedBox(height: 4),
-        const Text('Bài luyện riêng StudyDeck • Không phải đề gốc'),
+        Text('Bài luyện riêng StudyDeck • Không phải đề gốc',
+            style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 12),
         Text('Câu ${index + 1}/${_items.length} • Đã chọn ${_answers.length}/${_items.length}'),
         const SizedBox(height: 4),
@@ -220,8 +221,6 @@ class _GrammarOriginalPracticeScreenState
         ),
         const SizedBox(height: 12),
         _card(context, [
-          Text('Chọn đáp án đúng nhất',
-              style: Theme.of(context).textTheme.labelLarge),
           Text(question.questionText,
               style: Theme.of(context).textTheme.titleLarge),
         ]),

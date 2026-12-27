@@ -181,8 +181,18 @@ void main() {
         ));
         await tester.pumpAndSettle();
         Future<void> tap(Finder finder) async {
-          await tester.ensureVisible(finder);
-          await tester.tap(finder);
+          await tester.pumpAndSettle();
+          // Large text can put a built option below the fixed footer. Scroll
+          // the active vertical list until the actual pointer can reach it.
+          for (var attempt = 0;
+              finder.hitTestable().evaluate().isEmpty && attempt < 12;
+              attempt++) {
+            if (find.byType(ListView).evaluate().isEmpty) break;
+            await tester.drag(find.byType(ListView).last, const Offset(0, -120));
+            await tester.pumpAndSettle();
+          }
+          expect(finder.hitTestable(), findsOneWidget);
+          await tester.tap(finder.hitTestable());
           await tester.pumpAndSettle();
         }
         await tap(find.byKey(const ValueKey('grammar-original-answer-0-0')));
