@@ -15,6 +15,7 @@ import '../../../../app/theme.dart';
 import '../models/writing_model.dart';
 import '../data/writing_original_completion.dart';
 import '../widgets/writing_original_chart.dart';
+import '../widgets/writing_original_local_review.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
@@ -768,7 +769,13 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                             : 'Đã có nhận xét AI cho bản nháp này. Kết quả chỉ để luyện tập, chưa lưu điểm.'),
                         if (widget.prompt.originalChart case final chart?) ...[
                           const SizedBox(height: 12),
-                          Text(chart.reviewHint),
+                          if (_isCurrentOriginal)
+                            WritingOriginalLocalReview(
+                              visual: chart,
+                              essay: _textController.text.trim(),
+                            )
+                          else
+                            Text(chart.reviewHint),
                         ],
                         if (_isCurrentOriginal) ...[
                           const SizedBox(height: 12),

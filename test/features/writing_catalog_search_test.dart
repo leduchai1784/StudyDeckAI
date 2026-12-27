@@ -404,7 +404,7 @@ void main() {
             await originalFrame(tester, shot, 'original-task1-chart-$suffix');
           }
           final text = find.byType(TextField);
-          const essay = 'Visits rose overall from January to June.';
+          const essay = 'Visits rose from 240 in Jan overall.';
           final submit = find.byKey(const ValueKey('writing-submit-essay'));
           expect(tester.widget<ElevatedButton>(submit).onPressed, isNull);
           await tester.ensureVisible(text);
@@ -425,14 +425,46 @@ void main() {
               findsOneWidget);
           expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
           expect(find.textContaining('Đối chiếu dữ liệu gốc:'), findsOneWidget);
+          expect(find.text('Đối chiếu từ khóa trong bài'), findsOneWidget);
+          expect(find.text('Số liệu: 240'), findsOneWidget);
+          expect(find.text('Đơn vị: visits'), findsOneWidget);
+          expect(find.text('Nhãn / đối tượng: Jan'), findsOneWidget);
           expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
               essay);
           if (scale == 1) {
+            await tester.ensureVisible(find.text('Đối chiếu từ khóa trong bài'));
+            await tester.pumpAndSettle();
             await originalFrame(tester, shot, 'original-task1-review-$suffix');
+          }
+          final check =
+              find.byKey(const ValueKey('writing-original-checklist-0'));
+          await tester.ensureVisible(check);
+          await tester.pumpAndSettle();
+          expect(tester.widget<CheckboxListTile>(check).value, isFalse);
+          await tester.tap(check);
+          await tester.pumpAndSettle();
+          expect(tester.widget<CheckboxListTile>(check).value, isTrue);
+          if (scale == 1) {
+            await originalFrame(tester, shot,
+                'original-task1-checklist-$suffix');
           }
           await tester.tap(find.text('Sửa bài'));
           await tester.pumpAndSettle();
           expect(tester.widget<TextField>(text).controller!.text, essay);
+          await tester.enterText(text, 'An unrelated draft about cats.');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tester.tap(submit);
+          await tester.pumpAndSettle();
+          expect(find.text('Số liệu: 240'), findsNothing);
+          expect(find.text('Chưa thấy từ khóa hoặc số liệu khớp trực tiếp.'),
+              findsOneWidget);
+          expect(tester.widget<CheckboxListTile>(check).value, isFalse);
+          await tester.tap(find.text('Sửa bài'));
+          await tester.pumpAndSettle();
+          await tester.enterText(text, essay);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           await tester.tap(find.text('Rời bài'));
@@ -596,7 +628,27 @@ void main() {
               await originalFrame(tester, shot, 'original-task1-values-$suffix');
             }
             final field = find.byType(TextField);
-            const essay = 'The figures show changes across the period.';
+            final essay = switch (category) {
+              WritingCategory.table => 'Car was 50 percent in 2020 overall.',
+              WritingCategory.lineGraph =>
+                'Printed recorded 52 thousand loans in 2020.',
+              WritingCategory.pieChart => 'Staff had 35 percent in 2025 overall.',
+              WritingCategory.map => 'The Café replaced Lawn in 2025 overall.',
+              WritingCategory.process =>
+                'Collection precedes Sorting in the process diagram.',
+              WritingCategory.mixedGraph =>
+                'Museum average spend reached £11 in 2024.',
+              _ => throw StateError('Unexpected original category'),
+            };
+            final expectedMatch = switch (category) {
+              WritingCategory.table => 'Số liệu: 50',
+              WritingCategory.lineGraph => 'Số liệu: 52',
+              WritingCategory.pieChart => 'Số liệu: 35',
+              WritingCategory.map => 'Nhãn / đối tượng: Lawn, Café',
+              WritingCategory.process => 'Nhãn / đối tượng: Collection, Sorting',
+              WritingCategory.mixedGraph => 'Số liệu: 11',
+              _ => throw StateError('Unexpected original category'),
+            };
             await tester.ensureVisible(field);
             await tester.enterText(field, essay);
             FocusManager.instance.primaryFocus?.unfocus();
@@ -607,10 +659,14 @@ void main() {
             expect(find.text('7 từ · Mục tiêu 150 từ'), findsOneWidget);
             expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
             expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
-          expect(find.textContaining('Đối chiếu dữ liệu gốc:'), findsOneWidget);
+            expect(find.textContaining('Đối chiếu dữ liệu gốc:'), findsOneWidget);
+            expect(find.text('Đối chiếu từ khóa trong bài'), findsOneWidget);
+            expect(find.text(expectedMatch), findsOneWidget);
             expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
                 essay);
             if (scale == 1) {
+              await tester.ensureVisible(find.text('Đối chiếu từ khóa trong bài'));
+              await tester.pumpAndSettle();
               await originalFrame(tester, shot, 'original-task1-review-$suffix');
             }
             await tester.tap(find.text('Sửa bài'));
