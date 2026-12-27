@@ -455,7 +455,7 @@ void main() {
         findsOneWidget);
     expect(find.text('Campus map'), findsNothing);
     expect(find.text('Education essay'), findsNothing);
-    expect(action('Luyện Task 1'), findsNWidgets(5));
+    expect(action('Luyện Task 1'), findsNWidgets(7));
     failCatalog = false;
     await tester.tap(find.text('Thử lại'));
     await waitFor(tester, find.text('Education essay'));
@@ -500,6 +500,13 @@ void main() {
     expect(map.layouts.length, 2);
     expect(map.layouts.every((layout) => layout.rows.length == 3 &&
         layout.rows.every((row) => row.length == 3)), isTrue);
+    final process = originalWritingTask1Process.originalChart! as WritingOriginalProcess;
+    expect(process.steps.length, 6);
+    expect(process.steps.every((step) => step.label.isNotEmpty &&
+        step.detail.isNotEmpty), isTrue);
+    final mixed = originalWritingTask1Mixed.originalChart! as WritingOriginalMixedChart;
+    expect(mixed.bar.points.map((point) => point.label),
+        mixed.table.rows.map((row) => row.label));
   });
 
   for (final width in [320.0, 390.0]) {
@@ -514,6 +521,10 @@ void main() {
               'writing-data-Staff-2025', 'Staff, 2025: 35 % of total budget'),
           (WritingCategory.map, 'Community Garden Layout',
               'writing-map-2025-0-2', '2025, North-east: Café'),
+          (WritingCategory.process, 'Recycled Paper Notebooks',
+              'writing-process-step-3', 'Step 3: Pulping. The selected paper is mixed with water.'),
+          (WritingCategory.mixedGraph, 'Museum Visits and Spending',
+              'writing-data-2024-Average spend', '2024, Average spend: 11 £ per visitor'),
         ]) {
           testWidgets(
               'Original ${category.name} form, values and local review at $width dark=$dark x $scale',
@@ -557,6 +568,10 @@ void main() {
             final map = find.byKey(const ValueKey('writing-map-2005'));
             expect(map, category == WritingCategory.map
                 ? findsOneWidget : findsNothing);
+            expect(find.byKey(const ValueKey('writing-process-step-1')),
+                category == WritingCategory.process ? findsOneWidget : findsNothing);
+            expect(find.byKey(const ValueKey('writing-chart-bar-2024')),
+                category == WritingCategory.mixedGraph ? findsOneWidget : findsNothing);
             final data = find.byKey(ValueKey(keyName));
             expect(tester.widget<Semantics>(data).properties.label,
                 accessibleValue);
@@ -567,9 +582,13 @@ void main() {
             if (scale == 1) {
               await originalFrame(tester, shot, 'original-task1-visual-$suffix');
               await tester.ensureVisible(
-                  category == WritingCategory.map
-                      ? find.byKey(const ValueKey('writing-map-2025'))
-                      : find.byKey(const ValueKey('writing-original-data-table')));
+                  switch (category) {
+                    WritingCategory.map =>
+                      find.byKey(const ValueKey('writing-map-2025')),
+                    WritingCategory.process =>
+                      find.byKey(const ValueKey('writing-process-step-6')),
+                    _ => find.byKey(const ValueKey('writing-original-data-table')),
+                  });
               await tester.pumpAndSettle();
               await originalFrame(tester, shot, 'original-task1-values-$suffix');
             }

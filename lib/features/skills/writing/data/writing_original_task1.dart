@@ -146,6 +146,79 @@ const originalWritingTask1Map = WritingPrompt(
   ),
 );
 
+const originalWritingTask1Process = WritingPrompt(
+  id: 'studydeck-original-task1-notebook-process-v1',
+  taskType: WritingTaskType.task1,
+  category: WritingCategory.process,
+  categoryLabel: 'Process',
+  title: 'Recycled Paper Notebooks',
+  promptText:
+      'The diagram shows a simplified process used by a fictional workshop '
+      'to produce notebooks from used paper. Summarise the information '
+      'by selecting and reporting the main features, and make comparisons '
+      'where relevant.',
+  minWords: 150,
+  timeMinutes: 20,
+  targetBand: '',
+  sampleEssayBand8: '',
+  originalChart: WritingOriginalProcess(
+    title: 'From used paper to notebooks',
+    unit: 'illustrative sequence',
+    steps: [
+      WritingProcessStep('Collection', 'Used paper is collected.'),
+      WritingProcessStep('Sorting', 'Unsuitable materials are removed.'),
+      WritingProcessStep('Pulping', 'The selected paper is mixed with water.'),
+      WritingProcessStep('Sheet forming', 'The pulp is pressed into sheets.'),
+      WritingProcessStep('Drying and cutting', 'The sheets are dried and cut.'),
+      WritingProcessStep('Binding', 'The sheets are bound into notebooks.'),
+    ],
+  ),
+);
+
+const originalWritingTask1Mixed = WritingPrompt(
+  id: 'studydeck-original-task1-museum-visitors-v1',
+  taskType: WritingTaskType.task1,
+  category: WritingCategory.mixedGraph,
+  categoryLabel: 'Mixed Graph',
+  title: 'Museum Visits and Spending',
+  promptText:
+      'The bar chart and table show the annual number of visitors and the '
+      'average amount spent by each visitor at a fictional museum between '
+      '2021 and 2024. Summarise the information by selecting and reporting '
+      'the main features, and make comparisons where relevant.',
+  minWords: 150,
+  timeMinutes: 20,
+  targetBand: '',
+  sampleEssayBand8: '',
+  originalChart: WritingOriginalMixedChart(
+    title: 'Museum visitors and spending',
+    unit: 'two related datasets',
+    bar: WritingOriginalBarChart(
+      title: 'Annual museum visitors',
+      unit: 'thousand visitors',
+      maximum: 50,
+      points: [
+        WritingChartPoint('2021', 20),
+        WritingChartPoint('2022', 28),
+        WritingChartPoint('2023', 32),
+        WritingChartPoint('2024', 40),
+      ],
+    ),
+    table: WritingOriginalTable(
+      title: 'Average spending per visitor',
+      unit: '£ per visitor',
+      rowHeading: 'Year',
+      columns: ['Average spend'],
+      rows: [
+        WritingTableRow('2021', [8]),
+        WritingTableRow('2022', [9]),
+        WritingTableRow('2023', [10]),
+        WritingTableRow('2024', [11]),
+      ],
+    ),
+  ),
+);
+
 /// Stable identities and a separate source from the downloaded catalogue.
 const originalWritingTask1Prompts = [
   originalWritingTask1,
@@ -153,4 +226,6 @@ const originalWritingTask1Prompts = [
   originalWritingTask1Line,
   originalWritingTask1Pie,
   originalWritingTask1Map,
+  originalWritingTask1Process,
+  originalWritingTask1Mixed,
 ];
