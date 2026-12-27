@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/features/skills/listening/models/ipa_practice_attempt.dart';
 import 'package:studydeck_ai/services/ipa_review_recommendation.dart';
 import 'package:studydeck_ai/features/onboarding/domain/practice_priority.dart';
 import 'package:studydeck_ai/features/placement_test/domain/entry_check.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
+import 'package:studydeck_ai/services/ielts_starter_resolver.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 
@@ -31,6 +35,188 @@ Map<String, Object?> grammar(String id, Object? minutes) => {
 
 void main() {
   _testIpaReviewEvidence();
+
+  group('explicit IELTS starter routing', () {
+    late UserScope scope;
+    late IeltsStarterResolver starter;
+    late VocabularyTopicSummary selectedTopic;
+    var pages = 0, topics = 0;
+    setUp(() {
+      scope = UserScope.forTesting();
+      scope.selectForTesting('ielts-starter-fixture');
+      pages = topics = 0;
+      final release = jsonEncode({
+        'format': 'studydeck.catalog.release.v1',
+        'state': 'ready',
+        'lesson_count': 1,
+      });
+      selectedTopic = VocabularyTopicSummary(
+        collection: VocabularyCollection.ieltsLegacy,
+        courseId: 'legacy-course',
+        lessonId: 'legacy-lesson',
+        title: 'Education fixture',
+        orderIndex: 0,
+        releaseDescription: release,
+      );
+      starter = IeltsStarterResolver(
+        scope: scope,
+        readPage: (offset) async {
+          pages++;
+          expect(offset, 0);
+          return VocabularyCatalogPage(
+            items: [selectedTopic],
+            totalTopics: 1,
+            nextOffset: null,
+            releaseDescription: release,
+          );
+        },
+        readTopic: (summary) async {
+          topics++;
+          expect(summary, same(selectedTopic));
+          return {
+            'id': 'IELTS_EDUCATION_FIXTURE',
+            'title': selectedTopic.title,
+            'catalog_collection': selectedTopic.collection.name,
+            'catalog_course_id': selectedTopic.courseId,
+            'catalog_lesson_id': selectedTopic.lessonId,
+            'catalog_preview': false,
+            'words': [
+              {'id': 1, 'title': 'Fixture', 'viword': 'Nghĩa fixture'}
+            ],
+          };
+        },
+      );
+    });
+    tearDown(() => scope.dispose());
+
+    test('IELTS-only uses exact starter, not stale survey or CEFR lookup', () async {
+      var supportedReads = 0;
+      final service = RecommendationService(
+        ieltsStarter: starter,
+        recommender: EntryCheckRecommender(
+          firstLesson: FirstLessonService(load: (_) async {
+            supportedReads++;
+            return reading;
+          }),
+        ),
+      );
+      final result = await service.suggest(
+        priority: PracticePriority.reading,
+        roadmapSkills: {'ielts'},
+        studyMinutes: 5,
+      );
+      expect(result?.lesson.id, 'IELTS_EDUCATION_FIXTURE');
+      expect(result?.lesson.route, '/ielts-topic');
+      expect(result?.lesson.extra, same(selectedTopic));
+      expect(result?.reason, contains('từ vựng IELTS'));
+      expect(result?.reason, isNot(contains('5 phút')));
+      expect(supportedReads, 0);
+      expect(pages, 1);
+      expect(topics, 1);
+    });
+
+    test('no explicit IELTS, genuine resume and due skip starter reads', () async {
+      final service = RecommendationService(
+        ieltsStarter: starter,
+        recommender: EntryCheckRecommender(firstLesson:
+          FirstLessonService(load: (_) async => reading)),
+      );
+      expect(await service.suggest(roadmapSkills: {'ipa'}), isNull);
+      expect((await service.suggest(roadmapSkills: {'reading'}))?.lesson,
+          same(reading));
+      expect(await service.suggest(
+          roadmapSkills: {'ielts'}, hasContinuing: true), isNull);
+      expect(await service.suggest(
+          roadmapSkills: {'ielts'}, dueCount: 1), isNull);
+      expect(pages, 0);
+      expect(topics, 0);
+    });
+
+    test('recent qualifying review keeps precedence without starter lookup', () async {
+      final review = EntryCheckRecommendation(
+        FirstLessonSuggestion(
+          id: 'IELTS_EDUCATION_FIXTURE',
+          title: selectedTopic.title,
+          route: '/ielts-topic',
+          extra: selectedTopic,
+        ),
+        'Gợi ý ôn theo lượt đã lưu.',
+      );
+      final service = RecommendationService(
+        ieltsStarter: starter,
+        practiceReview: (allowed, grammar, reading) async {
+          expect(allowed, {VocabularyPracticeKind.ielts});
+          expect(grammar, isFalse);
+          expect(reading, isFalse);
+          return review;
+        },
+      );
+      expect(await service.suggest(roadmapSkills: {'ielts'}), same(review));
+      expect(pages, 0);
+    });
+
+    test('supported selected skill is preferred; IELTS is fallback if no result', () async {
+      var allowReading = true;
+      final calls = <PracticePriority>[];
+      final service = RecommendationService(
+        ieltsStarter: starter,
+        recommender: EntryCheckRecommender(
+          firstLesson: FirstLessonService(load: (priority) async {
+            calls.add(priority);
+            return allowReading ? reading : null;
+          }),
+        ),
+      );
+      final skills = {'reading', 'ielts'};
+      expect((await service.suggest(roadmapSkills: skills))?.lesson, same(reading));
+      expect(calls, [PracticePriority.reading]);
+      expect(pages, 0);
+      allowReading = false;
+      expect((await service.suggest(roadmapSkills: skills))?.lesson.extra,
+          same(selectedTopic));
+      expect(calls, [PracticePriority.reading, PracticePriority.reading]);
+      expect(pages, 1);
+    });
+
+    test('old owner selection cannot start IELTS after a delayed supported lookup', () async {
+      final entered = Completer<void>();
+      final held = Completer<FirstLessonSuggestion?>();
+      final service = RecommendationService(
+        ieltsStarter: starter,
+        recommender: EntryCheckRecommender(
+          firstLesson: FirstLessonService(load: (_) {
+            entered.complete();
+            return held.future;
+          }),
+        ),
+      );
+      final lookup = service.suggest(roadmapSkills: {'reading', 'ielts'});
+      await entered.future;
+      scope.selectForTesting('new-owner');
+      scope.selectForTesting('ielts-starter-fixture');
+      held.complete(null);
+      expect(await lookup, isNull);
+      expect(pages, 0);
+      expect(topics, 0);
+    });
+
+    test('exhausted supported fallback budget cannot start new IELTS lookup', () async {
+      final held = Completer<FirstLessonSuggestion?>();
+      final service = RecommendationService(
+        ieltsStarter: starter,
+        recommender: EntryCheckRecommender(
+          maxWait: const Duration(milliseconds: 40),
+          firstLesson: FirstLessonService(load: (_) => held.future),
+        ),
+      );
+      expect(await service.suggest(roadmapSkills: {'reading', 'ielts'}), isNull);
+      held.complete(null);
+      await Future<void>.delayed(Duration.zero);
+      expect(pages, 0);
+      expect(topics, 0);
+    });
+  });
+
 
   test('resume and due review suppress catalog lookups', () async {
     var calls = 0;
@@ -330,7 +516,7 @@ void main() {
       expect(picked, [PracticePriority.listening, PracticePriority.reading]);
       picked.clear();
       expect(
-        await recommender.suggest(roadmapSkills: {'ipa', 'ielts'}),
+        await recommender.suggest(roadmapSkills: {'ipa'}),
         isNull,
       );
       expect(picked, isEmpty);

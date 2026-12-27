@@ -547,10 +547,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     if (playModel) unawaited(_playNativeAudio());
   }
 
-  void _nextSentence() {
-    if (!_current || _busy) return;
-    if (_currentIndex < widget.exercise.sentences.length - 1) {
-      _openSentence(_currentIndex + 1);
+  void _nextSentence(int displayedIndex) {
+    if (!_current || _busy || _currentIndex != displayedIndex) return;
+    if (displayedIndex < widget.exercise.sentences.length - 1) {
+      _openSentence(displayedIndex + 1);
     } else {
       _showCompletionDialog();
     }
@@ -925,9 +925,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   }
 
   Widget _footer(int total) {
+    final displayedIndex = _currentIndex;
     final colors = AppColors.of(context);
     final next = ElevatedButton(
-      onPressed: _busy ? null : _nextSentence,
+      onPressed: _busy ? null : () => _nextSentence(displayedIndex),
       style: ElevatedButton.styleFrom(
         backgroundColor: LearnHub.green,
         foregroundColor: LearnHub.ink,
@@ -935,7 +936,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         disabledForegroundColor: colors.onSurfaceVariant,
         minimumSize: const Size(0, 48),
       ),
-      child: Text(_currentIndex < total - 1
+      child: Text(displayedIndex < total - 1
           ? 'Câu tiếp theo'
           : 'Hoàn tất bài luyện', textAlign: TextAlign.center),
     );
@@ -987,6 +988,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         body: const Center(child: Text('Chưa có câu luyện.')),
       );
     }
+    final displayedIndex = _currentIndex;
     final sentence = _currentSentence;
     final total = widget.exercise.sentences.length;
     final distinct = widget.exercise.sentences.map((s) => s.id).toSet().length;
@@ -1049,7 +1051,11 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: _busy ? null : () => _openSentence(_currentIndex - 1),
+                  onPressed: _busy ? null : () {
+                    if (_currentIndex == displayedIndex) {
+                      _openSentence(displayedIndex - 1);
+                    }
+                  },
                   icon: const Icon(Icons.chevron_left),
                   label: const Text('Câu trước'),
                 ),

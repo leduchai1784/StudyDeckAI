@@ -128,7 +128,7 @@ class _WritingTranslationTopicsScreenState
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
           builder: (_) => WritingTranslationPracticeScreen(
-              exercise: exercise, repository: _repository),
+              exercise: exercise, repository: _repository, launchLease: _lease),
         ),
       );
     } finally {
