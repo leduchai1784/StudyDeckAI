@@ -1,0 +1,67 @@
+name: Profile progress and local original evidence
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/profile-progress.yml'
+      - 'lib/features/profile/**'
+      - 'lib/models/roadmap_section_progress.dart'
+      - 'lib/services/material_progress_repository.dart'
+      - 'lib/services/original_practice_profile_repository.dart'
+      - 'lib/services/ipa_progress_service.dart'
+      - 'lib/services/listening_service.dart'
+      - 'lib/services/reading_original_receipts.dart'
+      - 'lib/services/grammar_original_receipts.dart'
+      - 'lib/features/skills/listening/data/listening_original_practice.dart'
+      - 'lib/features/skills/reading/data/reading_original_practice.dart'
+      - 'lib/features/grammar/data/grammar_original_practice.dart'
+      - 'test/features/profile_original_practice_progress_test.dart'
+      - 'test/features/ipa_profile_progress_parity_test.dart'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: profile-progress-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  profile:
+    name: Profile source evidence and 320/390 light/dark fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Capture actual Profile fixture routes
+        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/profile_original_practice_progress_test.dart test/features/ipa_profile_progress_parity_test.dart
+      - name: Verify Profile screenshots
+        run: |
+          for width in 320 390; do
+            for theme in light dark; do
+              for screen in ipa progress history; do
+                test -s "/tmp/studydeck-profile-original/$width-$theme-$screen.png"
+              done
+            done
+          done
+      - name: Upload rendered Profile fixture evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: profile-original-fixtures-${{ github.event.pull_request.head.sha || github.sha }}
+          path: /tmp/studydeck-profile-original/*.png
+          if-no-files-found: error
+          retention-days: 7
