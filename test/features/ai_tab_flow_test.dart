@@ -64,7 +64,10 @@ void main() {
     scope.selectForTesting(null);
     await tester.pumpAndSettle();
     expect(find.text(quote('First answer')), findsNothing);
-    expect(find.text('Chưa có tin nhắn đã lưu'), findsOneWidget);
+    expect(find.text('Đăng nhập để xem lịch sử hội thoại của bạn.'),
+        findsOneWidget);
+    expect(find.text('Chưa có tin nhắn đã lưu'), findsNothing);
+    expect(find.text('Tiếp tục hội thoại'), findsNothing);
     scope.selectForTesting('second');
     await tester.pumpAndSettle();
     expect(find.text(quote('First answer')), findsNothing);
