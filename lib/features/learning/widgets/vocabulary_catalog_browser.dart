@@ -10,6 +10,7 @@ import '../../../models/vocabulary_completeness.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../topic_flashcard_entry.dart';
+import '../vocabulary_topic_launch.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
@@ -72,12 +73,14 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
     // The CEFR loader replaces itself with the study screen. A second tap
     // must not leave an extra loader behind when the learner returns.
     _lastVisitedCefr = topic;
-    GoRouter.of(context).push<void>('/ielts-topic', extra: topic);
+    GoRouter.of(context).push<void>('/ielts-topic',
+        extra: VocabularyTopicLaunch(topic, UserScope.instance.capture()));
   }
 
   Future<bool> _openIeltsEntry(VocabularyTopicSummary topic) async {
     if (!_reserveTopicEntry()) return false;
-    await GoRouter.of(context).push<void>('/ielts-topic', extra: topic);
+    await GoRouter.of(context).push<void>('/ielts-topic',
+        extra: VocabularyTopicLaunch(topic, UserScope.instance.capture()));
     return true;
   }
 

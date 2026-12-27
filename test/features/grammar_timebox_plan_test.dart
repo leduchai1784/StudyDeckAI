@@ -146,7 +146,10 @@ void main() {
         await tester.tap(timebox);
         await tester.pumpAndSettle();
         expect(find.text('Grammar route'), findsOneWidget);
-        expect(arguments, {
+        final payload = Map<String, dynamic>.from(arguments as Map);
+        expect(payload.remove('launchLease'),
+            isA<UserLease>().having((lease) => lease.isCurrent, 'current', isTrue));
+        expect(payload, {
           'lessonId': 'timebox-lesson',
           'startSubtopicId': 'timebox-section',
           'sessionMinutes': remaining,

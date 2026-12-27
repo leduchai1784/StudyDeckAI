@@ -221,6 +221,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       // overview) share this dispatch. The source owner must survive the
       // asynchronous router mount, even when no raw words are passed.
       extra = {...extra, 'sourceLease': _lease};
+    } else if (path == '/grammar/lesson') {
+      if (!mounted || !_lease.isCurrent || extra is! Map<String, dynamic>) {
+        return;
+      }
+      extra = {...extra, 'launchLease': _lease};
     }
     if (widget.agentFocused &&
         (!mounted || !_lease.isCurrent || _focusedRouteOpening)) {

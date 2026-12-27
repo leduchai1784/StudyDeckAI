@@ -66,7 +66,8 @@ void main() {
       {double scale = 1,
       bool scopeOnly = false,
       LearnerSetup? setup,
-      EntryCheckRecommender? recommender}) async {
+      EntryCheckRecommender? recommender,
+      void Function(Object?)? onGrammar}) async {
     final router = GoRouter(initialLocation: '/entry-check', routes: [
       GoRoute(
           path: '/entry-check',
@@ -83,11 +84,17 @@ void main() {
       GoRoute(path: '/', builder: (_, __) => const Text('Entry test Home')),
       GoRoute(
           path: '/grammar/lesson',
-          builder: (_, state) => Text(
-              'Actual ${(state.extra as Map)['lessonId']} subtopic ${(state.extra as Map)['initialSubtopicIndex']}')),
+          builder: (_, state) {
+            onGrammar?.call(state.extra);
+            return Text(
+              'Actual ${(state.extra as Map)['lessonId']} subtopic ${(state.extra as Map)['initialSubtopicIndex']}');
+          }),
       GoRoute(
           path: '/learning',
           builder: (_, __) => const Text('Existing catalog')),
+      GoRoute(
+          path: '/profile/roadmap',
+          builder: (_, __) => const Text('Entry test Roadmap')),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
@@ -196,8 +203,22 @@ void main() {
     expect(find.text('Mở bài đề xuất'), findsOneWidget);
     expect(catalogRequests, ['grammar']);
     expect(setup.gate.isCompleted, isFalse);
+    // A remote completion can arrive while a local answer action is still
+    // resolving. Keep the result visible, but do not let it navigate yet.
+    expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNull);
+    for (final label in ['Xem lộ trình', 'Về Trang chủ']) {
+      expect(tester.widget<TextButton>(
+          find.widgetWithText(TextButton, label)).onPressed, isNull);
+    }
     setup.gate.complete();
     await tester.pumpAndSettle();
+    expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNotNull);
+    for (final label in ['Xem lộ trình', 'Về Trang chủ']) {
+      expect(tester.widget<TextButton>(
+          find.widgetWithText(TextButton, label)).onPressed, isNotNull);
+    }
   });
 
   testWidgets('selected ID persists; app and system Back reduce progress',
@@ -271,6 +292,93 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final returnToA in [false, true]) {
+    for (final label in ['Mở bài đề xuất', 'Xem lộ trình', 'Về Trang chủ']) {
+      testWidgets('queued result $label rejects changed scope returnToA=$returnToA',
+          (tester) async {
+        await store.start(EntryCheckForms.ten.id);
+        for (final q in EntryCheckForms.ten.questions) {
+          await store.answer(q.id, q.id == 'q6' ? 'a' : q.correctChoiceId);
+        }
+        await store.complete();
+        await open(tester,
+            recommender: EntryCheckRecommender(catalog: (_) async => [
+                  {
+                    'id': 'existing-tense-lesson',
+                    'title': 'Các thì',
+                    'subtopics': [
+                      {'title': 'Hiện tại đơn'},
+                      {'title': 'Quá khứ đơn'},
+                    ]
+                  }
+                ]));
+        expect(find.text('9/10'), findsOneWidget);
+        final oldAction = label == 'Mở bài đề xuất'
+            ? tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed
+            : tester.widget<TextButton>(
+                find.widgetWithText(TextButton, label)).onPressed;
+        expect(oldAction, isNotNull);
+        final prefs = await SharedPreferences.getInstance();
+        final ownerKey = UserScopedStorage(scope: scope).namespace!;
+        final ownerBytes = prefs.getString(ownerKey);
+        expect(ownerBytes, isNotNull);
+
+        // Capture the actual rendered callback; auth can change before the
+        // next frame replaces the old controls. Even a re-login to the same
+        // owner must not dispatch the previous generation's action.
+        scope.selectForTesting('entry-b');
+        if (returnToA) scope.selectForTesting('entry-a');
+        oldAction!();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Tài khoản đã thay đổi'), findsOneWidget);
+        expect(find.text('Existing catalog'), findsNothing);
+        expect(find.text('Entry test Roadmap'), findsNothing);
+        expect(find.text('Entry test Home'), findsNothing);
+        expect(find.text('Actual existing-tense-lesson subtopic 1'), findsNothing);
+        expect(find.text('9/10'), findsNothing);
+        if (!returnToA) {
+          expect(await EntryCheckService(scope: scope).load(), isNull);
+        }
+        expect(prefs.getString(ownerKey), ownerBytes);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('queued catalog action keeps the rendered destination',
+      (tester) async {
+    await store.start(EntryCheckForms.ten.id);
+    for (final q in EntryCheckForms.ten.questions) {
+      await store.answer(q.id, q.id == 'q6' ? 'a' : q.correctChoiceId);
+    }
+    await store.complete();
+    final pending = Completer<List<Map<String, dynamic>>>();
+    await open(tester,
+        recommender: EntryCheckRecommender(
+          catalog: (_) => pending.future,
+        ));
+    expect(find.text('Chọn bài trong Học tập'), findsOneWidget);
+    final queued =
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed;
+    expect(queued, isNotNull);
+    pending.complete([
+      {
+        'id': 'existing-tense-lesson',
+        'title': 'Các thì',
+        'subtopics': [
+          {'title': 'Hiện tại đơn'},
+          {'title': 'Quá khứ đơn'},
+        ],
+      }
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Mở bài đề xuất'), findsOneWidget);
+    queued!();
+    await tester.pumpAndSettle();
+    expect(find.text('Existing catalog'), findsOneWidget);
+    expect(find.text('Actual existing-tense-lesson subtopic 1'), findsNothing);
+  });
+
   testWidgets('result opens actual past-simple route and records no study',
       (tester) async {
     await store.start(EntryCheckForms.ten.id);
@@ -278,7 +386,9 @@ void main() {
       await store.answer(q.id, q.id == 'q6' ? 'a' : q.correctChoiceId);
     }
     await store.complete();
+    Object? routeExtra;
     await open(tester,
+        onGrammar: (extra) { routeExtra = extra; },
         recommender: EntryCheckRecommender(
             catalog: (_) async => [
                   {
@@ -304,6 +414,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.text('Actual existing-tense-lesson subtopic 1'), findsOneWidget);
+    final lease = (routeExtra as Map)['launchLease'] as UserLease;
+    expect(lease.scope, same(scope));
+    expect(lease.owner, 'entry-a');
+    expect(lease.isCurrent, isTrue);
   });
 }
 

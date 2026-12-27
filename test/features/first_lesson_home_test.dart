@@ -258,6 +258,87 @@ void main() {
     }
   }
 
+  for (final roundTrip in [false, true]) {
+    testWidgets('Home grammar launch retains the displayed owner generation '
+        'during account change (roundTrip=$roundTrip)', (tester) async {
+      final scope = UserScope.forTesting()..selectForTesting('owner-a');
+      addTearDown(scope.dispose);
+      final lease = scope.capture();
+      const lesson = FirstLessonSuggestion(
+        id: 'fixture-grammar',
+        title: 'Grammar fixture',
+        route: '/grammar/lesson',
+        extra: {'lessonId': 'fixture-grammar', 'initialSubtopicIndex': 0},
+      );
+      Object? routeExtra;
+      var returns = 0;
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => Scaffold(
+            body: SingleChildScrollView(
+              child: HomeFoundation(
+                onActivityReturned: () async { returns++; },
+                data: HomeSnapshot(
+                  ownerLease: lease,
+                  streak: 0,
+                  dueCount: 0,
+                  firstLesson: lesson,
+                  roadmap: const RoadmapDailyGoalSummary(
+                    studyTime: DailyStudyTime(goalMinutes: 15),
+                    completedLessons: 0,
+                    subtitle: '',
+                    nextLessonId: '',
+                    nextLessonTitle: '',
+                    nextLessonRoute: '/learning',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/grammar/lesson',
+          builder: (_, state) {
+            routeExtra = state.extra;
+            return const Scaffold(body: Text('Grammar route mounted'));
+          },
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+      final primary = tester.widget<HubAction>(
+        find.byWidgetPredicate((w) => w is HubAction && w.label == 'Học bài này'),
+      );
+      primary.onPressed();
+      // Switch before the next route paints, as a retained learner action
+      // may be in the navigation queue when auth changes.
+      scope.selectForTesting('owner-b');
+      if (roundTrip) scope.selectForTesting('owner-a');
+      await tester.pumpAndSettle();
+      expect(find.text('Grammar route mounted'), findsOneWidget);
+      final extra = routeExtra as Map;
+      expect(extra['lessonId'], 'fixture-grammar');
+      expect(extra['initialSubtopicIndex'], 0);
+      expect(extra['launchLease'], same(lease));
+      expect((extra['launchLease'] as UserLease).isCurrent, isFalse);
+      expect((lesson.extra as Map).length, 2);
+      router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // Stale Home intentionally renders an indeterminate loader until the
+      // auth root replaces it. Do not wait for that animation to settle.
+      expect(find.text('Học bài này'), findsNothing);
+      expect(router.canPop(), isFalse);
+      expect(returns, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('stale saved due snapshot cannot launch a review for another owner',
       (tester) async {
     final scope = UserScope.forTesting()..selectForTesting('owner-a');

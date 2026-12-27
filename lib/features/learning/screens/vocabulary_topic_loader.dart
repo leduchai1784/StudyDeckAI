@@ -11,6 +11,7 @@ import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../topic_flashcard_entry.dart';
+import '../vocabulary_topic_launch.dart';
 import 'ielts_topic_screen.dart';
 
 class VocabularyTopicLoader extends StatefulWidget {
@@ -23,21 +24,26 @@ class VocabularyTopicLoader extends StatefulWidget {
 
 class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
   late Future<({Map<String, dynamic> topic, Map<String, dynamic>? deck})>
-  _topic;
+      _topic;
   Future<({Map<String, dynamic> topic, Map<String, dynamic>? deck})>? _queued;
-  final _lease = UserScope.instance.capture();
+  late final UserLease _lease;
+  UserLease _launchLease(VocabularyTopicSummary summary) =>
+      summary is VocabularyTopicLaunch
+          ? summary.lease
+          : UserScope.instance.capture();
   int _requestVersion = 0;
   @override
   void initState() {
     super.initState();
-    UserScope.instance.addListener(_accountChanged);
+    _lease = _launchLease(widget.summary);
+    _lease.scope.addListener(_accountChanged);
     _load();
   }
 
   @override
   void dispose() {
     ++_requestVersion;
-    UserScope.instance.removeListener(_accountChanged);
+    _lease.scope.removeListener(_accountChanged);
     super.dispose();
   }
 
@@ -52,7 +58,8 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
     final version = ++_requestVersion;
     _queued = null;
     _topic = _fetch(widget.summary, version).timeout(
-      const Duration(seconds: 30), onTimeout: () {
+      const Duration(seconds: 30),
+      onTimeout: () {
         if (version == _requestVersion) ++_requestVersion;
         throw TimeoutException('Vocabulary topic unavailable');
       },
@@ -99,7 +106,8 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
   ) async {
     final version = _requestVersion;
     _lease.validate();
-    if (!mounted || !identical(summary, widget.summary) ||
+    if (!mounted ||
+        !identical(summary, widget.summary) ||
         ModalRoute.isCurrentOf(context) != true) {
       throw StateError('IELTS topic is no longer current');
     }
@@ -125,7 +133,8 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
     if (identical(_queued, request)) return;
     _queued = request;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_lease.isCurrent ||
+      if (!mounted ||
+          !_lease.isCurrent ||
           !identical(request, _topic) ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
@@ -158,7 +167,8 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
       FutureBuilder<({Map<String, dynamic> topic, Map<String, dynamic>? deck})>(
         future: _topic,
         builder: (context, snapshot) {
-          if (_lease.isCurrent && snapshot.connectionState == ConnectionState.done &&
+          if (_lease.isCurrent &&
+              snapshot.connectionState == ConnectionState.done &&
               snapshot.hasData) {
             final result = snapshot.data!;
             if (result.deck case final deck?) {
@@ -197,13 +207,15 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
                   kind: failed
                       ? LearningStateKind.error
                       : LearningStateKind.loading,
-                  message: failed
-                      ? 'Chưa mở được chủ đề. Thử lại hoặc về danh sách để tải nội dung mới.'
-                      : null,
+                  message: !_lease.isCurrent
+                      ? 'Phiên đăng nhập đã thay đổi. Quay lại danh sách để mở lại chủ đề.'
+                      : failed
+                          ? 'Chưa mở được chủ đề. Thử lại hoặc về danh sách để tải nội dung mới.'
+                          : null,
                   onRetry: failed && _lease.isCurrent
                       ? () => setState(() {
-                          _load();
-                        })
+                            _load();
+                          })
                       : null,
                 ),
               ),
