@@ -8,6 +8,7 @@ import '../models/user_deck_progress.dart';
 import '../features/skills/reading/services/reading_progress_service.dart';
 import '../features/skills/reading/models/reading_cam15_three_pin.dart';
 import 'cloud_learning_catalog.dart';
+import 'dictation_score_repository.dart';
 import 'flashcard_progress_service.dart';
 import 'ipa_progress_service.dart';
 import 'roadmap_progress_service.dart';
@@ -405,17 +406,35 @@ class MaterialProgressRepository {
           .getTotalCompletedSentences();
       return RoadmapSectionProgress.count(RoadmapProgressUnit.sentences, count);
     });
+    await read(RoadmapSection.dictation, () async {
+      final retained = await DictationScoreRepository().readHistory();
+      lease.validate();
+      final fullyChecked = <String>{};
+      for (final receipt in retained) {
+        if (receipt.exerciseId != receipt.exerciseId.trim()) {
+          throw const FormatException('Invalid Dictation exercise identity');
+        }
+        if (receipt.checkedCount == receipt.totalCount) {
+          fullyChecked.add(receipt.exerciseId);
+        }
+      }
+      // The strict receipt history keeps at most 20 original sessions.
+      // A partial retake adds no completion and cannot erase a retained one.
+      return RoadmapSectionProgress.count(
+        RoadmapProgressUnit.lessons,
+        fullyChecked.length,
+      );
+    });
     if (loadIpa) {
       await read(RoadmapSection.ipa, () async {
         final ipa = IpaProgressService();
         try {
-          await ipa.load(synchronize: false);
-          if (ipa.localError != null) {
-            return const RoadmapSectionProgress.readFailed();
-          }
-          // Local receipts describe past attempts, not the current catalog.
-          // Keep read failures distinct and never preload pairs for this view.
-          return const RoadmapSectionProgress.notTracked();
+          final count = await ipa.readCompletedOriginalPairCount();
+          // Retained original attempts are evidence of past completion, not
+          // current catalog coverage. No remote fetch or inferred denominator.
+          return RoadmapSectionProgress.count(
+            RoadmapProgressUnit.soundPairs, count,
+          );
         } finally {
           ipa.dispose();
         }

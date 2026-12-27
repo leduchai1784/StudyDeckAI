@@ -33,6 +33,40 @@ void main() {
     ),
   ];
 
+  test('remaining measured allowance caps due review and keeps daily goal separate', () {
+    final due = service.propose(
+      budgetMinutes: 30,
+      effectiveBudgetMinutes: 2,
+      catalog: lessons,
+      dueCards: 4,
+    );
+    expect(due.budgetMinutes, 2);
+    expect(due.reviewMinutes, 2);
+    expect(due.usedMinutes, 2);
+    expect(due.lessons, isEmpty);
+
+    const short = StudyPlanLesson(id: 'short', title: 'Bài ngắn',
+      skill: 'grammar', minutes: 2, order: 4);
+    final fresh = service.propose(
+      budgetMinutes: 30,
+      effectiveBudgetMinutes: 2,
+      catalog: [...lessons, short],
+      preferredSkills: {'grammar'},
+      completedIds: {'g1'},
+    );
+    expect(fresh.lessons.map((item) => item.id), ['short']);
+    expect(fresh.usedMinutes, 2);
+    for (final invalid in [0, -1, 31]) {
+      expect(() => service.propose(budgetMinutes: 30,
+        effectiveBudgetMinutes: invalid, catalog: lessons), throwsArgumentError);
+    }
+    // An arbitrary remaining allowance cannot replace a supported daily goal.
+    expect(() => service.propose(budgetMinutes: 2, catalog: lessons),
+        throwsArgumentError);
+    expect(() => service.validateDraft(proposedLessonIds: ['short'],
+      budgetMinutes: 2, catalog: [short]), throwsArgumentError);
+  });
+
   test('keeps review and real lessons within the selected budget', () {
     final plan = service.propose(
       budgetMinutes: 30,

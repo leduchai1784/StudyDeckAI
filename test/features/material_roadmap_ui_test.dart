@@ -23,6 +23,7 @@ import 'material_roadmap_test.dart' show FixtureRepository;
 class _Sections extends FixtureRepository {
   int reads = 0;
   bool failWriting = true;
+  bool historicalIpa = false;
 
   @override
   Future<RoadmapProgressSnapshot> loadRoadmapProgress() async {
@@ -38,9 +39,11 @@ class _Sections extends FixtureRepository {
       RoadmapSection.writing: failWriting
           ? const RoadmapSectionProgress.readFailed()
           : RoadmapSectionProgress.count(RoadmapProgressUnit.sentences, 2),
+      RoadmapSection.dictation: RoadmapSectionProgress.count(
+          RoadmapProgressUnit.lessons, 2),
       RoadmapSection.ipa: RoadmapSectionProgress.count(
           RoadmapProgressUnit.soundPairs, 1,
-          total: 2),
+          total: historicalIpa ? null : 2),
     });
   }
 }
@@ -252,7 +255,7 @@ void main() {
         userRoutes
             .whereType<GoRoute>()
             .singleWhere((r) => r.path == '/flashcard-review'),
-        for (final path in ['/learning/vocabulary', '/learning/grammar'])
+        for (final path in ['/learning/vocabulary', '/learning/grammar', '/dictation'])
           GoRoute(path: path, builder: (_, __) => Scaffold(body: Text(path))),
       ]);
       addTearDown(router.dispose);
@@ -349,12 +352,17 @@ void main() {
         'speaking',
         'writing',
         'ielts',
-        'ipa'
+        'ipa',
+        'dictation',
       ]) {
         expect(find.byKey(ValueKey('progress-$key')), findsOneWidget);
       }
       expect(find.text('4 thẻ'), findsOneWidget);
       expect(find.text('1/2 cặp âm · 50%'), findsOneWidget);
+      expect(find.text('2 bài đã kiểm đủ câu trong tối đa 20 lượt còn lưu'), findsOneWidget);
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('progress-dictation')),
+          matching: find.byType(LearningProgressBar)), findsNothing);
       expect(find.text('Chưa theo dõi'), findsNWidgets(3));
       expect(find.text('3 bài đã nộp'), findsOneWidget);
       expect(find.text('0/5 bài · 0%'), findsOneWidget);
@@ -372,11 +380,21 @@ void main() {
       }
       expect(find.text('Chưa đọc được tiến độ'), findsOneWidget);
       repo.failWriting = false;
+      repo.historicalIpa = true;
       final before = repo.reads;
       await tap(find.text('Thử lại'));
       expect(repo.reads, before + 1);
       expect(find.text('2 câu'), findsOneWidget);
+      expect(find.text('1 cặp âm từng hoàn thành trong lượt còn lưu'), findsOneWidget);
+      expect(find.text('1/2 cặp âm · 50%'), findsNothing);
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('progress-ipa')),
+          matching: find.byType(LearningProgressBar)), findsNothing);
       expect(find.text('Thử lại'), findsNothing);
+      await tap(find.byKey(const ValueKey('progress-dictation')));
+      expect(find.text('/dictation'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   }

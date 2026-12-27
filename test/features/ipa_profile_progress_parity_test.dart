@@ -83,8 +83,9 @@ void main() {
       expect(activity.finished, isFalse);
       expect(activity.fraction, isNull);
       final ipa = (await repo.loadRoadmapProgress())[RoadmapSection.ipa];
-      expect(ipa.state, RoadmapProgressState.notTracked);
-      expect(ipa.completed, isNull);
+      expect(ipa.state, RoadmapProgressState.countOnly);
+      expect(ipa.completed, 1);
+      expect(ipa.fraction, isNull);
       final history = IpaProgressService();
       addTearDown(history.dispose);
       await history.load(synchronize: false);
@@ -109,9 +110,73 @@ void main() {
     final other = MaterialProgressRepository();
     expect((await _listening(other)).activities, isEmpty);
     expect((await other.loadRoadmapProgress())[RoadmapSection.ipa].completed,
-        isNull);
+        0);
     UserScope.instance.selectForTesting('owner-a');
     await expectLater(repo.loadRoadmapProgress(), throwsA(isA<UserScopeException>()));
+  });
+
+  IpaPracticeAttempt inPair(IpaPracticeAttempt row, String id) =>
+      IpaPracticeAttempt.fromJson({...row.toJson(), 'categoryId': id});
+
+  test('IPA count deduplicates originals, ignores children and unfinished pairs',
+      () async {
+    final raw = await _seed([
+      attempt('first', 1, zero: true),
+      attempt('again', 2),
+      inPair(attempt('other', 3), 'other-pair'),
+      inPair(attempt('draft-only', 4, completed: false), 'draft-pair'),
+      inPair(attempt('review-only', 5, parentId: 'prior'), 'review-pair'),
+    ]);
+    final repo = MaterialProgressRepository();
+    final progress = (await repo.loadRoadmapProgress())[RoadmapSection.ipa];
+    expect(progress.state, RoadmapProgressState.countOnly);
+    expect(progress.completed, 2);
+    expect(progress.total, isNull);
+    expect(progress.fraction, isNull);
+    final storage = UserScopedStorage();
+    expect(await storage.run(
+        () async => (await storage.open()).getString('ipa_practice_v1')), raw);
+  });
+
+  test('IPA verified empty or unfinished-only cache is count zero', () async {
+    final repo = MaterialProgressRepository();
+    for (final rows in [
+      <IpaPracticeAttempt>[],
+      [attempt('unfinished', 1, completed: false)],
+    ]) {
+      await _seed(rows);
+      final progress = (await repo.loadRoadmapProgress())[RoadmapSection.ipa];
+      expect(progress.state, RoadmapProgressState.countOnly);
+      expect(progress.completed, 0);
+      expect(progress.fraction, isNull);
+    }
+  });
+
+  test('IPA malformed mixed history and ambiguous originals fail closed',
+      () async {
+    final valid = entry(attempt('valid', 1));
+    final malformed = entry(attempt('malformed', 2));
+    (malformed['state'] as Map)['answers'] = <String, String>{};
+    final duplicate = entry(attempt('valid', 2));
+    final disputed = entry(
+      inPair(attempt('disputed', 2), 'other-pair'), conflict: true,
+    );
+    final storage = UserScopedStorage();
+    final repo = MaterialProgressRepository();
+    for (final rows in [
+      [valid, malformed],
+      [valid, duplicate],
+      [valid, disputed],
+    ]) {
+      final raw = jsonEncode({'version': 1, 'attempts': rows});
+      await storage.run(
+          () async => (await storage.open()).setString('ipa_practice_v1', raw));
+      final progress = (await repo.loadRoadmapProgress())[RoadmapSection.ipa];
+      expect(progress.state, RoadmapProgressState.readFailed);
+      expect(progress.completed, isNull);
+      expect(await storage.run(
+          () async => (await storage.open()).getString('ipa_practice_v1')), raw);
+    }
   });
 
   test('Malformed local IPA history remains a read error', () async {
@@ -148,7 +213,9 @@ void main() {
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
       expect(find.descendant(of: row,
-          matching: find.text('Chưa theo dõi tiến độ tổng')), findsOneWidget);
+          matching: find.text('1 cặp âm từng hoàn thành trong lượt còn lưu · Chưa xác định tổng')), findsOneWidget);
+      expect(find.descendant(of: row,
+          matching: find.byType(LinearProgressIndicator)), findsNothing);
       router.go('/profile/roadmap/listening/short');
       await tester.pumpAndSettle();
       expect(find.text('Phân biệt âm IPA · pair'), findsOneWidget);
