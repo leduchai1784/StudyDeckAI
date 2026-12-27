@@ -107,7 +107,7 @@ void main() {
     expect(coverage[OriginalPracticeSection.reading]!.completed, 2);
     expect(coverage[OriginalPracticeSection.reading]!.total, 40);
     expect(coverage[OriginalPracticeSection.listening]!.completed, 3);
-    expect(coverage[OriginalPracticeSection.listening]!.total, 40);
+    expect(coverage[OriginalPracticeSection.listening]!.total, 80);
     expect(coverage[OriginalPracticeSection.grammar]!.completed, 1);
     expect(coverage[OriginalPracticeSection.grammar]!.total, 162);
     final latest =
@@ -141,6 +141,36 @@ void main() {
       (await repo.readCoverage())[OriginalPracticeSection.reading]!.completed,
       40,
     );
+  });
+
+  test('Second original Listening has independent first-answer coverage',
+      () async {
+    await seed();
+    const sourceId = ListeningOriginalPractice.secondId;
+    final second = ListeningOriginalReceipt.fromItems(
+      ListeningOriginalPractice.grade(
+        {'0:0': 'second answer', '0:1': 'another answer'}, sourceId: sourceId,
+      ),
+      sourceId: sourceId,
+    );
+    expect(await second.saveFirst(UserScope.instance.capture()), isTrue);
+    final repo = OriginalPracticeProfileRepository();
+    final result = await repo.readCoverage();
+    expect(result[OriginalPracticeSection.listening]!.completed, 5);
+    expect(result[OriginalPracticeSection.listening]!.total, 80);
+    final history = await repo.readHistory(OriginalPracticeSection.listening);
+    expect(history, hasLength(2));
+    expect(history.map((entry) => entry.label).toSet(),
+        ListeningOriginalPractice.sourceTitles.values.toSet());
+    final storage = UserScopedStorage();
+    await storage.run(() async => (await storage.open()).setString(
+      'listening:$sourceId:first:v1', 'malformed',
+    ));
+    final corrupt = await repo.readCoverage();
+    expect(corrupt[OriginalPracticeSection.listening]!.state,
+        RoadmapProgressState.readFailed);
+    expect(corrupt[OriginalPracticeSection.reading]!.completed, 2);
+    expect(corrupt[OriginalPracticeSection.grammar]!.completed, 1);
   });
 
   test('Malformed original receipt is a source-specific error, not zero',
@@ -218,7 +248,7 @@ void main() {
         expect(find.text('Bài tự luyện StudyDeck'), findsOneWidget);
         for (final (label, expected) in [
           ('Reading 40 câu', '2/40 câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
-          ('Listening 40 câu', '3/40 câu đã trả lời ở lượt đầu'),
+          ('Listening tự luyện', '3/80 câu đã trả lời ở lượt đầu mỗi đề'),
           ('Ngữ pháp tự luyện', '1/162 phần đã làm đủ câu'),
         ]) {
           final row = find.byKey(ValueKey('learning-progress-$label'));

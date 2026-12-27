@@ -20,7 +20,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('exact bundled source and all 92 TS/Dart lexical lookup cases', () async {
-    final lookup = await TutorLocalLookup.load();
+    final lookup = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
     expect(lookup.sources.length, 7);
     expect(lookup.sources.map((source) => source.id).toSet().length, 7);
     final file = File('test/fixtures/tutor_local_lookup_cases.json');
@@ -39,6 +39,101 @@ void main() {
         expect(() => source.sections.add('unreviewed'), throwsUnsupportedError);
       }
     }
+  });
+
+  test('extension has 19 exact authored notes and abstains on conflicts', () async {
+    final lookup = await TutorLocalLookup.load();
+    expect(lookup.sources.length, 19);
+    expect(lookup.sources.map((source) => source.id).toSet().length, 19);
+    final original = jsonDecode(await File('test/fixtures/tutor_local_lookup_cases.json').readAsString()) as Map<String, dynamic>;
+    for (final item in (original['cases'] as List).cast<Map<String, dynamic>>()) {
+      final question = item['question'] as String;
+      // This formerly unsupported topic now has an authored local source.
+      final expected = question == 'Giải thích câu bị động.'
+          ? 'sd-grammar-passive-01' : item['expected'];
+      expect(lookup.lookup(question)?.id, expected, reason: question);
+    }
+    for (final (question, expected) in <(String, String?)>[
+      ("Hiện tại tiếp diễn và hiện tại đơn", "sd-grammar-present-continuous-01"),
+      ("present continuous", "sd-grammar-present-continuous-01"),
+      ("When should I use present continuous?", "sd-grammar-present-continuous-01"),
+      ("hiện tại đơn và hiện tại tiếp diễn", "sd-grammar-present-continuous-01"),
+      ("Quá khứ tiếp diễn", "sd-grammar-past-continuous-01"),
+      ("past continuous", "sd-grammar-past-continuous-01"),
+      ("When should I use past continuous?", "sd-grammar-past-continuous-01"),
+      ("quá khứ tiếp diễn", "sd-grammar-past-continuous-01"),
+      ("Will và be going to", "sd-grammar-future-choice-01"),
+      ("will vs going to", "sd-grammar-future-choice-01"),
+      ("When should I use will vs going to?", "sd-grammar-future-choice-01"),
+      ("tương lai với will và going to", "sd-grammar-future-choice-01"),
+      ("Câu bị động", "sd-grammar-passive-01"),
+      ("passive voice", "sd-grammar-passive-01"),
+      ("When should I use passive voice?", "sd-grammar-passive-01"),
+      ("thể bị động", "sd-grammar-passive-01"),
+      ("Câu tường thuật", "sd-grammar-reported-01"),
+      ("reported speech", "sd-grammar-reported-01"),
+      ("When should I use reported speech?", "sd-grammar-reported-01"),
+      ("lời nói gián tiếp", "sd-grammar-reported-01"),
+      ("Mệnh đề quan hệ", "sd-grammar-relative-01"),
+      ("relative clause", "sd-grammar-relative-01"),
+      ("When should I use relative clause?", "sd-grammar-relative-01"),
+      ("mệnh đề quan hệ", "sd-grammar-relative-01"),
+      ("Câu điều kiện loại một", "sd-grammar-first-conditional-01"),
+      ("first conditional", "sd-grammar-first-conditional-01"),
+      ("When should I use first conditional?", "sd-grammar-first-conditional-01"),
+      ("điều kiện loại 1", "sd-grammar-first-conditional-01"),
+      ("Câu điều kiện loại hai", "sd-grammar-second-conditional-01"),
+      ("second conditional", "sd-grammar-second-conditional-01"),
+      ("When should I use second conditional?", "sd-grammar-second-conditional-01"),
+      ("điều kiện loại 2", "sd-grammar-second-conditional-01"),
+      ("So sánh hơn và so sánh nhất", "sd-grammar-comparison-01"),
+      ("comparative and superlative", "sd-grammar-comparison-01"),
+      ("When should I use comparative and superlative?", "sd-grammar-comparison-01"),
+      ("so sánh nhất", "sd-grammar-comparison-01"),
+      ("Động từ khuyết thiếu", "sd-grammar-modals-01"),
+      ("modal verbs", "sd-grammar-modals-01"),
+      ("When should I use modal verbs?", "sd-grammar-modals-01"),
+      ("động từ tình thái", "sd-grammar-modals-01"),
+      ("Phân biệt affect và effect", "sd-vocab-affect-effect-01"),
+      ("affect and effect", "sd-vocab-affect-effect-01"),
+      ("When should I use affect and effect?", "sd-vocab-affect-effect-01"),
+      ("phân biệt affect và effect", "sd-vocab-affect-effect-01"),
+      ("Phân biệt since và for", "sd-vocab-since-for-01"),
+      ("since and for", "sd-vocab-since-for-01"),
+      ("When should I use since and for?", "sd-vocab-since-for-01"),
+      ("phân biệt since và for", "sd-vocab-since-for-01"),
+      ("Compare the first conditional and second conditional", null),
+      ("Compare passive voice and reported speech", null),
+      ("Tell me the population of Mars", null),
+      ("Explain quantum entanglement", null),
+      ("", null),
+      ("I have a dog", null),
+      ('Giải thích câu bị động.', 'sd-grammar-passive-01'),
+    ]) {
+      final source = lookup.lookup(question);
+      expect(source?.id, expected, reason: question);
+      if (source != null) {
+        expect(source.sections.length, 2);
+        expect(source.revision, 1);
+      }
+    }
+  });
+
+  test('extension is pinned and cannot overwrite base or be appended twice', () async {
+    final base = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
+    final text = await rootBundle.loadString(TutorLocalLookup.extensionAssetPath);
+    for (final corrupt in [
+      '$text ',
+      text.replaceFirst('studydeck-tutor-local-extension-v3', 'obsolete'),
+      text.replaceFirst('sd-grammar-passive-01', 'sd-grammar-tense-01'),
+      text.replaceFirst('The rooms are cleaned', 'Injected source'),
+    ]) {
+      expect(() => base.withLocalExtension(corrupt), throwsFormatException);
+    }
+    final extended = base.withLocalExtension(text);
+    expect(() => extended.withLocalExtension(text), throwsFormatException);
+    expect(base.lookup('passive voice'), isNull);
+    expect(extended.lookup('passive voice')?.id, 'sd-grammar-passive-01');
   });
 
   test('local lookup fails closed on byte, version, or source substitution', () async {
@@ -148,6 +243,19 @@ void main() {
         await capture('source');
         await tester.ensureVisible(query);
         await tester.enterText(query, 'Giải thích câu bị động.');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        final newCite = find.byKey(const ValueKey('local-source-sd-grammar-passive-01'));
+        expect(newCite, findsOneWidget);
+        await tester.ensureVisible(newCite);
+        await tester.tap(newCite);
+        await tester.pumpAndSettle();
+        final originalExcerpt = find.byWidgetPredicate((widget) => widget is SelectableText && (widget.data ?? '').contains('A common passive form'));
+        expect(originalExcerpt, findsOneWidget);
+        await tester.ensureVisible(query);
+        await tester.enterText(query, 'Explain quantum entanglement.');
         await tester.pumpAndSettle();
         await tester.ensureVisible(search);
         await tester.tap(search);

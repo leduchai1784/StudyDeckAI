@@ -88,4 +88,5 @@ flutter:
     - assets/data/ielts_open_topics.json
     # Exact authored-only local lookup corpus; no assessment keys.
     - assets/data/tutor_local_lookup_v2.json
+    - assets/data/tutor_local_extension_v3.json
     # Speaking/Writing archives are retained for explicit source fixtures, not bundled.

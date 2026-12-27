@@ -7,6 +7,7 @@ import '../../../../core/storage/user_scope.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../data/speaking_forecast_repository.dart';
 import '../data/speaking_mock_data.dart';
+import '../data/studydeck_speaking_starter_data.dart';
 import '../models/speaking_model.dart';
 
 enum SpeakingCompletionKind { typed, recorded, typedAndRecorded }
@@ -90,6 +91,7 @@ bool _exact(Map<String, dynamic> value, Set<String> keys) =>
 
 const _forecastSource = 'studydeck.catalog.v1.speaking_forecast';
 const _rouletteSource = 'studydeck.speaking.roulette.local.v1';
+const _starterSource = 'studydeck.speaking.starter.authored_us.v1';
 final _hash = RegExp(r'^[a-f0-9]{64}$');
 final _forecastCompulsory = RegExp(r'^speaking_p1_compulsory_[1-9][0-9]*$');
 final _forecastPart1 = RegExp(r'^speaking_p1_t[1-9][0-9]*$');
@@ -118,6 +120,12 @@ bool _validStoredIdentity(
   if (release.startsWith('$_forecastSource@')) {
     return _hash.hasMatch(release.substring(_forecastSource.length + 1)) &&
         _forecastIdentity(topicId, promptId, part);
+  }
+  if (release.startsWith('$_starterSource@')) {
+    return _hash.hasMatch(release.substring(_starterSource.length + 1)) &&
+        topicId == StudyDeckSpeakingStarterData.topicId &&
+        part == SpeakingPart.part1 &&
+        StudyDeckSpeakingStarterData.topic.questions.any((question) => question.id == promptId);
   }
   if (release.startsWith('$_rouletteSource@')) {
     return _hash.hasMatch(release.substring(_rouletteSource.length + 1)) &&
@@ -184,9 +192,36 @@ String? _forecastRelease({SpeakingTopic? topic, SpeakingQuestion? question}) {
   return _release(_forecastSource, entries);
 }
 
+String? _starterRelease() {
+  const topic = StudyDeckSpeakingStarterData.topic;
+  final questions = topic.questions;
+  if (questions.length != 3 ||
+      questions.map((question) => question.id).toSet().length != questions.length) {
+    return null;
+  }
+  final projection = <List<Object>>[];
+  for (final question in questions) {
+    final asset = StudyDeckSpeakingStarterData.assetFor(topic, question);
+    final digest = StudyDeckSpeakingStarterData.audioSha256[question.id];
+    if (asset == null || digest == null || !_hash.hasMatch(digest) ||
+        question.questionText.trim().isEmpty) {
+      return null;
+    }
+    projection.add([
+      topic.id, question.id, question.part.name, question.questionText, asset, digest,
+    ]);
+  }
+  return _release(_starterSource, projection);
+}
+
 /// Verify the exact displayed question against the current playable source.
 /// Direct/fixture-only arbitrary route parameters never become a receipt.
 String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
+  if (topic.id == StudyDeckSpeakingStarterData.topicId) {
+    return StudyDeckSpeakingStarterData.assetFor(topic, question) == null
+        ? null
+        : _starterRelease();
+  }
   for (final card in SpeakingMockData.rouletteCards) {
     if (topic.id != 'roulette_${card.id}' || question.id != card.id) continue;
     if (question.part != card.part || question.questionText != card.question ||
@@ -278,7 +313,39 @@ class SpeakingCompletionStore {
     return List.unmodifiable(receipts);
   }
 
-  Future<int> readCompletedPromptCount() async => (await read()).length;
+  /// Preserve the original Forecast/Roulette historical count API. Starter
+  /// receipts use their own count, never silently enlarge this denominator.
+  Future<int> readCompletedPromptCount() => readLegacyCompletedPromptCount();
+
+  /// Independent starter and legacy historical counts, so Profile never
+  /// divides a starter receipt by Forecast/Roulette's denominators.
+  Future<int> readLegacyCompletedPromptCount() async => (await read())
+      .where((item) => item.sourceRelease.startsWith('$_forecastSource@') ||
+          item.sourceRelease.startsWith('$_rouletteSource@')).length;
+
+  Future<int> readStarterCompletedPromptCount() async => (await read())
+      .where((item) => item.sourceRelease.startsWith('$_starterSource@')).length;
+
+  Future<SpeakingCompletionCoverage?> readVerifiedStarterCoverage() async {
+    _validate();
+    if (_storage.lease.owner == null) return null;
+    final receipts = await read();
+    final release = _starterRelease();
+    if (release == null) return null;
+    const topic = StudyDeckSpeakingStarterData.topic;
+    final keys = {
+      for (final question in topic.questions)
+        jsonEncode([release, topic.id, question.part.name, question.id]),
+    };
+    final historical = receipts.where((item) =>
+        item.sourceRelease.startsWith('$_starterSource@')).toList();
+    if (keys.isEmpty || historical.any((item) =>
+        item.sourceRelease != release || !keys.contains(item._key))) {
+      return null;
+    }
+    _validate();
+    return SpeakingCompletionCoverage(release, historical.length, keys.length);
+  }
 
   /// Exact current source intersection only. This never loads or fetches
   /// Forecast; an unloaded/incomplete catalogue or any historical mismatch

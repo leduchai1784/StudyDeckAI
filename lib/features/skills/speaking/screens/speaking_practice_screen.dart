@@ -4,7 +4,7 @@ import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:record/record.dart';
@@ -13,6 +13,8 @@ import '../../../../core/storage/user_scope.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
+import '../data/studydeck_speaking_starter_data.dart';
+import '../services/shadowing_reference_audio.dart';
 import '../services/speaking_text_assessment.dart';
 import '../services/speaking_completion_store.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -25,6 +27,8 @@ class SpeakingPracticeScreen extends StatefulWidget {
   final UserLease? launchLease;
   // Optional platform-boundary injection for deterministic file-selection tests.
   final Future<({String path, String name})?> Function()? audioPicker;
+  @visibleForTesting
+  final ShadowingReferenceAudio Function()? referenceAudioFactory;
 
   const SpeakingPracticeScreen({
     super.key,
@@ -32,6 +36,7 @@ class SpeakingPracticeScreen extends StatefulWidget {
     this.initialQuestionIndex = 0,
     this.launchLease,
     this.audioPicker,
+    this.referenceAudioFactory,
   });
 
   @override
@@ -54,6 +59,13 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   late final AudioPlayer _audioPlayer = AudioPlayer();
 
   bool _isSpeaking = false;
+  int _starterAudioGeneration = 0;
+  ShadowingReferenceAudio? _starterPlayer;
+  StreamSubscription<void>? _starterEvents;
+  Completer<void>? _starterCompletion;
+  String? _starterAudioError;
+  final _starterHeard = <String>{};
+  bool get _bundledStarter => widget.topic.id == StudyDeckSpeakingStarterData.topicId;
   bool _isRecording = false;
   bool _recordingTransition = false;
   String? _recordingError;
@@ -126,7 +138,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     final showPrep = cue && !_isRecording && _userAudioPath == null;
     final target = _clock(question.audioDurationSeconds);
     final timingLabel = kIsWeb
-        ? 'Thời lượng đề bài · $target'
+        ? (_bundledStarter ? 'Mục tiêu trả lời · $target' : 'Thời lượng đề bài · $target')
         : _audioImported
             ? 'Tệp âm thanh · ${_audioDuration > Duration.zero ? _clock(_audioDuration.inSeconds) : 'Chưa rõ thời lượng'}'
             : 'Nói · ${_clock(_recordSeconds)} / $target';
@@ -242,12 +254,12 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       return;
     }
     _mediaInitialized = true;
-    _initTts();
+    if (!_bundledStarter) _initTts();
     if (!kIsWeb) _initAudioPlayer();
 
     // Auto-read question with Examiner voice after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _validQuestionRange) {
+      if (mounted && !_bundledStarter && _validQuestionRange) {
         _playExaminerQuestion();
       }
     });
@@ -283,11 +295,106 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     } catch (_) {}
   }
 
+  Future<void> _disposeStarterReference() async {
+    final player = _starterPlayer;
+    final events = _starterEvents;
+    final completed = _starterCompletion;
+    _starterPlayer = null;
+    _starterEvents = null;
+    _starterCompletion = null;
+    if (completed != null && !completed.isCompleted) completed.complete();
+    try { await events?.cancel(); } catch (_) {}
+    if (player != null) {
+      try { await player.stop().timeout(const Duration(seconds: 3)); } catch (_) {}
+      try { await player.dispose().timeout(const Duration(seconds: 3)); } catch (_) {}
+    }
+  }
+
   Future<void> _stopExaminer() async {
+    if (_bundledStarter) {
+      _starterAudioGeneration++;
+      await _disposeStarterReference();
+      return;
+    }
     try {
       await _flutterTts.stop();
     } catch (_) {
       // Speech synthesis may not be installed on this device.
+    }
+  }
+
+  Future<void> _stopStarterFromButton() async {
+    if (!mounted || !_sessionCurrent) return;
+    // _stopExaminer invalidates the generation and detaches the old player
+    // synchronously. Let the control reflect Stop immediately; the old
+    // cleanup cannot affect a new playback attempt.
+    final stopping = _stopExaminer();
+    setState(() => _isSpeaking = false);
+    await stopping;
+  }
+
+  Future<void> _playStarterExaminer() async {
+    final index = _currentIndex;
+    final q = widget.topic.questions[index];
+    final generation = ++_starterAudioGeneration;
+    bool current() => mounted && _sessionCurrent && !_audioBusy && !_summary &&
+        _validQuestionRange && _currentIndex == index &&
+        widget.topic.questions[index].id == q.id &&
+        generation == _starterAudioGeneration;
+    if (!current()) return;
+    setState(() {
+      _isSpeaking = true;
+      _starterAudioError = null;
+    });
+    try {
+      await _disposeStarterReference();
+      if (_isPlayingUserAudio && !kIsWeb) await _stopUserAudio();
+      if (!current()) return;
+      final asset = StudyDeckSpeakingStarterData.assetFor(widget.topic, q);
+      final digest = StudyDeckSpeakingStarterData.audioSha256[q.id];
+      if (asset == null || digest == null) throw StateError('Unknown prompt');
+      await verifyBundledSpeakingReference(asset, digest)
+          .timeout(const Duration(seconds: 8));
+      if (!current()) return;
+      final player = widget.referenceAudioFactory?.call() ??
+          ShadowingBundledReferenceAudio();
+      final completion = Completer<void>();
+      _starterPlayer = player;
+      _starterCompletion = completion;
+      var resumed = false;
+      var ended = false;
+      var failed = false;
+      _starterEvents = player.completed.listen((_) {
+        if (current() && resumed && identical(player, _starterPlayer) &&
+            !completion.isCompleted) {
+          ended = true;
+          completion.complete();
+        }
+      }, onError: (Object _) {
+        if (current() && identical(player, _starterPlayer) &&
+            !completion.isCompleted) {
+          failed = true;
+          completion.complete();
+        }
+      });
+      await player.prepare(asset).timeout(const Duration(seconds: 8));
+      if (!current()) return;
+      await player.resume().timeout(const Duration(seconds: 5));
+      if (!current()) return;
+      resumed = true;
+      await completion.future.timeout(const Duration(seconds: 30));
+      if (current() && failed) throw StateError('Playback failed');
+      if (current() && ended) _starterHeard.add(q.id);
+    } catch (_) {
+      if (current()) {
+        setState(() => _starterAudioError =
+            'Không phát được bản đọc US có sẵn. Hãy thử lại.');
+      }
+    } finally {
+      if (current()) {
+        await _disposeStarterReference();
+        if (current()) setState(() => _isSpeaking = false);
+      }
     }
   }
 
@@ -317,6 +424,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _answers.clear();
       _contentReviews.clear();
       _receiptStatuses.clear();
+      _starterHeard.clear();
+      _starterAudioError = null;
       _savingCompletion = false;
       _completionError = null;
       _inputController.clear();
@@ -353,6 +462,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
   void _playExaminerQuestion() async {
     if (!_sessionCurrent || _audioBusy || !_validQuestionRange) return;
+    if (_bundledStarter) {
+      await _playStarterExaminer();
+      return;
+    }
     try {
       if (_isPlayingUserAudio) await _audioPlayer.stop();
       await _flutterTts.stop();
@@ -421,7 +534,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           await _audioPlayer.stop();
         }
         if (_isSpeaking) {
-          await _flutterTts.stop();
+          if (_bundledStarter) {
+            await _stopExaminer();
+          } else {
+            await _flutterTts.stop();
+          }
           if (!mounted || !_sessionCurrent) return;
           setState(() => _isSpeaking = false);
         }
@@ -483,6 +600,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     setState(() => _isPickingAudio = true);
     try {
       if (_isPlayingUserAudio) await _stopUserAudio();
+      if (_bundledStarter && _isSpeaking) {
+        await _stopExaminer();
+        if (!mounted || !_sessionCurrent) return;
+        setState(() => _isSpeaking = false);
+      }
       final picked = await _selectAudioFile();
       if (!mounted || !_sessionCurrent || picked == null) return;
       final imported = await _privateMedia.importFile(File(picked.path));
@@ -589,6 +711,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Future<void> _submitCurrentAnswer({bool sessionOnly = false}) async {
     if (!_canSubmit || _summary || !_validQuestionRange) return;
     FocusScope.of(context).unfocus();
+    if (_bundledStarter && _isSpeaking) {
+      unawaited(_stopExaminer());
+      setState(() => _isSpeaking = false);
+    }
     final index = _currentIndex;
     final answer = (
       text: _inputController.text.trim(),
@@ -664,6 +790,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _currentIndex = index;
       _showInlineHint = false;
       _recordingError = null;
+      _starterAudioError = null;
       _completionError = null;
       _recordSeconds = answer?.seconds ?? 0;
       _userAudioPath = answer?.path;
@@ -675,7 +802,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _inputController.text = answer?.text ?? '';
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    if (!_reviewing) _playExaminerQuestion();
+    if (!_reviewing && !_bundledStarter) _playExaminerQuestion();
   }
 
   void _showSummary() {
@@ -704,7 +831,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         child: FilledButton(
             style: _sessionConfirmStyle(context),
             onPressed: () => Navigator.pop(context),
-            child: const Text('Về danh sách chủ đề')),
+            child: Text(_bundledStarter ? 'Về phần luyện nói' : 'Về danh sách chủ đề')),
       )),
       body: SafeArea(
           child: ResponsiveContent(
@@ -887,7 +1014,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Widget _buildSessionPage(BuildContext context) {
     if (!_sessionCurrent) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Luyện nói IELTS')),
+        appBar: AppBar(title: Text(_bundledStarter ? 'Luyện nói StudyDeck' : 'Luyện nói IELTS')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -899,7 +1026,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     }
     if (!_validQuestionRange) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Luyện nói IELTS')),
+        appBar: AppBar(title: Text(_bundledStarter ? 'Luyện nói StudyDeck' : 'Luyện nói IELTS')),
         body: const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -1029,9 +1156,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           children: [
             Text(
               switch (currentQ.part) {
-                SpeakingPart.part1 => _isPart1
-                    ? widget.topic.title
-                    : 'Part 1 · Phỏng vấn ngắn',
+                SpeakingPart.part1 => _bundledStarter
+                    ? 'Luyện nói StudyDeck'
+                    : (_isPart1 ? widget.topic.title : 'Part 1 · Phỏng vấn ngắn'),
                 SpeakingPart.part2 => 'Part 2 · Cue Card',
                 SpeakingPart.part3 => 'Part 3 · Thảo luận',
               },
@@ -1211,17 +1338,27 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ),
           ],
+          if (_bundledStarter)
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Text('Bản đọc máy US có sẵn · 1.0x',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.of(context).onSurfaceVariant)),
+            ),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: _audioBusy ? null : _playExaminerQuestion,
+              onPressed: _audioBusy ? null : (_bundledStarter && _isSpeaking
+                  ? _stopStarterFromButton : _playExaminerQuestion),
               icon: Icon(
-                _isSpeaking
-                    ? Icons.volume_up_rounded
-                    : Icons.volume_up_outlined,
+                _bundledStarter && _isSpeaking ? Icons.stop_rounded :
+                    (_isSpeaking ? Icons.volume_up_rounded : Icons.volume_up_outlined),
                 size: 18,
               ),
-              label: Text(_isSpeaking ? 'Đang đọc…' : 'Nghe câu hỏi'),
+              label: Text(_bundledStarter
+                  ? (_isSpeaking ? 'Dừng phát' : (_starterHeard.contains(q.id)
+                      ? 'Nghe lại câu hỏi' : 'Nghe câu hỏi'))
+                  : (_isSpeaking ? 'Đang đọc…' : 'Nghe câu hỏi')),
               style: OutlinedButton.styleFrom(
                 backgroundColor: AppColors.of(context).surface,
                 foregroundColor: AppColors.of(context).onSurface,
@@ -1233,6 +1370,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               ),
             ),
           ),
+          if (_bundledStarter && _starterHeard.contains(q.id))
+            Text('Đã nghe trọn câu hỏi',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.of(context).onSurfaceVariant)),
+          if (_bundledStarter && _starterAudioError != null)
+            Text(_starterAudioError!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.of(context).error)),
           if (_showInlineHint) _buildInlineHint(q),
         ],
       ),

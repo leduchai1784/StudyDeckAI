@@ -92,11 +92,34 @@ class RoadmapSectionProgress {
   double? get fraction => total == null ? null : completed! / total!;
 }
 
+/// Completion-only Profile evidence. A separate measured subpart is useful
+/// when the combined Speaking denominator is unavailable; no double-counting.
+class CompletionProfileSnapshot {
+  const CompletionProfileSnapshot({
+    required this.speaking,
+    required this.shadowing,
+    required this.writing,
+    this.forecast,
+    this.roulette,
+  });
+  final ProfileCoverageEvidence speaking, shadowing, writing;
+  final ProfileCoverageEvidence? forecast, roulette;
+
+  Iterable<ProfileCoverageEvidence> get all => [
+    speaking,
+    shadowing,
+    writing,
+    if (forecast != null) forecast!,
+    if (roulette != null) roulette!,
+  ];
+}
+
 class RoadmapProgressSnapshot {
   RoadmapProgressSnapshot(
     Map<RoadmapSection, RoadmapSectionProgress> sections, {
     Map<OriginalPracticeSection, ProfileCoverageEvidence> originalPractice =
         const {},
+    this.completion,
   }) : originalPractice = Map.unmodifiable(originalPractice),
        sections = Map.unmodifiable({
         for (final section in RoadmapSection.values)
@@ -109,6 +132,7 @@ class RoadmapProgressSnapshot {
   /// Separately authored StudyDeck practice, never mixed into IELTS results
   /// or the ordinary server-backed Grammar coverage.
   final Map<OriginalPracticeSection, ProfileCoverageEvidence> originalPractice;
+  final CompletionProfileSnapshot? completion;
 
   RoadmapSectionProgress operator [](RoadmapSection section) =>
       sections[section]!;

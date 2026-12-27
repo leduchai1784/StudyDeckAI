@@ -70,16 +70,20 @@ class OriginalPracticeProfileRepository {
         }
         break;
       case OriginalPracticeSection.listening:
-        final row = await ListeningOriginalReceipt.loadFirst(lease.scope);
-        if (row != null) {
+        for (final row in await _listeningReceipts()) {
           entries.add(OriginalPracticeScoreEntry(
             date: row.submittedAt,
             correct: row.correct,
             wrong: row.wrong,
             blank: row.blank,
             total: row.total,
+            label: ListeningOriginalPractice.sourceTitles[row.sourceId],
           ));
         }
+        entries.sort((a, b) {
+          final date = b.date.compareTo(a.date);
+          return date == 0 ? a.label!.compareTo(b.label!) : date;
+        });
         break;
       case OriginalPracticeSection.grammar:
         final rows = await GrammarOriginalReceipts(scope: lease.scope).read();
@@ -105,6 +109,34 @@ class OriginalPracticeProfileRepository {
     return List.unmodifiable(entries);
   }
 
+  Future<List<ListeningOriginalReceipt>> _listeningReceipts() async {
+    lease.validate(writing: true);
+    const totals = ListeningOriginalPractice.sourceTotals;
+    const titles = ListeningOriginalPractice.sourceTitles;
+    if (totals.isEmpty ||
+        totals.keys.toSet().length != titles.keys.toSet().length ||
+        totals.entries.any((entry) =>
+            entry.key.trim().isEmpty ||
+            entry.value <= 0 ||
+            titles[entry.key]?.trim().isNotEmpty != true)) {
+      throw const FormatException('Invalid original Listening manifest');
+    }
+    final rows = <ListeningOriginalReceipt>[];
+    for (final entry in totals.entries) {
+      lease.validate(writing: true);
+      final row = await ListeningOriginalReceipt.loadFirst(
+        lease.scope, sourceId: entry.key,
+      );
+      lease.validate(writing: true);
+      if (row == null) continue;
+      if (row.sourceId != entry.key || row.total != entry.value) {
+        throw const FormatException('Original Listening receipt/catalog mismatch');
+      }
+      rows.add(row);
+    }
+    return List.unmodifiable(rows);
+  }
+
   Future<ProfileCoverageEvidence> _coverage(
       OriginalPracticeSection section) async {
     lease.validate(writing: true);
@@ -123,13 +155,14 @@ class OriginalPracticeProfileRepository {
           total: ReadingOriginalExtended.questions.length,
         );
       case OriginalPracticeSection.listening:
-        final receipt = await ListeningOriginalReceipt.loadFirst(lease.scope);
-        lease.validate(writing: true);
-        // The immutable first submission does not represent later retakes.
-        return ProfileCoverageEvidence.count(
-          (receipt?.correct ?? 0) + (receipt?.wrong ?? 0),
-          total: ListeningOriginalPractice.total,
-        );
+        final receipts = await _listeningReceipts();
+        // Each authored set contributes only its own immutable first-answer
+        // coverage. A retake or another set cannot erase or alias a receipt.
+        final answered = receipts.fold<int>(
+            0, (count, row) => count + row.correct + row.wrong);
+        final total = ListeningOriginalPractice.sourceTotals.values
+            .fold<int>(0, (count, item) => count + item);
+        return ProfileCoverageEvidence.count(answered, total: total);
       case OriginalPracticeSection.grammar:
         final available = <(String, String)>{
           for (final entry in GrammarOriginalPractice.lessonSections.entries)
