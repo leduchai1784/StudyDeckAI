@@ -100,7 +100,7 @@ void main() {
     }
     final rows = await repo.read();
     expect(rows, hasLength(ReadingTypedOriginalReceipts.historyLimit));
-    expect(rows.first.receivedAt, date.add(Duration(seconds: ReadingTypedOriginalReceipts.historyLimit)));
+    expect(rows.first.receivedAt, date.add(const Duration(seconds: ReadingTypedOriginalReceipts.historyLimit)));
     expect(rows.last.receivedAt, date.add(const Duration(seconds: 1)));
   });
 
