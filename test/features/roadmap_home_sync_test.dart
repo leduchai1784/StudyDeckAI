@@ -242,7 +242,8 @@ void main() {
         ));
         expect(find.textContaining('10 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('0/10 phút'), findsOneWidget);
-        expect(find.text('Reading fixture'), findsOneWidget);
+        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+        expect(find.text('Reading fixture'), findsNothing);
         String? homeGoal() =>
             tester.widget<HomeFoundation>(find.byType(HomeFoundation)).data.goal;
         expect(homeGoal(), expectedGoal);
@@ -281,6 +282,7 @@ void main() {
         expect(find.text('0/30 phút'), findsOneWidget);
         expect(find.text('0/10 phút'), findsNothing);
         expect(find.text('Listening fixture'), findsOneWidget);
+        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
         expect(find.text('Reading fixture'), findsNothing);
         expect(homeGoal(), expectedGoal);
         // Only an explicit tap on a new supported goal may override a
