@@ -17,7 +17,7 @@ class FlashcardListeningView extends StatefulWidget {
   final EduWord word;
   final bool cefrLayout;
   final ValueChanged<bool> onAnswer;
-  final Function(double rate) onPlayAudio;
+  final Future<String?> Function(double rate) onPlayAudio;
 
   const FlashcardListeningView({
     super.key,
@@ -44,6 +44,9 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
   bool _submitted = false;
   bool _isCardFlipped = false;
   double _lastRate = 0.5;
+  bool _heard = false, _playing = false, _audioFailed = false;
+  int _audioRevision = 0;
+  String? _audioSource;
 
   @override
   void initState() {
@@ -61,7 +64,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
       duration: const Duration(milliseconds: 550),
     )..repeat(reverse: true);
 
-    widget.onPlayAudio(0.5); // Phát âm lần đầu tốc độ chuẩn 1.0x
+    _play(0.5); // Phát âm lần đầu tốc độ chuẩn 1.0x
   }
 
   @override
@@ -69,7 +72,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.word.id != widget.word.id) {
       _resetState();
-      widget.onPlayAudio(0.5);
+      _play(0.5);
     }
   }
 
@@ -80,12 +83,18 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     _isCorrect = null;
     _submitted = false;
     _isCardFlipped = false;
+    _audioRevision++;
+    _heard = false;
+    _playing = false;
+    _audioFailed = false;
+    _audioSource = null;
     _focusNode.canRequestFocus = true;
     _cursorController.repeat(reverse: true);
   }
 
   @override
   void dispose() {
+    _audioRevision++;
     _flipController.dispose();
     _cursorController.dispose();
     _focusNode.dispose();
@@ -107,7 +116,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
   }
 
   void _checkAnswer() {
-    if (_submitted) return;
+    if (_submitted || !_heard || _textController.text.trim().isEmpty) return;
     final input = _textController.text.trim().toLowerCase();
     final target = widget.word.title.trim().toLowerCase();
     final correct = input == target;
@@ -124,7 +133,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
       _isCardFlipped = true;
     });
 
-    widget.onPlayAudio(0.5);
+    _play(0.5);
     _flipController.forward();
   }
 
@@ -148,9 +157,29 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
     }
   }
 
-  void _play(double rate) {
-    setState(() => _lastRate = rate);
-    widget.onPlayAudio(rate);
+  Future<void> _play(double rate) async {
+    final revision = ++_audioRevision;
+    final word = widget.word.id;
+    setState(() {
+      _lastRate = rate;
+      _playing = true;
+      _audioFailed = false;
+    });
+    String? source;
+    try {
+      source = await widget.onPlayAudio(rate);
+    } catch (_) {
+      source = null;
+    }
+    if (!mounted || revision != _audioRevision || widget.word.id != word) return;
+    setState(() {
+      _playing = false;
+      _audioFailed = source == null;
+      if (source != null) {
+        _heard = true;
+        _audioSource = source;
+      }
+    });
   }
 
   void _onContinue() {
@@ -383,7 +412,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                         ),
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
-                          onPressed: () => _play(0.35), // Chậm 0.75x
+                          onPressed: () => _play(0.375), // Chậm 0.75x
                           icon: const Icon(Icons.slow_motion_video_rounded,
                               size: AppDimensions.iconSmall),
                           label: Text(widget.cefrLayout
@@ -407,7 +436,16 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                       ],
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: AppSpace.s8),
+                    if (_playing)
+                      const Text('Đang phát âm thanh...')
+                    else if (_audioFailed)
+                      const Text('Chưa phát được. Thử lại hoặc đổi nguồn trong cài đặt.')
+                    else if (_audioSource != null)
+                      Text(_audioSource!, style: Theme.of(context).textTheme.bodySmall),
+                    if (!_heard && !_playing && !_audioFailed)
+                      const Text('Nghe hết từ trước khi kiểm tra.'),
+                    const SizedBox(height: AppSpace.s12),
 
                     // Cụm các dấu gạch chân tương ứng với số lượng ký tự trong từ
                     GestureDetector(
@@ -869,7 +907,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
                 const BoxConstraints(minHeight: AppDimensions.buttonMinHeight),
             child: ElevatedButton(
               onPressed:
-                  _textController.text.trim().isEmpty ? null : _checkAnswer,
+                  !_heard || _textController.text.trim().isEmpty ? null : _checkAnswer,
               style: widget.cefrLayout
                   ? cefrHubButtonStyle(context)
                   : ElevatedButton.styleFrom(

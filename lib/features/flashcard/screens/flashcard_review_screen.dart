@@ -35,6 +35,7 @@ import '../widgets/flashcard_pronunciation_view.dart';
 import '../widgets/cefr_browser_recording.dart'
     if (dart.library.js_interop) '../widgets/cefr_browser_recording_web.dart';
 import '../widgets/flashcard_settings_bottom_sheet.dart';
+import '../widgets/vocabulary_audio_feedback.dart';
 
 /// An invalidated route only offers Back, not the old deck or a retry under a
 /// different owner. No catalog/progress service is initialized on this page.
@@ -94,6 +95,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
+  final _wordPlaybackOwner = Object();
   // Preserve the dispatch generation through the separate route/render
   // boundary; direct legacy routes still capture their current owner.
   late final _lease = widget.sourceLease ?? UserScope.instance.capture();
@@ -156,6 +158,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       );
       if (!mounted || !_lease.isCurrent || mode == null) return;
       if (widget.cefrPractice && mode == FlashcardStudyMode.quiz) {
+        await _ttsService.stopOwned(_wordPlaybackOwner);
+        if (!mounted || !_lease.isCurrent) return;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
             settings: activeStudyRouteSettings,
@@ -170,6 +174,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         return;
       }
       if (widget.ieltsPractice && mode == FlashcardStudyMode.quiz) {
+        await _ttsService.stopOwned(_wordPlaybackOwner);
+        if (!mounted || !_lease.isCurrent) return;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
             settings: activeStudyRouteSettings,
@@ -239,7 +245,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   @override
   void dispose() {
     UserScope.instance.removeListener(_accountChanged);
-    if (_ttsStarted) _ttsService.stop();
+    if (_ttsStarted) _ttsService.stopOwned(_wordPlaybackOwner);
     _flipController.dispose();
     super.dispose();
   }
@@ -364,6 +370,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
   void _accountChanged() {
     if (mounted && !_lease.isCurrent) {
+      _ttsService.stopOwned(_wordPlaybackOwner);
       setState(() {
         _words = [];
         _originalDeckWords = [];
@@ -426,8 +433,20 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
-  void _playAudio(String text) {
-    _ttsService.speak(text);
+  Future<String?> _playAudio(String text, {bool announce = true,
+      bool announceFailure = true, double? rate}) async {
+    if (!mounted || !_lease.isCurrent || _words.isEmpty ||
+        _currentIndex >= _words.length || _words[_currentIndex].title != text) {
+      return null;
+    }
+    final index = _currentIndex;
+    final wordId = _words[index].id;
+    bool current() => mounted && _lease.isCurrent && !_isCompleted &&
+        _currentIndex == index && index < _words.length &&
+        _words[index].id == wordId && _words[index].title == text;
+    return playVocabularyWord(context, _ttsService, text,
+        owner: _wordPlaybackOwner, isCurrent: current, announce: announce,
+        announceFailure: announceFailure, speechRateOverride: rate);
   }
 
   void _triggerAutoPlayIfEnabled() {
@@ -435,7 +454,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _words.isNotEmpty &&
         _currentIndex < _words.length &&
         !_isCompleted) {
-      _ttsService.speak(_words[_currentIndex].title);
+      _playAudio(_words[_currentIndex].title, announce: false, announceFailure: false);
     }
   }
 
@@ -448,7 +467,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
     setState(() => _savingAnswer = true);
     try {
-      _ttsService.stop();
+      _ttsService.stopOwned(_wordPlaybackOwner);
       if (_isFlipped) {
         _flipController.reset();
         _isFlipped = false;
@@ -530,7 +549,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     if (_currentIndex > 0) {
       final target = _currentIndex - 1;
       if (!await _checkpoint(target)) return;
-      _ttsService.stop();
+      _ttsService.stopOwned(_wordPlaybackOwner);
       if (_isFlipped) {
         _flipController.reset();
         _isFlipped = false;
@@ -548,7 +567,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     if (_currentIndex + 1 < _words.length) {
       final target = _currentIndex + 1;
       if (!await _checkpoint(target)) return;
-      _ttsService.stop();
+      _ttsService.stopOwned(_wordPlaybackOwner);
       if (_isFlipped) {
         _flipController.reset();
         _isFlipped = false;
@@ -562,7 +581,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   void _restartDeck() {
-    _ttsService.stop();
+    _ttsService.stopOwned(_wordPlaybackOwner);
     setState(() {
       _words = List.from(_originalDeckWords);
       _unmasteredWords.clear();
@@ -584,7 +603,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   }
 
   Future<void> _reviewUnmasteredOnly() async {
-    _ttsService.stop();
+    _ttsService.stopOwned(_wordPlaybackOwner);
     List<EduWord> toReview = List.from(_unmasteredWords);
     if (toReview.isEmpty) {
       final masteredIds =
@@ -1615,10 +1634,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           word: currentWord,
           cefrLayout: widget.cefrPractice,
           onAnswer: (correct) => _answerCard(correct),
-          onPlayAudio: (rate) {
-            _ttsService.setSpeechRate(rate);
-            _playAudio(currentWord.title);
-          },
+          onPlayAudio: (rate) => _playAudio(currentWord.title,
+              announce: false, announceFailure: false, rate: rate),
         );
 
       case FlashcardStudyMode.cloze:
@@ -1666,7 +1683,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
   void _finishWebPractice() {
     if (!_lease.isCurrent || !_showWebPracticeFinish) return;
-    _ttsService.stop();
+    _ttsService.stopOwned(_wordPlaybackOwner);
     setState(() {
       _webRecordingVisit++;
       _webPracticeFinished = true;

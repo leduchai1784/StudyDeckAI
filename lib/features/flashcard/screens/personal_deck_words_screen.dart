@@ -10,6 +10,7 @@ import '../../../services/tts_service.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/app_back_button.dart';
+import '../widgets/vocabulary_audio_feedback.dart';
 
 /// Current, owner-scoped inventory for one private deck. No catalog fallback.
 class PersonalDeckWordsScreen extends StatefulWidget {
@@ -282,8 +283,8 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
                                     icon: const Icon(Icons.volume_up_rounded),
                                     onPressed: () {
                                       if (_authorized && _wordSheetOpen) {
-                                        _tts.speak(word.title,
-                                          playbackOwner: _playbackOwner,
+                                        playVocabularyWord(context, _tts, word.title,
+                                          owner: _playbackOwner,
                                           isCurrent: () => mounted && _authorized && _wordSheetOpen,
                                         );
                                       }

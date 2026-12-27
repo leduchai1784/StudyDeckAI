@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../services/tts_service.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../flashcard/widgets/vocabulary_audio_feedback.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
 class AudioSettingsScreen extends StatefulWidget {
@@ -11,14 +13,18 @@ class AudioSettingsScreen extends StatefulWidget {
 
 class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
   final _tts = TtsService();
+  final _playbackOwner = Object();
+  final _audioLease = UserScope.instance.capture();
   bool _loading = true, _saving = false, _loadFailed = false;
   String? _error;
   TtsVoice _voice = TtsVoice.us;
+  VocabularyWordSource _wordSource = VocabularyWordSource.preferStudyDeck;
   bool _autoPlay = false;
   double _rate = .48;
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_audioOwnerChanged);
     _load();
   }
 
@@ -33,6 +39,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
       if (mounted) {
         setState(() {
           _voice = _tts.voice;
+          _wordSource = _tts.wordSource;
           _autoPlay = _tts.autoPlay;
           _rate = _tts.speechRate.clamp(.2, 1.0);
         });
@@ -60,6 +67,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
     setState(() {
       _saving = false;
       _voice = _tts.voice;
+      _wordSource = _tts.wordSource;
       _autoPlay = _tts.autoPlay;
       _rate = _tts.speechRate.clamp(.2, 1.0);
       if (!saved) {
@@ -70,8 +78,16 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
 
   @override
   void dispose() {
-    _tts.stop();
+    UserScope.instance.removeListener(_audioOwnerChanged);
+    _tts.stopOwned(_playbackOwner);
     super.dispose();
+  }
+
+  void _audioOwnerChanged() {
+    if (mounted && !_audioLease.isCurrent) {
+      _tts.stopOwned(_playbackOwner);
+      setState(() {});
+    }
   }
 
   @override
@@ -93,7 +109,7 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
                 liveRegion: true,
                 child: Text(_error!,
                     style: Theme.of(context).textTheme.bodyMedium)),
-          const LearningSection('Giọng tiếng Anh'),
+          const LearningSection('Giọng tiếng Anh trên thiết bị'),
           Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s8, children: [
             for (final voice in TtsVoice.values)
               ChoiceChip(
@@ -126,17 +142,29 @@ class _AudioSettingsScreenState extends State<AudioSettingsScreen> {
               onChanged: _saving
                   ? null
                   : (value) => _save(() => _tts.trySetAutoPlay(value))),
+
+          const LearningSection('Nguồn phát âm từ vựng'),
+          Wrap(spacing: AppSpace.s8, runSpacing: AppSpace.s8, children: [
+            for (final source in VocabularyWordSource.values)
+              ChoiceChip(
+                label: Text(source.label),
+                selected: _wordSource == source,
+                onSelected: _saving
+                    ? null : (_) => _save(() => _tts.trySetWordSource(source)),
+              ),
+          ]),
+          const SizedBox(height: AppSpace.s8),
+          const Text('Bản đọc StudyDeck có giọng tổng hợp Mỹ cho các từ có sẵn. Từ khác dùng giọng thiết bị; UK/US không đổi bản đọc có sẵn.'),
           const SizedBox(height: AppSpace.s16),
           OutlinedButton.icon(
-              onPressed:
-                  _saving ? null : () => _tts.speak('Welcome to StudyDeck AI.'),
+              onPressed: _saving || !_audioLease.isCurrent ? null
+                  : () => playVocabularyWord(context, _tts, 'school',
+                      owner: _playbackOwner,
+                      isCurrent: () => mounted && _audioLease.isCurrent),
               icon: const Icon(Icons.volume_up_outlined),
-              label: const Text('Nghe thử giọng đọc')),
+              label: const Text('Nghe thử từ school')),
           TextButton(
-              onPressed: () => _tts.stop(), child: const Text('Dừng phát')),
-          const SizedBox(height: AppSpace.s8),
-          const Text(
-              'Giọng phát thực tế phụ thuộc bộ đọc văn bản được cài trên thiết bị.'),
+              onPressed: () => _tts.stopOwned(_playbackOwner), child: const Text('Dừng phát')),
         ],
       ]);
 }

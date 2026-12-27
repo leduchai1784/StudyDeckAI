@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/learn_hub.dart';
+import '../../../services/tts_service.dart';
+import '../../flashcard/widgets/vocabulary_audio_feedback.dart';
 import '../topic_flashcard_entry.dart';
 
 class IeltsTopicScreen extends StatefulWidget {
@@ -29,6 +31,9 @@ class IeltsTopicScreen extends StatefulWidget {
 
 class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   bool _opening = false;
+  final _tts = TtsService();
+  final _audioLease = UserScope.instance.capture();
+  final _wordPlaybackOwner = Object();
   Map<String, dynamic>? _updatedTopic;
   Map<String, dynamic> get topic => _updatedTopic ?? widget.topic;
   bool get _showReviewStatus =>
@@ -36,9 +41,41 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
   bool get _isPreview => isVocabularyTopicPreview(topic);
 
   @override
+  void initState() {
+    super.initState();
+    UserScope.instance.addListener(_audioOwnerChanged);
+  }
+
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_audioOwnerChanged);
+    _tts.stopOwned(_wordPlaybackOwner);
+    super.dispose();
+  }
+
+  void _audioOwnerChanged() {
+    if (mounted && !_audioLease.isCurrent) {
+      _tts.stopOwned(_wordPlaybackOwner);
+      setState(() {});
+    }
+  }
+
+  void _playWord(Map<String, dynamic> word, Map<String, dynamic> displayedTopic) {
+    final text = word['title'];
+    bool current() => mounted && _audioLease.isCurrent && !_isPreview &&
+        identical(topic, displayedTopic) && ModalRoute.isCurrentOf(context) == true;
+    if (text is! String || !current()) return;
+    playVocabularyWord(context, _tts, text,
+        owner: _wordPlaybackOwner, isCurrent: current);
+  }
+
+  @override
   void didUpdateWidget(covariant IeltsTopicScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.topic, widget.topic)) _updatedTopic = null;
+    if (!identical(oldWidget.topic, widget.topic)) {
+      _tts.stopOwned(_wordPlaybackOwner);
+      _updatedTopic = null;
+    }
   }
 
   Future<void> _study() async {
@@ -66,6 +103,8 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
         lease: lease.owner == null ? null : lease,
       );
       if (!mounted || !current()) return;
+      await _tts.stopOwned(_wordPlaybackOwner);
+      if (!mounted || !current()) return;
       await context.push('/flashcard-review', extra: arguments);
     } catch (_) {
       if (mounted && lease.isCurrent && ModalRoute.isCurrentOf(context) == true) {
@@ -82,7 +121,8 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final words = topic['words'] as List<dynamic>;
+    final displayedTopic = topic;
+    final words = displayedTopic['words'] as List<dynamic>;
     return StudyTimeRoutePhase(
       active: words.isNotEmpty,
       child: Scaffold(
@@ -168,9 +208,20 @@ class _IeltsTopicScreenState extends State<IeltsTopicScreen> {
                       tilePadding: const EdgeInsets.symmetric(
                         horizontal: AppSpace.s16,
                       ),
-                      title: Text(
-                        '${word['title']}${word['part_of_speech'] == null ? '' : ' · ${word['part_of_speech']}'}',
-                      ),
+                      title: Row(children: [
+                        Expanded(child: Text(
+                          '${word['title']}${word['part_of_speech'] == null ? '' : ' · ${word['part_of_speech']}'}',
+                        )),
+                        if (!_isPreview && word['title'] is String &&
+                            (word['title'] as String).trim().isNotEmpty)
+                          IconButton(
+                            key: ValueKey('ielts-topic-audio-${word['id']}'),
+                            tooltip: 'Nghe phát âm',
+                            icon: const Icon(Icons.volume_up_rounded),
+                            onPressed: _audioLease.isCurrent
+                                ? () => _playWord(word, displayedTopic) : null,
+                          ),
+                      ]),
                       subtitle: Text(
                         (word['viword'] as String?)?.isNotEmpty == true
                             ? word['viword'] as String
