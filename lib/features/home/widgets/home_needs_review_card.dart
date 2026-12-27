@@ -6,6 +6,7 @@ import '../../../models/vocabulary_catalog.dart';
 import '../../learning/vocabulary_topic_launch.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
+import '../../../services/original_reading_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
@@ -77,6 +78,15 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
     final route = lesson.route;
     final extra = lesson.extra;
     if (route == '/ielts-topic') return extra is VocabularyTopicSummary;
+    if (route == '/reading/studydeck-practice') {
+      final owner = widget.ownerLease;
+      return extra is OriginalReadingReviewLaunch &&
+          lesson.id == OriginalReadingReviewLaunch.resourceId &&
+          extra.isCurrent && owner != null &&
+          identical(extra.lease.scope, owner.scope) &&
+          extra.lease.owner == owner.owner &&
+          extra.lease.generation == owner.generation;
+    }
     if (route == '/grammar/lesson') {
       return extra is Map &&
           extra.length == 2 &&

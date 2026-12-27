@@ -281,7 +281,8 @@ void main() {
         expect(find.textContaining('10 phút/ngày'), findsNothing);
         expect(find.text('0/30 phút'), findsOneWidget);
         expect(find.text('0/10 phút'), findsNothing);
-        expect(find.text('Listening fixture'), findsOneWidget);
+        expect(find.text('Luyện nghe StudyDeck · 40 câu · Bản đọc máy'), findsOneWidget);
+        expect(find.text('Listening fixture'), findsNothing);
         expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
         expect(find.text('Reading fixture'), findsNothing);
         expect(homeGoal(), expectedGoal);
