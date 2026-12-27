@@ -16,10 +16,12 @@ import '../../../services/reading_review_recommendation.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
+import '../../../services/study_time_service.dart';
 import '../../../services/vocabulary_practice_timebox_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
+import '../../../shared/widgets/study_time_goal_progress.dart';
 
 /// Profile's progress center. Learning remains the content discovery surface.
 class MaterialRoadmapScreen extends StatefulWidget {
@@ -65,6 +67,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   // the same as an unset field that can still use a historical goal fallback.
   bool _skillsExplicitlySaved = false;
   StudyPlan? _studyPlan;
+  DailyStudyTime? _agentMeasuredTime;
+  bool _extraPlan = false;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
   ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
@@ -80,6 +84,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   void initState() {
     super.initState();
     UserScope.instance.addListener(_scopeChanged);
+    if (widget.agentFocused) StudyTimeLedger.changes.addListener(_onAgentTimeChanged);
     if (widget.agentFocused && _lease.owner == null) {
       _loading = false;
     } else {
@@ -93,6 +98,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ++_request;
         _clearStudyPlan();
         _data = null;
+        _agentMeasuredTime = null;
         _counts = null;
         _detailActivity = null;
         _detailAnsweredIds = {};
@@ -102,9 +108,38 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  void _onAgentTimeChanged() {
+    if (mounted && _lease.isCurrent && _lease.owner != null &&
+        !_loading && ModalRoute.of(context)?.isCurrent == true) {
+      // The same measured ledger can advance across a date boundary or an
+      // actual study save. Do not retain a proposal from the old allowance.
+      _load();
+    }
+  }
+
+  DailyStudyTime? get _agentDailyTime {
+    final measured = _agentMeasuredTime;
+    return measured == null ? null : DailyStudyTime(
+      milliseconds: measured.milliseconds,
+      goalMinutes: _durationSelected ? _duration : null,
+    );
+  }
+
+  Future<DailyStudyTime?> _readAgentTime() async {
+    try {
+      final time = await StudyTimeLedger(scope: _lease.scope).today()
+          .timeout(const Duration(seconds: 3));
+      return time.milliseconds >= 0 ? time : null;
+    } catch (_) {
+      // An unavailable/corrupt read is not zero minutes of study.
+      return null;
+    }
+  }
+
   @override
   void dispose() {
     ++_request;
+    if (widget.agentFocused) StudyTimeLedger.changes.removeListener(_onAgentTimeChanged);
     UserScope.instance.removeListener(_scopeChanged);
     super.dispose();
   }
@@ -125,6 +160,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final request = ++_request;
     setState(() {
       _loading = true;
+      if (widget.agentFocused) _agentMeasuredTime = null;
       _readingDue = false;
       _clearStudyPlan();
       _error = null;
@@ -157,6 +193,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _skills = plan.skills;
         _skillsExplicitlySaved = plan.savedSkills != null;
         _counts = counts;
+        if (widget.agentFocused) {
+          final measured = await _readAgentTime();
+          if (!mounted || !_lease.isCurrent || request != _request) return;
+          _agentMeasuredTime = measured;
+        }
       }
       setState(() => _data = data);
       final activity = _activity;
@@ -363,6 +404,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   void _clearStudyPlan() {
     ++_planVersion;
     _studyPlan = null;
+    _extraPlan = false;
     _grammarSession = null;
     _grammarTimebox = null;
     _vocabularySession = null;
@@ -435,7 +477,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
-  Future<void> _refreshStudyPlan(MaterialProgressSnapshot data) async {
+  Future<void> _refreshStudyPlan(MaterialProgressSnapshot data, {bool extraPractice = false}) async {
     // A retry after a failed/missing completion ledger must read fresh
     // evidence, not keep proposing against the same unavailable snapshot.
     if (_planCatalogUnavailable && _trustedGrammarProgress(data) == null) {
@@ -449,16 +491,17 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _data == null) {
         return;
       }
-      await _proposeStudyPlan(_data!);
+      await _proposeStudyPlan(_data!, extraPractice: extraPractice);
       return;
     }
-    await _proposeStudyPlan(data);
+    await _proposeStudyPlan(data, extraPractice: extraPractice);
   }
 
-  Future<void> _proposeStudyPlan(MaterialProgressSnapshot data) async {
+  Future<void> _proposeStudyPlan(MaterialProgressSnapshot data, {bool extraPractice = false}) async {
     if (_planning || _readingDue || !_lease.isCurrent) return;
     final version = ++_planVersion;
-    final minutes = _duration;
+    final dailyBudget = _duration;
+    var minutes = dailyBudget;
     final skills = _skillsExplicitlySaved || _skills.isNotEmpty
         ? {..._skills}
         : switch (_goal) {
@@ -470,11 +513,28 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _planning = true;
       _planCatalogUnavailable = false;
       _studyPlan = null;
+      _extraPlan = false;
       _grammarSession = null;
       _grammarTimebox = null;
       _vocabularySession = null;
       _readingSession = null;
     });
+    if (widget.agentFocused) {
+      final measured = await _readAgentTime();
+      if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+      setState(() => _agentMeasuredTime = measured);
+      final allowance = _agentDailyTime?.remainingMinutes;
+      if (allowance == 0 && !extraPractice) {
+        // The target may have been reached since the button was displayed.
+        // Ask explicitly for optional extra practice instead of auto-adding it.
+        setState(() => _planning = false);
+        return;
+      }
+      if (allowance != null) {
+        minutes = allowance == 0 ? 5 : allowance;
+        _extraPlan = allowance == 0;
+      }
+    }
     var catalog = <StudyPlanLesson>[];
     var unavailable = false;
     final grammarProgress = _trustedGrammarProgress(data);
@@ -485,7 +545,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         <String>{};
     const planner = StudyPlanService();
     final reviewOnly = planner.propose(
-      budgetMinutes: minutes,
+      budgetMinutes: dailyBudget,
+      effectiveBudgetMinutes: minutes,
       catalog: const [],
       dueCards: data.dueCards ?? 0,
     );
@@ -522,7 +583,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final plan = checkpoint != null
         ? reviewOnly
         : planner.propose(
-            budgetMinutes: minutes,
+            budgetMinutes: dailyBudget,
+            effectiveBudgetMinutes: minutes,
             catalog: catalog,
             preferredSkills: skills,
             dueCards: data.dueCards ?? 0,
@@ -696,12 +758,19 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final vocabulary = _vocabularySession;
     final reading = _readingSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
+    final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
       _text(
         'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
         'Chưa lưu thành lịch.'
         '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
       ),
+      if (widget.agentFocused && _durationSelected && _agentMeasuredTime == null)
+        _text('Chưa đọc được thời gian đã học. Gợi ý tạm tính theo mục tiêu ngày.'),
+      if (allowance == 0)
+        _text('Bạn đã đạt mục tiêu phút học hôm nay. Có thể học thêm nếu muốn.'),
+      if (_extraPlan && plan != null)
+        _text('Gợi ý học thêm tự chọn trong 5 phút, không phải thời gian bắt buộc.'),
       const SizedBox(height: 8),
       if (data.dueCards == null) ...[
         _text('Chưa đọc được lịch ôn. Gợi ý chưa tính lượt ôn đến hạn.'),
@@ -839,11 +908,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       OutlinedButton(
         onPressed: _planning || _readingDue
             ? null
-            : () => _refreshStudyPlan(data),
+            : () => _refreshStudyPlan(data, extraPractice: allowance == 0),
         child: Text(
           _planning
               ? 'Đang tìm bài…'
-              : plan == null
+              : allowance == 0
+                  ? (plan == null ? 'Học thêm' : 'Làm mới gợi ý học thêm')
+                  : plan == null
                   ? 'Xem gợi ý hôm nay'
                   : 'Làm mới gợi ý',
         ),
@@ -1120,6 +1191,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final data = _data!;
     return [
       _goalPanel(data),
+      _panel([
+        if (_agentDailyTime case final measured?)
+          StudyTimeGoalProgress(time: measured)
+        else ...[
+          _text('Chưa đọc được thời gian học hôm nay.'),
+          TextButton(onPressed: _load, child: const Text('Thử lại thời gian học')),
+        ],
+      ]),
       _section('Gợi ý theo quy tắc'),
       _studyPlanPanel(data),
       const SizedBox(height: 12),
