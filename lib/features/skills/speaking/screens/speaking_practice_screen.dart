@@ -1154,9 +1154,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           children: [
             Text(
               switch (currentQ.part) {
-                SpeakingPart.part1 => _isPart1
-                    ? widget.topic.title
-                    : 'Part 1 · Phỏng vấn ngắn',
+                SpeakingPart.part1 => _bundledStarter
+                    ? 'Luyện nói StudyDeck'
+                    : (_isPart1 ? widget.topic.title : 'Part 1 · Phỏng vấn ngắn'),
                 SpeakingPart.part2 => 'Part 2 · Cue Card',
                 SpeakingPart.part3 => 'Part 3 · Thảo luận',
               },
