@@ -42,6 +42,8 @@ import '../../features/notifications/screens/study_reminder_screen.dart';
 import '../../features/profile/screens/help_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/dictation_library_screen.dart';
+import '../../features/skills/listening/screens/original_dictation_review_entry.dart';
+import '../../services/original_dictation_review_recommendation.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
@@ -640,6 +642,13 @@ List<RouteBase> get userRoutes => [
       GoRoute(
         path: '/dictation',
         builder: (context, state) => const DictationLibraryScreen(),
+      ),
+      GoRoute(
+        path: '/dictation/studydeck-practice',
+        redirect: (_, state) => state.extra is OriginalDictationReviewLaunch
+            ? null : '/dictation',
+        pageBuilder: (_, state) => _studyPage(state,
+          OriginalDictationReviewEntry(launch: state.extra as OriginalDictationReviewLaunch)),
       ),
       GoRoute(
         path: '/dictation/practice',

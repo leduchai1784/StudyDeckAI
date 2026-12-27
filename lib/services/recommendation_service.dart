@@ -18,10 +18,13 @@ class RecommendationService {
         vocabularyReview,
     Future<EntryCheckRecommendation?> Function(
             Set<VocabularyPracticeKind>, bool, bool)? practiceReview,
+    Future<EntryCheckRecommendation?> Function(
+            Set<VocabularyPracticeKind>, bool, bool, bool)? practiceReviewWithDictation,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
         _ieltsStarter = ieltsStarter ?? IeltsStarterResolver(),
         _vocabularyReview = vocabularyReview,
-        _practiceReview = practiceReview;
+        _practiceReview = practiceReview,
+        _practiceReviewWithDictation = practiceReviewWithDictation;
 
   final EntryCheckRecommender _recommender;
   final IeltsStarterResolver _ieltsStarter;
@@ -29,6 +32,10 @@ class RecommendationService {
       _vocabularyReview;
   final Future<EntryCheckRecommendation?> Function(
       Set<VocabularyPracticeKind>, bool, bool)? _practiceReview;
+  // Compatibility: callers of the older three-argument optional resolver
+  // keep exactly their previous Grammar/Reading/vocabulary behavior.
+  final Future<EntryCheckRecommendation?> Function(
+      Set<VocabularyPracticeKind>, bool, bool, bool)? _practiceReviewWithDictation;
 
   Future<EntryCheckRecommendation?> suggest({
     EntryCheckState? entryCheck,
@@ -64,10 +71,12 @@ class RecommendationService {
     // Grammar, CEFR, IELTS and Reading results.
     final review = _vocabularyReview;
     final practice = _practiceReview;
-    if (review != null || practice != null) {
+    final practiceWithDictation = _practiceReviewWithDictation;
+    if (review != null || practice != null || practiceWithDictation != null) {
       final allowed = <VocabularyPracticeKind>{};
       var allowGrammar = false;
       var allowReading = false;
+      var allowDictation = false;
       if (roadmapSkills != null && roadmapSkills.isNotEmpty) {
         if (roadmapSkills.contains('cefr') ||
             roadmapSkills.contains('vocabulary')) {
@@ -78,12 +87,15 @@ class RecommendationService {
         }
         allowGrammar = roadmapSkills.contains('grammar');
         allowReading = roadmapSkills.contains('reading');
+        // Dictation is a separate support exercise, not IELTS Listening.
+        allowDictation = roadmapSkills.contains('dictation');
       } else if (roadmapSkills != null ||
           priority == null ||
           priority == PracticePriority.noPreference) {
         allowed.addAll(VocabularyPracticeKind.values);
         allowGrammar = true;
         allowReading = true;
+        allowDictation = true;
       } else if (priority == PracticePriority.vocabulary) {
         allowed.add(VocabularyPracticeKind.cefr);
       } else if (priority == PracticePriority.grammar) {
@@ -91,12 +103,16 @@ class RecommendationService {
       } else if (priority == PracticePriority.reading) {
         allowReading = true;
       }
+      final hasPractice = practice != null || practiceWithDictation != null;
       if (allowed.isNotEmpty ||
-          ((allowGrammar || allowReading) && practice != null)) {
+          ((allowGrammar || allowReading) && hasPractice) ||
+          (allowDictation && practiceWithDictation != null)) {
         try {
-          final optional = practice != null
-              ? practice(allowed, allowGrammar, allowReading)
-              : review!(allowed);
+          final optional = practiceWithDictation != null
+              ? practiceWithDictation(allowed, allowGrammar, allowReading, allowDictation)
+              : practice != null
+                  ? practice(allowed, allowGrammar, allowReading)
+                  : review!(allowed);
           final suggestion = await optional
               .timeout(VocabularyReviewRecommendation.defaultMaxWait);
           if (suggestion != null) return suggestion;

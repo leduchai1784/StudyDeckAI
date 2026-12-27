@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'vocabulary_word_audio.dart';
+
 enum TtsVoice {
   uk('Giọng Anh (UK)', 'en-GB'),
   us('Giọng Mỹ (US)', 'en-US');
@@ -11,6 +13,14 @@ enum TtsVoice {
   final String label;
   final String locale;
   const TtsVoice(this.label, this.locale);
+}
+
+enum VocabularyWordSource {
+  preferStudyDeck('Ưu tiên bản đọc StudyDeck'),
+  device('Giọng đọc thiết bị');
+
+  final String label;
+  const VocabularyWordSource(this.label);
 }
 
 class TtsPlaybackException implements Exception {
@@ -29,14 +39,19 @@ class TtsService {
   Future<void>? _initializing;
   Object? _playbackOwner;
   int _playbackRevision = 0;
+  BundledWordPlayback? _wordPlayback;
+  Future<void>? _wordRetirement;
 
   static const String _prefVoiceKey = 'studydeck_tts_voice_v1';
   static const String _prefAutoPlayKey = 'studydeck_tts_autoplay_v1';
   static const String _prefRateKey = 'studydeck_tts_rate_v1';
+  static const String _prefWordSourceKey = 'studydeck_word_audio_source_v1';
 
   TtsVoice _voice = TtsVoice.us;
   bool _autoPlay = false;
   double _speechRate = 0.48; // Tốc độ chuẩn cho học ngoại ngữ
+  VocabularyWordSource _wordSource = VocabularyWordSource.preferStudyDeck;
+  bool _wordSourceExplicit = false;
 
   final ValueNotifier<bool> isSpeakingNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<int> settingsVersionNotifier = ValueNotifier<int>(0);
@@ -44,6 +59,7 @@ class TtsService {
   TtsVoice get voice => _voice;
   bool get autoPlay => _autoPlay;
   double get speechRate => _speechRate;
+  VocabularyWordSource get wordSource => _wordSource;
   bool get isSpeaking => isSpeakingNotifier.value;
 
   Future<void> init() {
@@ -82,6 +98,7 @@ class TtsService {
 
     // 3. Đọc tốc độ phát âm (Mặc định: 0.48)
     _speechRate = prefs.getDouble(_prefRateKey) ?? 0.48;
+    _readWordSource(prefs);
 
     // 4. Cấu hình Flutter TTS
     try {
@@ -111,6 +128,50 @@ class TtsService {
       _isInitialized = true;
     } catch (_) {
       _isInitialized = false;
+    }
+  }
+
+  VocabularyWordSource _defaultWordSource(TtsVoice voice) =>
+      voice == TtsVoice.uk
+          ? VocabularyWordSource.device
+          : VocabularyWordSource.preferStudyDeck;
+
+  void _readWordSource(SharedPreferences prefs) {
+    final value = prefs.getString(_prefWordSourceKey);
+    _wordSourceExplicit = VocabularyWordSource.values.any((mode) => mode.name == value);
+    _wordSource = _wordSourceExplicit
+        ? VocabularyWordSource.values.singleWhere((mode) => mode.name == value)
+        : _defaultWordSource(_voice);
+  }
+
+  Future<void> _readWordPlaybackPreferences() async {
+    // Known bundled words must not depend on a functioning FlutterTts engine.
+    // Read the existing device preferences without initializing that plugin.
+    final pending = _settingsTail;
+    if (pending != null) await pending;
+    final prefs = await SharedPreferences.getInstance();
+    if (_needsReload) {
+      await prefs.reload();
+      _needsReload = false;
+    }
+    _voice = prefs.getString(_prefVoiceKey) == 'uk' ? TtsVoice.uk : TtsVoice.us;
+    _speechRate = prefs.getDouble(_prefRateKey) ?? 0.48;
+    _readWordSource(prefs);
+  }
+
+  Future<bool> trySetWordSource(VocabularyWordSource source) => _saveSetting(
+        (prefs) => prefs.setString(_prefWordSourceKey, source.name),
+        () {
+          _wordSource = source;
+          _wordSourceExplicit = true;
+        },
+      );
+
+  Future<bool> hasBundledWord(String word) async {
+    try {
+      return await WordAudioBank.instance.contains(word);
+    } catch (_) {
+      return false;
     }
   }
 
@@ -173,6 +234,7 @@ class TtsService {
         (prefs) => prefs.setString(_prefVoiceKey, newVoice.name),
         () async {
           _voice = newVoice;
+          if (!_wordSourceExplicit) _wordSource = _defaultWordSource(newVoice);
           try {
             await _flutterTts
                 .setLanguage(newVoice.locale)
@@ -246,19 +308,24 @@ class TtsService {
 
   /// Checked playback for listening tasks. A silent/unresponsive engine must
   /// release the UI and must not count as a successfully heard question.
-  Future<void> speakAndWait(String text) async {
+  Future<void> speakAndWait(String text, {
+    Object? playbackOwner,
+    bool Function()? isCurrent,
+    double? speechRateOverride,
+  }) async {
     final revision = ++_playbackRevision;
     void checkCurrent() {
-      if (revision != _playbackRevision) {
+      if (revision != _playbackRevision || (isCurrent?.call() == false)) {
         throw const TtsPlaybackException('Đã hủy phát âm thanh.');
       }
     }
 
-    _playbackOwner = null;
+    _playbackOwner = playbackOwner;
     if (text.trim().isEmpty) {
       throw const TtsPlaybackException('Không có từ để phát.');
     }
     try {
+      checkCurrent();
       await init();
       checkCurrent();
       if (!_isInitialized) {
@@ -276,7 +343,7 @@ class TtsService {
         }
         await _flutterTts.setLanguage(_voice.locale);
         checkCurrent();
-        await _flutterTts.setSpeechRate(_speechRate);
+        await _flutterTts.setSpeechRate(speechRateOverride ?? _speechRate);
         checkCurrent();
         await _flutterTts.setVolume(1.0);
         checkCurrent();
@@ -317,14 +384,116 @@ class TtsService {
     }
   }
 
+  /// Explicit vocabulary-only playback. Prefer a validated, fixed US clip
+  /// when that source is selected and the exact word is in the bank. Unknown
+  /// text remains the user's selected device voice; no invented pronunciation
+  /// or generated fallback exists. The returned label describes actual
+  /// completed playback, not the selected preference or an AI grade.
+  Future<String> speakWordAndWait(String text, {
+    Object? playbackOwner,
+    bool Function()? isCurrent,
+    bool forceBundled = false,
+    double? speechRateOverride,
+  }) async {
+    final revision = ++_playbackRevision;
+    _playbackOwner = playbackOwner;
+    bool current() => revision == _playbackRevision && (isCurrent?.call() ?? true);
+    void checkCurrent() {
+      if (!current()) {
+        throw const TtsPlaybackException('Đã hủy phát âm thanh.');
+      }
+    }
+
+    if (text.trim().isEmpty) {
+      throw const TtsPlaybackException('Không có từ để phát.');
+    }
+    WordAudioClip? clip;
+    try {
+      checkCurrent();
+      await _stopNative();
+      checkCurrent();
+      await _readWordPlaybackPreferences();
+      checkCurrent();
+      if (forceBundled || _wordSource == VocabularyWordSource.preferStudyDeck) {
+        clip = await WordAudioBank.instance.lookup(text);
+      }
+      checkCurrent();
+    } on WordAudioException catch (error) {
+      checkCurrent();
+      throw TtsPlaybackException(error.message);
+    } catch (_) {
+      checkCurrent();
+      throw const TtsPlaybackException(
+          'Chưa tải được bản đọc StudyDeck. Vui lòng thử lại hoặc chọn giọng thiết bị.');
+    }
+
+    if (clip == null) {
+      if (forceBundled) {
+        throw const TtsPlaybackException('Từ này chưa có bản đọc StudyDeck.');
+      }
+      final label = 'Giọng thiết bị · ${_voice.label}';
+      // Preserve the checked native path and its own revision/owner fencing.
+      // Selecting a device voice is not a claim that the device has it.
+      await speakAndWait(text, playbackOwner: playbackOwner,
+          isCurrent: isCurrent, speechRateOverride: speechRateOverride);
+      return label;
+    }
+
+    final playback = BundledWordPlayback();
+    _wordPlayback = playback;
+    try {
+      final rate = ((speechRateOverride ?? _speechRate) /
+          (speechRateOverride == null ? 0.48 : 0.5))
+          .clamp(0.5, 2.0).toDouble();
+      await playback.playAndWait(clip, rate, current, onStarted: () {
+        if (current()) isSpeakingNotifier.value = true;
+      });
+      checkCurrent();
+      return WordAudioBank.voiceLabel;
+    } on WordAudioException catch (error) {
+      checkCurrent();
+      throw TtsPlaybackException(error.message);
+    } catch (_) {
+      checkCurrent();
+      throw const TtsPlaybackException('Không phát được bản đọc StudyDeck. Vui lòng thử lại.');
+    } finally {
+      if (identical(_wordPlayback, playback)) {
+        _wordPlayback = null;
+        await _retireWordPlayback(playback);
+      }
+      if (revision == _playbackRevision) isSpeakingNotifier.value = false;
+    }
+  }
+
   Future<void> stop() async {
     ++_playbackRevision;
     _playbackOwner = null;
     await _stopNative();
   }
 
+  Future<void> _retireWordPlayback(BundledWordPlayback playback) {
+    final previous = _wordRetirement;
+    late final Future<void> retirement;
+    retirement = Future.wait<void>([
+      if (previous != null) previous,
+      playback.cancel(),
+    ]).then<void>((_) {}).whenComplete(() {
+      if (identical(_wordRetirement, retirement)) _wordRetirement = null;
+    });
+    _wordRetirement = retirement;
+    return retirement;
+  }
+
   Future<void> _stopNative() async {
     final revision = _playbackRevision;
+    final wordPlayback = _wordPlayback;
+    _wordPlayback = null;
+    if (wordPlayback != null) _retireWordPlayback(wordPlayback);
+    final pendingWord = _wordRetirement;
+    if (pendingWord != null) {
+      await pendingWord;
+      if (revision != _playbackRevision) return;
+    }
     try {
       await _flutterTts.stop().timeout(const Duration(seconds: 1));
     } catch (_) {}

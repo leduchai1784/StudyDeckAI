@@ -1,4 +1,5 @@
 import '../../../core/widgets/custom_loading.dart';
+import '../../../core/storage/user_scope.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../models/user_deck_progress.dart';
 import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
+import '../widgets/vocabulary_audio_feedback.dart';
 
 class DeckListScreen extends StatefulWidget {
   const DeckListScreen({super.key});
@@ -22,6 +24,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
+  final _wordPlaybackOwner = Object();
+  final _audioLease = UserScope.instance.capture();
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -94,14 +98,31 @@ class _DeckListScreenState extends State<DeckListScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_audioOwnerChanged);
     _ttsService.init();
     _loadRealtimeData();
   }
 
   @override
   void dispose() {
+    UserScope.instance.removeListener(_audioOwnerChanged);
+    _ttsService.stopOwned(_wordPlaybackOwner);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _audioOwnerChanged() {
+    if (mounted && !_audioLease.isCurrent) {
+      _ttsService.stopOwned(_wordPlaybackOwner);
+      setState(() {});
+    }
+  }
+
+  void _playWord(EduWord word) {
+    bool current() => mounted && _audioLease.isCurrent;
+    if (!current()) return;
+    playVocabularyWord(context, _ttsService, word.title,
+        owner: _wordPlaybackOwner, isCurrent: current);
   }
 
   Future<void> _loadRealtimeData() async {
@@ -949,7 +970,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                           ),
                         ),
                         ElevatedButton.icon(
-                          onPressed: () => _ttsService.speak(word.title),
+                          onPressed: _audioLease.isCurrent ? () => _playWord(word) : null,
                           icon: const Icon(Icons.volume_up_rounded,
                               size: AppDimensions.iconSmall),
                           label: const Text('Phát âm'),
@@ -1224,7 +1245,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
                       icon: Icon(Icons.volume_up_rounded,
                           color: AppColors.of(context).primary,
                           size: AppDimensions.iconMedium),
-                      onPressed: () => _ttsService.speak(word.title),
+                      onPressed: _audioLease.isCurrent ? () => _playWord(word) : null,
                       tooltip: 'Phát âm',
                       padding: EdgeInsets.zero,
                       constraints:

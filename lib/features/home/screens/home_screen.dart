@@ -22,6 +22,7 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
+import '../../../services/original_dictation_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../models/vocabulary_catalog.dart';
@@ -236,12 +237,13 @@ class _HomeScreenState extends State<HomeScreen> {
       EntryCheckRecommendation? practiceCandidate;
       try {
         suggestion = await RecommendationService(
-          practiceReview: (allowed, allowGrammar, allowReading) async {
+          practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) async {
             final candidate = await VocabularyReviewRecommendation(decks: decks)
                 .suggest(
               allowed,
               grammar: allowGrammar ? GrammarReviewRecommendation() : null,
               reading: allowReading ? ReadingReviewRecommendation() : null,
+              dictation: allowDictation ? OriginalDictationReviewRecommendation() : null,
             );
             if (mounted && _lease.isCurrent && version == _version) {
               practiceCandidate = candidate;

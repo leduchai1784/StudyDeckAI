@@ -1,0 +1,5 @@
+# IPA V6: exact US want/won't source bank
+
+Exact 10-question `want-vs-wont` source has US IPA /ɑː/–/oʊ/ throughout (catalogue title also mentions UK symbols; the stored clip label remains explicitly synthetic US only). 20/20 decoded original Flite slt isolated words, 20 distinct clip digests, 71,152 raw MP3 bytes (0.684–0.972s), 101,599 JSON asset bytes. SHA-256 `3eb251591263c301487683cfac3011803c487b545a4581e586684b50312603e2`. Exact **won't** only allowed for this category's pinned q1, no normalization of arbitrary input or apostrophes. Same bank format and independent completion guard as V4–V5; voice and receipt behavior unchanged.
+
+Independent source+engine Segment audit actually executed 130/130 intended single contrasts across 13 exact categories (V6 10/10). The US want (w aa n t) vs won't (w ow n t) differs only in vowel. Total bounded source coverage 13/42 categories, 130/407 repository questions, 259 category-word rows. Not full IPA playback, imported speech, learner efficacy or physical hearing proof. No provider/secret/database changes.

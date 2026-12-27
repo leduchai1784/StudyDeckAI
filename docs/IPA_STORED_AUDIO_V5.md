@@ -1,0 +1,5 @@
+# IPA V5: /ɪ/–/iː/ source category
+
+Exact existing `i-vs-ee-it-vs-eat` ten-question source, 20 independently generated and decoded US Flite slt clips. 20 distinct MP3 waveform SHA-256, 67,408 raw clip bytes, 0.648–0.900s. One JSON bank (96,700 bytes) SHA-256 `bfa09be7550b9f65ed3233b007e269db5c5dd1d883e63556249fa69ab9281022`. Use the same pinned V4 bank schema and completion-gated BytesSource player. No arbitrary input or generic punctuation normalization: **he's** is accepted only for the exact pinned source category and question q3, alongside his; curly apostrophe, other contractions, extra spaces or borrowing the word in another question fail closed.
+
+Independent libflite Segment audit: 10/10 intended single vowel contrasts, including his (hh ih z) and he's (hh iy z). Combined source batches: 120/120 engine label pair checks, 12/42 categories, 239 exact category-word rows across V1–V5. Not broad IPA coverage or physical audio/clinical pronunciation proof. Original device UK/US voice modes remain, no backend, secrets, account or score changes.

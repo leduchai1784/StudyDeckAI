@@ -16,6 +16,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../deck_words.dart';
+import '../widgets/vocabulary_audio_feedback.dart';
 
 class DeckQuizScreen extends StatefulWidget {
   final String deckId;
@@ -85,22 +86,14 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   void dispose() {
     UserScope.instance.removeListener(_scopeChanged);
     _autoAdvance?.cancel();
-    if (_private) {
-      _ttsService.stopOwned(_privatePlaybackOwner);
-    } else {
-      _ttsService.stop();
-    }
+    _ttsService.stopOwned(_privatePlaybackOwner);
     super.dispose();
   }
 
   void _scopeChanged() {
     if (!mounted || _authorized) return;
     _autoAdvance?.cancel();
-    if (_private) {
-      _ttsService.stopOwned(_privatePlaybackOwner);
-    } else {
-      _ttsService.stop();
-    }
+    _ttsService.stopOwned(_privatePlaybackOwner);
     setState(() {
       _questions = [];
       _privateAnswers.clear();
@@ -213,21 +206,20 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
 
   void _playCurrentWordAudio() {
     if (_current && _questions.isNotEmpty && _currentIndex < _questions.length) {
-      if (_private) {
-        if (_ttsService.autoPlay) _speakPrivateQuestion(_currentIndex);
-      } else {
-        _ttsService.speak(_questions[_currentIndex].word.title);
+      if (!_private || _ttsService.autoPlay) {
+        _speakPrivateQuestion(_currentIndex, announce: false);
       }
     }
   }
 
-  void _speakPrivateQuestion(int index) {
+  void _speakPrivateQuestion(int index, {bool announce = true}) {
     bool current() => _current && !_isQuizFinished &&
         !_isLoading && !_loadError && index == _currentIndex &&
         index < _questions.length;
     if (!current()) return;
-    _ttsService.speak(_questions[index].word.title,
-        playbackOwner: _privatePlaybackOwner, isCurrent: current);
+    unawaited(playVocabularyWord(context, _ttsService,
+        _questions[index].word.title, owner: _privatePlaybackOwner,
+        isCurrent: current, announce: announce, announceFailure: announce));
   }
 
   void _selectAnswer(int displayedIndex, int optionIndex) {
@@ -275,7 +267,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       return;
     }
     _autoAdvance?.cancel();
-    if (_private) _ttsService.stopOwned(_privatePlaybackOwner);
+    _ttsService.stopOwned(_privatePlaybackOwner);
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
         _currentIndex++;
@@ -480,7 +472,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
                   const SizedBox(height: AppSpace.s12),
                   InkWell(
                     onTap: () {
-                      if (_current) _ttsService.speak(currentQ.word.title);
+                      if (_current) _speakPrivateQuestion(displayedIndex);
                     },
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
