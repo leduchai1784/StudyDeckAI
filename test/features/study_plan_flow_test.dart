@@ -21,6 +21,8 @@ import 'package:studydeck_ai/services/study_plan_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:studydeck_ai/services/original_reading_review_recommendation.dart';
+import 'package:studydeck_ai/services/original_listening_review_recommendation.dart';
+import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
 import 'package:studydeck_ai/services/reading_original_receipts.dart';
 
 class _PlanRepo extends MaterialProgressRepository {
@@ -62,7 +64,7 @@ class _LocalPlanRepo extends MaterialProgressRepository {
 void main() {
   for (final width in [320.0, 390.0]) {
     for (final brightness in [Brightness.light, Brightness.dark]) {
-    for (final mode in ['reading', 'listening', 'review', 'stale-review']) {
+    for (final mode in ['reading', 'listening', 'review', 'stale-review', 'listening-review', 'stale-listening-review']) {
     testWidgets('Agent offers original $mode practice within measured timebox at $width/$brightness',
         (tester) async {
       tester.view.physicalSize = Size(width, 844);
@@ -72,7 +74,8 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       UserScope.instance.selectForTesting('original-plan-owner');
       addTearDown(() => UserScope.instance.selectForTesting(null));
-      final isListening = mode == 'listening';
+      final isListening = mode.contains('listening');
+      final isListeningReview = isListening && mode.contains('review');
       final isReview = mode == 'review' || mode == 'stale-review';
       final route = isListening ? '/listening/studydeck-practice' : '/reading/studydeck-practice';
       final receipt = ReadingOriginalReceipt.fromAnswers(
@@ -83,6 +86,16 @@ void main() {
       if (isReview) {
         expect(receipt.wrong, greaterThanOrEqualTo(2));
         await ReadingOriginalReceipts().record(receipt);
+      }
+      const listeningSource = ListeningOriginalPractice.secondId;
+      if (isListeningReview) {
+        final listeningReceipt = ListeningOriginalReceipt.fromItems(
+          ListeningOriginalPractice.grade({'0:0': 'deliberatelyincorrect'}, sourceId: listeningSource),
+          sourceId: listeningSource,
+          now: () => DateTime.now().toUtc().subtract(const Duration(minutes: 4)),
+        );
+        expect(listeningReceipt.wrong, 1);
+        expect(await listeningReceipt.saveSubmission(UserScope.instance.capture()), isTrue);
       }
       await RoadmapPreferencesService().save(minutes: 30, skills: {isListening ? 'listening' : 'reading'});
       final ledger = StudyTimeLedger();
@@ -115,10 +128,14 @@ void main() {
       await tester.tap(propose);
       await tester.pumpAndSettle();
       expect(find.text('2/2 phút đề xuất'), findsOneWidget);
-      final action = find.text(isListening ? 'Dành 2 phút luyện nghe' : isReview ? 'Dành 2 phút đọc/luyện lại' : 'Dành 2 phút luyện đọc');
+      final action = find.text(isListeningReview ? 'Dành 2 phút luyện nghe lại' : isListening ? 'Dành 2 phút luyện nghe' : isReview ? 'Dành 2 phút đọc/luyện lại' : 'Dành 2 phút luyện đọc');
       expect(action, findsOneWidget);
       final oldTap = tester.widget<ListTile>(find.ancestor(of: action, matching: find.byType(ListTile))).onTap!;
-      if (isReview) {
+      if (isListeningReview) {
+        expect(find.text('Listening · Luyện nghe StudyDeck 2'), findsOneWidget);
+        expect(find.textContaining('1 câu sai'), findsOneWidget);
+        expect(find.textContaining('39 câu bỏ trống'), findsOneWidget);
+      } else if (isReview) {
         expect(find.textContaining('sai ${receipt.wrong} câu'), findsOneWidget);
       } else {
         expect(find.text(isListening ? 'Luyện nghe StudyDeck · 4 Part · 40 câu' : 'Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
@@ -130,17 +147,28 @@ void main() {
           receivedAt: DateTime.now().toUtc(), answers: {},
         ));
       }
+      if (mode == 'stale-listening-review') {
+        final latest = ListeningOriginalReceipt.fromItems(
+          ListeningOriginalPractice.grade({}, sourceId: listeningSource),
+          sourceId: listeningSource,
+        );
+        expect(await latest.saveSubmission(UserScope.instance.capture()), isTrue);
+      }
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pumpAndSettle();
-      if (mode == 'stale-review') {
+      if (mode == 'stale-review' || mode == 'stale-listening-review') {
         expect(opened, isNull);
-        expect(find.textContaining('Chưa mở được đề Reading'), findsOneWidget);
+        expect(find.textContaining(isListening ? 'Chưa mở được bài Listening' : 'Chưa mở được đề Reading'), findsOneWidget);
         expect(tester.takeException(), isNull);
         return;
       }
       expect(find.text('Original practice route fixture'), findsOneWidget);
-      if (isReview) {
+      if (isListeningReview) {
+        expect(opened, isA<OriginalListeningReviewLaunch>()
+          .having((launch) => launch.isCurrent, 'current', isTrue)
+          .having((launch) => launch.sourceId, 'source', listeningSource));
+      } else if (isReview) {
         expect(opened, isA<OriginalReadingReviewLaunch>().having(
           (launch) => launch.isCurrent, 'current', isTrue,
         ));

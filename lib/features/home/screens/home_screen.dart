@@ -23,6 +23,7 @@ import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/original_dictation_review_recommendation.dart';
+import '../../../services/original_listening_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../models/vocabulary_catalog.dart';
@@ -237,13 +238,14 @@ class _HomeScreenState extends State<HomeScreen> {
       EntryCheckRecommendation? practiceCandidate;
       try {
         suggestion = await RecommendationService(
-          practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) async {
+          practiceReviewWithListening: (allowed, allowGrammar, allowReading, allowDictation, allowListening) async {
             final candidate = await VocabularyReviewRecommendation(decks: decks)
                 .suggest(
               allowed,
               grammar: allowGrammar ? GrammarReviewRecommendation() : null,
               reading: allowReading ? ReadingReviewRecommendation() : null,
               dictation: allowDictation ? OriginalDictationReviewRecommendation() : null,
+              listening: allowListening ? OriginalListeningReviewRecommendation() : null,
             );
             if (mounted && _lease.isCurrent && version == _version) {
               practiceCandidate = candidate;
@@ -418,6 +420,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
     // Bind a displayed lesson to the same owner generation as its Home data.
     final lessonOwner = data.ownerLease ?? UserScope.instance.capture();
     final readingReview = launch is ReadingReviewLaunch ? launch : null;
+    final listeningReview = launch is OriginalListeningReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
@@ -426,9 +429,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
                 ? 'Chọn bộ thẻ'
                 : readingReview != null
                     ? (_openingReadingReview ? 'Đang kiểm tra…' : 'Luyện lại đề')
-                    : firstLesson != null
-                        ? 'Học bài này'
-                        : 'Chọn bài';
+                    : listeningReview != null
+                        ? 'Luyện lại bài nghe'
+                        : firstLesson != null
+                            ? 'Học bài này'
+                            : 'Chọn bài';
     final showReviewShortcut = hasContinuing || !hasReview;
 
     Future<void> openPersonal() async {
@@ -556,6 +561,26 @@ class _HomeFoundationState extends State<HomeFoundation> {
         await openPersonal();
       } else if (firstLesson != null && readingReview != null) {
         await openReadingReview(readingReview, firstLesson);
+      } else if (firstLesson != null && listeningReview != null) {
+        // Retained CTA callbacks may outlive a newer Home recommendation or
+        // newly due/resumable cards. Revalidate the displayed owner and state;
+        // the destination then rechecks the exact latest Listening receipt.
+        if (!lessonOwner.isCurrent || !listeningReview.isCurrent ||
+            !identical(lessonOwner.scope, listeningReview.lease.scope) ||
+            lessonOwner.owner != listeningReview.lease.owner ||
+            lessonOwner.generation != listeningReview.lease.generation ||
+            firstLesson.id != listeningReview.sourceId ||
+            firstLesson.route != '/listening/studydeck-practice' ||
+            !identical(data.firstLesson, firstLesson) ||
+            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
+            data.personalChoiceRequired ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
+          return;
+        }
+        await context.push(firstLesson.route, extra: listeningReview);
+        if (context.mounted && lessonOwner.isCurrent) {
+          await onActivityReturned?.call();
+        }
       } else if (firstLesson != null) {
         if (!lessonOwner.isCurrent ||
             !identical(data.firstLesson, firstLesson)) {

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../models/listening_test_model.dart';
@@ -471,6 +473,55 @@ class ListeningOriginalPractice {
   static bool isCanonical(ListeningTest source) =>
       identical(source, test) || identical(source, secondTest);
 
+  // Actual bundled MP3 identities. The existing media test independently
+  // verifies every exact manifest digest against the shipped MP3 bytes and
+  // full authored transcript; this also binds review evidence to that audio.
+  static const _bundleAudioDigests = <String, List<String>>{
+    id: [
+      '63866a1a43c6b43d9b314c73939204fd6c5624781416255f2760f3faf645d412',
+      '2c7303ca593f827f8a59daaf96ba8a12e64560e33a66cc915ec84474d820e997',
+      '920690f416579892a4fad41e71a76cee10624bd5f358f0ec27df36a70fad4061',
+      '60cb3ddd5fcb03e84f6ee81998e72b52963bd3d2fe337a84c461dc0f50cfa0a3',
+    ],
+    secondId: [
+      'a63126d4e8cc9e85d0f27e38fd9f7bb8f0e7b907b064eabb4e0b9a70fb919dcf',
+      '7c358066f3ad4c2ab6f0f59fe9b151f90c64d6a80bcf09f8e3d720b6f30f808f',
+      'adb4575623269be6f341f2da7f23ab506f59d8d8d0c5ab8a6b7e6206ff6ff4c7',
+      '6ca25561ef58b2d690156910e9ea7ff315e08aafdb3f9a18433f23f45531f92e',
+    ],
+  };
+
+  static String? bundledAudioDigest(String sourceId, int partNumber) {
+    final hashes = _bundleAudioDigests[sourceId];
+    if (hashes == null || partNumber < 1 || partNumber > hashes.length) {
+      return null;
+    }
+    return hashes[partNumber - 1];
+  }
+
+  /// Canonical, ordered identity of the entire authored exercise. Any change
+  /// in the exact questions, choices, answer keys, instructions, transcripts,
+  /// supporting evidence or media identities invalidates a previous review.
+  static String contentFingerprint(String sourceId) {
+    final source = requireSource(sourceId);
+    final identity = [
+      'studydeck-listening-content-v1',
+      source.id, source.title, source.subtitle, source.bookSeries,
+      source.bandTarget, source.durationMinutes, source.totalQuestions,
+      for (final section in source.sections) [
+        section.partNumber, section.sectionTitle, section.sectionInstruction,
+        section.fullTranscript, section.audioUrl, 'slt-us-studydeck',
+        bundledAudioDigest(sourceId, section.partNumber),
+        for (final q in section.questions) [
+          q.questionNumber, q.type.name, q.questionText, q.options,
+          q.correctAnswer, q.alternativeAnswers, q.explanation,
+          q.audioTimestampSeconds, q.transcriptEvidence,
+        ],
+      ],
+    ];
+    return sha256.convert(utf8.encode(jsonEncode(identity))).toString();
+  }
+
   static String answerText(ListeningQuestion question, String answer) {
     for (final option in question.options ?? const <String>[]) {
       if (option.startsWith('$answer. ')) return option;
@@ -500,8 +551,9 @@ class ListeningOriginalItem {
   bool get correct => !blank && question.checkAnswer(answer);
 }
 
-/// First submitted score only, on this device and within the learner lease.
-/// Separate from the authenticated Cambridge evidence and official band scores.
+/// An exact submitted score, on this device and within the learner lease.
+/// The immutable first receipt and latest explicit submission are separate.
+/// Neither is authenticated Cambridge evidence or an official band score.
 class ListeningOriginalReceipt {
   const ListeningOriginalReceipt._({
     required this.sourceId,
@@ -515,9 +567,11 @@ class ListeningOriginalReceipt {
   final DateTime submittedAt;
   int get total => ListeningOriginalPractice.requireSource(sourceId).totalQuestions;
   static String _key(String sourceId) => 'listening:$sourceId:first:v1';
+  static String _latestKey(String sourceId) => 'listening:$sourceId:latest:v1';
+  static const _latestKind = 'studydeck-listening-latest-v1';
 
   static ListeningOriginalReceipt fromItems(List<ListeningOriginalItem> items,
-      {String sourceId = ListeningOriginalPractice.id}) {
+      {String sourceId = ListeningOriginalPractice.id, DateTime Function()? now}) {
     final source = ListeningOriginalPractice.requireSource(sourceId);
     final questions = source.sections
         .expand((section) => section.questions).toList(growable: false);
@@ -530,7 +584,7 @@ class ListeningOriginalReceipt {
     final blank = items.where((item) => item.blank).length;
     return ListeningOriginalReceipt._(
       sourceId: sourceId, correct: correct, wrong: items.length - correct - blank, blank: blank,
-      submittedAt: DateTime.now().toUtc(),
+      submittedAt: (now ?? DateTime.now)().toUtc(),
     );
   }
 
@@ -560,6 +614,111 @@ class ListeningOriginalReceipt {
     return ListeningOriginalReceipt._(
       sourceId: sourceId, correct: correct, wrong: wrong, blank: blank, submittedAt: submitted,
     );
+  }
+
+  static bool same(ListeningOriginalReceipt? a, ListeningOriginalReceipt b) =>
+      a != null && a.sourceId == b.sourceId &&
+      a.correct == b.correct && a.wrong == b.wrong && a.blank == b.blank &&
+      a.submittedAt == b.submittedAt;
+
+  Map<String, Object> _json() => {
+    'source': sourceId, 'correct': correct, 'wrong': wrong, 'blank': blank,
+    'total': total, 'submittedAt': submittedAt.toIso8601String(),
+  };
+
+  // An equal timestamp with conflicting counts cannot identify the newest
+  // submission. Retain the time fence (without any score) so an old retry
+  // cannot resurrect stale review evidence.
+  static ({DateTime time, String fingerprint, ListeningOriginalReceipt? receipt})? _parseLatest(
+      String? raw, String sourceId) {
+    final total = ListeningOriginalPractice.requireSource(sourceId).totalQuestions;
+    if (raw == null) return null;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map || decoded['kind'] != _latestKind ||
+        decoded['source'] != sourceId || decoded['total'] is! int ||
+        decoded['total'] != total || decoded['submittedAt'] is! String ||
+        decoded['fingerprint'] is! String ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(decoded['fingerprint'] as String)) {
+      throw const FormatException('Invalid latest original Listening receipt');
+    }
+    final time = DateTime.tryParse(decoded['submittedAt'] as String);
+    if (time == null || !time.isUtc ||
+        time.toIso8601String() != decoded['submittedAt']) {
+      throw const FormatException('Invalid latest original Listening time');
+    }
+    final fingerprint = decoded['fingerprint'] as String;
+    if (decoded['ambiguous'] == true) {
+      if (decoded.length != 6 || decoded.containsKey('correct') ||
+          decoded.containsKey('wrong') || decoded.containsKey('blank')) {
+        throw const FormatException('Invalid ambiguous Listening receipt');
+      }
+      return (time: time, fingerprint: fingerprint, receipt: null);
+    }
+    if (decoded.containsKey('ambiguous') || decoded.length != 8) {
+      throw const FormatException('Invalid latest original Listening fields');
+    }
+    final receipt = _parse(raw, sourceId);
+    return (time: time, fingerprint: fingerprint,
+      receipt: fingerprint == ListeningOriginalPractice.contentFingerprint(sourceId)
+          ? receipt : null);
+  }
+
+  /// Exact latest receipts from the two fixed authored sets, one owner
+  /// transaction. Never import first-only historical scores as recent evidence.
+  static Future<List<ListeningOriginalReceipt>> loadLatestAll(UserScope scope) async {
+    final storage = UserScopedStorage(scope: scope);
+    if (storage.lease.owner == null) return const [];
+    return storage.run(() async {
+      final prefs = await storage.open();
+      return List<ListeningOriginalReceipt>.unmodifiable([
+        for (final id in [ListeningOriginalPractice.id, ListeningOriginalPractice.secondId])
+          if (_parseLatest(prefs.getString(_latestKey(id)), id)?.receipt
+              case final receipt?) receipt,
+      ]);
+    });
+  }
+
+  /// One source-specific latest receipt, with no fallback to the first key.
+  static Future<ListeningOriginalReceipt?> loadLatest(UserScope scope,
+      {String sourceId = ListeningOriginalPractice.id}) async {
+    ListeningOriginalPractice.requireSource(sourceId);
+    final storage = UserScopedStorage(scope: scope);
+    if (storage.lease.owner == null) return null;
+    return storage.run(() async =>
+      _parseLatest((await storage.open()).getString(_latestKey(sourceId)), sourceId)?.receipt);
+  }
+
+  /// Called only when a learner explicitly submits an actual graded round.
+  /// Keep the legacy first key byte-for-byte unchanged after its first write;
+  /// write the latest key in the same owner envelope, not a separate partial
+  /// transaction. A delayed retry cannot overwrite a newer submission.
+  Future<bool> saveSubmission(UserLease lease) async {
+    lease.validate();
+    if (lease.owner == null) return false;
+    final storage = UserScopedStorage(scope: lease.scope);
+    lease.validate(writing: true);
+    return storage.run(() async {
+      lease.validate(writing: true);
+      final prefs = await storage.open();
+      final first = _parse(prefs.getString(_key(sourceId)), sourceId);
+      final latest = _parseLatest(prefs.getString(_latestKey(sourceId)), sourceId);
+      if (first == null) {
+        await prefs.setString(_key(sourceId), jsonEncode(_json()));
+      }
+      final fingerprint = ListeningOriginalPractice.contentFingerprint(sourceId);
+      if (latest == null || latest.fingerprint != fingerprint || submittedAt.isAfter(latest.time)) {
+        await prefs.setString(_latestKey(sourceId), jsonEncode({
+          ..._json(), 'kind': _latestKind, 'fingerprint': fingerprint,
+        }));
+      } else if (submittedAt == latest.time && latest.receipt != null &&
+          !same(latest.receipt, this)) {
+        await prefs.setString(_latestKey(sourceId), jsonEncode({
+          'source': sourceId, 'total': total, 'kind': _latestKind,
+          'fingerprint': fingerprint, 'submittedAt': submittedAt.toIso8601String(), 'ambiguous': true,
+        }));
+      }
+      return true;
+    });
   }
 
   static Future<ListeningOriginalReceipt?> loadFirst(UserScope scope,
