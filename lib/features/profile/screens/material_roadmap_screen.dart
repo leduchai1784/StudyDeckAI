@@ -75,6 +75,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
   ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
   ({EntryCheckRecommendation recommendation, int minutes})? _readingSession;
+  int? _originalReadingMinutes;
   bool _planning = false;
   bool _readingDue = false;
   bool _planCatalogUnavailable = false;
@@ -455,6 +456,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _grammarTimebox = null;
     _vocabularySession = null;
     _readingSession = null;
+    _originalReadingMinutes = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -564,6 +566,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _grammarTimebox = null;
       _vocabularySession = null;
       _readingSession = null;
+      _originalReadingMinutes = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -700,6 +703,17 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    // A reviewed Cloud receipt stays first. When none is currently usable,
+    // the bundled StudyDeck original six-question route is a real alternative.
+    // Allocate minutes to practice, never an estimated completion duration.
+    final originalReadingMinutes = reading == null &&
+            skills.contains('reading') &&
+            checkpoint == null &&
+            timebox == null &&
+            vocabulary == null &&
+            plan.remainingMinutes > 0
+        ? plan.remainingMinutes
+        : null;
     final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
@@ -714,6 +728,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _readingSession = reading == null
           ? null
           : (recommendation: reading, minutes: plan.remainingMinutes);
+      _originalReadingMinutes = originalReadingMinutes;
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -825,6 +840,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final timebox = _grammarTimebox;
     final vocabulary = _vocabularySession;
     final reading = _readingSession;
+    final originalReading = _originalReadingMinutes;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
@@ -852,9 +868,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             session != null ||
             timebox != null ||
             vocabulary != null ||
-            reading != null)
+            reading != null ||
+            originalReading != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (originalReading ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -917,6 +934,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             timebox == null &&
             vocabulary == null &&
             reading == null &&
+            originalReading == null &&
             !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
@@ -966,6 +984,23 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
               'Bạn có thể đọc lại bản xem trước, không cần bắt đầu hay nộp đủ 40 câu trong thời gian này. '
               'Bản xem trước không chấm điểm hoặc lưu lựa chọn. Thời gian học thực được ghi riêng.'),
+        ],
+        if (originalReading != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text('Dành $originalReading phút luyện đọc'),
+            subtitle: const Text('Luyện đọc StudyDeck · 6 câu'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening
+                ? null
+                : _planAction(planVersion, () => _open(
+                      '/reading/studydeck-practice',
+                      extra: _lease,
+                    )),
+          ),
+          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
+              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
         ],
         if (timebox != null) ...[
           ListTile(

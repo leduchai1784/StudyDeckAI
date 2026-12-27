@@ -59,7 +59,8 @@ class _LocalPlanRepo extends MaterialProgressRepository {
 
 void main() {
   for (final width in [320.0, 390.0]) {
-    testWidgets('Agent offers original Reading practice within measured timebox at $width',
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets('Agent offers original Reading practice within measured timebox at $width/$brightness',
         (tester) async {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
@@ -87,6 +88,7 @@ void main() {
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(
         routerConfig: router,
+        theme: ThemeData(brightness: brightness),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
           child: child!,
@@ -100,6 +102,7 @@ void main() {
       expect(find.text('2/2 phút đề xuất'), findsOneWidget);
       final action = find.text('Dành 2 phút luyện đọc');
       expect(action, findsOneWidget);
+      final oldTap = tester.widget<ListTile>(find.ancestor(of: action, matching: find.byType(ListTile))).onTap!;
       expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
       expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
       await tester.ensureVisible(action);
@@ -110,8 +113,17 @@ void main() {
         (lease) => lease.isCurrent, 'current', isTrue,
       ));
       expect((await RoadmapPreferencesService().load()).minutes, 30);
+      router.pop();
+      await tester.pumpAndSettle();
+      opened = null;
+      UserScope.instance.selectForTesting('different-plan-owner');
+      oldTap();
+      await tester.pumpAndSettle();
+      expect(opened, isNull);
+      expect(find.text('Original Reading route fixture'), findsNothing);
       expect(tester.takeException(), isNull);
     });
+    }
   }
 
   for (final width in [320.0, 390.0]) {
