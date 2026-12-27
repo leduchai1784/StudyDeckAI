@@ -166,6 +166,8 @@ void main() {
 
   for (final (state, label) in [
     (HomeReviewState.loading, 'Đang kiểm tra lịch sử luyện tập…'),
+    (HomeReviewState.deferred,
+      'Ưu tiên học tiếp hoặc ôn thẻ đến hạn trước.'),
     (HomeReviewState.unavailable,
       'Chưa kiểm tra được bài cần ôn. Không có dữ liệu lỗi cụ thể.'),
     (HomeReviewState.noEvidence,

@@ -327,7 +327,10 @@ class MaterialProgressRepository {
           final module = _vocabularyModule(key, deck.catalogCollection);
           if (module?.name != section.name || !seenDecks.add(key)) continue;
           final ids = deck.contentWordIds?.toSet();
-          final stats = await flashcards.getCardStats(key, strict: true);
+          final stats = await flashcards.getCardStats(
+            key,
+            verifyInteractionEvidence: true,
+          );
           completed += stats.values
               .where(
                 (stat) =>

@@ -225,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
           null,
           findingSuggestion: !hasImmediateAction,
           reviewState: hasImmediateAction
-              ? HomeReviewState.unavailable
+              ? HomeReviewState.deferred
               : HomeReviewState.loading,
         );
         _loading = false;
