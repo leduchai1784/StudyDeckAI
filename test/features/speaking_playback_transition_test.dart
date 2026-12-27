@@ -36,6 +36,7 @@ void main() {
     int stops = 0;
     bool platformPlaying = false;
     bool prepareFails = false;
+    int prepareFailures = 0;
     handle('flutter_tts', (_) async => 1);
     handle('plugins.flutter.io/path_provider', (_) async => temporary.path);
     handle('xyz.luan/audioplayers.global', (_) async => null);
@@ -46,7 +47,10 @@ void main() {
         handle('xyz.luan/audioplayers/events/$id', (_) async => null);
       }
       if (call.method == 'setSourceUrl') {
-        if (prepareFails) throw PlatformException(code: 'decoder_fixture');
+        if (prepareFails) {
+          prepareFailures++;
+          throw PlatformException(code: 'decoder_fixture');
+        }
         final id = call.arguments['playerId'];
         await messenger.handlePlatformMessage(
             'xyz.luan/audioplayers/events/$id',
@@ -123,6 +127,7 @@ void main() {
           final retryUnprepared = width == 320 && !dark && transition == 'next';
           final saveTypedWithUnprepared = width == 390 && dark && transition == 'summary';
           prepareFails = retryUnprepared || saveTypedWithUnprepared;
+          final failuresBefore = prepareFailures;
           await tap(find.text('Chọn tệp âm thanh'));
           for (var i = 0;
               i < 50 && find.text('answer.m4a').evaluate().isEmpty;
@@ -135,12 +140,23 @@ void main() {
           expect(find.text('answer.m4a'), findsOneWidget);
           final saveButton = find.byKey(const ValueKey('speaking-save-answer'));
           if (prepareFails) {
+            final error = find.textContaining('chưa phát được');
+            for (var i = 0; i < 50 && error.evaluate().isEmpty; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 250));
+            }
+            expect(prepareFailures, greaterThan(failuresBefore));
+            expect(error, findsWidgets, reason: 'Decoder failure must finish before retry: '
+                '${tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).toList()}');
             expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
-            expect(find.textContaining('chưa phát được'), findsWidgets);
           }
           prepareFails = false;
           if (retryUnprepared) {
             await tap(find.byIcon(Icons.play_arrow_rounded));
+            for (var i = 0; i < 50 && tester.widget<FilledButton>(saveButton).onPressed == null; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 250));
+            }
             expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
             await tap(find.byIcon(Icons.pause_rounded));
           }

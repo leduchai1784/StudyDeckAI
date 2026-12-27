@@ -388,7 +388,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         });
         if (!hasAudio) return;
         try {
-          await _audioPlayer.setSource(DeviceFileSource(path!));
+          await _audioPlayer.setSource(DeviceFileSource(path!))
+              .timeout(const Duration(seconds: 8));
           if (mounted && _sessionCurrent && _userAudioPath == path) {
             setState(() => _audioPrepared = true);
           }
@@ -494,7 +495,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         _audioDuration = Duration.zero;
       });
       try {
-        await _audioPlayer.setSource(DeviceFileSource(imported.path));
+        await _audioPlayer.setSource(DeviceFileSource(imported.path))
+            .timeout(const Duration(seconds: 8));
         if (mounted && _sessionCurrent && _userAudioPath == imported.path) {
           setState(() => _audioPrepared = true);
         }
