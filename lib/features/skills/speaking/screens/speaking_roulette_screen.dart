@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
@@ -90,10 +91,14 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
   Future<void> _practice() async {
     if (_launching || _pool.isEmpty) return;
     final card = _card;
+    final launchLease = UserScope.instance.capture();
     setState(() => _launching = true);
     try {
       await _stopAudio();
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (!mounted || !launchLease.isCurrent ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
       final topic = SpeakingTopic(
         id: 'roulette_${card.id}',
         quarter: 'Q3-2026',
@@ -123,7 +128,8 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
         context,
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
-          builder: (_) => SpeakingPracticeScreen(topic: topic),
+          builder: (_) => SpeakingPracticeScreen(
+              topic: topic, launchLease: launchLease),
         ),
       );
     } finally {
