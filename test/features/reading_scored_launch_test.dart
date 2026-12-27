@@ -1,11 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
@@ -44,12 +49,20 @@ final _parts = [
 ];
 
 class _Catalog extends ReadingCatalogService {
+  int detailCalls = 0;
+  Completer<void>? heldDetail;
+
   @override
   Future<List<ReadingCatalogItem>> listTests({int offset = 0}) async => [_item];
 
   @override
-  Future<List<ReadingCatalogPassage>> loadTest(ReadingCatalogItem test) async =>
-      _parts;
+  Future<List<ReadingCatalogPassage>> loadTest(ReadingCatalogItem test) async {
+    detailCalls++;
+    final hold = heldDetail;
+    heldDetail = null;
+    if (hold != null) await hold.future;
+    return _parts;
+  }
 }
 
 class _Server {
@@ -284,4 +297,167 @@ void main() {
       await goBack();
     });
   }
+
+  Future<void> captureRetry(WidgetTester tester, GlobalKey shot, String name) async {
+    final capture = Platform.environment['LEARNING_SEARCH_CAPTURE_DIR'];
+    if (capture == null) return;
+    final boundary = shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1);
+      final data = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+      await File('$capture/$name.png').writeAsBytes(data.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Reading rechecks failed book readiness without duplicate RPC at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      server.denyContent = true;
+      final failedGate = Completer<void>();
+      server.heldContent = failedGate;
+      final catalog = _Catalog();
+      final shot = GlobalKey();
+      if (Platform.environment['LEARNING_SEARCH_CAPTURE_DIR'] != null) {
+        await tester.runAsync(() async {
+          final font = FontLoader('BeVietnamPro');
+          for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+            font.addFont(rootBundle
+                .load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+          }
+          await font.load();
+          await (FontLoader('MaterialIcons')
+                ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+              .load();
+        });
+      }
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: width == 320 ? ThemeMode.dark : ThemeMode.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: RepaintBoundary(key: shot, child: child!),
+        ),
+        home: CloudReadingScreen(
+            service: catalog, assessmentService: server.service),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cambridge IELTS 15'));
+      await tester.pumpAndSettle();
+      await waitForContentCalls(tester, 1);
+      final preview = find.text('Xem đề');
+      final before = tester.getRect(preview);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      failedGate.complete();
+      final retry = find.widgetWithText(SecondaryButton, 'Kiểm tra lại chấm điểm');
+      await waitFor(tester, retry);
+      expect(tester.getRect(preview), before);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(server.calls, ['get_reading_full_exam']);
+      expect(catalog.detailCalls, 1);
+      await captureRetry(tester, shot, '${width.toInt()}-reading-readiness-retry');
+
+      // Two callbacks before rebuild must start just one new public detail
+      // read and subsequently just one exact readiness RPC. Hold the public
+      // read directly in the widget test zone to observe a deterministic
+      // pending frame before releasing the asynchronous HTTP request.
+      server.denyContent = false;
+      final gate = Completer<void>();
+      catalog.heldDetail = gate;
+      final callback = tester.widget<SecondaryButton>(retry).onPressed!;
+      callback();
+      callback();
+      await tester.pumpAndSettle();
+      expect(catalog.detailCalls, 2);
+      expect(catalog.heldDetail, isNull);
+      expect(gate.isCompleted, isFalse);
+      expect(server.calls, ['get_reading_full_exam']);
+      expect(find.text('Đang kiểm tra…'), findsOneWidget);
+      expect(retry, findsNothing);
+      expect(find.text('Làm đề 40 câu'), findsNothing);
+      expect(tester.getRect(preview), before);
+      gate.complete();
+      await waitForContentCalls(tester, 2);
+      await waitFor(tester, find.text('Làm đề 40 câu'));
+      expect(tester.getRect(preview), before);
+      expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
+      await captureRetry(tester, shot, '${width.toInt()}-reading-readiness-recovered');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('Home Reading direct preview can retry readiness in place',
+      (tester) async {
+    server.denyContent = true;
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(service: _Catalog(),
+          assessmentService: server.service, initialTestId: _item.id),
+    ));
+    await tester.pumpAndSettle();
+    final retry = find.widgetWithText(SecondaryButton, 'Kiểm tra lại chấm điểm');
+    await waitFor(tester, retry);
+    expect(find.textContaining('Đề chỉ xem'), findsOneWidget);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    await tester.tap(find.text('Câu hỏi'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Fixture prompt 1'), findsWidgets);
+    final answer = find.byKey(ValueKey(
+        'preview-answer-1-${UserScope.instance.generation}'));
+    await tester.ensureVisible(answer);
+    await tester.enterText(answer, 'synthetic answer');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('synthetic answer'), findsOneWidget);
+    server.denyContent = false;
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    expect(find.textContaining('Fixture prompt 1'), findsWidgets);
+    expect(find.text('synthetic answer'), findsOneWidget);
+    expect(server.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('old Reading retry callback is inert after account leaves',
+      (tester) async {
+    server.denyContent = true;
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(service: _Catalog(),
+          assessmentService: server.service, initialTestId: _item.id),
+    ));
+    await tester.pumpAndSettle();
+    final retry = find.widgetWithText(SecondaryButton, 'Kiểm tra lại chấm điểm');
+    await waitFor(tester, retry);
+    final callback = tester.widget<SecondaryButton>(retry).onPressed!;
+    UserScope.instance.selectForTesting(null);
+    await tester.pump();
+    callback();
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    expect(server.calls, ['get_reading_full_exam']);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('guest Reading view stays reference-only without readiness retry',
+      (tester) async {
+    UserScope.instance.selectForTesting(null);
+    await tester.pumpWidget(MaterialApp(
+      home: CloudReadingScreen(service: _Catalog(),
+          assessmentService: server.service, initialTestId: _item.id),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Đề chỉ xem'), findsOneWidget);
+    expect(find.text('Kiểm tra lại chấm điểm'), findsNothing);
+    expect(find.text('Làm đề 40 câu'), findsNothing);
+    expect(server.calls, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

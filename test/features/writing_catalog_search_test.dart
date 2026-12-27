@@ -16,6 +16,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -203,5 +204,127 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     });
+  }
+
+  Future<void> mountEntry(WidgetTester tester, double width, bool dark) async {
+    tester.view.physicalSize = Size(width, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/writing/tests',
+      routes: [
+        userRoutes.whereType<GoRoute>().singleWhere(
+              (route) => route.path == '/writing/tests',
+            ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+    ));
+    await waitFor(tester, find.text('Education essay'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder action(String label) =>
+      find.widgetWithText(ElevatedButton, label);
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+          'Writing entry ignores competing queued actions and preserves draft $width dark=$dark',
+          (tester) async {
+        await mountEntry(tester, width, dark);
+        final preview = action('Xem trước');
+        final editor = action('Vào viết bài');
+        // Capture callbacks from one rendered frame: a second already-queued
+        // action must not push another route while the first is transitioning.
+        final queuedPreview = tester.widget<ElevatedButton>(preview).onPressed!;
+        final queuedEditor = tester.widget<ElevatedButton>(editor).onPressed!;
+        await tester.ensureVisible(editor);
+        await tester.pumpAndSettle();
+        final point = tester.getCenter(editor);
+        await tester.tapAt(point);
+        queuedEditor();
+        queuedPreview();
+        await tester.pumpAndSettle();
+        final practice = find.byType(WritingPracticeScreen);
+        expect(practice, findsOneWidget);
+        expect(tester.widget<WritingPracticeScreen>(practice).prompt.id,
+            'essay-fixture');
+        final text = find.byType(TextField);
+        expect(text, findsOneWidget);
+        await tester.enterText(text, 'My retained writing draft.');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Rời bài'), findsOneWidget);
+        await tester.tap(find.text('Rời bài'));
+        await tester.pumpAndSettle();
+        expect(find.byType(WritingTestsListScreen), findsOneWidget);
+        expect(practice, findsNothing, reason: 'one Back returns to list');
+        expect(find.text('Có bản nháp trong phiên'), findsOneWidget);
+
+        await tester.ensureVisible(preview);
+        await tester.pumpAndSettle();
+        await tester.tap(preview);
+        await tester.pumpAndSettle();
+        expect(tester.widget<WritingPracticeScreen>(practice).prompt.id,
+            'map-fixture');
+        expect(find.byType(TextField), findsNothing,
+            reason: 'missing-chart Task 1 remains read-only');
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(WritingTestsListScreen), findsOneWidget);
+        await tester.ensureVisible(editor);
+        await tester.pumpAndSettle();
+        await tester.tap(editor);
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(text).controller!.text,
+            'My retained writing draft.');
+        expect(reads, 2);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
+      testWidgets(
+          'Writing entry is bound to original account before mount $width dark=$dark',
+          (tester) async {
+        await mountEntry(tester, width, dark);
+        final editor = action('Vào viết bài');
+        await tester.ensureVisible(editor);
+        await tester.pumpAndSettle();
+        // Actual button tap schedules the route; the account changes before
+        // the editor's first frame. No fresh editor may adopt the new owner.
+        await tester.tap(editor);
+        UserScope.instance.selectForTesting('other-writing-entry-fixture');
+        await tester.pumpAndSettle();
+        expect(find.text('Phiên viết đã kết thúc vì tài khoản thay đổi.'),
+            findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        expect(find.byKey(const ValueKey('writing-elapsed-time')), findsNothing);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(WritingTestsListScreen), findsOneWidget);
+        expect(find.text('Có bản nháp trong phiên'), findsNothing);
+        await tester.ensureVisible(editor);
+        await tester.pumpAndSettle();
+        await tester.tap(editor);
+        await tester.pumpAndSettle();
+        expect(find.byType(WritingPracticeScreen), findsOneWidget);
+        expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+            isEmpty);
+        expect(reads, 2);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   }
 }

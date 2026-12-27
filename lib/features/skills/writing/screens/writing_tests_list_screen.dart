@@ -25,6 +25,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   List<WritingPrompt> _prompts = [];
   bool _loading = true;
   bool _failed = false;
+  bool _openingPractice = false;
   // Text only; no files or preferences are stored by this list.
   final _drafts = <String, String>{};
   int? _draftGeneration;
@@ -64,6 +65,44 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
       _drafts.clear();
       _draftGeneration = generation;
       if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _openPrompt(WritingPrompt prompt, {required bool preview}) async {
+    // Several buttons (including preview) can dispatch a queued callback
+    // before the first route has painted. The first selection owns the route.
+    if (!mounted || _openingPractice) return;
+    setState(() => _openingPractice = true);
+    final lease = UserScope.instance.capture();
+    _syncDraftScope();
+    final keepDraft = !preview && lease.owner != null;
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => WritingPracticeScreen(
+            prompt: prompt,
+            launchLease: lease,
+            initialDraft: keepDraft && lease.isCurrent
+                ? _drafts[prompt.id] ?? ''
+                : '',
+            onDraftChanged: keepDraft
+                ? (text) {
+                    if (!mounted || !lease.isCurrent) return;
+                    if (text.isEmpty) {
+                      _drafts.remove(prompt.id);
+                    } else {
+                      _drafts[prompt.id] = text;
+                    }
+                  }
+                : null,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        _syncDraftScope();
+        setState(() => _openingPractice = false);
+      }
     }
   }
 
@@ -539,36 +578,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   ],
                 ),
                 ElevatedButton.icon(
-                  onPressed: () async {
-                    final lease = UserScope.instance.capture();
-                    _syncDraftScope();
-                    final keepDraft = !preview && lease.owner != null;
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => WritingPracticeScreen(
-                          prompt: prompt,
-                          initialDraft: keepDraft && lease.isCurrent
-                              ? _drafts[prompt.id] ?? ''
-                              : '',
-                          onDraftChanged: keepDraft
-                              ? (text) {
-                                  if (!mounted || !lease.isCurrent) return;
-                                  if (text.isEmpty) {
-                                    _drafts.remove(prompt.id);
-                                  } else {
-                                    _drafts[prompt.id] = text;
-                                  }
-                                }
-                              : null,
-                        ),
-                      ),
-                    );
-                    if (mounted) {
-                      _syncDraftScope();
-                      setState(() {});
-                    }
-                  },
+                  onPressed: _openingPractice
+                      ? null
+                      : () => _openPrompt(prompt, preview: preview),
                   icon: Icon(preview ? Icons.visibility_outlined : Icons.edit_rounded,
                       size: AppDimensions.iconExtraSmall, color: colors.onPrimary),
                   label: Text(

@@ -10,8 +10,10 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
@@ -233,6 +235,124 @@ void main() {
     expect(reads, 1);
     expect(opens, 0);
     expect(find.text('Bài private'), findsNothing);
+  });
+
+  testWidgets('hung pre-ranking private read times out and late result stays hidden',
+      (tester) async {
+    await RoadmapPreferencesService().save(
+        goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
+    // Hold the actual storage queue: loadAiRuleSuggestion cannot even read
+    // preferences, so the ranker's own 12-second deadline has not started.
+    final entered = Completer<void>();
+    final release = Completer<void>();
+    final holding = UserScopedStorage().run(() async {
+      entered.complete();
+      await release.future;
+    });
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
+    await tester.pump();
+    await entered.future;
+    var reads = 0, catalogReads = 0;
+    final oldFinished = Completer<void>();
+    await render(tester, loader: (lease) async {
+      final turn = ++reads;
+      try {
+        return await loadAiRuleSuggestion(
+          lease,
+          recommendationForDecks: (_) => RecommendationService(
+            recommender: EntryCheckRecommender(
+              catalog: (kind) async {
+                expect(kind, 'grammar');
+                catalogReads++;
+                return [
+                  {
+                    'id': turn == 1 ? 'late' : 'fresh',
+                    'title': turn == 1 ? 'Bài cũ' : 'Bài mới',
+                    'durationMinutes': 15,
+                    'review_status': 'approved',
+                  }
+                ];
+              },
+            ),
+          ),
+        );
+      } finally {
+        if (turn == 1) oldFinished.complete();
+      }
+    });
+    final findButton = find.text('Tìm bài gợi ý');
+    await tester.ensureVisible(findButton);
+    await tester.tap(findButton);
+    await tester.pump();
+    expect(reads, 1);
+    expect(catalogReads, 0);
+    expect(find.text('Đang kiểm tra học liệu…'), findsOneWidget);
+    await tester.pump(AiRuleSuggestionPanel.lookupTimeout -
+        const Duration(seconds: 1));
+    expect(find.text('Đang kiểm tra học liệu…'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Kiểm tra gợi ý quá lâu. Hãy thử lại.'), findsOneWidget);
+    expect(find.text('Đang kiểm tra học liệu…'), findsNothing);
+
+    release.complete();
+    await holding;
+    await tester.pumpAndSettle();
+    expect(oldFinished.isCompleted, isTrue);
+    expect(catalogReads, 1);
+    expect(find.text('Bài cũ'), findsNothing);
+    expect(find.text('Mở bài gợi ý'), findsNothing);
+    await tap(tester, 'Kiểm tra gợi ý lại');
+    expect(reads, 2);
+    expect(catalogReads, 2);
+    expect(find.text('Bài mới'), findsOneWidget);
+    expect(find.text('Bài cũ'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('timed-out tap cannot route a late suggestion or stale callback',
+      (tester) async {
+    final old = Completer<AiRuleSuggestion>();
+    var reads = 0, opens = 0;
+    await render(tester, loader: (_) {
+      reads++;
+      return switch (reads) {
+        1 => Future.value(_candidate('first')),
+        2 => old.future,
+        _ => Future.value(_candidate('fresh')),
+      };
+    }, onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
+    final stale = tester.widget<FilledButton>(action).onPressed!;
+    stale();
+    stale();
+    await tester.pump();
+    expect(reads, 2);
+    expect(opens, 0);
+    await tester.pump(AiRuleSuggestionPanel.lookupTimeout);
+    await tester.pumpAndSettle();
+    expect(find.text('Kiểm tra bài gợi ý quá lâu. Hãy kiểm tra lại.'),
+        findsOneWidget);
+    expect(find.text('Bài first'), findsNothing);
+    expect(action, findsNothing);
+
+    await tap(tester, 'Kiểm tra gợi ý lại');
+    expect(find.text('Bài fresh'), findsOneWidget);
+    expect(reads, 3);
+    old.complete(_candidate('first'));
+    stale();
+    await tester.pumpAndSettle();
+    expect(reads, 3);
+    expect(opens, 0);
+    expect(find.text('Bài fresh'), findsOneWidget);
+    expect(find.text('Bài first'), findsNothing);
+    await tap(tester, 'Mở bài gợi ý');
+    expect(reads, 4);
+    expect(opens, 1);
+    expect(tester.takeException(), isNull);
   });
 
   test('lookup reads saved preferences and uses real deterministic resolver',
