@@ -15,6 +15,7 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../models/speaking_shadowing_model.dart';
 import '../services/shadowing_audio_pilot.dart';
+import '../services/shadowing_self_review.dart';
 
 /// A widget-test harness only. Production has no pilot transport.
 @visibleForTesting
@@ -63,6 +64,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
   // Only files prepared by the local decoder for this session qualify.
   final _clips = <String, String>{};
+  final _selfReviews = <String, ShadowingSelfReview>{};
   String? _pendingPath;
   int _attempt = 0;
   bool _checking = false;
@@ -197,6 +199,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   void _sessionChanged() {
     if (!mounted || _privateMedia.lease.isCurrent) return;
     _clips.clear();
+    _selfReviews.clear();
     _clearReview();
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
@@ -360,6 +363,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         _isPlayingUser = false;
         _clearReview();
         _clips.remove(id);
+        _selfReviews.remove(id);
         _clipError = 'Không phát được bản ghi. Hãy ghi lại.';
       });
     }
@@ -521,6 +525,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         return;
       }
       _clips[id] = path;
+      _selfReviews.remove(id);
       _reviewAttempt = _prepareReview(path, duration);
     } catch (_) {
       if (_current) _clipError = 'Không đọc được bản ghi mới. Hãy thử lại.';
@@ -560,6 +565,8 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
     unawaited(_stopNativeAudio());
     unawaited(_audioPlayer.stop());
     _clips.removeWhere((_, path) => !_hasFile(path));
+    _selfReviews.removeWhere((id, review) =>
+        _clips[id] != review.recordingPath);
     final total = widget.exercise.sentences.map((s) => s.id).toSet().length;
     showDialog<void>(
       context: context,
@@ -578,6 +585,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             );
           }
           final count = _validRecordingCount;
+          final selfReviewed = _selfReviews.entries.where((entry) =>
+              entry.value.score != null &&
+              _clips[entry.key] == entry.value.recordingPath &&
+              _hasFile(entry.value.recordingPath)).length;
           final colors = AppColors.of(ctx);
           return AlertDialog(
             scrollable: true,
@@ -598,6 +609,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text('Không chấm điểm phát âm hay IELTS.'),
+                if (selfReviewed > 0) ...[
+                  const SizedBox(height: 8),
+                  Text('Đã tự đối chiếu $selfReviewed/$count bản ghi.'),
+                ],
                 if (count > 0) ...[
                   const SizedBox(height: 16),
                   Text('Xem lại bản ghi',
@@ -613,7 +628,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                           _openSentence(i, playModel: false);
                         },
                         icon: const Icon(Icons.volume_up_outlined),
-                        label: Text('Câu ${i + 1} · Có bản ghi'),
+                        label: Text(_reviewLabel(i)),
                         style: OutlinedButton.styleFrom(
                             foregroundColor: colors.onSurface),
                       ),
@@ -631,6 +646,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                 onPressed: () {
                   Navigator.pop(ctx);
                   _clips.clear();
+                  _selfReviews.clear();
                   _openSentence(0);
                 },
                 child: const Text('Luyện lại từ đầu'),
@@ -645,6 +661,76 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  String _reviewLabel(int index) {
+    final sentence = widget.exercise.sentences[index];
+    final review = _selfReviews[sentence.id];
+    final score = review?.score;
+    final self = score == null || review!.recordingPath != _clips[sentence.id]
+        ? ''
+        : ' · Tự đối chiếu $score/${ShadowingSelfReview.criteria.length}';
+    return 'Câu ${index + 1} · Có bản ghi$self';
+  }
+
+  Widget _selfReviewCard(String path) {
+    final id = _currentSentence.id;
+    final review = _selfReviews.putIfAbsent(id, () => ShadowingSelfReview(path));
+    final score = review.score;
+    bool current() => _current && !_busy &&
+        _currentSentence.id == id && _recordedFilePath == path &&
+        identical(_selfReviews[id], review) &&
+        review.recordingPath == path;
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    return Container(
+      decoration: LearnHub.surface(context),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: ObjectKey(review),
+          title: const Text('Tự đối chiếu bản ghi'),
+          subtitle: Text(score == null
+              ? '${review.answered}/${ShadowingSelfReview.criteria.length} mục đã chọn'
+              : 'Tự đối chiếu: $score/${ShadowingSelfReview.criteria.length} mục đạt'),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Nghe lại câu mẫu và bản ghi của bạn, sau đó tự chọn.'),
+            const SizedBox(height: AppSpace.s8),
+            for (var i = 0; i < ShadowingSelfReview.criteria.length; i++) ...[
+              Text(ShadowingSelfReview.criteria[i], style: type.bodyMedium),
+              Wrap(
+                spacing: AppSpace.s8,
+                children: [
+                  for (final achieved in [true, false])
+                    ChoiceChip(
+                      key: ValueKey('shadowing-self-$i-$achieved'),
+                      label: Text(achieved ? 'Đạt' : 'Cần luyện'),
+                      selected: review.choice(i) == achieved,
+                      selectedColor: colors.primary,
+                      labelStyle: type.bodyMedium?.copyWith(
+                        color: review.choice(i) == achieved
+                            ? colors.onPrimary
+                            : colors.onSurface,
+                      ),
+                      onSelected: (_) {
+                        if (current()) {
+                          setState(() => review.select(i, achieved));
+                        }
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s8),
+            ],
+            const Text('Tự đánh giá của người học. Ứng dụng không phân tích âm thanh hay tính điểm IELTS.'),
+          ],
+        ),
       ),
     );
   }
@@ -1040,6 +1126,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                   'Hãy nghe và đọc theo câu mẫu.')
             else
               _recordingCard(),
+            if (!kIsWeb && !_busy && _recordedFilePath != null) ...[
+              const SizedBox(height: 14),
+              _selfReviewCard(_recordedFilePath!),
+            ],
             if (_reviewing) const Text('Đang chờ phản hồi thử…'),
             if (_reviewAttempt != null && !_busy && !_isPlayingUser)
               TextButton(

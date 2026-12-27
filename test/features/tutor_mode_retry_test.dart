@@ -637,4 +637,67 @@ void main() {
           30);
     });
   }
+
+  testWidgets('Expired materials grant is rechecked and keeps its draft',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('expired-materials-fixture');
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var allowed = true;
+    var probes = 0;
+    final calls = <String>[];
+    final gateway = AiGateway.forTesting(
+      userId: () => UserScope.instance.owner,
+      transport: (operation, input) async {
+        calls.add(operation);
+        return const AiGatewayReply(422, {});
+      },
+    );
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => AiTutorChatScreen(
+          ragAccessCheck: () async {
+            probes++;
+            return allowed;
+          },
+          testGateway: gateway,
+        ),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
+    final materials = find.byKey(const ValueKey('ai-tutor-mode-materials'));
+    final input = find.byType(TextField);
+    final submit = find.byKey(const ValueKey('ai-chat-submit'));
+    await tester.tap(materials);
+    await tester.pumpAndSettle();
+    await tester.enterText(input, 'Private materials question');
+    await tester.pumpAndSettle();
+    allowed = false;
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(calls, ['rag_chat']);
+    expect(probes, 2);
+    expect(tester.widget<TextField>(input).controller!.text,
+        'Private materials question');
+    expect(tester.widget<IconButton>(submit).onPressed, isNull);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    allowed = true;
+    final check = find.byTooltip('Kiểm tra quyền');
+    await tester.ensureVisible(check);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(probes, 3);
+    expect(calls, ['rag_chat']);
+    expect(tester.widget<IconButton>(submit).onPressed, isNotNull);
+    expect(tester.widget<TextField>(input).controller!.text,
+        'Private materials question');
+  });
 }

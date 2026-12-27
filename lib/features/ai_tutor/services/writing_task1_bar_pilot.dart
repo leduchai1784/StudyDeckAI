@@ -26,7 +26,7 @@ class WritingTask1BarSnapshot {
 
   static WritingTask1BarSnapshot? fromOriginalPrompt(WritingPrompt prompt) {
     final original = prompt.originalChart;
-    if (original == null || prompt.taskType != WritingTaskType.task1 ||
+    if (original is! WritingOriginalBarChart || prompt.taskType != WritingTaskType.task1 ||
         prompt.category != WritingCategory.barChart ||
         prompt.imageUrl?.trim().isNotEmpty == true ||
         prompt.id != WritingTask1BarPilot.promptId) {

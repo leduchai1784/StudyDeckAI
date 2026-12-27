@@ -52,9 +52,11 @@ class AiGateway {
     if (aiTutorPromptTooLong(text)) {
       throw const AiChatPromptTooLongException();
     }
+    final lease = UserScope.instance.capture();
     final client = SupabaseService.instance.client;
     final session = client.auth.currentSession;
-    if (session == null || session.isExpired) {
+    if (lease.owner == null || session == null || session.isExpired ||
+        session.user.id != lease.owner) {
       throw const AiException(AiErrorCode.unauthorized);
     }
     final history = <Map<String, String>>[];
@@ -82,6 +84,7 @@ class AiGateway {
     final requestId = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
     try {
+      lease.validate(writing: true);
       final reply = await client.functions.invoke(
           tutorGatewayFunction(operation, Uri.base), headers: {
         'Authorization': 'Bearer ${session.accessToken}'
@@ -94,13 +97,17 @@ class AiGateway {
           'history': history
         },
       });
+      lease.validate(writing: true);
       return AiGatewayReply(
           reply.status,
           reply.data is Map<String, dynamic>
               ? reply.data
               : <String, dynamic>{});
     } on FunctionException catch (error) {
+      if (!lease.isCurrent) throw const AiException(AiErrorCode.cancelled);
       return AiGatewayReply(error.status, const {});
+    } on UserScopeException {
+      throw const AiException(AiErrorCode.cancelled);
     }
   }
 

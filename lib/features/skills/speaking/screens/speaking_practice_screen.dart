@@ -13,6 +13,7 @@ import '../../../../core/storage/user_scope.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
+import '../services/speaking_text_assessment.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class SpeakingPracticeScreen extends StatefulWidget {
@@ -68,6 +69,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   int _prepRemaining = 60;
   final _answers =
       <int, ({String text, String? path, String? name, int seconds, bool imported})>{};
+  final _contentReviews = <int, SpeakingContentReview>{};
   // The legacy mixed practice route can carry Part 1, 2 and 3 questions
   // together under one topic. Inspect the actual prompts, never just its tag.
   bool get _isPart1 => widget.topic.questions.isNotEmpty &&
@@ -294,6 +296,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     setState(() {
       _sessionExpired = true;
       _answers.clear();
+      _contentReviews.clear();
       _inputController.clear();
       _userAudioPath = null;
       _userAudioFileName = null;
@@ -661,6 +664,14 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               textAlign: TextAlign.center),
           const Text('Không chấm điểm IELTS · Không đồng bộ tài khoản',
               textAlign: TextAlign.center),
+          if (_contentReviews.values.any((review) => review.isComplete)) ...[
+            const SizedBox(height: AppSpace.s8),
+            Text(
+              'Đã tự đánh giá nội dung ${_contentReviews.values.where((review) => review.isComplete).length}/${_answers.length} câu',
+              textAlign: TextAlign.center,
+              style: text.bodyMedium,
+            ),
+          ],
           const SizedBox(height: AppSpace.s20),
           Text('Xem lại câu trả lời', style: text.titleMedium),
           const SizedBox(height: AppSpace.s8),
@@ -710,6 +721,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       if (answer.path != null) 'Âm thanh',
       if (answer.text.isNotEmpty) 'Văn bản',
     ].join(' + ');
+    final review = _contentReviews[index];
+    final selfScore = review?.score;
+    final suffix = selfScore == null ? '' : ' · Tự đánh giá $selfScore/${review!.criteria.length}';
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s12),
       child: DecoratedBox(
@@ -725,7 +739,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                     : Icons.edit_note_rounded)
                 : null,
             title: Text(question.questionText),
-            subtitle: Text(cue ? 'Cue Card · $media' : 'Câu $partIndex · $media'),
+            subtitle: Text(cue ? 'Cue Card · $media$suffix' : 'Câu $partIndex · $media$suffix'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _openQuestion(index),
           ),
@@ -954,6 +968,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               if (_inputController.text.isNotEmpty) Text(_inputController.text),
               _buildUserAudioPlayer(),
               if (_recordingError != null) Text(_recordingError!),
+              const SizedBox(height: AppSpace.s8),
+              _buildContentReview(currentQ),
               if (currentQ.sampleAnswerBand8.trim().isNotEmpty) ...[
                 const SizedBox(height: AppSpace.s8),
                 Text('Câu trả lời tham khảo',
@@ -1169,6 +1185,82 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           : 'Đã có bản ghi âm · Có thể nghe lại';
     }
     return 'Ghi âm câu trả lời hoặc chọn tệp có sẵn.';
+  }
+
+  Widget _buildContentReview(SpeakingQuestion question) {
+    final index = _currentIndex;
+    final answer = _answers[index]!;
+    final review = _contentReviews.putIfAbsent(
+        index, () => SpeakingContentReview(question));
+    bool isCurrent() => _sessionCurrent && _reviewing &&
+        _currentIndex == index && identical(_contentReviews[index], review);
+    final evidence = SpeakingTextEvidence.observe(question, answer.text);
+    final text = Theme.of(context).textTheme;
+    final score = review.score;
+    return Container(
+      decoration: LearnHub.surface(context),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: ValueKey('speaking-content-review-$index'),
+          title: const Text('Tự đánh giá nội dung'),
+          subtitle: Text(score == null
+              ? '${review.answered}/${review.criteria.length} mục đã chọn'
+              : 'Tự đánh giá: $score/${review.criteria.length} mục đạt'),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (evidence != null) ...[
+              Text('Văn bản đã nhập: ${evidence.wordCount} từ (ước lượng)',
+                  style: text.bodyMedium),
+              if (evidence.vocabularyMatches.isNotEmpty)
+                Text('Từ gợi ý xuất hiện: ${evidence.vocabularyMatches.join(', ')}. '
+                    'Chỉ ghi nhận từ xuất hiện, không đánh giá cách dùng.'),
+            ],
+            const SizedBox(height: AppSpace.s8),
+            Text(
+                answer.path == null
+                    ? 'Đọc lại câu trả lời rồi tự chọn mức hoàn thành.'
+                    : 'Nghe lại bản ghi hoặc đọc văn bản rồi tự chọn. Ứng dụng không phân tích bản ghi.',
+                style: text.bodySmall),
+            const SizedBox(height: AppSpace.s8),
+            for (var i = 0; i < review.criteria.length; i++) ...[
+              Text(review.criteria[i], style: text.bodyMedium),
+              Wrap(
+                spacing: AppSpace.s8,
+                children: [
+                  ChoiceChip(
+                    key: ValueKey('speaking-content-yes-$i'),
+                    label: const Text('Đạt'),
+                    selected: review.choice(i) == true,
+                    onSelected: (_) {
+                      if (isCurrent()) {
+                        setState(() => review.select(i, true));
+                      }
+                    },
+                  ),
+                  ChoiceChip(
+                    key: ValueKey('speaking-content-no-$i'),
+                    label: const Text('Cần luyện'),
+                    selected: review.choice(i) == false,
+                    onSelected: (_) {
+                      if (isCurrent()) {
+                        setState(() => review.select(i, false));
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s8),
+            ],
+            const Text('Đây là kết quả tự đánh giá nội dung, không phải '
+                'điểm IELTS, phát âm, ngữ pháp hay độ trôi chảy.'),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildAnswerInput() {

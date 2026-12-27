@@ -57,6 +57,8 @@ void main() {
     final actual = WritingTask1BarSnapshot.fromOriginalPrompt(originalWritingTask1);
     expect(actual, isNotNull);
     expect(actual!.digest, WritingTask1BarPilot.originalChartDigest);
+    expect(WritingTask1BarSnapshot.fromOriginalPrompt(originalWritingTask1Table), isNull);
+    expect(WritingTask1BarSnapshot.fromOriginalPrompt(originalWritingTask1Line), isNull);
     expect(chart().digest, actual.digest);
     expect(chart(may: 391).digest, isNot(chart().digest));
     final fixture = WritingTask1BarPilot.fixture((_) async {

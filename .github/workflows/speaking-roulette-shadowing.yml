@@ -45,7 +45,7 @@ jobs:
             done
           done
           for width in 320 390; do
-            for frame in mic-error empty partial pilot-consent pilot-review; do
+            for frame in mic-error empty partial self-review pilot-consent pilot-review; do
               test -s "$SPEAKING_CAPTURE_DIR/$width-shadowing-$frame-fixture.png"
             done
           done

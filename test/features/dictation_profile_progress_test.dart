@@ -40,15 +40,18 @@ Future<String?> _raw() async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SupabaseClient client;
-  var requests = 0;
+  final requests = <Uri>[];
+  var profileEntry = false;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('dictation-progress-a');
-    requests = 0;
+    requests.clear();
+    profileEntry = false;
     client = SupabaseClient('https://dictation.invalid', 'fixture', httpClient:
-        MockClient((_) async {
-      requests++;
+        MockClient((request) async {
+      expect(request.method, 'GET');
+      requests.add(request.url);
       return http.Response('{}', 503);
     }));
     ListeningService.overrideForTesting = ListeningService(client: client);
@@ -57,7 +60,16 @@ void main() {
     ListeningService.overrideForTesting = null;
     UserScope.instance.selectForTesting(null);
     await client.dispose();
-    expect(requests, 0);
+    // The local Dictation count must never trigger its own catalog or sync.
+    // Only the separate current IPA metadata is attempted on Profile.
+    if (profileEntry) {
+      expect(requests, hasLength(1));
+      expect(requests.single.path, endsWith('/ipa_categories'));
+      expect(requests.single.queryParameters['select'], 'id,total_questions');
+      expect(requests.single.queryParameters['limit'], '65');
+    } else {
+      expect(requests, isEmpty);
+    }
   });
 
   test('retained full first-check receipts count each exercise once, not scores',
@@ -121,6 +133,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('Profile retained Dictation progress at $width dp',
         (tester) async {
+      profileEntry = true;
       await tester.runAsync(() async {
         await DictationScoreRepository().record(_score('one', 'exercise', 1));
       });

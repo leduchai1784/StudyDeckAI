@@ -1,0 +1,29 @@
+name: Speaking Gemini audio adapter
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/speaking-gemini-audio-contract.yml'
+      - 'tool/speaking-gemini-audio-isolated/**'
+      - 'tool/speaking-rubric-isolated/**'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tool/speaking-gemini-audio-isolated
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Cache pinned Deno
+        run: npm exec --yes --package=deno@2.5.6 -- deno --version
+      - name: Lint and typecheck transport
+        run: |
+          npm exec --offline --package=deno@2.5.6 -- deno lint *.ts
+          npm exec --offline --package=deno@2.5.6 -- deno check --no-remote *.ts
+      - name: Exercise existing handler and provider adapter together offline
+        run: npm exec --offline --package=deno@2.5.6 -- deno test --no-remote --deny-net --deny-env provider_test.ts ../speaking-rubric-isolated/handler_test.ts
