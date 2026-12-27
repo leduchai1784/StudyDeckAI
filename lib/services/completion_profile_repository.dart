@@ -27,46 +27,49 @@ class CompletionProfileRepository {
   }
 
   Future<ProfileCoverageEvidence> readWriting() => _safe(() async {
-    final receipts = await WritingOriginalCompletionRepository(lease: lease)
-        .read();
-    lease.validate(writing: true);
-    final historical = receipts.map((row) => row.promptId).toSet();
-    final current = currentOriginalWritingPromptFingerprints;
-    if (current.isEmpty ||
-        current.entries.any((entry) =>
-            entry.key.trim().isEmpty ||
-            entry.key != entry.key.trim() ||
-            !RegExp(r'^[a-f0-9]{64}
-    final currentIds = <String>{};
-    for (final row in receipts) {
-      if (current[row.promptId] != row.contentFingerprint) {
-        // A changed visual/prompt release is historical, not current completion.
-        return ProfileCoverageEvidence.count(historical.length);
-      }
-      currentIds.add(row.promptId);
-    }
-    return ProfileCoverageEvidence.count(currentIds.length, total: current.length);
-  });
+        final receipts = await WritingOriginalCompletionRepository(lease: lease)
+            .read();
+        lease.validate(writing: true);
+        final historical = receipts.map((row) => row.promptId).toSet();
+        final current = currentOriginalWritingPromptFingerprints;
+        final validDigest = RegExp(r'^[a-f0-9]{64}$');
+        if (current.isEmpty ||
+            current.entries.any((entry) =>
+                entry.key.trim().isEmpty ||
+                entry.key != entry.key.trim() ||
+                !validDigest.hasMatch(entry.value))) {
+          return ProfileCoverageEvidence.count(historical.length);
+        }
+        final currentIds = <String>{};
+        for (final row in receipts) {
+          if (current[row.promptId] != row.contentFingerprint) {
+            // A changed visual/prompt release is historical, not current.
+            return ProfileCoverageEvidence.count(historical.length);
+          }
+          currentIds.add(row.promptId);
+        }
+        return ProfileCoverageEvidence.count(
+            currentIds.length, total: current.length);
+      });
 
   Future<ProfileCoverageEvidence> readShadowing() => _safe(() async {
-    final store = ShadowingCompletionStore(expectedLease: lease);
-    try {
-      final current = await store.readVerifiedCurrentCoverage();
-      lease.validate(writing: true);
-      if (current != null) {
-        return ProfileCoverageEvidence.count(current.completed, total: current.total);
-      }
-    } on UserScopeException {
-      rethrow;
-    } catch (_) {
-      // A current manifest failure is not a reason to invent a denominator.
-      // Strict historical read below still surfaces malformed local receipts.
-    }
-    // Web recording is unsupported / source parity may be unresolved.
-    // The exact locally retained count remains separate from Speaking.
-    final historical = await store.readCompletedSentenceCount();
-    return ProfileCoverageEvidence.count(historical);
-  });
+        final store = ShadowingCompletionStore(expectedLease: lease);
+        try {
+          final current = await store.readVerifiedCurrentCoverage();
+          lease.validate(writing: true);
+          if (current != null) {
+            return ProfileCoverageEvidence.count(
+                current.completed, total: current.total);
+          }
+        } on UserScopeException {
+          rethrow;
+        } catch (_) {
+          // A manifest failure does not justify a denominator. The strict
+          // historical read below still surfaces malformed local receipts.
+        }
+        final historical = await store.readCompletedSentenceCount();
+        return ProfileCoverageEvidence.count(historical);
+      });
 
   Future<({
     ProfileCoverageEvidence overall,
@@ -89,8 +92,8 @@ class CompletionProfileRepository {
       final forecast = current?.forecast;
       final roulette = current?.roulette;
       if (forecast != null && roulette != null) {
-        // Both disjoint source cohorts are verified against their actual
-        // current source release. Only then measure the combined row.
+        // Both disjoint cohorts are verified against current source release.
+        // Only then measure the combined row.
         return (
           overall: ProfileCoverageEvidence.count(
             forecast.completed + roulette.completed,
@@ -104,12 +107,14 @@ class CompletionProfileRepository {
       lease.validate(writing: true);
       return (
         overall: ProfileCoverageEvidence.count(historical),
-        forecast: forecast == null ? null : ProfileCoverageEvidence.count(
-          forecast.completed, total: forecast.total,
-        ),
-        roulette: roulette == null ? null : ProfileCoverageEvidence.count(
-          roulette.completed, total: roulette.total,
-        ),
+        forecast: forecast == null
+            ? null
+            : ProfileCoverageEvidence.count(
+                forecast.completed, total: forecast.total),
+        roulette: roulette == null
+            ? null
+            : ProfileCoverageEvidence.count(
+                roulette.completed, total: roulette.total),
       );
     } on UserScopeException {
       rethrow;
@@ -122,56 +127,6 @@ class CompletionProfileRepository {
       );
     }
   }
-
-  Future<ProfileCoverageEvidence> _safe(
-      Future<ProfileCoverageEvidence> Function() read) async {
-    lease.validate(writing: true);
-    try {
-      final result = await read();
-      lease.validate(writing: true);
-      return result;
-    } on UserScopeException {
-      rethrow;
-    } catch (_) {
-      lease.validate(writing: true);
-      return const ProfileCoverageEvidence.readFailed();
-    }
-  }
-}
-).hasMatch(entry.value))) {
-      return ProfileCoverageEvidence.count(historical.length);
-    }
-    final currentIds = <String>{};
-    for (final row in receipts) {
-      if (current[row.promptId] != row.contentFingerprint) {
-        // A changed visual/prompt release is historical, not current completion.
-        return ProfileCoverageEvidence.count(historical.length);
-      }
-      currentIds.add(row.promptId);
-    }
-    return ProfileCoverageEvidence.count(currentIds.length, total: current.length);
-  });
-
-  Future<ProfileCoverageEvidence> readShadowing() => _safe(() async {
-    final store = ShadowingCompletionStore(scope: lease.scope, expectedLease: lease);
-    final current = await store.readVerifiedCurrentCoverage();
-    lease.validate(writing: true);
-    if (current != null) {
-      return ProfileCoverageEvidence.count(current.completed, total: current.total);
-    }
-    // Web recording is unsupported / source parity may be unresolved.
-    // The exact locally retained count remains separate from Speaking.
-    final historical = await store.readCompletedSentenceCount();
-    return ProfileCoverageEvidence.count(historical);
-  });
-
-  Future<ProfileCoverageEvidence> readSpeaking() => _safe(() async {
-    final store = SpeakingCompletionStore(scope: lease.scope, expectedLease: lease);
-    // Await actual API for verified current Forecast + Roulette cohorts.
-    final historical = await store.readCompletedPromptCount();
-    lease.validate(writing: true);
-    return ProfileCoverageEvidence.count(historical);
-  });
 
   Future<ProfileCoverageEvidence> _safe(
       Future<ProfileCoverageEvidence> Function() read) async {
