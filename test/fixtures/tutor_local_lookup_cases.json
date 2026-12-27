@@ -1,0 +1,373 @@
+{
+  "schemaVersion": "tutor-local-parity.v1",
+  "cases": [
+    {
+      "question": "Phân biệt Present Perfect và Past Simple.",
+      "expected": "sd-grammar-tense-01"
+    },
+    {
+      "question": "So sánh hiện tại hoàn thành với quá khứ đơn.",
+      "expected": "sd-grammar-tense-01"
+    },
+    {
+      "question": "Khi nào dùng Past Simple?",
+      "expected": "sd-grammar-tense-01"
+    },
+    {
+      "question": "Khi nào dùng Present Perfect?",
+      "expected": "sd-grammar-tense-01"
+    },
+    {
+      "question": "Khi nào dùng mạo từ a và an?",
+      "expected": "sd-grammar-articles-01"
+    },
+    {
+      "question": "Khi nào dùng mạo từ the?",
+      "expected": "sd-grammar-articles-01"
+    },
+    {
+      "question": "Phân biệt borrow và lend.",
+      "expected": "sd-vocab-contrast-01"
+    },
+    {
+      "question": "Khi nào dùng borrow?",
+      "expected": "sd-vocab-contrast-01"
+    },
+    {
+      "question": "Khi nào dùng lend?",
+      "expected": "sd-vocab-contrast-01"
+    },
+    {
+      "question": "Phân biệt danh từ đếm được và danh từ không đếm được.",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "How do I use a countable noun?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Can I say an advice?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Why is some equipment correct?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Much or many when talking about amounts?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "A few or a little, which should I use?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Why use pieces of advice?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Giải thích sự hòa hợp chủ ngữ và động từ.",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "How does subject–verb agreement work?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Chia động từ ngôi thứ ba số ít.",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Which is correct, he go or he goes?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Why does Linh check the schedule rather than checks?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Is the box of pencils is on the shelf correct?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Does goes or does go, which is correct?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Phân biệt make và do.",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Make vs do collocations.",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Do homework or make homework?",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Why use make progress?",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Which is right: do a decision or make a decision?",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Giải thích cụm từ make a plan.",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Can I say do the dishes?",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Giải thích câu điều kiện loại ba.",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "When should I use the third conditional?",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "Câu điều kiện loại 3 dùng if had V3 như thế nào?",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "Diễn tả giả định trái với quá khứ.",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "What does if + had + past participle mean?",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "What is the unreal past condition?",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "Is 'If I had studied, I would have passed' correct?",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "Past Simple và borrow?",
+      "expected": null
+    },
+    {
+      "question": "Mạo từ cho danh từ không đếm được?",
+      "expected": null
+    },
+    {
+      "question": "Sự hòa hợp chủ ngữ động từ và câu điều kiện loại ba?",
+      "expected": null
+    },
+    {
+      "question": "How to use make and do and borrow?",
+      "expected": null
+    },
+    {
+      "question": "Which is correct: an advice and a university?",
+      "expected": null
+    },
+    {
+      "question": "Third conditional and Present Perfect.",
+      "expected": null
+    },
+    {
+      "question": "Why use he goes and make a decision?",
+      "expected": null
+    },
+    {
+      "question": "Explain have/has + V3 and would have + past participle.",
+      "expected": null
+    },
+    {
+      "question": "Giải thích câu bị động.",
+      "expected": null
+    },
+    {
+      "question": "How to report direct speech?",
+      "expected": null
+    },
+    {
+      "question": "Help me make a plan for my weekend.",
+      "expected": null
+    },
+    {
+      "question": "Please do the dishes.",
+      "expected": null
+    },
+    {
+      "question": "I can make do with a small budget.",
+      "expected": null
+    },
+    {
+      "question": "A few chairs are available at the cafe.",
+      "expected": null
+    },
+    {
+      "question": "He goes to the station every morning.",
+      "expected": null
+    },
+    {
+      "question": "If I had time, I would travel.",
+      "expected": null
+    },
+    {
+      "question": "An English article about football.",
+      "expected": null
+    },
+    {
+      "question": "Tell me about university admissions.",
+      "expected": null
+    },
+    {
+      "question": "Please give me some information about bus fares.",
+      "expected": null
+    },
+    {
+      "question": "Translate a paragraph about cats.",
+      "expected": null
+    },
+    {
+      "question": "Is informations correct?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Can I say much chairs?",
+      "expected": null
+    },
+    {
+      "question": "How to count a piece of advice?",
+      "expected": null
+    },
+    {
+      "question": "Why she go to school?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Does her friend watches TV? Is it correct?",
+      "expected": null
+    },
+    {
+      "question": "Chia động từ theo chủ ngữ số nhiều ra sao?",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "Do homework có đúng không?",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Should I say do exercises?",
+      "expected": null
+    },
+    {
+      "question": "Vì sao nói make a decision?",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "If he had left early, he would have arrived; is this correct?",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "Điều kiện không có thật trong quá khứ viết thế nào?",
+      "expected": null
+    },
+    {
+      "question": "Conditional type 3 with could have.",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "He goes to work daily.",
+      "expected": null
+    },
+    {
+      "question": "What is the third condition in my contract?",
+      "expected": null
+    },
+    {
+      "question": "I did homework yesterday.",
+      "expected": null
+    },
+    {
+      "question": "Advice for my trip?",
+      "expected": null
+    },
+    {
+      "question": "Use make do strategy in finance.",
+      "expected": null
+    },
+    {
+      "question": "Countable noun and subject verb agreement?",
+      "expected": null
+    },
+    {
+      "question": "Which is correct: make a plan and an advice?",
+      "expected": null
+    },
+    {
+      "question": "Past Simple and if had V3?",
+      "expected": null
+    },
+    {
+      "question": "What are countable nouns?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "What are uncountable nouns?",
+      "expected": "sd-grammar-countable-01"
+    },
+    {
+      "question": "Countable nouns and the definite article?",
+      "expected": null
+    },
+    {
+      "question": "PHÂN BIỆT MAKE VÀ DO",
+      "expected": "sd-vocab-make-do-01"
+    },
+    {
+      "question": "Giải thích câu điều kiện loại ba.",
+      "expected": "sd-grammar-third-conditional-01"
+    },
+    {
+      "question": "SUBJECT–VERB AGREEMENT",
+      "expected": "sd-grammar-agreement-01"
+    },
+    {
+      "question": "😀 Present Perfect / Past Simple!",
+      "expected": "sd-grammar-tense-01"
+    },
+    {
+      "question": "MẠO TỪ a/an/the?",
+      "expected": "sd-grammar-articles-01"
+    },
+    {
+      "question": "Borrow‑lend khác nhau như nào?",
+      "expected": "sd-vocab-contrast-01"
+    },
+    {
+      "question": "What is borrower's bank?",
+      "expected": null
+    },
+    {
+      "question": "Why should I use make do with...",
+      "expected": null
+    },
+    {
+      "question": "Khi nào dùng café?",
+      "expected": null
+    },
+    {
+      "question": "Câu điều kiện loại ba + danh từ đếm được?",
+      "expected": null
+    },
+    {
+      "question": "Ｐａｓｔ Ｓｉｍｐｌｅ",
+      "expected": null
+    },
+    {
+      "question": "",
+      "expected": null
+    }
+  ]
+}
