@@ -145,8 +145,8 @@ void main() {
 
         final tts=TtsService();
         await tester.runAsync(() async {
-          await tts.trySetVoice(TtsVoice.uk);
-          await tts.trySetWordSource(VocabularyWordSource.device);
+          expect(await tts.trySetVoice(TtsVoice.uk),isTrue);
+          expect(await tts.trySetWordSource(VocabularyWordSource.device),isTrue);
         });
         UserScope.instance.selectForTesting('vocabulary-audio-retry-owner');
         final topic=_topic(preview:false);
@@ -182,29 +182,33 @@ void main() {
           throw StateError('Expected checked device failure with explicit alternative');
         }
 
-        final old=await request(101);
-        final latest=await request(102,previous:old);
-        final stops=nativeCalls.where((call)=>call.method=='stop').length;
-        old.onPressed(); // delayed tap from the retired school feedback
-        for (var i=0;i<5;i++) { await advance(); }
-        expect(nativeCalls.where((call)=>call.method=='stop'),hasLength(stops));
-        expect(byteCalls,isEmpty);
-
-        latest.onPressed(); // current, deliberate one-time US alternative
-        for (var i=0;i<60 && byteCalls.isEmpty;i++) { await advance(); }
-        expect(byteCalls,hasLength(1));
-        final args=byteCalls.single.arguments as Map;
-        expect(sha256.convert(args['bytes'] as Uint8List).toString(),
-            '4764b7098485e866582fbca7601eab0c630f85ec743faaa495f8d663b6ac45e0');
-        for (var i=0;i<60 && find.text('Giọng tổng hợp Mỹ (StudyDeck)').evaluate().isEmpty;i++) {
-          await advance();
+        try {
+          final old=await request(101);
+          final latest=await request(102,previous:old);
+          final stops=nativeCalls.where((call)=>call.method=='stop').length;
+          old.onPressed(); // delayed tap from the retired school feedback
+          for (var i=0;i<5;i++) { await advance(); }
+          expect(nativeCalls.where((call)=>call.method=='stop'),hasLength(stops));
+          expect(byteCalls,isEmpty);
+  
+          latest.onPressed(); // current, deliberate one-time US alternative
+          for (var i=0;i<60 && byteCalls.isEmpty;i++) { await advance(); }
+          expect(byteCalls,hasLength(1));
+          final args=byteCalls.single.arguments as Map;
+          expect(sha256.convert(args['bytes'] as Uint8List).toString(),
+              '4764b7098485e866582fbca7601eab0c630f85ec743faaa495f8d663b6ac45e0');
+          for (var i=0;i<60 && find.text('Giọng tổng hợp Mỹ (StudyDeck)').evaluate().isEmpty;i++) {
+            await advance();
+          }
+          expect(find.text('Giọng tổng hợp Mỹ (StudyDeck)'),findsOneWidget);
+          expect(tts.voice,TtsVoice.uk);
+          expect(tts.wordSource,VocabularyWordSource.device);
+          expect(tester.takeException(),isNull);
+        } finally {
+          await tester.runAsync(tts.stop);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.runAsync(tts.stop);
         }
-        expect(find.text('Giọng tổng hợp Mỹ (StudyDeck)'),findsOneWidget);
-        expect(tts.voice,TtsVoice.uk);
-        expect(tts.wordSource,VocabularyWordSource.device);
-        expect(tester.takeException(),isNull);
-        await tester.runAsync(tts.stop);
-        await tester.pumpWidget(const SizedBox.shrink());
       });
     }
   }
