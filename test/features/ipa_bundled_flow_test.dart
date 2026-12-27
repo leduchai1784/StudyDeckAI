@@ -321,6 +321,18 @@ void main() {
         expect(progress.attempts.single.selectedWord, isNull);
         player.finish();
         await tester.pumpAndSettle();
+        if (i == 0) {
+          // A previously heard stored clip cannot unlock a changed device
+          // source or certify this mixed attempt as uniform device audio.
+          await tap(tester, find.byTooltip('Giọng đọc'));
+          await tap(tester, find.text(TtsVoice.uk.label));
+          await tap(tester, choice(q.targetWord));
+          expect(progress.attempts.single.selectedWord, isNull);
+          deviceSucceeds = true;
+          await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+          deviceSucceeds = false;
+          expect(deviceCalls, hasLength(deviceBefore + 1));
+        }
       } else {
         expect(find.text(IpaBundledCatalog.partialSourceLabel), findsNothing);
         await tap(tester, find.text(TtsVoice.uk.label));
@@ -338,7 +350,7 @@ void main() {
       await tap(tester, choice(q.targetWord));
       expect(progress.attempts.single.answers[q.id], q.targetWord);
       await tap(tester, find.text(i == 9 ? 'Xem kết quả' : 'Câu tiếp theo'));
-      expect(deviceCalls, hasLength(deviceBefore + (available ? 0 : 2)),
+      expect(deviceCalls, hasLength(deviceBefore + (available ? (i == 0 ? 1 : 0) : 2)),
           reason: 'Partial source transition never auto-substitutes device');
     }
     expect(progress.attempts.single.completed, isTrue);

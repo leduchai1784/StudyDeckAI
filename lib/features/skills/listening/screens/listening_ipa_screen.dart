@@ -607,7 +607,12 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   String? _currentFingerprint(IpaPracticeAttempt attempt) {
     final pair = _pair;
-    if (pair == null || _usesStored) return null;
+    // Partial source exposure is not persisted per listen. Even an answer
+    // replayed with device TTS after stored audio (or after a restart) must
+    // not become a uniform-device scoring snapshot.
+    if (pair == null || _usesStored || IpaBundledCatalog.hasPartialSource(pair)) {
+      return null;
+    }
     return ipaScoringContentFingerprint(
       pair, attempt, locale: _tts.voice.locale,
       rate: _tts.speechRate, browserTts: kIsWeb,
