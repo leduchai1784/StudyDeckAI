@@ -219,4 +219,32 @@ void main() {
       });
     }
   }
+  testWidgets('account change masks original Grammar submit dialog', (tester) async {
+    final scope = UserScope.forTesting()..selectForTesting('a');
+    addTearDown(scope.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: GrammarOriginalPracticeScreen(
+        lessonId: lesson,
+        sectionId: section,
+        title: 'Word Forms',
+        lease: scope.capture(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Câu tiếp'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nộp bài'));
+    await tester.pumpAndSettle();
+    expect(find.text('Còn 2 câu bỏ trống.'), findsOneWidget);
+    scope.selectForTesting('b');
+    await tester.pumpAndSettle();
+    expect(find.text('Còn 2 câu bỏ trống.'), findsNothing);
+    expect(find.text('Phiên học đã đổi tài khoản.'), findsOneWidget);
+    expect(await GrammarOriginalReceipts(scope: scope).read(), isEmpty);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tài khoản đã thay đổi. Hãy mở lại bài.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }

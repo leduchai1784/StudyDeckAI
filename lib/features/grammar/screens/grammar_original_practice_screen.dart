@@ -56,7 +56,13 @@ class _GrammarOriginalPracticeScreenState
       if (blank != 0) {
         final yes = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => ListenableBuilder(
+            listenable: widget.lease.scope,
+            builder: (context, _) => !_current ? AlertDialog(
+              title: const Text('Phiên học đã đổi tài khoản.'),
+              actions: [TextButton(onPressed: () => Navigator.pop(context),
+                  child: const Text('Đóng'))],
+            ) : AlertDialog(
             title: const Text('Nộp bài luyện?'),
             content: Text('Còn $blank câu bỏ trống.'),
             actions: [
@@ -65,7 +71,7 @@ class _GrammarOriginalPracticeScreenState
               TextButton(onPressed: () => Navigator.pop(context, true),
                   child: const Text('Nộp bài')),
             ],
-          ),
+          )),
         );
         if (yes != true) return;
       }
