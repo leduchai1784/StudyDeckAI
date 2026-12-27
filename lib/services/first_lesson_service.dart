@@ -9,7 +9,6 @@ import '../features/skills/writing/models/writing_model.dart';
 import 'cloud_learning_catalog.dart';
 import 'listening_service.dart';
 import 'practice_review_deadline.dart';
-import 'reading_catalog_service.dart';
 
 class FirstLessonSuggestion {
   const FirstLessonSuggestion(
@@ -108,14 +107,15 @@ class FirstLessonService {
         }
         return null;
       case PracticePriority.reading:
-        final rows = await ReadingCatalogService().listTests();
-        if (rows.isEmpty) return null;
-        final lesson = rows.first;
+        // The imported Cambridge list is a preview directory, not proof that
+        // its first item can actually be graded. This independently authored
+        // six-question practice has exact in-app keys and no Cloud dependency.
+        // Its question count is factual; no duration or proficiency is inferred.
         return FirstLessonSuggestion(
-            id: lesson.id,
-            title: lesson.title,
-            route: Uri(path: '/reading', queryParameters: {'test': lesson.id})
-                .toString());
+            id: 'studydeck-reading-quick-v1',
+            title: 'Luyện đọc StudyDeck · 6 câu',
+            route: '/reading/studydeck-practice',
+            extra: UserScope.instance.capture());
       case PracticePriority.listening:
         final rows = await ListeningService.effective.fetchTests();
         if (rows.isEmpty) return null;
