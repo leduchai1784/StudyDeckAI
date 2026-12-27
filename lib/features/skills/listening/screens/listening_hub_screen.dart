@@ -8,6 +8,7 @@ import '../../../../services/listening_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
+import '../data/listening_original_practice.dart';
 import '../models/listening_test_model.dart';
 import 'cambridge_tests_list_screen.dart';
 import 'listening_test_screen.dart';
@@ -91,7 +92,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
     }
   }
 
-  Future<void> _openOriginal() async {
+  Future<void> _openOriginal(String sourceId) async {
     if (_openingVolume) return;
     _openingVolume = true;
     FocusScope.of(context).unfocus();
@@ -102,6 +103,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
         builder: (_) => ListeningTestScreen.original(
           launchLease: lease,
           speechFactory: widget.originalSpeechFactory,
+          sourceId: sourceId,
         ),
       ));
     } finally {
@@ -109,10 +111,10 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
     }
   }
 
-  bool get _matchesOriginal {
+  bool _matchesOriginal(String sourceId) {
     final query = _search.text.trim().toLowerCase();
-    return query.isEmpty ||
-        'luyện nghe studydeck 40 câu bản đọc máy'.contains(query);
+    final title = ListeningOriginalPractice.sourceTitles[sourceId]!.toLowerCase();
+    return query.isEmpty || '$title 40 câu bản đọc máy'.contains(query);
   }
 
   @override
@@ -169,17 +171,20 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (_matchesOriginal) ...[
-                  HubTile(
-                    key: const ValueKey('listening-studydeck-original'),
-                    icon: Icons.headphones_rounded,
-                    title: 'Luyện nghe StudyDeck',
-                    description: '4 Part · 40 câu có chấm · Bản đọc máy',
-                    tint: LearnHub.sky,
-                    onTap: _openOriginal,
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                for (final sourceId in ListeningOriginalPractice.sourceTitles.keys)
+                  if (_matchesOriginal(sourceId)) ...[
+                    HubTile(
+                      key: ValueKey(sourceId == ListeningOriginalPractice.id
+                          ? 'listening-studydeck-original'
+                          : 'listening-studydeck-original-02'),
+                      icon: Icons.headphones_rounded,
+                      title: ListeningOriginalPractice.sourceTitles[sourceId]!,
+                      description: '4 Part · 40 câu có chấm · Bản đọc máy',
+                      tint: LearnHub.sky,
+                      onTap: () => _openOriginal(sourceId),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 Text('Đề thi Cambridge',
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 12),

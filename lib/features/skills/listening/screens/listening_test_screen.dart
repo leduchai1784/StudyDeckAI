@@ -145,8 +145,9 @@ class ListeningTestScreen extends StatefulWidget {
     super.key,
     this.launchLease,
     this.speechFactory,
-  }) : test = ListeningOriginalPractice.test,
-       approvedMachineTranscripts = ListeningOriginalPractice.machineTranscripts,
+    String sourceId = ListeningOriginalPractice.id,
+  }) : test = ListeningOriginalPractice.requireSource(sourceId),
+       approvedMachineTranscripts = ListeningOriginalPractice.transcriptsForSource(sourceId),
        targetPartNumber = null,
        isRealTest = false,
        audioFactory = null,
@@ -191,11 +192,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   bool get _current => mounted && _lease.isCurrent;
   bool get _isOriginal => widget._originalPractice &&
-      identical(widget.test, ListeningOriginalPractice.test);
+      ListeningOriginalPractice.isCanonical(widget.test);
   bool get _canAnswer => _current && !_submitting && _receipt == null &&
       (!_isOriginal || _heardParts.contains(_part) || _playing);
   bool get _canSubmit => _current && _isOriginal &&
-      _heardParts.length == ListeningOriginalPractice.test.sections.length &&
+      _heardParts.length == _test.sections.length &&
       !_submitting && _receipt == null;
   ListeningSection get _section => _test.sections[_part];
 
@@ -647,7 +648,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     setState(() => _submitting = true);
     FocusManager.instance.primaryFocus?.unfocus();
     try {
-      final blank = ListeningOriginalPractice.total - _answered;
+      final blank = _test.totalQuestions - _answered;
       if (blank > 0) {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -665,8 +666,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         if (confirmed != true) return;
       }
       if (!_current) return;
-      final items = ListeningOriginalPractice.grade(_answers);
-      final receipt = ListeningOriginalReceipt.fromItems(items);
+      final items = ListeningOriginalPractice.grade(_answers, sourceId: _test.id);
+      final receipt = ListeningOriginalReceipt.fromItems(items, sourceId: _test.id);
       _invalidateMedia();
       setState(() {
         _submittedItems = items;
@@ -820,7 +821,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         _player(),
         if (_isOriginal) ...[
           const SizedBox(height: 4),
-          Text('Đã nghe trọn vẹn ${_heardParts.length}/4 Part',
+          Text('Đã nghe trọn vẹn ${_heardParts.length}/${_test.sections.length} Part',
               key: const ValueKey('original-listening-heard')),
           if (!_heardParts.contains(_part) && !_playing)
             const Text('Nghe bản đọc máy trước khi trả lời.'),
