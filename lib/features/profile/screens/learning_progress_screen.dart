@@ -153,6 +153,11 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                   data.originalPractice[OriginalPracticeSection.reading] ??
                       const ProfileCoverageEvidence.notTracked(),
                   unitLabel: 'câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
+              _ProgressRow.original('Reading 15 câu', Icons.chrome_reader_mode_outlined,
+                  LearningArea.reading,
+                  data.originalPractice[OriginalPracticeSection.readingTyped] ??
+                      const ProfileCoverageEvidence.notTracked(),
+                  unitLabel: 'câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
               _ProgressRow.original('Listening tự luyện', Icons.headphones_outlined,
                   LearningArea.listening,
                   data.originalPractice[OriginalPracticeSection.listening] ??
@@ -163,10 +168,14 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                   data.originalPractice[OriginalPracticeSection.grammar] ??
                       const ProfileCoverageEvidence.notTracked(),
                   unitLabel: 'phần đã làm đủ câu'),
-              if (data.completion case final completion?)
+              if (data.completion case final completion?) ...[
+                _ProgressRow.original('Speaking tự luyện', Icons.mic_none_outlined,
+                    LearningArea.speaking, completion.starter,
+                    unitLabel: 'câu trả lời StudyDeck đã xác nhận trên thiết bị'),
                 _ProgressRow.original('Writing tự luyện', Icons.edit_note_outlined,
                     LearningArea.writing, completion.writing,
                     unitLabel: 'đề đã xác nhận hoàn thành trên thiết bị'),
+              ],
             ]),
           ],
           if (data.sections.values.any((progress) =>

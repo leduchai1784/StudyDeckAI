@@ -32,6 +32,7 @@ enum RetainedSource {
   grammar,
   ipa,
   readingOriginal,
+  readingTypedOriginal,
   listeningOriginal,
   grammarOriginal;
 
@@ -96,10 +97,12 @@ enum RetainedSource {
             ),
         ];
       case readingOriginal:
+      case readingTypedOriginal:
       case listeningOriginal:
       case grammarOriginal:
         final section = switch (this) {
           RetainedSource.readingOriginal => OriginalPracticeSection.reading,
+          RetainedSource.readingTypedOriginal => OriginalPracticeSection.readingTyped,
           RetainedSource.listeningOriginal => OriginalPracticeSection.listening,
           RetainedSource.grammarOriginal => OriginalPracticeSection.grammar,
           _ => throw StateError('Not an original-practice source'),

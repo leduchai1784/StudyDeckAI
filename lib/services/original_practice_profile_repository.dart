@@ -2,9 +2,11 @@ import '../core/storage/user_scope.dart';
 import '../models/roadmap_section_progress.dart';
 import 'grammar_original_receipts.dart';
 import 'reading_original_receipts.dart';
+import 'reading_typed_original_receipts.dart';
 import '../features/grammar/data/grammar_original_practice.dart';
 import '../features/skills/listening/data/listening_original_practice.dart';
 import '../features/skills/reading/data/reading_original_practice.dart';
+import '../features/skills/reading/data/reading_typed_original_practice.dart';
 
 /// A private local result projection; never carries answer text or option IDs.
 class OriginalPracticeScoreEntry {
@@ -66,6 +68,19 @@ class OriginalPracticeProfileRepository {
             wrong: row.wrong,
             blank: row.blank,
             total: row.total,
+          ));
+        }
+        break;
+      case OriginalPracticeSection.readingTyped:
+        final typed = await ReadingTypedOriginalReceipts(scope: lease.scope).read();
+        for (final row in typed) {
+          entries.add(OriginalPracticeScoreEntry(
+            date: row.receivedAt,
+            correct: row.correct,
+            wrong: row.wrong,
+            blank: row.blank,
+            total: row.total,
+            label: ReadingTypedOriginalPractice.title,
           ));
         }
         break;
@@ -153,6 +168,16 @@ class OriginalPracticeProfileRepository {
         return ProfileCoverageEvidence.count(
           answered,
           total: ReadingOriginalExtended.questions.length,
+        );
+      case OriginalPracticeSection.readingTyped:
+        final typed = await ReadingTypedOriginalReceipts(scope: lease.scope).read();
+        lease.validate(writing: true);
+        var mostAnswered = 0;
+        for (final receipt in typed) {
+          if (receipt.answered > mostAnswered) mostAnswered = receipt.answered;
+        }
+        return ProfileCoverageEvidence.count(
+          mostAnswered, total: ReadingTypedOriginalPractice.questions.length,
         );
       case OriginalPracticeSection.listening:
         final receipts = await _listeningReceipts();

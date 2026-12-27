@@ -14,11 +14,13 @@ on:
       - 'lib/features/skills/reading/**'
       - 'lib/services/assessment_service.dart'
       - 'lib/services/reading_original_receipts.dart'
+      - 'lib/services/reading_typed_original_receipts.dart'
       - 'test/features/reading_server_practice_flow_test.dart'
       - 'test/features/cloud_reading_screen_test.dart'
       - 'test/features/reading_flow_test.dart'
       - 'test/features/reading_original_practice_test.dart'
       - 'test/features/reading_original_extended_test.dart'
+      - 'test/features/reading_typed_original_test.dart'
       - 'test/features/reading_full_exam_test.dart'
       - 'test/features/reading_scored_launch_test.dart'
       - 'test/unit/assessment_service_test.dart'
@@ -61,6 +63,26 @@ jobs:
       - run: flutter test --no-pub test/features/reading_qa_entry_test.dart test/features/reading_server_practice_flow_test.dart test/features/cloud_reading_screen_test.dart test/features/reading_flow_test.dart test/unit/assessment_service_test.dart
       - name: Exercise original practice from Reading catalog
         run: flutter test --no-pub test/features/reading_original_practice_test.dart test/features/reading_full_exam_test.dart test/features/reading_scored_launch_test.dart
+      - name: Exercise new exact typed original Reading catalogue
+        run: |
+          flutter analyze --no-pub lib/features/skills/reading/data/reading_typed_original_practice.dart lib/services/reading_typed_original_receipts.dart lib/features/skills/reading/screens/reading_typed_original_screen.dart lib/features/skills/reading/screens/cloud_reading_screen.dart test/features/reading_typed_original_test.dart
+          flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/reading_typed_original_test.dart
+      - name: Verify typed Reading fixture screenshots
+        run: |
+          for width in 320 390; do
+            for theme in light dark; do
+              for frame in passage heading typed-keyboard result review; do
+                test -s "/tmp/studydeck-reading-typed/$width-$theme-$frame.png"
+              done
+            done
+          done
+      - name: Upload typed original Reading screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reading-typed-original-fixture-${{ github.event.pull_request.head.sha }}
+          path: /tmp/studydeck-reading-typed/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Exercise exact original 40-question practice and capture app fixture
         run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/reading_original_extended_test.dart
       - name: Verify original Reading fixture screenshots

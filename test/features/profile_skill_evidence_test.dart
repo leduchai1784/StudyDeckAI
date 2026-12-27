@@ -308,9 +308,10 @@ void main() {
       expect(find.textContaining('không phải điểm Nói'), findsOneWidget);
       expectRow('Đọc · Cambridge 15 Test 3', 'Chưa có điểm');
       expectRow('Reading tự luyện StudyDeck', 'Chưa có điểm');
+      expectRow('Reading 15 câu StudyDeck', 'Chưa có điểm');
       expectRow('Listening tự luyện StudyDeck', 'Chưa có điểm');
       expectRow('Ngữ pháp tự luyện StudyDeck', 'Chưa có điểm');
-      expect(find.text('Chưa có điểm'), findsNWidgets(7));
+      expect(find.text('Chưa có điểm'), findsNWidgets(8));
       expect(ipaRequests, isEmpty);
       expect(find.textContaining('không quy đổi thành Band IELTS'), findsOneWidget);
       expect(requests.every((uri) =>
@@ -400,9 +401,10 @@ void main() {
       expectRow('Từ vựng IELTS', 'Chưa có điểm');
       expectRow('Đọc · Cambridge 15 Test 3', 'Chưa có điểm');
       expectRow('Reading tự luyện StudyDeck', 'Chưa có điểm');
+      expectRow('Reading 15 câu StudyDeck', 'Chưa có điểm');
       expectRow('Listening tự luyện StudyDeck', 'Chưa có điểm');
       expectRow('Ngữ pháp tự luyện StudyDeck', 'Chưa có điểm');
-      expect(find.text('Chưa có điểm'), findsNWidgets(14));
+      expect(find.text('Chưa có điểm'), findsNWidgets(15));
       expect(ipaRequests, isEmpty);
       expect(tester.takeException(), isNull);
     });
