@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'tool/dictation_browser_bundled_audio_test.dart'
+      - 'tool/dictation_browser_media_fixture.dart'
+      - 'tool/check_dictation_real_chrome.mjs'
       - '.github/workflows/dictation-real-chrome-media.yml'
       - 'lib/features/skills/listening/data/dictation_original_practice.dart'
       - 'lib/features/skills/listening/screens/listening_dictation_screen.dart'
@@ -38,5 +39,5 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Actual Chrome audio playback (no media mocks)
         run: |
-          cp tool/dictation_browser_bundled_audio_test.dart test/dictation_browser_bundled_audio_chrome_test.dart
-          flutter test --no-pub --platform chrome test/dictation_browser_bundled_audio_chrome_test.dart
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --target tool/dictation_browser_media_fixture.dart
+          node tool/check_dictation_real_chrome.mjs
