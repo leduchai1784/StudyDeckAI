@@ -130,6 +130,28 @@ class WritingAiBrainstorm {
   });
 }
 
+/// Typed local chart content. Never inferred from an external image URL.
+class WritingChartPoint {
+  final String label;
+  final int value;
+
+  const WritingChartPoint(this.label, this.value);
+}
+
+class WritingOriginalBarChart {
+  final String title;
+  final String unit;
+  final int maximum;
+  final List<WritingChartPoint> points;
+
+  const WritingOriginalBarChart({
+    required this.title,
+    required this.unit,
+    required this.maximum,
+    required this.points,
+  });
+}
+
 class WritingPrompt {
   final String id;
   final WritingTaskType taskType;
@@ -138,6 +160,11 @@ class WritingPrompt {
   final String title;
   final String promptText;
   final String? imageUrl;
+  // Only bundled, authored content can provide a verified visual here.
+  final WritingOriginalBarChart? originalChart;
+
+  bool get isPreviewOnly =>
+      taskType == WritingTaskType.task1 && originalChart == null;
   final int minWords;
   final int timeMinutes;
   final String targetBand;
@@ -154,6 +181,7 @@ class WritingPrompt {
     required this.title,
     required this.promptText,
     this.imageUrl,
+    this.originalChart,
     this.minWords = 250,
     this.timeMinutes = 40,
     this.targetBand = 'Band 7.5+',

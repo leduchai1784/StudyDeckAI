@@ -4,6 +4,7 @@ import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../data/writing_catalog_repository.dart';
+import '../data/writing_original_task1.dart';
 import '../models/writing_model.dart';
 import 'writing_practice_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -116,7 +117,15 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
           WritingCatalogRepository.instance.getPrompts)();
       if (mounted) {
         setState(() {
-          _prompts = prompts;
+          // The bundled original practice has its own reserved identity.
+          final local = widget.loadPrompts == null
+              ? originalWritingTask1Prompts
+              : const <WritingPrompt>[];
+          final localIds = local.map((prompt) => prompt.id).toSet();
+          _prompts = [
+            ...prompts.where((prompt) => !localIds.contains(prompt.id)),
+            ...local,
+          ];
           _loading = false;
         });
       }
@@ -124,6 +133,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
       if (mounted) {
         setState(() {
           _failed = true;
+          // Do not silently substitute fixtures for failed remote content.
+          // The separately labelled, authored exercise is local and playable.
+          _prompts = widget.loadPrompts == null
+              ? originalWritingTask1Prompts
+              : const <WritingPrompt>[];
           _loading = false;
         });
       }
@@ -200,7 +214,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
       ),
       body: _loading
           ? const Center(child: CustomLoading())
-          : _failed
+          : _failed && _prompts.isEmpty
               ? Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text('Chưa tải được đề Writing.'),
@@ -212,6 +226,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (_failed) ...[
+                        const Text('Chưa tải được đề Writing trực tuyến. '
+                            'Bạn vẫn có thể luyện đề StudyDeck biên soạn.'),
+                        TextButton(onPressed: _load, child: const Text('Thử lại')),
+                      ],
                       // 1. Main Tab Switcher
                       Container(
                         key: const ValueKey('writing-task-tabs-track'),
@@ -445,9 +464,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   Widget _buildPromptCard(WritingPrompt prompt) {
     final colors = AppColors.of(context);
     Color tagBg = colors.primaryContainer;
-    final preview =
-        prompt.taskType == WritingTaskType.task1 &&
-        (prompt.imageUrl?.trim().isEmpty ?? true);
+    final preview = prompt.isPreviewOnly;
+    final original = prompt.originalChart != null;
     final hasDraft = !preview &&
         _draftGeneration == UserScope.instance.generation &&
         (_drafts[prompt.id]?.trim().isNotEmpty ?? false);
@@ -541,6 +559,11 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                     height: 1.35,
                   ),
             ),
+            if (original)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Đề luyện tập do StudyDeck biên soạn · Số liệu minh họa'),
+              ),
             if (preview)
               const Padding(
                   padding: EdgeInsets.only(top: 8),
@@ -584,7 +607,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   icon: Icon(preview ? Icons.visibility_outlined : Icons.edit_rounded,
                       size: AppDimensions.iconExtraSmall, color: colors.onPrimary),
                   label: Text(
-                    preview ? 'Xem trước' : 'Vào viết bài',
+                    preview
+                        ? 'Xem trước'
+                        : (original ? 'Luyện Task 1' : 'Vào viết bài'),
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         color: colors.onPrimary, fontWeight: FontWeight.bold),
                   ),
