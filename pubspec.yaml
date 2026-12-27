@@ -80,6 +80,8 @@ flutter:
     - assets/icons/
     - assets/animations/
     - assets/audio/
+    - assets/audio/listening_original/v1/
+    - assets/audio/listening_original/v2/
     # Exam keys remain in the repository for tooling; never bundle them in app.
     - assets/data/eduwords.json
     - assets/data/ielts_topics.json

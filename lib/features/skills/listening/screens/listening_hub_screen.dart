@@ -14,10 +14,12 @@ import 'cambridge_tests_list_screen.dart';
 import 'listening_test_screen.dart';
 
 class ListeningHubScreen extends StatefulWidget {
-  const ListeningHubScreen({super.key, this.originalSpeechFactory});
+  const ListeningHubScreen({super.key, this.originalSpeechFactory,
+    this.originalAudioFactory});
 
   /// Injectable media boundary used for deterministic widget checks.
   final ListeningReferenceSpeech Function()? originalSpeechFactory;
+  final ListeningReferenceAudio Function()? originalAudioFactory;
 
   @override
   State<ListeningHubScreen> createState() => _ListeningHubScreenState();
@@ -103,6 +105,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
         builder: (_) => ListeningTestScreen.original(
           launchLease: lease,
           speechFactory: widget.originalSpeechFactory,
+          audioFactory: widget.originalAudioFactory,
           sourceId: sourceId,
         ),
       ));
@@ -179,7 +182,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                           : 'listening-studydeck-original-02'),
                       icon: Icons.headphones_rounded,
                       title: ListeningOriginalPractice.sourceTitles[sourceId]!,
-                      description: '4 Part · 40 câu có chấm · Bản đọc máy',
+                      description: '4 Part · 40 câu có chấm · Đọc máy có sẵn',
                       tint: LearnHub.sky,
                       onTap: () => _openOriginal(sourceId),
                     ),

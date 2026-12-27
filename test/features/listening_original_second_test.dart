@@ -262,6 +262,7 @@ void main() {
         expect(find.text('Luyện nghe StudyDeck 2'),findsOneWidget);
         expect(find.text('Có chấm'),findsOneWidget);
         await frame('entry');
+        await _tap(tester,find.text('Chọn giọng đọc thiết bị'),up:true);
         final firstAnswer=find.byKey(const ValueKey('reference-answer-0:0'));
         await _seek(tester,firstAnswer);
         expect(tester.widget<TextField>(firstAnswer).enabled,isFalse);
@@ -331,6 +332,7 @@ void main() {
         speechFactory:(){final speech=_SpeechFixture();speeches.add(speech);return speech;}),
     ));
     await tester.pumpAndSettle();
+    await _tap(tester,find.text('Chọn giọng đọc thiết bị'),up:true);
     for (var p=0;p<4;p++) {
       if (p>0) {
         await _tap(tester,find.byKey(ValueKey('reference-part-$p')),up:true);
