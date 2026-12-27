@@ -51,14 +51,62 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SupabaseClient client;
   var requests = 0;
+  var expectedRequests = 0;
+  var catalogAvailable = false;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('owner-a');
     requests = 0;
+    expectedRequests = 0;
+    catalogAvailable = false;
     client = SupabaseClient('https://ipa.invalid', 'fixture', httpClient:
-        MockClient((_) async {
+        MockClient((request) async {
       requests++;
-      return http.Response('{}', 503);
+      if (!catalogAvailable) return http.Response('{}', 400);
+      final path = request.url.path;
+      final query = request.url.queryParameters;
+      Object rows;
+      if (path.endsWith('/ipa_categories')) {
+        expect(query['select'], 'id,total_questions');
+        expect(query['limit'], '65');
+        rows = [
+          {'id': 'pair', 'total_questions': 2},
+          {'id': 'other-pair', 'total_questions': 1},
+          {'id': 'changed-pair', 'total_questions': 2},
+        ];
+      } else if (path.endsWith('/ipa_questions')) {
+        expect(query['select'], 'id,category_id,word_a,word_b,target_word');
+        expect(query['limit'], '6');
+        rows = [
+          for (final q in pair.questions)
+            {
+              'id': q.id,
+              'category_id': pair.id,
+              'word_a': q.wordA,
+              'word_b': q.wordB,
+              'target_word': q.targetWord,
+            },
+          {
+            'id': 'other-question',
+            'category_id': 'other-pair',
+            'word_a': 'pin',
+            'word_b': 'bin',
+            'target_word': 'pin',
+          },
+          for (final q in pair.questions)
+            {
+              'id': 'changed-${q.id}',
+              'category_id': 'changed-pair',
+              'word_a': q.wordA,
+              'word_b': q.wordB,
+              'target_word': q.targetWord,
+            },
+        ];
+      } else {
+        throw StateError('Unexpected progress API: $path');
+      }
+      return http.Response(jsonEncode(rows), 200, request: request,
+          headers: {'content-type': 'application/json'});
     }));
     ListeningService.overrideForTesting = ListeningService(client: client);
   });
@@ -66,7 +114,7 @@ void main() {
     ListeningService.overrideForTesting = null;
     UserScope.instance.selectForTesting(null);
     await client.dispose();
-    expect(requests, 0);
+    expect(requests, expectedRequests);
   });
 
   for (final full in [false, true]) {
@@ -192,6 +240,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('IPA Profile progress and historical detail at $width',
         (tester) async {
+      expectedRequests = 1;
       await tester.runAsync(() => _seed([_short()]));
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 844);
@@ -224,5 +273,63 @@ void main() {
       expect(find.textContaining('1/1 câu'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  }
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Current IPA exact distinct coverage at $width dark=$dark',
+          (tester) async {
+        catalogAvailable = true;
+        expectedRequests = 2;
+        final raw = await tester.runAsync(() => _seed([
+          attempt('zero-score-original', 1, zero: true),
+          attempt('duplicate-retake', 2),
+          inPair(attempt('obsolete', 3), 'changed-pair'),
+          inPair(attempt('child-only', 4, parentId: 'prior'), 'other-pair'),
+          _short(),
+        ]));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final router =
+            GoRouter(initialLocation: '/profile/progress', routes: userRoutes);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        final row =
+            find.byKey(const ValueKey('learning-progress-Phân biệt âm IPA'));
+        final elapsed = Stopwatch()..start();
+        while (row.evaluate().isEmpty &&
+            elapsed.elapsed < const Duration(seconds: 6)) {
+          await tester.runAsync(() =>
+              Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(row);
+        expect(
+          find.descendant(of: row, matching: find.text('1/3 cặp âm hoàn thành')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: row, matching: find.text('33%')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        final storage = UserScopedStorage();
+        expect(
+          await tester.runAsync(() => storage.run(
+              () async => (await storage.open()).getString('ipa_practice_v1'))),
+          raw,
+        );
+      });
+    }
   }
 }
