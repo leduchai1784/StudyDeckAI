@@ -884,8 +884,9 @@ void main() {
     expect(find.byIcon(Icons.graphic_eq), findsOneWidget);
     expect(
         tester
-            .widget<PopupMenuButton<TtsVoice>>(
-                find.byType(PopupMenuButton<TtsVoice>))
+            .widget<PopupMenuButton<Object>>(find.byWidgetPredicate(
+                (widget) => widget is PopupMenuButton<Object> &&
+                    widget.tooltip == 'Giọng đọc'))
             .enabled,
         isFalse);
     await tap(tester, find.text('Câu tiếp theo'));
