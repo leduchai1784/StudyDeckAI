@@ -9,6 +9,7 @@ on:
       - 'test/features/dictation_catalog_search_test.dart'
       - 'test/features/dictation_unlock_test.dart'
       - 'test/features/dictation_original_bundled_test.dart'
+      - 'test/features/dictation_original_progress_test.dart'
       - 'lib/features/skills/listening/data/dictation_original_practice.dart'
       - 'assets/audio/dictation_sd_v1_*'
       - '.github/workflows/dictation-library-search.yml'
@@ -39,12 +40,12 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Analyze catalog search UI and tests
-        run: flutter analyze --no-pub lib/features/skills/listening/data/dictation_original_practice.dart lib/features/skills/listening/screens/dictation_library_screen.dart lib/features/skills/listening/screens/listening_dictation_screen.dart test/features/dictation_catalog_search_test.dart test/features/dictation_unlock_test.dart test/features/dictation_original_bundled_test.dart
+        run: flutter analyze --no-pub lib/features/skills/listening/data/dictation_original_practice.dart lib/features/skills/listening/screens/dictation_library_screen.dart lib/features/skills/listening/screens/listening_dictation_screen.dart test/features/dictation_catalog_search_test.dart test/features/dictation_unlock_test.dart test/features/dictation_original_bundled_test.dart test/features/dictation_original_progress_test.dart
       - name: Check actual dictation catalogue route and existing practice
         run: |
           export DICTATION_LIBRARY_CAPTURE_DIR="$RUNNER_TEMP/dictation-library-capture"
           mkdir -p "$DICTATION_LIBRARY_CAPTURE_DIR"
-          flutter test --no-pub test/features/dictation_catalog_search_test.dart test/features/dictation_unlock_test.dart test/features/dictation_original_bundled_test.dart
+          flutter test --no-pub test/features/dictation_catalog_search_test.dart test/features/dictation_unlock_test.dart test/features/dictation_original_bundled_test.dart test/features/dictation_original_progress_test.dart
           for width in 320 390; do
             for frame in dictation-catalogue dictation-filtered-empty; do
               test -s "$DICTATION_LIBRARY_CAPTURE_DIR/$width-$frame.png"
