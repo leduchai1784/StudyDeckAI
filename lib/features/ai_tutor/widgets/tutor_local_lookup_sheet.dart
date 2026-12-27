@@ -32,6 +32,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
   final _query = TextEditingController();
   TutorLocalLookup? _lookup;
   TutorLocalSource? _source;
+  List<TutorLocalSource> _matches = const [];
   bool _loading = true, _error = false, _searched = false;
   late int _scopeGeneration;
 
@@ -58,6 +59,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
       setState(() {
         _lookup = null;
         _source = null;
+        _matches = const [];
         _loading = false;
         _error = true;
       });
@@ -72,6 +74,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
     _query.clear();
     setState(() {
       _source = null;
+      _matches = const [];
       _searched = false;
     });
   }
@@ -89,7 +92,8 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
     FocusScope.of(context).unfocus();
     setState(() {
       _searched = true;
-      _source = lookup.lookup(_query.text);
+      _matches = lookup.candidates(_query.text);
+      _source = _matches.length == 1 ? _matches.single : null;
     });
   }
 
@@ -99,6 +103,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
       _query.text = source.title;
       // A selected catalog item is its own verified, original note.
       _source = source;
+      _matches = const [];
       _searched = true;
     });
   }
@@ -107,6 +112,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final scopeGeneration = _scopeGeneration;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboard),
@@ -171,6 +177,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                 setState(() {
                                   _searched = false;
                                   _source = null;
+                                  _matches = const [];
                                 });
                               },
                               decoration: const InputDecoration(
@@ -195,11 +202,33 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                 liveRegion: true,
                                 child: Text(
                                   _source == null
-                                      ? 'Chưa có học liệu phù hợp.'
+                                      ? (_matches.length > 1
+                                          ? 'Có nhiều học liệu liên quan.'
+                                          : 'Chưa có học liệu phù hợp.')
                                       : 'Tìm thấy học liệu liên quan.',
                                   style: type.titleSmall,
                                 ),
                               ),
+                              if (_source == null && _matches.length > 1) ...[
+                                const SizedBox(height: AppSpace.s4),
+                                Text('Chọn một chủ đề để xem nguồn. Không xếp hạng hoặc kết luận câu hỏi.',
+                                    style: type.bodySmall),
+                                const SizedBox(height: AppSpace.s8),
+                                for (final source in _matches)
+                                  OutlinedButton(
+                                    key: ValueKey('local-match-${source.id}'),
+                                    onPressed: () {
+                                      if (!mounted ||
+                                          UserScope.instance.generation != scopeGeneration ||
+                                          !_matches.contains(source)) {
+                                        return;
+                                      }
+                                      _choose(source);
+                                    },
+                                    child: Text(source.title,
+                                        textAlign: TextAlign.center),
+                                  ),
+                              ],
                               if (_source != null) ...[
                                 const SizedBox(height: AppSpace.s4),
                                 Text('Không xác nhận toàn bộ câu hỏi.',

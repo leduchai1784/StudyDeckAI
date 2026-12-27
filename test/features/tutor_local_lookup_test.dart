@@ -119,6 +119,23 @@ void main() {
     }
   });
 
+  test('exact candidates preserve ambiguity, identity and boundaries', () async {
+    final lookup = await TutorLocalLookup.load();
+    final ambiguous = lookup.candidates('Compare passive voice and reported speech');
+    expect(ambiguous.map((source) => source.id), [
+      'sd-grammar-passive-01',
+      'sd-grammar-reported-01',
+    ]);
+    expect(lookup.lookup('Compare passive voice and reported speech'), isNull);
+    expect(ambiguous.first, same(lookup.lookup('passive voice')));
+    expect(() => ambiguous.clear(), throwsUnsupportedError);
+    expect(lookup.candidates('Explain quantum entanglement'), isEmpty);
+    expect(lookup.candidates('   '), isEmpty);
+    expect(lookup.candidates(List.filled(2001, 'x').join()), isEmpty);
+    final exact = lookup.candidates('What are countable nouns?');
+    expect(exact.single, same(lookup.lookup('What are countable nouns?')));
+  });
+
   test('extension is pinned and cannot overwrite base or be appended twice', () async {
     final base = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
     final text = await rootBundle.loadString(TutorLocalLookup.extensionAssetPath);
@@ -255,6 +272,34 @@ void main() {
         final originalExcerpt = find.byWidgetPredicate((widget) => widget is SelectableText && (widget.data ?? '').contains('A common passive form'));
         expect(originalExcerpt, findsOneWidget);
         await tester.ensureVisible(query);
+        await tester.enterText(query, 'Compare passive voice and reported speech');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text('Có nhiều học liệu liên quan.'), findsOneWidget);
+        expect(newCite, findsNothing);
+        final passive = find.byKey(const ValueKey('local-match-sd-grammar-passive-01'));
+        final reported = find.byKey(const ValueKey('local-match-sd-grammar-reported-01'));
+        expect(passive, findsOneWidget);
+        expect(reported, findsOneWidget);
+        expect(find.byKey(const ValueKey('local-match-sd-grammar-countable-01')), findsNothing);
+        await tester.ensureVisible(reported);
+        await capture('ambiguous');
+        await tester.tap(reported);
+        await tester.pumpAndSettle();
+        final selected = find.byKey(const ValueKey('local-source-sd-grammar-reported-01'));
+        expect(selected, findsOneWidget);
+        expect(passive, findsNothing);
+        expect(reported, findsNothing);
+        await tester.ensureVisible(selected);
+        await tester.tap(selected);
+        await tester.pumpAndSettle();
+        for (final section in local!.lookup('reported speech')!.sections) {
+          expect(find.byWidgetPredicate((widget) =>
+              widget is SelectableText && widget.data == section), findsOneWidget);
+        }
+        await tester.ensureVisible(query);
         await tester.enterText(query, 'Explain quantum entanglement.');
         await tester.pumpAndSettle();
         await tester.ensureVisible(search);
@@ -304,12 +349,25 @@ void main() {
     expect(citation, findsOneWidget);
     final query = find.byKey(const ValueKey('tutor-local-query'));
     await tester.ensureVisible(query);
-    await tester.enterText(query, 'Private temporary search');
+    await tester.enterText(query, 'Compare passive voice and reported speech');
     await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('tutor-local-search'));
+    await tester.ensureVisible(search);
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    final match = find.byKey(const ValueKey('local-match-sd-grammar-passive-01'));
+    expect(match, findsOneWidget);
+    final stale = tester.widget<OutlinedButton>(match).onPressed!;
     UserScope.instance.selectForTesting('next-local-account');
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(query).controller!.text, isEmpty);
     expect(citation, findsNothing);
+    expect(match, findsNothing);
+    stale();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(query).controller!.text, isEmpty);
+    expect(find.byKey(const ValueKey('local-source-sd-grammar-passive-01')), findsNothing);
+    expect(find.text('Có nhiều học liệu liên quan.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
