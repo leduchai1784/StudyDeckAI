@@ -764,7 +764,18 @@ void main() {
         await tester.ensureVisible(find.byKey(const ValueKey('ai-tutor-mode-materials')));
         await tester.tap(find.byKey(const ValueKey('ai-tutor-mode-materials')));
         await tester.pumpAndSettle();
-        expect(find.byType(ActionChip), findsNWidgets(2));
+        expect(find.byType(ActionChip), findsNWidgets(3));
+        for (final suggestion in [
+          ('Dùng mạo từ a/an', 'Khi nào dùng mạo từ a và an?'),
+          ('Phân biệt borrow/lend', 'Phân biệt borrow và lend.'),
+        ]) {
+          await tester.ensureVisible(find.text(suggestion.$1));
+          await tester.tap(find.text(suggestion.$1));
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+              suggestion.$2);
+          expect(calls, 0);
+        }
         await tester.ensureVisible(find.text('Giải thích ngữ pháp'));
         await tester.tap(find.text('Giải thích ngữ pháp'));
         await tester.pumpAndSettle();

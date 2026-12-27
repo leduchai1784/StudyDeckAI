@@ -299,3 +299,23 @@ Deno.test('a revoked or unreadable grant fails closed at both asynchronous bound
     }
   }
 });
+
+Deno.test('each of the three discoverable material prompts resolves to the reviewed note', async () => {
+  const scenarios = [
+    { question: 'Phân biệt Present Perfect và Past Simple.', sourceId: 'sd-grammar-tense-01', sections: [1, 2], expected: ['Past Simple describes', 'Present Perfect (have/has'] },
+    { question: 'Khi nào dùng mạo từ a và an?', sourceId: 'sd-grammar-articles-01', sections: [1], expected: ['Use a/an for one non-specific'] },
+    { question: 'Phân biệt borrow và lend.', sourceId: 'sd-vocab-contrast-01', sections: [1, 2], expected: ['Borrow means receive', 'Lend means give'] },
+  ];
+  for (const { expected, ...options } of scenarios) {
+    const f = fixture({ ...options, env: productionEnabled, production: true });
+    const reply = await f.send('rag_chat', 'https://studydeck-ai-omega.vercel.app');
+    check(reply.status === 200);
+    const { output } = await reply.json();
+    check(output.grounding === 'reference_used');
+    check(output.citations.length === 1 && output.citations[0].id === options.sourceId);
+    const excerpt = output.citations[0].excerpt;
+    check(output.text === 'Trích nguyên văn từ học liệu StudyDeck:\n\n' + excerpt);
+    for (const fragment of expected) check(excerpt.includes(fragment));
+    check(f.events.join() === 'auth,quota,DeepSeek mock');
+  }
+});
