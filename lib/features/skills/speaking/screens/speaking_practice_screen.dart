@@ -1199,61 +1199,66 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     final score = review.score;
     return Container(
       decoration: LearnHub.surface(context),
-      child: ExpansionTile(
-        key: ValueKey('speaking-content-review-$index'),
-        title: const Text('Tự đánh giá nội dung'),
-        subtitle: Text(score == null
-            ? '${review.answered}/${review.criteria.length} mục đã chọn'
-            : 'Tự đánh giá: $score/${review.criteria.length} mục đạt'),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (evidence != null) ...[
-            Text('Văn bản đã nhập: ${evidence.wordCount} từ (ước lượng)',
-                style: text.bodyMedium),
-            if (evidence.vocabularyMatches.isNotEmpty)
-              Text('Từ gợi ý xuất hiện: ${evidence.vocabularyMatches.join(', ')}. '
-                  'Chỉ ghi nhận từ xuất hiện, không đánh giá cách dùng.'),
-          ],
-          const SizedBox(height: AppSpace.s8),
-          Text(
-              answer.path == null
-                  ? 'Đọc lại câu trả lời rồi tự chọn mức hoàn thành.'
-                  : 'Nghe lại bản ghi hoặc đọc văn bản rồi tự chọn. Ứng dụng không phân tích bản ghi.',
-              style: text.bodySmall),
-          const SizedBox(height: AppSpace.s8),
-          for (var i = 0; i < review.criteria.length; i++) ...[
-            Text(review.criteria[i], style: text.bodyMedium),
-            Wrap(
-              spacing: AppSpace.s8,
-              children: [
-                ChoiceChip(
-                  key: ValueKey('speaking-content-yes-$i'),
-                  label: const Text('Đạt'),
-                  selected: review.choice(i) == true,
-                  onSelected: (_) {
-                    if (isCurrent()) {
-                      setState(() => review.select(i, true));
-                    }
-                  },
-                ),
-                ChoiceChip(
-                  key: ValueKey('speaking-content-no-$i'),
-                  label: const Text('Cần luyện'),
-                  selected: review.choice(i) == false,
-                  onSelected: (_) {
-                    if (isCurrent()) {
-                      setState(() => review.select(i, false));
-                    }
-                  },
-                ),
-              ],
-            ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: ValueKey('speaking-content-review-$index'),
+          title: const Text('Tự đánh giá nội dung'),
+          subtitle: Text(score == null
+              ? '${review.answered}/${review.criteria.length} mục đã chọn'
+              : 'Tự đánh giá: $score/${review.criteria.length} mục đạt'),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (evidence != null) ...[
+              Text('Văn bản đã nhập: ${evidence.wordCount} từ (ước lượng)',
+                  style: text.bodyMedium),
+              if (evidence.vocabularyMatches.isNotEmpty)
+                Text('Từ gợi ý xuất hiện: ${evidence.vocabularyMatches.join(', ')}. '
+                    'Chỉ ghi nhận từ xuất hiện, không đánh giá cách dùng.'),
+            ],
             const SizedBox(height: AppSpace.s8),
+            Text(
+                answer.path == null
+                    ? 'Đọc lại câu trả lời rồi tự chọn mức hoàn thành.'
+                    : 'Nghe lại bản ghi hoặc đọc văn bản rồi tự chọn. Ứng dụng không phân tích bản ghi.',
+                style: text.bodySmall),
+            const SizedBox(height: AppSpace.s8),
+            for (var i = 0; i < review.criteria.length; i++) ...[
+              Text(review.criteria[i], style: text.bodyMedium),
+              Wrap(
+                spacing: AppSpace.s8,
+                children: [
+                  ChoiceChip(
+                    key: ValueKey('speaking-content-yes-$i'),
+                    label: const Text('Đạt'),
+                    selected: review.choice(i) == true,
+                    onSelected: (_) {
+                      if (isCurrent()) {
+                        setState(() => review.select(i, true));
+                      }
+                    },
+                  ),
+                  ChoiceChip(
+                    key: ValueKey('speaking-content-no-$i'),
+                    label: const Text('Cần luyện'),
+                    selected: review.choice(i) == false,
+                    onSelected: (_) {
+                      if (isCurrent()) {
+                        setState(() => review.select(i, false));
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.s8),
+            ],
+            const Text('Đây là kết quả tự đánh giá nội dung, không phải '
+                'điểm IELTS, phát âm, ngữ pháp hay độ trôi chảy.'),
           ],
-          const Text('Đây là kết quả tự đánh giá nội dung, không phải '
-              'điểm IELTS, phát âm, ngữ pháp hay độ trôi chảy.'),
-        ],
+        ),
       ),
     );
   }
