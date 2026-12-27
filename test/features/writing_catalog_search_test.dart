@@ -424,6 +424,7 @@ void main() {
           expect(find.text('Chưa có chấm điểm hay nhận xét AI.'),
               findsOneWidget);
           expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
+          expect(find.textContaining('Đối chiếu dữ liệu gốc:'), findsOneWidget);
           expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
               essay);
           if (scale == 1) {
@@ -606,6 +607,7 @@ void main() {
             expect(find.text('7 từ · Mục tiêu 150 từ'), findsOneWidget);
             expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
             expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
+          expect(find.textContaining('Đối chiếu dữ liệu gốc:'), findsOneWidget);
             expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
                 essay);
             if (scale == 1) {
@@ -661,7 +663,21 @@ void main() {
           await tester.tap(find.text('Sửa bài'));
           await tester.pumpAndSettle();
 
-          final essay = List.filled(150, 'word').join(' ');
+          // Authored, ungraded fixture draft for readable visual evidence.
+          const essay =
+              'The bar chart presents the number of visits recorded at a fictional '
+              'community centre during the first six months of the year. Overall, the '
+              'number increased despite two noticeable declines, and May was the busiest '
+              'month while March recorded the fewest visits. In January, the centre '
+              'received 240 visits. This figure rose modestly to 270 in February before '
+              'falling to 210 in March. The sharpest rise occurred between March and '
+              'April, when visits increased by 110 to reach 320. The upward trend '
+              'continued in May, with 390 visits, which was 150 higher than the January '
+              'figure. Although the number declined to 360 in June, it remained above '
+              'every month except May. Taken together, the figures show that the centre '
+              'attracted considerably more visits in the final three months than in the '
+              'first three months, with relatively small fluctuations between the fourth '
+              'and sixth months after the substantial increase in April.';
           await tester.ensureVisible(field);
           await tester.enterText(field, essay);
           FocusManager.instance.primaryFocus?.unfocus();
