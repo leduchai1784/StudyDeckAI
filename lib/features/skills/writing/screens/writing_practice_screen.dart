@@ -21,6 +21,8 @@ class WritingPracticeScreen extends StatefulWidget {
   final WritingPrompt prompt;
   final String initialDraft;
   final ValueChanged<String>? onDraftChanged;
+  // Retain the original route owner's lease across asynchronous route mount.
+  final UserLease? launchLease;
   // Explicit fixture boundaries; production uses the dedicated gated pilot.
   final WritingRubricAdapter? rubricAdapter;
   final Future<bool> Function()? rubricAccessCheck;
@@ -30,6 +32,7 @@ class WritingPracticeScreen extends StatefulWidget {
     required this.prompt,
     this.initialDraft = '',
     this.onDraftChanged,
+    this.launchLease,
     this.rubricAdapter,
     this.rubricAccessCheck,
   });
@@ -39,7 +42,7 @@ class WritingPracticeScreen extends StatefulWidget {
 }
 
 class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
-  final _lease = UserScope.instance.capture();
+  late final UserLease _lease = widget.launchLease ?? UserScope.instance.capture();
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
   final GeminiAiTutorService _aiService = GeminiAiTutorService();
   final TextEditingController _textController = TextEditingController();
@@ -84,11 +87,15 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   @override
   void initState() {
     super.initState();
-    _textController.text = widget.initialDraft;
-    _wordCount = _countWords(widget.initialDraft);
     _lease.scope.addListener(_accountChanged);
-    // Missing-chart Task 1 is only a read-only preview.
-    if (!_isPreview) _startTimer();
+    // A route requested by the previous owner is stale before its first
+    // frame. Do not hydrate private draft data or start a study stopwatch.
+    if (_lease.isCurrent) {
+      _textController.text = widget.initialDraft;
+      _wordCount = _countWords(widget.initialDraft);
+      // Missing-chart Task 1 is only a read-only preview.
+      if (!_isPreview) _startTimer();
+    }
     unawaited(_checkRubricAccess());
   }
 
