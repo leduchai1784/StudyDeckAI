@@ -55,8 +55,11 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   lease.validate();
   final personal = await progress.getPersonalHomeResume();
   lease.validate();
+  // Match Home's resume policy: PERSONAL is resolved from its own current
+  // membership, while SM2_REVIEW is a virtual queue, never a real deck.
+  // A legacy virtual checkpoint must not reserve a nonexistent Home action.
   final regular = decks.values.any((deck) =>
-      deck.deckId.toUpperCase() != 'PERSONAL' &&
+      !const {'PERSONAL', 'SM2_REVIEW'}.contains(deck.deckId.toUpperCase()) &&
       deck.status == DeckStatus.inProgress);
   if (regular || personal.latest != null ||
       personal.needsSelection || (dueCount ?? 0) > 0) {
