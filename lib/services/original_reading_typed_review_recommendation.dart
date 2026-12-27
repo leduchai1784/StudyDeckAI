@@ -65,7 +65,9 @@ class OriginalReadingTypedReviewRecommendation {
     final rows = await deadline.run(_readHistory);
     _lease.validate(writing: true);
     if (deadline.expired || rows.isEmpty ||
-        rows.length > ReadingTypedOriginalReceipts.historyLimit) return null;
+        rows.length > ReadingTypedOriginalReceipts.historyLimit) {
+      return null;
+    }
     final ids = <String>{};
     for (final row in rows) {
       if (!ids.add(row.attemptId) || deadline.expired) return null;
