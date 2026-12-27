@@ -862,6 +862,12 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final ready = available && !_historyLoading && !_historyLoadFailed;
     final canSend =
         ready && (_selectedMode != 'studydeck_materials' || _ragAvailable);
+    // A retry belongs to the failure rendered with this control, not a
+    // mutable prompt that may be cleared by a tap or replaced by a new owner.
+    final retryLease = _draftLease;
+    final retryRequest = _requestId;
+    final retryPrompt = _failedPrompt;
+    final retryMode = _failedMode;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final compact = keyboardOpen ||
         MediaQuery.sizeOf(context).height < 640 ||
@@ -898,8 +904,20 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         child: Text(_lastError!,
                             style: Theme.of(context).textTheme.bodySmall))),
                 TextButton(
-                    onPressed: canSend && !_isLoading && _failedPrompt != null
-                        ? () => _sendMessage(_failedPrompt!, mode: _failedMode)
+                    onPressed: canSend &&
+                            !_isLoading &&
+                            retryPrompt != null &&
+                            retryMode != null
+                        ? () {
+                            if (!mounted ||
+                                !retryLease.isCurrent ||
+                                retryRequest != _requestId ||
+                                retryPrompt != _failedPrompt ||
+                                retryMode != _failedMode) {
+                              return;
+                            }
+                            _sendMessage(retryPrompt, mode: retryMode);
+                          }
                         : null,
                     child: const Text('Thử lại')),
               ]),

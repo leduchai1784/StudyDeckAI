@@ -324,12 +324,16 @@ List<RouteBase> get userRoutes => [
           builder: (_, __) => const StudyHistoryScreen()),
       GoRoute(
           path: '/profile/history',
-          builder: (_, __) => const QuizHistoryScreen()),
+          builder: (_, state) => QuizHistoryScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/history/:deckId/:sessionId',
           builder: (_, state) => QuizHistoryScreen(
               deckId: state.pathParameters['deckId'],
-              sessionId: state.pathParameters['sessionId'])),
+              sessionId: state.pathParameters['sessionId'],
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/settings/audio',
           builder: (_, __) => const AudioSettingsScreen()),

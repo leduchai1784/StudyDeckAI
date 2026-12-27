@@ -715,7 +715,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                             ? 'Đạt mục tiêu số từ'
                             : 'Còn ${widget.prompt.minWords - _wordCount} từ để đạt mục tiêu'),
                         const SizedBox(height: 12),
-                        const Text('Chưa có chấm điểm hay nhận xét AI.'),
+                        Text(_evaluationResult == null
+                            ? 'Chưa có chấm điểm hay nhận xét AI.'
+                            : 'Đã có nhận xét AI cho bản nháp này. Kết quả chỉ để luyện tập, chưa lưu điểm.'),
                         const Divider(height: 24),
                         SelectableText(_textController.text.trim()),
                       ],
