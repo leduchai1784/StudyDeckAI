@@ -246,11 +246,19 @@ class TutorLocalLookup {
   }
 
   TutorLocalSource? lookup(String text) {
-    if (text.trim().isEmpty || text.trim().length > 2000) return null;
+    final matched = candidates(text);
+    // No arbitrary score or first-match winner when topics conflict.
+    return matched.length == 1 ? matched.single : null;
+  }
+
+  /// Exact matching notes in manifest order, not a relevance ranking.
+  /// Local browsing may offer these choices without answering the query.
+  List<TutorLocalSource> candidates(String text) {
+    if (text.trim().isEmpty || text.trim().length > 2000) return const [];
     final query = _normalize(text);
     bool matches(List<String> phrases) => phrases.any(query.contains);
     final learningIntent = matches(_intent);
-    TutorLocalSource? selected;
+    final selected = <TutorLocalSource>[];
     for (final rule in _rules) {
       if (matches(rule.aliases) ||
           matches(rule.strong) ||
@@ -258,11 +266,9 @@ class TutorLocalLookup {
               (matches(rule.examples) ||
                   (rule.source.id == _conditionalId &&
                       _conditionalTerms.every(query.contains))))) {
-        // No arbitrary score or first-match winner when topics conflict.
-        if (selected != null) return null;
-        selected = rule.source;
+        selected.add(rule.source);
       }
     }
-    return selected;
+    return List.unmodifiable(selected);
   }
 }

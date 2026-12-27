@@ -277,15 +277,16 @@ class TtsService {
     if (text.trim().isEmpty || (isCurrent != null && !isCurrent())) return;
     final revision = ++_playbackRevision;
     _playbackOwner = playbackOwner;
-    bool current() => isCurrent == null ||
-        (_playbackRevision == revision && isCurrent());
+    bool current() =>
+        _playbackRevision == revision && (isCurrent?.call() ?? true);
     try {
       await _stopNative();
       if (!current()) return;
       await init();
       if (!current()) return;
       // Check the private lease after each platform await and immediately
-      // before dispatching the actual utterance. Legacy callers are unchanged.
+      // before dispatching: even callers without a private lease must remain
+      // the latest playback request.
       await (() async {
         await _flutterTts.awaitSpeakCompletion(false);
         if (!current()) return;

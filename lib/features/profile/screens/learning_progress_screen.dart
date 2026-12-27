@@ -142,7 +142,8 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                   LearningArea.speaking, completion.shadowing,
                   unitLabel: 'câu Shadowing đã xác nhận trên thiết bị'),
           ]),
-          if (data.originalPractice.isNotEmpty) ...[
+          if (data.originalPractice.isNotEmpty ||
+              data.authoredDictation != null) ...[
             const LearningSection('Bài tự luyện StudyDeck'),
             const Text(
               'Bài luyện do StudyDeck biên soạn, tách khỏi kết quả IELTS và học liệu nguồn.',
@@ -168,6 +169,12 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                   data.originalPractice[OriginalPracticeSection.grammar] ??
                       const ProfileCoverageEvidence.notTracked(),
                   unitLabel: 'phần đã làm đủ câu'),
+              if (data.authoredDictation case final authored?)
+                _ProgressRow.original('Chép chính tả tự luyện', Icons.edit_outlined,
+                    LearningArea.listening, authored,
+                    unitLabel: 'câu đã kiểm tra ở lượt gần nhất còn lưu mỗi chủ đề',
+                    unknownLabel: 'Chưa đủ dữ liệu lượt còn lưu để tính tiến độ',
+                    countOnlySuffix: 'Chưa đủ dữ liệu để tính tiến độ'),
               if (data.completion case final completion?) ...[
                 _ProgressRow.original('Speaking tự luyện', Icons.mic_none_outlined,
                     LearningArea.speaking, completion.starter,
@@ -182,6 +189,7 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                   progress.state == RoadmapProgressState.readFailed) ||
               data.originalPractice.values.any((progress) =>
                   progress.state == RoadmapProgressState.readFailed) ||
+              data.authoredDictation?.state == RoadmapProgressState.readFailed ||
               (data.completion?.all.any((progress) =>
                   progress.state == RoadmapProgressState.readFailed) ?? false))
             Padding(
@@ -223,17 +231,19 @@ class _ProgressGroup extends StatelessWidget {
 
 class _ProgressRow extends StatelessWidget {
   const _ProgressRow(this.label, this.icon, this.area, this.progress,
-      {this.unitLabel}) : assert(progress != null), original = null;
+      {this.unitLabel}) : assert(progress != null), original = null,
+          unknownLabel = null, countOnlySuffix = null;
 
   const _ProgressRow.original(this.label, this.icon, this.area, this.original,
-      {required this.unitLabel}) : assert(original != null), progress = null;
+      {required this.unitLabel, this.unknownLabel, this.countOnlySuffix})
+      : assert(original != null), progress = null;
 
   final String label;
   final IconData icon;
   final LearningArea area;
   final RoadmapSectionProgress? progress;
   final ProfileCoverageEvidence? original;
-  final String? unitLabel;
+  final String? unitLabel, unknownLabel, countOnlySuffix;
 
   RoadmapProgressState get _state => progress?.state ?? original!.state;
   int? get _completed => progress?.completed ?? original?.completed;
@@ -254,8 +264,8 @@ class _ProgressRow extends StatelessWidget {
         RoadmapProgressState.measured =>
           '$_completed/$_total $_unit',
         RoadmapProgressState.countOnly =>
-          '$_completed $_unit · Chưa xác định tổng',
-        RoadmapProgressState.notTracked => 'Chưa theo dõi tiến độ tổng',
+          '$_completed $_unit · ${countOnlySuffix ?? 'Chưa xác định tổng'}',
+        RoadmapProgressState.notTracked => unknownLabel ?? 'Chưa theo dõi tiến độ tổng',
         RoadmapProgressState.readFailed => 'Chưa đọc được dữ liệu',
       };
 

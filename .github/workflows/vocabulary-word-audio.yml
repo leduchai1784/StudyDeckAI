@@ -10,6 +10,7 @@ on:
       - 'lib/features/flashcard/**'
       - 'lib/features/learning/screens/ielts_topic_screen.dart'
       - 'lib/features/profile/screens/audio_settings_screen.dart'
+      - 'test/unit/tts_playback_test.dart'
       - 'test/unit/vocabulary_word_audio_test.dart'
       - 'test/unit/vocabulary_word_tts_integration_test.dart'
       - 'test/features/flashcard_study_modes_test.dart'
