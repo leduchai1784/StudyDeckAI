@@ -40,6 +40,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   bool _busy = false;
   String? _message;
   int _request = 0;
+  bool _returningToAi = false;
 
   @override
   void initState() {
@@ -68,6 +69,19 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       mounted && _lease.isCurrent && ModalRoute.of(context)?.isCurrent == true;
 
   bool _owns(int request) => _visible && request == _request;
+
+  void _returnToAi() {
+    if (!mounted || _lease.isCurrent || _returningToAi ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    // Release any original pushed route reservation before moving to the
+    // AI tab. This action carries no data or parameters from the old owner.
+    _returningToAi = true;
+    final router = GoRouter.of(context);
+    if (router.canPop()) router.pop();
+    router.go('/ai');
+  }
 
   Future<AiRuleSuggestion> _load() {
     _lease.validate();
@@ -194,7 +208,25 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     final type = Theme.of(context).textTheme;
     final result = _result;
     final suggestion = result?.recommendation;
-    final authorized = _lease.isCurrent && _lease.owner != null;
+    if (!_lease.isCurrent) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const LearningStatePanel(
+            kind: LearningStateKind.sessionExpired,
+            title: 'Phiên đăng nhập đã thay đổi',
+            message: 'Quay lại không gian AI rồi mở lại gợi ý để dùng dữ liệu hiện tại.',
+          ),
+          const SizedBox(height: AppSpace.s8),
+          FilledButton.icon(
+            onPressed: _returnToAi,
+            icon: const Icon(Icons.arrow_back_rounded),
+            label: const Text('Về không gian AI', textAlign: TextAlign.center),
+          ),
+        ],
+      );
+    }
+    final authorized = _lease.owner != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
