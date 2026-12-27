@@ -123,7 +123,7 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('5 bài tập · 15 câu'), findsOneWidget);
+      expect(find.text('7 bài tập · 21 câu'), findsOneWidget);
       expect(find.textContaining('Band 8'), findsNothing);
       await tester.tap(find.text('IELTS Speaking'));
       await tester.pumpAndSettle();
@@ -131,6 +131,11 @@ void main() {
       await tester.tap(find.text('Hội thoại đời sống'));
       await tester.pumpAndSettle();
       expect(find.text('2 bài tập · 6 câu'), findsOneWidget);
+      await tester.tap(find.text('StudyDeck'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 bài tập · 6 câu'), findsOneWidget);
+      expect(find.text('Campus study routine'), findsOneWidget);
+      expect(find.text('Community garden'), findsOneWidget);
       expect(find.textContaining('Band 8'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

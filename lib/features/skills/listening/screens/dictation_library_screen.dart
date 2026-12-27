@@ -52,6 +52,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   int _historyGeneration = 0;
   UserLease? _historyLease;
   Map<String, DictationPracticeScore> _latestScores = {};
+  Set<String> _ambiguousOriginalScores = {};
+  bool _historyAvailable = false;
 
   final List<Map<String, String>> _categories = [
     {'key': 'all', 'label': 'Tất cả'},
@@ -94,7 +96,11 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       setState(() {
         _historyLease = lease;
         _latestScores = {};
+        _ambiguousOriginalScores = {};
+        _historyAvailable = false;
       });
+    } else {
+      setState(() => _historyAvailable = false);
     }
     if (lease.owner == null) return;
     try {
@@ -103,13 +109,30 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         return;
       }
       final recent = <String, DictationPracticeScore>{};
+      final ambiguous = <String>{};
       for (final receipt in history) {
-        recent.putIfAbsent(receipt.exerciseId, () => receipt);
+        final prior = recent[receipt.exerciseId];
+        if (prior == null) {
+          recent[receipt.exerciseId] = receipt;
+        } else if (DictationOriginalPractice.exerciseById(receipt.exerciseId) != null &&
+            prior.completedAt == receipt.completedAt &&
+            prior.attemptId != receipt.attemptId) {
+          // Equal latest timestamps cannot choose a convenient receipt.
+          ambiguous.add(receipt.exerciseId);
+        }
       }
-      setState(() => _latestScores = recent);
+      setState(() {
+        _latestScores = recent;
+        _ambiguousOriginalScores = ambiguous;
+        _historyAvailable = true;
+      });
     } catch (_) {
       if (mounted && lease.isCurrent && generation == _historyGeneration) {
-        setState(() => _latestScores = {});
+        setState(() {
+          _latestScores = {};
+          _ambiguousOriginalScores = {};
+          _historyAvailable = false;
+        });
       }
     }
   }
@@ -391,6 +414,74 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   }
 
 
+  bool get _originalHistoryCurrent => _historyAvailable &&
+      _historyLease?.owner != null && _historyLease?.isCurrent == true;
+
+  DictationPracticeScore? _originalLatest(DictationExercise exercise) {
+    if (!_originalHistoryCurrent ||
+        _ambiguousOriginalScores.contains(exercise.id)) {
+      return null;
+    }
+    final receipt = _latestScores[exercise.id];
+    final fingerprint = dictationExerciseFingerprint(exercise);
+    if (receipt == null || fingerprint == null ||
+        receipt.contentFingerprint != fingerprint ||
+        receipt.totalCount != exercise.sentences.length ||
+        receipt.completedAt.isAfter(DateTime.now().toUtc())) {
+      return null;
+    }
+    return receipt;
+  }
+
+  Widget _originalExerciseTile(DictationExercise exercise) {
+    final theme = exercise.id.split('-').last;
+    final count = exercise.sentences.length;
+    final title = exercise.title.replaceFirst('StudyDeck · ', '');
+    final receipt = _originalLatest(exercise);
+    final incompatible = receipt == null && _originalHistoryCurrent &&
+        _latestScores.containsKey(exercise.id);
+    // Preserve the compact direct chips for a first visit/guest with no
+    // retained result. Expand only a chip with actual current evidence.
+    final Widget label;
+    if (receipt != null) {
+      label = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title),
+          Text('Đã kiểm tra ${receipt.checkedCount}/$count câu · Lượt gần nhất'),
+          const SizedBox(height: AppSpace.s4),
+          SizedBox(
+            width: 120,
+            child: LinearProgressIndicator(
+              key: ValueKey('dictation-original-progress-$theme'),
+              value: receipt.checkedCount / count,
+              semanticsLabel: 'Lượt gần nhất, ${receipt.checkedCount}/$count câu đã kiểm tra',
+              semanticsValue: (receipt.checkedCount * 100 / count).round().toString(),
+            ),
+          ),
+        ],
+      );
+    } else if (incompatible) {
+      label = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title),
+          Text('$count câu · Chưa có kết quả khớp'),
+        ],
+      );
+    } else {
+      label = Text('$title · $count câu');
+    }
+    return ActionChip(
+      key: ValueKey('dictation-original-$theme'),
+      label: label,
+      avatar: const Icon(Icons.volume_up_rounded),
+      onPressed: () => _openExercise(exercise),
+    );
+  }
+
   // A separate, network-independent original set. Do not mingle its 15
   // independently authored sentences with remote IELTS/BBC/TED catalogue
   // counts, band filters, or estimated duration.
@@ -424,15 +515,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               Wrap(
                 spacing: AppSpace.s8,
                 runSpacing: AppSpace.s8,
-                children: [
-                  for (final exercise in exercises)
-                    ActionChip(
-                      key: ValueKey('dictation-original-${exercise.id.split('-').last}'),
-                      label: Text('${exercise.title.replaceFirst('StudyDeck · ', '')} · 5 câu'),
-                      avatar: const Icon(Icons.volume_up_rounded),
-                      onPressed: () => _openExercise(exercise),
-                    ),
-                ],
+                children: [for (final exercise in exercises) _originalExerciseTile(exercise)],
               ),
             ],
           ),

@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "voice_label": "Giọng tổng hợp Mỹ (StudyDeck)",
+  "engine": "FFmpeg libflite 2.2, slt (CMU US English synthetic female)",
+  "format": "MP3 mono 16000 Hz, 32 kbps",
+  "notes": "Independent authored StudyDeck example sentences, synthetic machine speech. Not native recording or IELTS score.",
+  "clips": [
+    {
+      "sentence_id": "shd_sd_campus_1",
+      "asset": "assets/audio/shd_sd_campus_1.mp3",
+      "text_sha256": "af9e6bcb83d871fe47d30e35b347a211b391f4145ad2340ac4f89c276f15774f",
+      "audio_sha256": "71a8cc0225e10105e943924d3dce58e2bd867f43efb3003bc487b6bceb5ff0bf",
+      "duration_seconds": 2.628,
+      "bytes": 10736,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)",
+      "mean_volume_db": -15.6
+    },
+    {
+      "sentence_id": "shd_sd_campus_2",
+      "asset": "assets/audio/shd_sd_campus_2.mp3",
+      "text_sha256": "95c9aa75353539a22bfa3e798ec0f8d3903d261ab1be5fc41bb10aff9799f25d",
+      "audio_sha256": "75bbbe8fbcb47283a854c175a7c38bfa9ef6e23ef45c611449605bc7eb56812f",
+      "duration_seconds": 3.348,
+      "bytes": 13616,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)",
+      "mean_volume_db": -15.8
+    },
+    {
+      "sentence_id": "shd_sd_campus_3",
+      "asset": "assets/audio/shd_sd_campus_3.mp3",
+      "text_sha256": "335e34ea954d78114fcb54d9481c967ca479e5b852136b60c6e9badffd5deb3e",
+      "audio_sha256": "ee544345d525dd38a0170190136be64a888e59fe28d96908c4276e952e6a3586",
+      "duration_seconds": 3.312,
+      "bytes": 13472,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)",
+      "mean_volume_db": -14.9
+    },
+    {
+      "sentence_id": "shd_sd_garden_1",
+      "asset": "assets/audio/shd_sd_garden_1.mp3",
+      "text_sha256": "02e1c12969728fbde26bc65a7a89c896e91e8793434e20b1b2e4b0807babc885",
+      "audio_sha256": "78157743489483186702988bf491856ebaf502491c38e02c1fc03b296ef38620",
+      "duration_seconds": 3.852,
+      "bytes": 15632,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)",
+      "mean_volume_db": -14.8
+    },
+    {
+      "sentence_id": "shd_sd_garden_2",
+      "asset": "assets/audio/shd_sd_garden_2.mp3",
+      "text_sha256": "106a4ee536313b9f1a4d2c24866b510f6cd78cb0838b7b0deef5f6d3f62a8fdb",
+      "audio_sha256": "f38137645f7d65ff0ea77e03070837d23c9ec3c3f107394c54b6e7608aa5d2a7",
+      "duration_seconds": 2.916,
+      "bytes": 11888,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)",
+      "mean_volume_db": -16.0
+    },
+    {
+      "sentence_id": "shd_sd_garden_3",
+      "asset": "assets/audio/shd_sd_garden_3.mp3",
+      "text_sha256": "31419a3df69a193c873e104a9ebdd5f5de78afa7bd20ca87f73f1e9370637ff0",
+      "audio_sha256": "e4a986f2665799e6c17a38979f14dcf6eaab55a10079cedf570a991e4d911ec4",
+      "duration_seconds": 3.024,
+      "bytes": 12320,
+      "voice": "slt",
+      "engine": "FFmpeg libflite 2.2 (CMU US English)",
+      "mean_volume_db": -15.4
+    }
+  ]
+}

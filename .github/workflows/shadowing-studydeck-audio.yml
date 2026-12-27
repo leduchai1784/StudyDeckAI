@@ -1,0 +1,92 @@
+name: StudyDeck Shadowing bundled audio
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'lib/features/skills/speaking/**'
+      - 'assets/audio/shd_sd_*.mp3'
+      - 'assets/audio/shadowing_sd_v1_manifest.json'
+      - 'test/features/shadowing_studydeck_audio_test.dart'
+      - 'test/fixtures/shadowing_studydeck_browser_fixture.dart'
+      - '.github/workflows/shadowing-studydeck-audio.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadowing-studydeck-audio-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fixture:
+    name: Exact original US clip bytes and Shadowing 320/390 media-state checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Analyze changed sources
+        run: flutter analyze --no-pub lib/features/skills/speaking test/features/shadowing_studydeck_audio_test.dart test/fixtures/shadowing_studydeck_browser_fixture.dart test/unit/shadowing_completion_store_test.dart
+      - name: Validate bundled bytes, exact source identity and media-state fixtures
+        run: |
+          export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/shadowing-studydeck"
+          mkdir -p "$SPEAKING_CAPTURE_DIR"
+          flutter test --no-pub test/features/shadowing_studydeck_audio_test.dart test/unit/shadowing_completion_store_test.dart
+          for width in 320 390; do
+            for frame in before completed; do
+              test -s "$SPEAKING_CAPTURE_DIR/$width-shadowing-studydeck-$frame.png"
+            done
+          done
+      - name: Upload synthetic test screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: shadowing-studydeck-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/shadowing-studydeck/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build real standalone Web media check (no deployment)
+        run: flutter build web --release --no-pub -t test/fixtures/shadowing_studydeck_browser_fixture.dart
+      - name: Actual Chrome bundled MP3 playback completion (no fake player)
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory build/web > "$RUNNER_TEMP/shadowing-http.log" 2>&1 &
+          server=$!
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage \
+            --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 \
+            --user-data-dir="$RUNNER_TEMP/shadowing-chrome" http://127.0.0.1:8765/ \
+            > "$RUNNER_TEMP/shadowing-browser.log" 2>&1 &
+          browser=$!
+          trap 'kill "$browser" "$server" 2>/dev/null || true' EXIT
+          last=""
+          for i in $(seq 1 110); do
+            title="$(curl -fsS http://127.0.0.1:9222/json/list 2>/dev/null | python3 -c 'import json,sys; print(next((p.get("title","") for p in json.load(sys.stdin) if p.get("url","").startswith("http://127.0.0.1:8765")), ""))' 2>/dev/null || true)"
+            if [ "$title" != "$last" ]; then
+              echo "Browser media stage: $title"
+              last="$title"
+            fi
+            case "$title" in
+              SHADOWING_QA_COMPLETE_6) exit 0 ;;
+              SHADOWING_QA_FAIL*) cat "$RUNNER_TEMP/shadowing-browser.log"; exit 1 ;;
+            esac
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/shadowing-http.log" "$RUNNER_TEMP/shadowing-browser.log"
+          echo "Actual browser media completion not observed: $last"
+          exit 1

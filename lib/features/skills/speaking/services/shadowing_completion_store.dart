@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../data/speaking_shadowing_data.dart';
+import '../data/studydeck_shadowing_audio_data.dart';
 import '../models/speaking_shadowing_model.dart';
 
 /// Local, explicit recording-session completion of a canonical Shadowing
@@ -38,8 +39,7 @@ class ShadowingCompletionReceipt {
     final sentence = value['sentenceId'] as String;
     final timestamp = value['confirmedAtUtc'] as String;
     final date = DateTime.tryParse(timestamp);
-    if (!release.startsWith('$_source@') ||
-        !_hash.hasMatch(release.substring(_source.length + 1)) ||
+    if (!_validRelease(release) ||
         !_id.hasMatch(exercise) || !_id.hasMatch(sentence) ||
         date == null || !date.isUtc || date.toIso8601String() != timestamp) {
       throw const FormatException('Invalid Shadowing completion receipt');
@@ -49,15 +49,24 @@ class ShadowingCompletionReceipt {
 }
 
 const _source = 'studydeck.speaking.shadowing.local.v1';
+const _authoredSource = 'studydeck.speaking.shadowing.authored_us.v1';
+const _currentSource = 'studydeck.speaking.shadowing.current.v2';
 final _hash = RegExp(r'^[a-f0-9]{64}$');
 final _id = RegExp(r'^shd_[a-z0-9_]{1,100}$');
+bool _validRelease(String release) => [_source, _authoredSource].any((source) =>
+    release.startsWith('$source@') &&
+    _hash.hasMatch(release.substring(source.length + 1)));
 bool _exact(Map<String, dynamic> value, Set<String> keys) =>
     value.length == keys.length && keys.every(value.containsKey);
 
 /// Match the exact local authored/playable sentence list, including source
 /// text and stress markers. Only the digest of public material is retained.
 String? _releaseFor(ShadowingExercise exercise, Set<String> recordedIds) {
-  const all = SpeakingShadowingData.allExercises;
+  final authored = StudyDeckShadowingAudioData.isBundledExercise(exercise.id);
+  final all = authored
+      ? StudyDeckShadowingAudioData.exercises
+      : SpeakingShadowingData.allExercises;
+  final namespace = authored ? _authoredSource : _source;
   if (all.isEmpty || all.map((item) => item.id).toSet().length != all.length) {
     return null;
   }
@@ -72,9 +81,14 @@ String? _releaseFor(ShadowingExercise exercise, Set<String> recordedIds) {
           sentence.englishText.trim().isEmpty) {
         return null;
       }
+      if (authored && (StudyDeckShadowingAudioData.assetFor(item, sentence) == null ||
+          !_hash.hasMatch(StudyDeckShadowingAudioData.audioSha256[sentence.id] ?? ''))) {
+        return null;
+      }
       projection.add([
         item.id, sentence.id, sentence.englishText, sentence.stressWords,
         sentence.audioUrl ?? '',
+        if (authored) StudyDeckShadowingAudioData.audioSha256[sentence.id]!,
       ]);
     }
   }
@@ -98,7 +112,7 @@ String? _releaseFor(ShadowingExercise exercise, Set<String> recordedIds) {
     final group = (a[0] as String).compareTo(b[0] as String);
     return group != 0 ? group : (a[1] as String).compareTo(b[1] as String);
   });
-  return '$_source@${sha256.convert(utf8.encode(jsonEncode(projection)))}';
+  return '$namespace@${sha256.convert(utf8.encode(jsonEncode(projection)))}';
 }
 
 class ShadowingCompletionCoverage {
@@ -171,61 +185,74 @@ class ShadowingCompletionStore {
 
   Future<int> readCompletedSentenceCount() async => (await read()).length;
 
-  /// Measured only against the exact current, static playable source. A
-  /// historical source mismatch remains count-only, not false current zero.
-  Future<ShadowingCompletionCoverage?> readVerifiedCurrentCoverage() async {
+  /// Verified projection of two independent immutable source cohorts.
+  /// Adding the authored audio bundle never changes the legacy digest;
+  /// any stale/malformed or non-current identity remains count-only.
+  Future<({String release, Map<String, ShadowingCompletionCoverage> exercises})?>
+      _verifiedProjection() async {
     _validate();
     if (kIsWeb || _storage.lease.owner == null) return null;
     final receipts = await read();
-    const source = SpeakingShadowingData.allExercises;
-    if (source.isEmpty || source.first.sentences.isEmpty) return null;
-    final release = _releaseFor(source.first, {source.first.sentences.first.id});
-    if (release == null) return null;
-    final currentKeys = {
-      for (final exercise in source)
-        for (final sentence in exercise.sentences)
-          jsonEncode([release, exercise.id, sentence.id]),
-    };
-    if (currentKeys.isEmpty || receipts.any((receipt) =>
-        receipt.sourceRelease != release || !currentKeys.contains(receipt._key))) {
-      return null;
+    const groups = [
+      SpeakingShadowingData.allExercises,
+      StudyDeckShadowingAudioData.exercises,
+    ];
+    final releases = <String>[];
+    final releaseByExercise = <String, String>{};
+    final keys = <String>{};
+    for (final group in groups) {
+      if (group.isEmpty || group.first.sentences.isEmpty) return null;
+      final release = _releaseFor(group.first, {group.first.sentences.first.id});
+      if (release == null) return null;
+      releases.add(release);
+      for (final exercise in group) {
+        if (releaseByExercise.containsKey(exercise.id)) return null;
+        releaseByExercise[exercise.id] = release;
+        for (final sentence in exercise.sentences) {
+          final key = jsonEncode([release, exercise.id, sentence.id]);
+          if (!keys.add(key)) return null;
+        }
+      }
     }
-    _validate();
-    return ShadowingCompletionCoverage(release, receipts.length, currentKeys.length);
-  }
-
-  /// Per-exercise projection against the same exact static release, with
-  /// one strict owner read. Web listening-only and mismatching history are
-  /// untracked rather than falsely showing a zero recording completion.
-  Future<Map<String, ShadowingCompletionCoverage>?> readVerifiedExerciseCoverage() async {
-    _validate();
-    if (kIsWeb || _storage.lease.owner == null) return null;
-    final receipts = await read();
-    const source = SpeakingShadowingData.allExercises;
-    if (source.isEmpty || source.first.sentences.isEmpty) return null;
-    final release = _releaseFor(source.first, {source.first.sentences.first.id});
-    if (release == null) return null;
-    final keys = {
-      for (final exercise in source)
-        for (final sentence in exercise.sentences)
-          jsonEncode([release, exercise.id, sentence.id]),
-    };
-    if (keys.isEmpty || receipts.any((receipt) =>
-        receipt.sourceRelease != release || !keys.contains(receipt._key))) {
+    if (keys.isEmpty || receipts.any((receipt) => !keys.contains(receipt._key))) {
       return null;
     }
     final confirmed = receipts.map((receipt) => receipt._key).toSet();
-    final result = {
-      for (final exercise in source)
-        exercise.id: ShadowingCompletionCoverage(
+    final result = <String, ShadowingCompletionCoverage>{};
+    for (final group in groups) {
+      for (final exercise in group) {
+        final release = releaseByExercise[exercise.id]!;
+        result[exercise.id] = ShadowingCompletionCoverage(
           release,
           exercise.sentences.where((sentence) => confirmed.contains(
               jsonEncode([release, exercise.id, sentence.id]))).length,
           exercise.sentences.length,
-        ),
-    };
+        );
+      }
+    }
     _validate();
-    return Map.unmodifiable(result);
+    // Only this read projection uses the combined identity. Persisted receipts
+    // always retain the individual, immutable source-release identity.
+    final combined = '$_currentSource@${sha256.convert(utf8.encode(jsonEncode(releases)))}';
+    return (release: combined, exercises: Map<String, ShadowingCompletionCoverage>.unmodifiable(result));
+  }
+
+  Future<ShadowingCompletionCoverage?> readVerifiedCurrentCoverage() async {
+    final projection = await _verifiedProjection();
+    if (projection == null) return null;
+    final items = projection.exercises.values;
+    _validate();
+    return ShadowingCompletionCoverage(
+      projection.release,
+      items.fold(0, (sum, item) => sum + item.completed),
+      items.fold(0, (sum, item) => sum + item.total),
+    );
+  }
+
+  Future<Map<String, ShadowingCompletionCoverage>?> readVerifiedExerciseCoverage() async {
+    final projection = await _verifiedProjection();
+    _validate();
+    return projection?.exercises;
   }
 
   /// Call ONLY after the learner explicitly finishes the practice session

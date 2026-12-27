@@ -141,12 +141,22 @@ class WritingChartPoint {
 sealed class WritingOriginalVisual {
   final String title;
   final String unit;
+  // Authored static reference facts, never a comparison against the essay.
+  final String referenceHint;
 
-  const WritingOriginalVisual({required this.title, required this.unit});
+  const WritingOriginalVisual({
+    required this.title,
+    required this.unit,
+    this.referenceHint = '',
+  });
 
-  String get reviewHint =>
+  String _withReference(String guidance) => referenceHint.isEmpty
+      ? guidance
+      : '$guidance\n\nĐối chiếu dữ liệu gốc: $referenceHint';
+
+  String get reviewHint => _withReference(
       'Tự kiểm tra: nêu xu hướng chính, so sánh các nhóm hoặc mốc thời gian '
-      'và dùng đúng số liệu.';
+      'và dùng đúng số liệu.');
 }
 
 class WritingOriginalBarChart extends WritingOriginalVisual {
@@ -156,6 +166,7 @@ class WritingOriginalBarChart extends WritingOriginalVisual {
   const WritingOriginalBarChart({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.maximum,
     required this.points,
   });
@@ -176,6 +187,7 @@ class WritingOriginalTable extends WritingOriginalVisual {
   const WritingOriginalTable({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.rowHeading,
     required this.columns,
     required this.rows,
@@ -197,6 +209,7 @@ class WritingOriginalLineChart extends WritingOriginalVisual {
   const WritingOriginalLineChart({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.maximum,
     required this.labels,
     required this.series,
@@ -210,6 +223,7 @@ class WritingOriginalPieChart extends WritingOriginalVisual {
   const WritingOriginalPieChart({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.periods,
     required this.rows,
   });
@@ -228,13 +242,14 @@ class WritingOriginalMap extends WritingOriginalVisual {
   const WritingOriginalMap({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.layouts,
   });
 
   @override
-  String get reviewHint =>
+  String get reviewHint => _withReference(
       'Tự kiểm tra: mô tả các thay đổi chính, vị trí và phần không đổi; '
-      'không suy diễn nguyên nhân ngoài bản đồ.';
+      'không suy diễn nguyên nhân ngoài bản đồ.');
 }
 
 class WritingProcessStep {
@@ -250,13 +265,14 @@ class WritingOriginalProcess extends WritingOriginalVisual {
   const WritingOriginalProcess({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.steps,
   });
 
   @override
-  String get reviewHint =>
+  String get reviewHint => _withReference(
       'Tự kiểm tra: mô tả đúng thứ tự, đầu vào và kết quả; '
-      'không bổ sung công đoạn ngoài sơ đồ.';
+      'không bổ sung công đoạn ngoài sơ đồ.');
 }
 
 class WritingOriginalMixedChart extends WritingOriginalVisual {
@@ -266,6 +282,7 @@ class WritingOriginalMixedChart extends WritingOriginalVisual {
   const WritingOriginalMixedChart({
     required super.title,
     required super.unit,
+    super.referenceHint,
     required this.bar,
     required this.table,
   });

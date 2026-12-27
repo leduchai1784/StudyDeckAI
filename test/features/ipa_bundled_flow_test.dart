@@ -247,8 +247,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final category in ['k-g-cold-vs-gold', 'm-n-mine-vs-nine']) {
-    testWidgets('stored V2 clip has exact category binding and completion gate for $category',
+  for (final (category, version) in [
+    ('k-g-cold-vs-gold', 'v2'), ('m-n-mine-vs-nine', 'v2'),
+    ('cheap-vs-sheep', 'v3'), ('s-z-bus-vs-buzz', 'v3'), ('sing-vs-thing', 'v3'),
+  ]) {
+    testWidgets('stored $version clip has exact category binding and completion gate for $category',
         (tester) async {
       activePair = IpaMockData.allCategories.firstWhere((p) => p.id == category);
       await render(tester, 390);
@@ -261,7 +264,7 @@ void main() {
       await tester.tap(speaker);
       await tester.pump();
       expect(player.calls.single.categoryId, category);
-      expect(player.calls.single.manifestVersion, 'v2');
+      expect(player.calls.single.manifestVersion, version);
       expect(player.calls.single.questionId, q.id);
       expect(player.calls.single.word, q.targetWord);
       expect(deviceCalls, isEmpty);

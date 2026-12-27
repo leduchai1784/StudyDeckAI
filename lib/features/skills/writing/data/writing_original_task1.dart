@@ -18,6 +18,8 @@ const originalWritingTask1 = WritingPrompt(
   originalChart: WritingOriginalBarChart(
     title: 'Monthly visits to a fictional community centre',
     unit: 'visits',
+    referenceHint: 'May: 390 lượt (cao nhất); Mar: 210 lượt (thấp nhất); '
+        'Jan 240, Jun 360 lượt.',
     maximum: 500,
     points: [
       WritingChartPoint('Jan', 240),
@@ -48,6 +50,8 @@ const originalWritingTask1Table = WritingPrompt(
   originalChart: WritingOriginalTable(
     title: 'Employees by main method of travel',
     unit: '% of employees',
+    referenceHint: 'Car giảm từ 50% (2020) xuống 35% (2025); '
+        'Cycle tăng từ 10% lên 20%; Walk giữ 15%.',
     rowHeading: 'Mode',
     columns: ['2020', '2025'],
     rows: [
@@ -77,6 +81,8 @@ const originalWritingTask1Line = WritingPrompt(
   originalChart: WritingOriginalLineChart(
     title: 'Annual library loans',
     unit: 'thousand loans',
+    referenceHint: 'Printed giảm từ 52 xuống 32 nghìn lượt; Digital tăng từ '
+        '15 lên 48 nghìn lượt (2020–2024). Năm 2023, Digital 41, Printed 35.',
     maximum: 60,
     labels: ['2020', '2021', '2022', '2023', '2024'],
     series: [
@@ -104,6 +110,8 @@ const originalWritingTask1Pie = WritingPrompt(
   originalChart: WritingOriginalPieChart(
     title: 'Festival budget by category',
     unit: '% of total budget',
+    referenceHint: 'Venue giảm từ 40% xuống 30%; Staff tăng từ 25% lên 35%; '
+        'Promotion giữ 20%, Equipment giữ 15%.',
     periods: ['2022', '2025'],
     rows: [
       WritingTableRow('Venue', [40, 30]),
@@ -131,6 +139,8 @@ const originalWritingTask1Map = WritingPrompt(
   originalChart: WritingOriginalMap(
     title: 'Community garden',
     unit: 'schematic maps, not to scale',
+    referenceHint: 'Tây bắc: Orchard thành Play area; đông bắc: Lawn thành Café; '
+        'đông nam: Storage thành Cycle rack. Pond và Entrance không đổi.',
     layouts: [
       WritingMapLayout('2005', [
         ['Orchard', 'Pond', 'Lawn'],
@@ -164,6 +174,8 @@ const originalWritingTask1Process = WritingPrompt(
   originalChart: WritingOriginalProcess(
     title: 'From used paper to notebooks',
     unit: 'illustrative sequence',
+    referenceHint: '6 bước theo thứ tự Collection, Sorting, Pulping, '
+        'Sheet forming, Drying and cutting, Binding.',
     steps: [
       WritingProcessStep('Collection', 'Used paper is collected.'),
       WritingProcessStep('Sorting', 'Unsuitable materials are removed.'),
@@ -193,6 +205,8 @@ const originalWritingTask1Mixed = WritingPrompt(
   originalChart: WritingOriginalMixedChart(
     title: 'Museum visitors and spending',
     unit: 'two related datasets',
+    referenceHint: '2021–2024: số lượt khách từ 20 lên 40 nghìn; '
+        'chi tiêu bình quân từ £8 lên £11 mỗi khách.',
     bar: WritingOriginalBarChart(
       title: 'Annual museum visitors',
       unit: 'thousand visitors',
