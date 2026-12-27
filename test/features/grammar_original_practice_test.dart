@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/grammar/data/grammar_original_practice.dart';
+import 'package:studydeck_ai/features/grammar/screens/grammar_original_practice_screen.dart';
+import 'package:studydeck_ai/services/grammar_original_receipts.dart';
+import 'package:studydeck_ai/services/grammar_remaining_assessment_service.dart';
+import 'package:studydeck_ai/services/grammar_score_repository.dart';
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  const lesson = 'grm_01_word_forms';
+  const section = 'grm-word-forms_sub_1';
+
+  test('original set covers exactly all remaining source sections independently', () {
+    const manifest = GrammarOriginalPractice.lessonSections;
+    const source = GrammarRemainingAssessmentService.sectionCounts;
+    expect(manifest.keys.toSet(), source.keys.toSet());
+    expect(manifest, hasLength(30));
+    var sections = 0, individual = 0, mixed = 0;
+    final authored = <String, String>{};
+    for (final entry in manifest.entries) {
+      expect(entry.value.toSet(), source[entry.key]!.keys.toSet());
+      for (final sid in entry.value) {
+        sections++;
+        final items = GrammarOriginalPractice.questionsFor(entry.key, sid);
+        expect(items.length, GrammarOriginalPractice.totalFor(entry.key, sid));
+        expect(items.map((q) => q.id).toSet().length, items.length);
+        if (items.length == 2) {
+          individual++;
+          for (final item in items) {
+            expect(item.id.startsWith('studydeck-original-$sid-'), isTrue);
+            expect(authored.containsKey(item.id), isFalse);
+            authored[item.id] = item.questionText;
+            expect(item.explanation.trim(), isNotEmpty);
+            expect(item.options.toSet().length, 3);
+            expect(item.hasAnswerKey, isTrue);
+          }
+        } else {
+          mixed++;
+          final expected = [
+            for (final other in entry.value)
+              if (other != sid)
+                for (final q in GrammarOriginalPractice.questionsFor(
+                    entry.key, other)) q.id,
+          ];
+          expect(items.map((q) => q.id), expected);
+          expect(items.length, greaterThan(2));
+        }
+      }
+    }
+    expect(sections, 162);
+    expect(individual, 139);
+    expect(mixed, 23);
+    expect(authored, hasLength(278));
+    expect(authored.values.toSet(), hasLength(278));
+    expect(GrammarOriginalPractice.questionsFor('grm_02_nouns', 'grm-nouns_sub_1'), isEmpty);
+    expect(GrammarOriginalPractice.questionsFor('grm_06_tenses', section), isEmpty);
+    final items = GrammarOriginalPractice.questionsFor(lesson, section);
+    expect(items.first.options[items.first.correctIndex], 'accessible');
+    expect(items.last.options[items.last.correctIndex], 'clearly');
+  });
+
+  test('every exact original section has a valid full/blank score receipt', () {
+    for (final entry in GrammarOriginalPractice.lessonSections.entries) {
+      for (final sid in entry.value) {
+        final questions = GrammarOriginalPractice.questionsFor(entry.key, sid);
+        final full = GrammarOriginalReceipt.fromAnswers(
+          attemptId: GrammarOriginalReceipt.newAttemptId(),
+          receivedAt: DateTime.utc(2026, 12, 28),
+          lessonId: entry.key,
+          sectionId: sid,
+          answers: {
+            for (var i = 0; i < questions.length; i++)
+              i: questions[i].correctIndex,
+          },
+        );
+        expect(full.correct, questions.length);
+        expect(full.blank, 0);
+        final blank = GrammarOriginalReceipt.fromAnswers(
+          attemptId: GrammarOriginalReceipt.newAttemptId(),
+          receivedAt: DateTime.utc(2026, 12, 28),
+          lessonId: entry.key,
+          sectionId: sid,
+          answers: {},
+        );
+        expect(blank.correct, 0);
+        expect(blank.wrong, 0);
+        expect(blank.blank, questions.length);
+        expect(GrammarOriginalReceipt.fromJson(full.toJson()).answers, full.answers);
+      }
+    }
+  });
+
+  test('original practice receipt replay is immutable and owner isolated', () async {
+    final scope = UserScope.forTesting()..selectForTesting('gram-a');
+    addTearDown(scope.dispose);
+    final repository = GrammarOriginalReceipts(scope: scope);
+    final id = GrammarOriginalReceipt.newAttemptId();
+    GrammarOriginalReceipt make(Map<int,int> answers, int day,
+        {String sid = section}) => GrammarOriginalReceipt.fromAnswers(
+      attemptId: id, lessonId: lesson, sectionId: sid,
+      receivedAt: DateTime.utc(2026, 12, day), answers: answers,
+    );
+    final first = make({0: 0}, 27);
+    expect((first.correct, first.wrong, first.blank), (1, 0, 1));
+    await repository.record(first);
+    await repository.record(make({0: 0}, 28));
+    expect((await repository.read()).single.receivedAt, first.receivedAt);
+    await expectLater(repository.record(make({0: 1}, 28)), throwsFormatException);
+    await expectLater(repository.record(make({0: 0}, 28,
+        sid: 'grm-word-forms_sub_2')), throwsFormatException);
+    expect(() => make({2: 0}, 28), throwsFormatException);
+    scope.selectForTesting('gram-b');
+    expect(await GrammarOriginalReceipts(scope: scope).read(), isEmpty);
+    await expectLater(repository.record(first), throwsA(isA<UserScopeException>()));
+    scope.selectForTesting('gram-a');
+    expect((await GrammarOriginalReceipts(scope: scope).read()).single.answers,
+        first.answers);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('independent Grammar section scores/reviews at $width dark=$dark',
+          (tester) async {
+        final scope = UserScope.instance..selectForTesting('original-gram');
+        addTearDown(() => scope.selectForTesting(null));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          home: GrammarOriginalPracticeScreen(
+            lessonId: lesson, sectionId: section,
+            title: 'Noun ↔ Verb ↔ Adjective ↔ Adverb',
+            lease: scope.capture(),
+          ),
+          builder: (_, child) => MediaQuery(
+            data: MediaQueryData.fromView(tester.view).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+        await tap(find.byKey(const ValueKey('grammar-original-answer-0-0')));
+        await tap(find.text('Câu tiếp'));
+        await tap(find.text('Nộp bài'));
+        expect(find.text('Còn 1 câu bỏ trống.'), findsOneWidget);
+        await tap(find.descendant(
+            of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
+        expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+        expect((await GrammarOriginalReceipts().read()).single.blank, 1);
+        expect(await GrammarScoreRepository().readHistory(), isEmpty);
+        await tap(find.text('Ôn câu chưa đúng (1)'));
+        expect(find.byKey(const ValueKey('grammar-original-review-1')), findsOneWidget);
+        await tap(find.text('Về tổng kết'));
+        expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+        scope.selectForTesting('other-grammar');
+        await tester.pumpAndSettle();
+        expect(find.text('Tài khoản đã thay đổi. Hãy mở lại bài.'), findsOneWidget);
+        expect(await GrammarOriginalReceipts().read(), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}
