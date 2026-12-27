@@ -9,9 +9,14 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
 import 'package:studydeck_ai/features/skills/listening/data/dictation_original_practice.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_dictation_screen.dart';
+import 'package:studydeck_ai/features/onboarding/domain/practice_priority.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
+import 'package:studydeck_ai/services/entry_check_recommendation.dart';
+import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/original_dictation_review_recommendation.dart';
 import 'package:studydeck_ai/services/practice_review_deadline.dart';
+import 'package:studydeck_ai/services/recommendation_service.dart';
+import 'package:studydeck_ai/services/vocabulary_review_recommendation.dart';
 
 final now = DateTime.utc(2026, 12, 27);
 final station = DictationOriginalPractice.exercises[0];
@@ -139,4 +144,160 @@ void main() {
     expect(find.byType(ListeningDictationScreen), findsOneWidget);
     expect(find.text('Câu 1/5'), findsOneWidget);
   });
+
+  test('same shared review deadline and source-specific optional gate', () async {
+    final dictation = resolver(() => [receipt('valid')]);
+    final service = VocabularyReviewRecommendation(decks: {}, now: () => now);
+    expect(await service.suggest({}), isNull);
+    final suggestion = await service.suggest({}, dictation: dictation);
+    expect(suggestion?.lesson.route, '/dictation/studydeck-practice');
+    expect(suggestion?.lesson.id, station.id);
+    final other = UserScope.forTesting()..selectForTesting('other-scope');
+    try {
+      final foreign = OriginalDictationReviewRecommendation(scope: other,
+        now: () => now, readHistory: () async => [receipt('foreign')]);
+      expect(await service.suggest({}, dictation: foreign), isNull);
+    } finally {
+      other.dispose();
+    }
+  });
+
+  test('Dictation filter is explicit or no preference, not IELTS Listening', () async {
+    final calls = <bool>[];
+    final service = RecommendationService(
+      practiceReviewWithDictation: (_, grammar, reading, dictation) async {
+        calls.add(dictation);
+        return const EntryCheckRecommendation(
+          FirstLessonSuggestion(id: 'fixture', title: 'Fixture', route: '/dictation'),
+          'Fixture',
+        );
+      },
+    );
+    await service.suggest(roadmapSkills: {'dictation'});
+    await service.suggest(roadmapSkills: {'listening'});
+    await service.suggest(priority: PracticePriority.listening);
+    await service.suggest(roadmapSkills: {'reading'});
+    await service.suggest();
+    expect(calls, [true, false, true]);
+  });
+
+  Future<void> mount(WidgetTester tester, GoRouter router,
+      double width, Brightness brightness) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 844);
+    addTearDown(tester.view.reset);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: brightness == Brightness.light ? AppTheme.lightTheme : AppTheme.darkTheme,
+      routerConfig: router,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  GoRoute getRoute() => userRoutes.whereType<GoRoute>().singleWhere(
+      (route) => route.path == '/dictation/studydeck-practice');
+
+  Future<EntryCheckRecommendation> actualSuggestion(
+      WidgetTester tester, OriginalDictationReviewRecommendation service) async =>
+      (await tester.runAsync(() async {
+        final candidate = (await service.readCandidate(deadline(), now))!;
+        return (await service.resolve(candidate, deadline()))!;
+      }))!;
+
+  testWidgets('same primary Dictation review has no duplicate CTA', (tester) async {
+    final recommendation = await actualSuggestion(tester, resolver(() => [receipt('same')]));
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => Scaffold(
+        body: HomeNeedsReviewCard(state: HomeReviewState.available,
+          ownerLease: UserScope.instance.capture(), recommendation: recommendation,
+          primaryLesson: recommendation.lesson),
+      )),
+      getRoute(),
+      GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+    ]);
+    await mount(tester, router, 390, Brightness.light);
+    expect(find.textContaining('Bài này đã được gợi ý ở trên'), findsOneWidget);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    await tester.tap(find.text('Bài cần ôn lại'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListeningDictationScreen), findsNothing);
+  });
+
+  testWidgets('same account A-B-A generation cannot use retained original launch',
+      (tester) async {
+    final recommendation = await actualSuggestion(tester, resolver(() => [receipt('stale-owner')]));
+    UserScope.instance.selectForTesting('original-dictation-review-other');
+    UserScope.instance.selectForTesting('original-dictation-review-owner');
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (context, state) => Scaffold(
+        body: TextButton(onPressed: () => routerPush(context, recommendation),
+          child: const Text('Open stale')),
+      )),
+      getRoute(),
+      GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+    ]);
+    await mount(tester, router, 320, Brightness.dark);
+    await tester.tap(find.text('Open stale'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListeningDictationScreen), findsNothing);
+    expect(find.text('Tài khoản đã thay đổi.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('actual typed Home route reopens exact original theme $width $brightness',
+          (tester) async {
+        final service = resolver(() => [receipt('valid', exerciseId: campus.id)]);
+        final recommendation = await actualSuggestion(tester, service);
+        final router = GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => Scaffold(
+            body: HomeNeedsReviewCard(state: HomeReviewState.available,
+              ownerLease: UserScope.instance.capture(), recommendation: recommendation),
+          )),
+          getRoute(),
+          GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+        ]);
+        await mount(tester, router, width, brightness);
+        expect(find.textContaining('1/2 câu đã kiểm tra'), findsOneWidget);
+        await tester.tap(find.text('Bài cần ôn lại'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ListeningDictationScreen), findsOneWidget);
+        expect(find.text('StudyDeck · Trường học'), findsOneWidget);
+        expect(find.text('Câu 1/5'), findsOneWidget);
+        expect(tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Kiểm tra câu trả lời')).onPressed, isNull);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('new clean result before route prevents old Dictation review $width $brightness',
+          (tester) async {
+        var rows = [receipt('valid')];
+        final recommendation = await actualSuggestion(tester, resolver(() => rows));
+        rows = [...rows, receipt('clean', exact: 2,
+            date: now.subtract(const Duration(minutes: 1)))];
+        final router = GoRouter(routes: [
+          GoRoute(path: '/', builder: (context, state) => Scaffold(
+            body: TextButton(onPressed: () =>
+              routerPush(context, recommendation), child: const Text('Open old')),
+          )),
+          getRoute(),
+          GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+        ]);
+        await mount(tester, router, width, brightness);
+        await tester.tap(find.text('Open old'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ListeningDictationScreen), findsNothing);
+        expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }
+
+void routerPush(BuildContext context, EntryCheckRecommendation recommendation) =>
+    context.push(recommendation.lesson.route, extra: recommendation.lesson.extra);

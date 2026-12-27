@@ -51,6 +51,11 @@ class OriginalDictationReviewRecommendation {
   static const recentWindow = Duration(days: 14);
   static const tapMaxWait = Duration(seconds: 3);
 
+  bool owns(UserLease lease) =>
+      _lease.owner != null && _lease.isCurrent && lease.isCurrent &&
+      identical(_lease.scope, lease.scope) &&
+      _lease.owner == lease.owner && _lease.generation == lease.generation;
+
   static bool same(DictationPracticeScore? a, DictationPracticeScore b) =>
       a != null &&
       a.attemptId == b.attemptId &&

@@ -17,8 +17,9 @@ Cloud lesson UUIDs.
 |---|---|---|---|
 | Reading quick | studydeck-reading-quick-v1, 6 questions | none; question count only | local bundled source |
 | Reading extended | studydeck-reading-extended-v1, 3 passages / 40 questions | none | local receipt content SHA, no Cloud curator registry |
-| Listening | studydeck-listening-original-v1, 4 scripts / 40 questions | source declares 0 (unknown), machine voice | local authored TTS only |
+| Listening | studydeck-listening-original-v1 and studydeck-listening-original-02-v1, 8 scripts / 80 questions | source declares 0 (unknown), fixed machine voice | local authored source and stored synthetic clips, no curator registry |
 | Grammar | 30 exact lesson IDs / 162 section IDs; 278 distinct authored prompts, 23 mixed reviews | none per original section | original manifest is not server source scoring approval |
+| Dictation | studydeck-dictation-v1-{station,campus,market}, 3 themes × 5 exact sentences | clip durations only, no course duration | authored source, fixed machine audio and owner-local exact first-check receipt, no curator registry |
 | Writing Task 1 | studydeck-original-task1-community-visits-v1 | 20-minute practice target, not measured completion | original task/chart, no REC-01 curator evidence |
 
 Exact app routes and authored answer mappings make these useful for local
@@ -44,6 +45,7 @@ produce a number.
   revalidated at route opening. Blank-only/future/stale/conflicting receipts
   do not imply weakness and cannot become a review recommendation.
 - An original Grammar section with an actual incorrect answered item may be suggested for review. The latest result per exact section and exact section fingerprint/owner are checked, not a percentage aggregated across unlike drills; a newer clean or blank-only attempt for that section suppresses older misses. Mixed reviews remain distinct practice sections. The original grammar direct route does not reopen or grant access to the pending source assessment.
+- A recent exact original Dictation receipt with an actually incorrect checked sentence may suggest the same independently authored theme on Home. The latest retained per-theme receipt must match the current source fingerprint and owner, and is revalidated at route entry. A newer clean, incompatible, future or simultaneous conflicting receipt does not support an older weak claim. The reason states exact checked/correct counts only, not which words were wrong, and never treats unattempted sentences as wrong. This separate support exercise is considered only for explicitly selected Dictation or no preference, not as an IELTS Listening skill result. The older optional caller contract remains unchanged.
 - Existing eligible server-exact practice and vocabulary recommendations
   remain separate. Competing review candidates are ordered by observed
   completion/receipt recency, never by comparing correctness percentages
