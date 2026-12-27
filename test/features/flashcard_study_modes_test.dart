@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -155,7 +156,7 @@ void main() {
                 onAnswer: answers.add, onSpeak: () {}),
             'listening' => FlashcardListeningView(
                 word: sampleWord, cefrLayout: true,
-                onAnswer: answers.add, onPlayAudio: (_) {}),
+                onAnswer: answers.add, onPlayAudio: (_) async => 'Giọng đọc mẫu kiểm thử'),
             _ => FlashcardClozeView(
                 word: sampleWord, cefrLayout: true,
                 onAnswer: answers.add, onSpeak: () {}),
@@ -601,7 +602,7 @@ void main() {
               word: word,
               cefrLayout: cefr,
               onAnswer: (_) {},
-              onPlayAudio: (_) {},
+              onPlayAudio: (_) async => 'Giọng đọc mẫu kiểm thử',
             ),
           ),
         ));
@@ -636,7 +637,10 @@ void main() {
               word: sampleWord,
               cefrLayout: true,
               onAnswer: answers.add,
-              onPlayAudio: rates.add,
+              onPlayAudio: (rate) async {
+                rates.add(rate);
+                return 'Giọng đọc mẫu kiểm thử';
+              },
             ),
           ),
         ));
@@ -659,7 +663,7 @@ void main() {
         await tester.ensureVisible(slow);
         await tester.tap(slow);
         await tester.pump();
-        expect(rates, [0.5, 0.5, 0.35]);
+        expect(rates, [0.5, 0.5, 0.375]);
         expect(answers, isEmpty);
         await tester.tap(find.byTooltip('Gợi ý'));
         await tester.pump();
@@ -681,6 +685,55 @@ void main() {
       });
     }
 
+    testWidgets('listening cannot award a result before checked current-word playback',
+        (tester) async {
+      final pending = <Completer<String?>>[];
+      final answers = <bool>[];
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: FlashcardListeningView(
+            word: sampleWord,
+            cefrLayout: true,
+            onAnswer: answers.add,
+            onPlayAudio: (_) {
+              final call = Completer<String?>();
+              pending.add(call);
+              return call.future;
+            },
+          ),
+        ),
+      ));
+      await tester.pump();
+      final check = find.widgetWithText(ElevatedButton, 'Kiểm tra');
+      await tester.enterText(find.byType(TextField), 'spring');
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(check).onPressed, isNull);
+      pending.single.complete(null);
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(check).onPressed, isNull);
+      expect(find.textContaining('Chưa phát được'), findsOneWidget);
+      final play = find.text('Nghe');
+      await tester.ensureVisible(play);
+      await tester.tap(play);
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(check).onPressed, isNull);
+      pending.last.complete('Giọng tổng hợp Mỹ (StudyDeck)');
+      await tester.pump();
+      expect(tester.widget<ElevatedButton>(check).onPressed, isNotNull);
+      expect(find.text('Giọng tổng hợp Mỹ (StudyDeck)'), findsOneWidget);
+      await tester.ensureVisible(check);
+      await tester.tap(check);
+      await tester.pump();
+      pending.last.complete('Giọng tổng hợp Mỹ (StudyDeck)');
+      await tester.pump(const Duration(milliseconds:500));
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pump();
+      expect(answers,[true]);
+      expect(tester.takeException(),isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('Plays audio and validates listening input with 3D flip and continue button', (tester) async {
       bool? isCorrect;
       double? playedRate;
@@ -691,7 +744,10 @@ void main() {
             body: FlashcardListeningView(
               word: sampleWord,
               onAnswer: (correct) => isCorrect = correct,
-              onPlayAudio: (rate) => playedRate = rate,
+              onPlayAudio: (rate) async {
+                playedRate = rate;
+                return 'Giọng đọc mẫu kiểm thử';
+              },
             ),
           ),
         ),
@@ -704,7 +760,7 @@ void main() {
       // Bấm nút chậm 0.75x
       await tester.tap(find.text('Chậm 0.75x'));
       await tester.pump();
-      expect(playedRate, equals(0.35));
+      expect(playedRate, equals(0.375));
 
       // Bấm nút gợi ý
       await tester.tap(find.text('Gợi ý'));

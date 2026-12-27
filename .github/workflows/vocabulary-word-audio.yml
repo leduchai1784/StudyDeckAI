@@ -1,0 +1,60 @@
+name: Vocabulary word pronunciation audio
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'assets/audio/vocab_sd_v1_*.json'
+      - 'lib/services/vocabulary_word_audio.dart'
+      - 'lib/services/tts_service.dart'
+      - 'lib/features/flashcard/**'
+      - 'lib/features/learning/screens/ielts_topic_screen.dart'
+      - 'lib/features/profile/screens/audio_settings_screen.dart'
+      - 'test/unit/vocabulary_word_audio_test.dart'
+      - 'test/unit/vocabulary_word_tts_integration_test.dart'
+      - 'test/features/flashcard_study_modes_test.dart'
+      - 'test/features/vocabulary_word_source_settings_test.dart'
+      - 'tool/vocab_word_audio_chrome_test.dart'
+      - '.github/workflows/vocabulary-word-audio.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vocabulary-word-audio-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: Exact word bank, checked playback, device preferences and Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Analyze word media source and UI
+        run: flutter analyze --no-pub lib/services/vocabulary_word_audio.dart lib/services/tts_service.dart lib/features/flashcard/widgets/vocabulary_audio_feedback.dart lib/features/flashcard/widgets/flashcard_listening_view.dart lib/features/flashcard/screens/flashcard_review_screen.dart lib/features/flashcard/screens/deck_quiz_screen.dart lib/features/flashcard/screens/deck_list_screen.dart lib/features/flashcard/screens/personal_deck_words_screen.dart lib/features/flashcard/screens/ielts_vocabulary_practice_screen.dart lib/features/learning/screens/ielts_topic_screen.dart lib/features/profile/screens/audio_settings_screen.dart lib/features/flashcard/widgets/flashcard_settings_bottom_sheet.dart test/unit/vocabulary_word_audio_test.dart test/unit/vocabulary_word_tts_integration_test.dart test/features/flashcard_study_modes_test.dart test/features/vocabulary_word_source_settings_test.dart test/features/cefr_pronunciation_flow_test.dart tool/vocab_word_audio_chrome_test.dart
+      - name: Verify all 413 actual clips, source selection and checked playback
+        run: flutter test --no-pub test/unit/vocabulary_word_audio_test.dart test/unit/vocabulary_word_tts_integration_test.dart test/unit/tts_playback_test.dart test/features/audio_settings_save_failure_test.dart test/features/flashcard_study_modes_test.dart test/features/vocabulary_word_source_settings_test.dart test/features/cefr_pronunciation_flow_test.dart
+      - name: Decode actual MP3 BytesSource through Chrome audio element
+        run: |
+          # Real headless media decoder; explicitly allow synthetic fixture
+          # playback, not a claim of production browser gesture authorization.
+          chrome="$(command -v google-chrome || command -v chromium)"
+          wrapper="$RUNNER_TEMP/studydeck-fixture-chrome"
+          printf '#!/bin/bash\nexec "%s" --autoplay-policy=no-user-gesture-required "$@"\n' "$chrome" > "$wrapper"
+          chmod +x "$wrapper"
+          cp tool/vocab_word_audio_chrome_test.dart test/vocab_word_audio_chrome_test.dart
+          encoded="$(python3 -c 'import json; print(json.load(open("assets/audio/vocab_sd_v1_shard_09.json"))["clips"]["school"])')"
+          test -n "$encoded"
+          CHROME_EXECUTABLE="$wrapper" flutter test --no-pub --platform chrome --dart-define="WORD_AUDIO_TEST_BASE64=$encoded" test/vocab_word_audio_chrome_test.dart

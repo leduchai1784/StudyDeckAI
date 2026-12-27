@@ -60,11 +60,13 @@ void main() {
   late SupabaseClient catalogClient;
   late _BundledFixture player;
   final deviceCalls = <String>[];
+  var deviceSucceeds = false;
   var activePair = _pair;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     deviceCalls.clear();
+    deviceSucceeds = false;
     activePair = _pair;
     player = _BundledFixture();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -74,7 +76,7 @@ void main() {
       if (call.method == 'speak') {
         final args = call.arguments;
         deviceCalls.add(args is Map ? args['text'] as String : args as String);
-        return 0; // Device unavailable: never fake a successful pronunciation.
+        return deviceSucceeds ? 1 : 0; // Explicit test-only device transport outcome.
       }
       return 1;
     });
@@ -93,7 +95,7 @@ void main() {
             'word_pair_label': activePair.wordPairLabel,
             'description': activePair.description,
             'total_questions': activePair.questions.length,
-            'sound_type': 'consonant',
+            'sound_type': activePair.soundType.name,
           },
         ];
       } else if (request.url.path.endsWith('/ipa_questions')) {
@@ -250,6 +252,10 @@ void main() {
   for (final (category, version) in [
     ('k-g-cold-vs-gold', 'v2'), ('m-n-mine-vs-nine', 'v2'),
     ('cheap-vs-sheep', 'v3'), ('s-z-bus-vs-buzz', 'v3'), ('sing-vs-thing', 'v3'),
+    ('wet-vs-wait', 'v4'), ('f-h-fat-vs-hat', 'v4'), ('f-p-fan-vs-pan', 'v4'),
+    ('so-vs-show', 'v4'), ('tank-vs-thank', 'v4'),
+    ('i-vs-ee-it-vs-eat', 'v5'),
+    ('want-vs-wont', 'v6'),
   ]) {
     testWidgets('stored $version clip has exact category binding and completion gate for $category',
         (tester) async {
@@ -276,4 +282,103 @@ void main() {
       expect(progress.localExactPracticeHistory, isEmpty);
     });
   }
+
+  testWidgets('partial stored is per-question; covered-uncovered-covered never substitutes device',
+      (tester) async {
+    activePair = IpaMockData.allCategories.firstWhere((p) => p.id == 'cat-vs-cut');
+    await render(tester, 390);
+    await tap(tester, find.byTooltip('Giọng đọc'));
+    await tap(tester, find.text(TtsVoice.uk.label));
+    await tester.runAsync(() => TtsService().setAutoPlay(true));
+    await tester.pumpAndSettle();
+
+    final deviceLabel = 'Giọng tổng hợp · ${TtsVoice.uk.label}';
+    for (var i = 0; i < 10; i++) {
+      final attempt = progress.attempts.single;
+      final q = activePair.questions.firstWhere((q) => q.id == attempt.currentId);
+      final available = q.id != 'cat_vs_cut_q5';
+      expect(find.text(deviceLabel), findsOneWidget);
+      expect(find.text(IpaBundledCatalog.partialSourceLabel), findsNothing);
+      expect(find.text(IpaBundledCatalog.sourceLabel), findsNothing);
+      final callsBefore = player.calls.length;
+      final deviceBefore = deviceCalls.length;
+      expect(attempt.selectedWord, isNull);
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.selectedWord, isNull);
+      await tap(tester, find.byTooltip('Giọng đọc'));
+      if (available) {
+        await tap(tester, find.text(IpaBundledCatalog.partialSourceLabel));
+        expect(find.text(IpaBundledCatalog.partialSourceLabel), findsOneWidget);
+        expect(TtsService().voice, TtsVoice.uk);
+        final speaker = find.byTooltip('Nghe từ cần chọn');
+        await tester.ensureVisible(speaker);
+        await tester.tap(speaker);
+        await tester.pump();
+        expect(player.calls, hasLength(callsBefore + 1));
+        expect(player.calls.last.questionId, q.id);
+        expect(player.calls.last.manifestVersion, 'partial-v1');
+        expect(deviceCalls, hasLength(deviceBefore));
+        expect(progress.attempts.single.selectedWord, isNull);
+        player.finish();
+        await tester.pumpAndSettle();
+        if (i == 0) {
+          // A previously heard stored clip cannot unlock a changed device
+          // source or certify this mixed attempt as uniform device audio.
+          await tap(tester, find.byTooltip('Giọng đọc'));
+          await tap(tester, find.text(TtsVoice.uk.label));
+          await tap(tester, choice(q.targetWord));
+          expect(progress.attempts.single.selectedWord, isNull);
+          deviceSucceeds = true;
+          await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+          deviceSucceeds = false;
+          expect(deviceCalls, hasLength(deviceBefore + 1));
+        }
+      } else {
+        expect(find.text(IpaBundledCatalog.partialSourceLabel), findsNothing);
+        await tap(tester, find.text(TtsVoice.uk.label));
+        expect(find.text('Chưa có mẫu lưu sẵn cho câu này.'), findsOneWidget);
+        await tap(tester, find.byTooltip('Nghe từ cần chọn'));
+        expect(player.calls, hasLength(callsBefore));
+        expect(deviceCalls, hasLength(deviceBefore + 1));
+        expect(progress.attempts.single.selectedWord, isNull);
+        expect(find.text('Chọn mẫu Mỹ cho câu này'), findsNothing);
+        deviceSucceeds = true;
+        await tap(tester, find.text('Thử lại'));
+        expect(deviceCalls, hasLength(deviceBefore + 2));
+        expect(TtsService().voice, TtsVoice.uk);
+      }
+      await tap(tester, choice(q.targetWord));
+      expect(progress.attempts.single.answers[q.id], q.targetWord);
+      await tap(tester, find.text(i == 9 ? 'Xem kết quả' : 'Câu tiếp theo'));
+      expect(deviceCalls, hasLength(deviceBefore + (available ? (i == 0 ? 1 : 0) : 2)),
+          reason: 'Partial source transition never auto-substitutes device');
+    }
+    expect(progress.attempts.single.completed, isTrue);
+    expect(progress.attempts.single.answers.length, 10);
+    expect(progress.localExactPracticeHistory, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('partial h/r voice selection and pending audio do not survive owner change at 320',
+      (tester) async {
+    activePair = IpaMockData.allCategories.firstWhere((p) => p.id == 'h-r-hat-vs-rat');
+    await render(tester, 320, dark: true);
+    final old = progress.attempts.single;
+    await tap(tester, find.byTooltip('Giọng đọc'));
+    await tap(tester, find.text(IpaBundledCatalog.partialSourceLabel));
+    final speaker = find.byTooltip('Nghe từ cần chọn');
+    await tester.ensureVisible(speaker);
+    await tester.tap(speaker);
+    await tester.pump();
+    expect(player.calls.last.questionId, old.currentId);
+    expect(old.answers, isEmpty);
+    scope.selectForTesting('replacement-partial-account');
+    await tester.pumpAndSettle();
+    player.finish();
+    await tester.pumpAndSettle();
+    expect(old.answers, isEmpty);
+    expect(find.text(IpaBundledCatalog.partialSourceLabel), findsNothing);
+    expect(find.byTooltip('Nghe lại đề'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

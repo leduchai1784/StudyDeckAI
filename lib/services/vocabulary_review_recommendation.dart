@@ -11,6 +11,7 @@ import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
 import 'original_reading_review_recommendation.dart';
 import 'original_grammar_review_recommendation.dart';
+import 'original_dictation_review_recommendation.dart';
 import 'practice_review_deadline.dart';
 import 'reading_review_recommendation.dart';
 import 'vocabulary_practice_score_repository.dart';
@@ -72,9 +73,10 @@ class VocabularyReviewRecommendation {
       Set<VocabularyPracticeKind> allowed, {
       GrammarReviewRecommendation? grammar,
       ReadingReviewRecommendation? reading,
+      OriginalDictationReviewRecommendation? dictation,
   }) async {
     if (_lease.owner == null || !_lease.isCurrent ||
-        (allowed.isEmpty && grammar == null && reading == null)) {
+        (allowed.isEmpty && grammar == null && reading == null && dictation == null)) {
       return null;
     }
     // A local original Reading review is considered only under the same
@@ -169,6 +171,22 @@ class VocabularyReviewRecommendation {
             timestamp: candidate.receivedAt,
             priority: VocabularyPracticeKind.values.length + 3,
             resolve: () => originalGrammar.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    if (dictation != null && dictation.owns(_lease)) {
+      try {
+        final candidate = await dictation.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.completedAt,
+            priority: VocabularyPracticeKind.values.length + 4,
+            resolve: () => dictation.resolve(candidate, deadline),
           ));
         }
       } catch (_) {

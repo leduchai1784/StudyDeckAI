@@ -241,6 +241,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   @override
   Widget build(BuildContext context) {
     final allPrompts = _prompts;
+    // Local authored Task 1 remains available during a remote catalogue
+    // failure. An empty Task 2 filter in that state is not a search result.
+    final task2Unavailable = _failed && _selectedMainTab == 2;
 
     // Filter by Main Tab
     var displayed = allPrompts.where((p) {
@@ -294,7 +297,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_failed) ...[
+                      if (_failed && !task2Unavailable) ...[
                         const Text('Chưa tải được đề Writing trực tuyến. '
                             'Bạn vẫn có thể luyện đề StudyDeck biên soạn.'),
                         TextButton(onPressed: _load, child: const Text('Thử lại')),
@@ -480,7 +483,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                         alignment: WrapAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Danh sách đề (${displayed.length})',
+                            task2Unavailable
+                                ? 'Danh sách đề Task 2'
+                                : 'Danh sách đề (${displayed.length})',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall!
@@ -494,7 +499,16 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                       const SizedBox(height: 10),
 
                       // 5. Test Cards List
-                      if (_prompts.isEmpty)
+                      if (task2Unavailable)
+                        LearningStatePanel(
+                          key: const ValueKey('writing-task2-catalogue-error'),
+                          kind: LearningStateKind.error,
+                          title: 'Chưa tải được đề Task 2',
+                          message: 'Thử lại để tải danh sách đề trực tuyến. '
+                              'Bạn vẫn có thể luyện đề StudyDeck ở Task 1.',
+                          onRetry: _load,
+                        )
+                      else if (_prompts.isEmpty)
                         LearningStatePanel(
                           kind: LearningStateKind.empty,
                           title: 'Chưa có đề Writing',

@@ -22,6 +22,7 @@ class FlashcardPronunciationView extends StatefulWidget {
   final EduWord word;
   final ValueChanged<bool> onAnswer;
   final VoidCallback onSpeak;
+  final VoidCallback? onAutoSpeak;
   final bool cefrLayout;
   final GeminiAiTutorService? evaluationService;
   @visibleForTesting
@@ -33,6 +34,7 @@ class FlashcardPronunciationView extends StatefulWidget {
     required this.word,
     required this.onAnswer,
     required this.onSpeak,
+    this.onAutoSpeak,
     this.cefrLayout = false,
     this.evaluationService,
     this.browserRecordingFactory,
@@ -98,7 +100,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
 
     // Phát âm mẫu ban đầu cho người học nghe
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onSpeak();
+      if (mounted) (widget.onAutoSpeak ?? widget.onSpeak)();
     });
   }
 
@@ -107,7 +109,7 @@ class _FlashcardPronunciationViewState extends State<FlashcardPronunciationView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.word.id != widget.word.id) {
       _resetState();
-      widget.onSpeak();
+      (widget.onAutoSpeak ?? widget.onSpeak)();
     }
   }
 

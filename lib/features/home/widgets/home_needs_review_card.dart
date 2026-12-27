@@ -8,6 +8,7 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/original_reading_review_recommendation.dart';
 import '../../../services/original_grammar_review_recommendation.dart';
+import '../../../services/original_dictation_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
@@ -92,6 +93,15 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
       final owner = widget.ownerLease;
       return extra is OriginalGrammarReviewLaunch &&
           lesson.id == extra.sectionId &&
+          extra.isCurrent && owner != null &&
+          identical(extra.lease.scope, owner.scope) &&
+          extra.lease.owner == owner.owner &&
+          extra.lease.generation == owner.generation;
+    }
+    if (route == '/dictation/studydeck-practice') {
+      final owner = widget.ownerLease;
+      return extra is OriginalDictationReviewLaunch &&
+          lesson.id == extra.exerciseId &&
           extra.isCurrent && owner != null &&
           identical(extra.lease.scope, owner.scope) &&
           extra.lease.owner == owner.owner &&

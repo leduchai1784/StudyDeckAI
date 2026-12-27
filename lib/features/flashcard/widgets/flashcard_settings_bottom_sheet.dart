@@ -384,6 +384,7 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
       valueListenable: tts.settingsVersionNotifier,
       builder: (context, _, child) {
         final currentVoice = tts.voice;
+        final currentSource = tts.wordSource;
         final isAutoPlay = tts.autoPlay;
         final currentRate = tts.speechRate;
 
@@ -401,14 +402,14 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  // 2.1 GIỌNG ĐỌC (UK / US)
+                  // Nguồn phát âm và giọng thiết bị là hai lựa chọn riêng.
                   Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Giọng đọc phát âm',
+                          'Giọng đọc trên thiết bị',
                           style:
                               Theme.of(context).textTheme.titleSmall!.copyWith(
                                     fontWeight: FontWeight.bold,
@@ -423,9 +424,11 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                 context,
                                 title: '🇬🇧 Giọng Anh (UK)',
                                 isSelected: currentVoice == TtsVoice.uk,
-                                onTap: () {
-                                  tts.setVoice(TtsVoice.uk);
-                                  onSampleSpeak?.call();
+                                onTap: () async {
+                                  final saved = await tts.trySetVoice(TtsVoice.uk);
+                                  if (saved && tts.wordSource == VocabularyWordSource.device) {
+                                    onSampleSpeak?.call();
+                                  }
                                 },
                               ),
                             ),
@@ -435,14 +438,46 @@ class FlashcardSettingsBottomSheet extends StatelessWidget {
                                 context,
                                 title: '🇺🇸 Giọng Mỹ (US)',
                                 isSelected: currentVoice == TtsVoice.us,
-                                onTap: () {
-                                  tts.setVoice(TtsVoice.us);
-                                  onSampleSpeak?.call();
+                                onTap: () async {
+                                  final saved = await tts.trySetVoice(TtsVoice.us);
+                                  if (saved && tts.wordSource == VocabularyWordSource.device) {
+                                    onSampleSpeak?.call();
+                                  }
                                 },
                               ),
                             ),
                           ],
                         ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 14, endIndent: 14),
+
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Nguồn phát âm từ vựng',
+                            style: Theme.of(context).textTheme.titleSmall),
+                        const SizedBox(height: AppSpace.s8),
+                        for (final source in VocabularyWordSource.values) ...[
+                          _buildChoiceChip(context,
+                            title: source.label,
+                            isSelected: currentSource == source,
+                            onTap: () async {
+                              final saved = await tts.trySetWordSource(source);
+                              if (saved) {
+                                onSampleSpeak?.call();
+                              } else if (context.mounted) {
+                                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                  const SnackBar(content: Text('Chưa lưu được nguồn phát âm.')),
+                                );
+                              }
+                            }),
+                          const SizedBox(height: AppSpace.s8),
+                        ],
+                        const Text('Bản có sẵn: giọng tổng hợp Mỹ. UK/US chỉ đổi giọng thiết bị.'),
                       ],
                     ),
                   ),

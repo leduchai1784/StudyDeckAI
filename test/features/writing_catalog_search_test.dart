@@ -902,4 +902,115 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets('Task 2 cloud failure is not search-empty; retry and scope $width dark=$dark x $scale',
+            (tester) async {
+          final owner = 'writing-task2-unavailable-$width-$dark-$scale';
+          UserScope.instance.selectForTesting(owner);
+          failCatalog = true;
+          final shot = GlobalKey();
+          await mountEntry(tester, width, dark, shot: shot, scale: scale,
+              expectRemote: false);
+          Future<void> tapVisible(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+          final suffix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
+          final search = find.byType(TextField);
+          final unavailable = find.text('Chưa tải được đề Task 2');
+          final noMatch = find.text('Không tìm thấy đề thi phù hợp');
+          await tapVisible(find.text('Task 2'));
+          expect(unavailable, findsOneWidget);
+          expect(noMatch, findsNothing);
+          expect(find.text('Danh sách đề Task 2'), findsOneWidget);
+          expect(find.text('Danh sách đề (0)'), findsNothing);
+          expect(find.text('Thử lại'), findsOneWidget);
+          await tester.ensureVisible(search);
+          await tester.enterText(search, 'Unmatched token');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          expect(unavailable, findsOneWidget,
+              reason: 'a search cannot conclude no results until cloud loads');
+          expect(noMatch, findsNothing);
+          expect(find.text('Xóa bộ lọc'), findsNothing);
+          if (scale == 1) {
+            await tester.ensureVisible(unavailable);
+            await tester.pumpAndSettle();
+            await originalFrame(tester, shot, 'task2-cloud-error-$suffix');
+          }
+
+          await tapVisible(find.text('Task 1'));
+          await tapVisible(find.byTooltip('Xóa tìm kiếm'));
+          expect(find.text('Community Centre Visits'), findsOneWidget);
+          expect(action('Luyện Task 1'), findsNWidgets(7));
+          expect(find.textContaining('Chưa tải được đề Writing trực tuyến'),
+              findsOneWidget);
+          expect(unavailable, findsNothing);
+
+          await tapVisible(find.text('Task 2'));
+          await tester.ensureVisible(search);
+          await tester.enterText(search, 'Unmatched token');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          expect(unavailable, findsOneWidget);
+          failCatalog = false;
+          await tapVisible(find.text('Thử lại'));
+          await waitFor(tester, noMatch);
+          await tester.pumpAndSettle();
+          expect(unavailable, findsNothing);
+          expect(find.text('Danh sách đề (0)'), findsOneWidget);
+          expect(find.text('Xóa bộ lọc'), findsOneWidget);
+          if (scale == 1) {
+            await tester.ensureVisible(noMatch);
+            await tester.pumpAndSettle();
+            await originalFrame(tester, shot, 'task2-valid-search-empty-$suffix');
+          }
+
+          await tapVisible(find.byTooltip('Xóa tìm kiếm'));
+          expect(find.text('Education essay'), findsOneWidget);
+          expect(find.text('Community Centre Visits'), findsNothing);
+          final editor = action('Vào viết bài');
+          expect(editor, findsOneWidget);
+          if (scale == 1) {
+            await tester.ensureVisible(editor);
+            await tester.pumpAndSettle();
+            await originalFrame(tester, shot, 'task2-recovered-catalogue-$suffix');
+          }
+          await tapVisible(editor);
+          final practice = find.byType(WritingPracticeScreen);
+          expect(tester.widget<WritingPracticeScreen>(practice).prompt.taskType,
+              WritingTaskType.task2);
+          final field = find.byType(TextField);
+          await tester.ensureVisible(field);
+          await tester.enterText(field, 'My local Task 2 draft.');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await tapVisible(find.byKey(const ValueKey('writing-submit-essay')));
+          expect(find.text('Xem lại bài viết'), findsOneWidget);
+          expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+          await tapVisible(find.text('Sửa bài'));
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tapVisible(find.text('Rời bài'));
+          expect(find.text('Có bản nháp trong phiên'), findsOneWidget);
+
+          UserScope.instance.selectForTesting('$owner-other');
+          // The scope notification is deferred; inspect the first rebuilt frame.
+          await tester.pump();
+          await tester.pump();
+          expect(find.text('Có bản nháp trong phiên'), findsNothing);
+          await tapVisible(editor);
+          expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+          expect(find.text('Chưa tải được đề Task 2'), findsNothing);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      }
+    }
+  }
 }

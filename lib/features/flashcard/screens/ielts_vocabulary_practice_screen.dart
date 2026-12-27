@@ -10,6 +10,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import '../widgets/cefr_exercise_controls.dart';
+import '../widgets/vocabulary_audio_feedback.dart';
 import 'ielts_practice_questions.dart';
 
 /// Meaning-choice practice from an already-authorized topic. Only the
@@ -54,6 +55,7 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   bool _leaving = false;
   int? _playingWord;
   int _playbackVersion = 0;
+  final _wordPlaybackOwner = Object();
   bool get _receiptPending =>
       _current && _originalScore != null && !_scoreSaved;
   // Install the Back guard while the final advance button is rendered, not
@@ -198,8 +200,8 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
 
   void _cancelPlayback() {
     ++_playbackVersion;
-    if (_playingWord != null && widget.playWord == null) {
-      unawaited(TtsService().stop());
+    if (widget.playWord == null) {
+      unawaited(TtsService().stopOwned(_wordPlaybackOwner));
     }
     _playingWord = null;
   }
@@ -214,7 +216,15 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
     final version = ++_playbackVersion;
     setState(() => _playingWord = question.word.id);
     try {
-      await (widget.playWord ?? TtsService().speakAndWait)(question.word.title);
+      final fixture = widget.playWord;
+      if (fixture != null) {
+        await fixture(question.word.title);
+      } else {
+        await playVocabularyWord(context, TtsService(), question.word.title,
+          owner: _wordPlaybackOwner,
+          isCurrent: () => mounted && _current && _finished &&
+              version == _playbackVersion && _missed.contains(question));
+      }
     } catch (_) {
       if (mounted && _current && version == _playbackVersion) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

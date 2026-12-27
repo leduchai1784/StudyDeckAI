@@ -1,0 +1,2994 @@
+{
+  "schema": 1,
+  "voice_label": "Giọng tổng hợp Mỹ (StudyDeck)",
+  "engine": "FFmpeg libflite 2.2, slt (CMU US English synthetic female)",
+  "format": "MP3 mono 16000 Hz, 32 kbps",
+  "sources": [
+    {
+      "path": "assets/data/eduwords.json",
+      "git_blob": "9fa22a5fce6bb71db25ce5836a3ca46f707ca30b"
+    },
+    {
+      "path": "assets/data/ielts_topics.json",
+      "git_blob": "b80d690846d366561223f2292ad5418441b64e41"
+    }
+  ],
+  "excluded_ambiguous": [
+    "aggregate",
+    "appropriate",
+    "contract",
+    "export",
+    "house",
+    "import",
+    "produce",
+    "progress",
+    "read",
+    "research"
+  ],
+  "notes": "Only normalized independent individual word titles from bundled catalogs. No examples, definitions, imported recordings or learner data. Synthetic pronunciation aid, not calibrated IPA or speaking score. Unknown word/device voices remain separate.",
+  "entries": [
+    {
+      "word": "access",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "c32f4d07d0ebe762f851b9d489599be6782fa0088df2572112e9b41a2662ffcf",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "accident",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "190ccafd76d2da9e2003998e105621a7d13dcc16be8a6429d5a49c292476cd3d",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "achieve",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "4048c7c19b9a75b788a537fd831a88b59f30c25d17d64801b3add0420baecacc",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "acquire",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "e6276b05e2625787782187ff0249576ce329888ee3c4cd14a79fafe326d98800",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "activity",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "7766f05e6f5fd277af856b65b8b871436b080fe95831335fffe8ad5cef7f569a",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "advertising",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "7cc6297e448bb55fdd6502ae9037fad08cf053efdd725b2cb8126fb42ed635ff",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "advice",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "4fb2878a4c34b7221e3a1eba7e9110a3724eb9a6aaf2c3d156ef647765869fda",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "aesthetic",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "6285e5119c51d839e26f54715dbdbeff7d11d6bc46ddfd43853c2c7beff0a1b6",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "agriculture",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "2228bd4e4c2e949f8b32ee60f7dd8cdecf00ebfefea30d370d1ff1d7ea51b525",
+      "duration_ms": 1440,
+      "bytes": 5984
+    },
+    {
+      "word": "airport",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "ce5847fcdecf09bb3672fc425f0df74616a2480ddc6b85d5c1a588d15f70898a",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "allocate",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "6114c855f91408fbe53f702130e07293ed2ea0fb94b70ecc429cde7d0a5474a2",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "always",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "2d011b4686af2fbbe2a94d7a1f9a953c516c0d9a3467c8e07f50aa31a54bd2f5",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "ambiguous",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "c69b76d1abe96779782faec0b888b322504b096417451e9badcf242f009aae3e",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "anachronistic",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "5669b29b0a2db2e87f2fbbbc28df514480e9928cb47d4e64fff874b6b217a995",
+      "duration_ms": 1440,
+      "bytes": 5984
+    },
+    {
+      "word": "analysis",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "3dfee0f8a37e2d9634dba63dde3274cfd1dec807022311cc57f861f45d9c4b55",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "analyze",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "15e4378c6d2129d02e3696de939ff3a9a70ebbb238b9911a4200f49661af4529",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "apartment",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "5b246bfef7c5c11bf8f8d419eebb0104e76ad7019ec9cd9e1e8282a80ab87755",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "application",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "b524779163abb396ebb263dd67a15884840e706eb31f17839c774abab372ae54",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "art",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "47cf3f7a5c87d9e470886d29c3887872cfc4edb8f3a4b80de7629e223bf1fc89",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "article",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "22fe8608162e957c6852eb895c69cf8fedd0dcbfacf51780401098bd2881e8f6",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "attitude",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "b77cad08c86380eea421ad40cd7ebddbc7bd2dfc56734a59edca8bf8cc0b8a0d",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "audience",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "63f304af28d90d79f881cae708fe2c212e4b9b8f97aa0dc1386e349325e0fd0a",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "authority",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "6cbf3fa5828e6d6a2cbd403e0f4981f9195e169272a5130625af6d47f20a1593",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "automate",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "1bc3be43c86f6f6a45566a3c715348790538c3411f648b96b03f68a9bad2c3c4",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "belief",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "0cedd1275d853c611370fbbc1442d93cb1aae475e7c9405d674c307e266a2a61",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "bellwether",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "cdc4a32dfd0bb070d0448da2a4263c0c5af9cc940242a16780a9bb7a125dce89",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "benefit",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "3e02ee50a29b0cf3d312a2a5db634c5cfac215e25db7c5257674b30afced0867",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "bicycle",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "ed4bb767ec88f4c6a4f6bdb10147701ec0fb78281161a71c0ac8853412272241",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "book",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "4764b7098485e866582fbca7601eab0c630f85ec743faaa495f8d663b6ac45e0",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "broadcast",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "09cc954bf6e775d5f078e051f1c5e6d77d2f557a70c2ccb027ae849ad9c157dd",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "building",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "ff25ca469c424addecc98cfbc7afd593aec09f5d94cb66af41dc04f8cd727b85",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "business",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "66000516c88d83c1a90ed120af5ac3a568ac23bb981e5e390947d2a340db6f34",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "carbon",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "9d161aa9d00adb5016202beaa99dfcb7ff9f6b09bb58d0567aae84ac32bfc382",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "career",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "1e0ecf75a59e5a920ab0117b0b526e86600600b5ac313e08029f5fe365d5a83f",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "celebrate",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "86af2fa6f159317b4f903dce5553d8d20ee8c9f8b5a0d268ead1435a44241b00",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "ceremony",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "9b0095da65cf37edf5bc76acbeff3edf0b341f42beb056df542e04cb51dc644d",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "challenge",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "c00b122c8de4a8756a566960421bf7600e71c01a3ed15630d82255bfcd7a6414",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "charity",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "0bea42ecc419e1ee88a4fc07c425371009d20c42b3a21aaac3af5d47a81d898b",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "child",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "c122760a09788c87dcb796479a6db53e539ce0e42127ffb5044c506095856033",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "citizen",
+      "shard": "assets/audio/vocab_sd_v1_shard_01.json",
+      "audio_sha256": "405be9b1ab9089b2fd630746791f2b5fa4a1ca74bc088e4e16c525fea5c0ea0e",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "city",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "fccda7d194c5f283dccd4fe574db529040e5f512c5db6cf11b7700a6bbb84a1e",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "classroom",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "e05d6384570d4232706ce58f27a6b530a1370b9eee90574ae9555397e0507de0",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "climate",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "524f065f8b7d6c02a4579ae13d50673ebd5ed83c147c2810de6cb3a01675afb6",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "coach",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "53fc96bc602e368b463910a6c1763a46dd7a81765778ac4e47b60cf12f601db8",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "coherent",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "f9c827d751c2372910a636f178aa940b5339bb27de8fb359db00a0b1d4d09f82",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "collaborate",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "7130f2e279ea18f005fa946a1d446da17942a55c166b6a2a81a563ecb0fc35c9",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "colleague",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "2fb617fe9e5c6dfa8497f431070fc94614b4afcd95f4e42a4e8c7bdfe3407979",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "comfortable",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "ade71126ab62aedecba916f27576e62cb51381a73597ff1443c4e3ccdc3894ae",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "communicate",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "340d0e63a3710efc95cd2743a1b9cd5150c9898a60d956c0d699f3f4d37ecdca",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "communication",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "6fc69954032d2fbc39acec8845d28794f1dab64b3ad680a3376f550b8b476e75",
+      "duration_ms": 1620,
+      "bytes": 6704
+    },
+    {
+      "word": "community",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "a80a8b786e76a759e0d6ad07aa2840f42bf7b621ca9963d70dd9ce4090908a86",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "commute",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "7f561a6b4cb77121f8e392a456456e932dc9ee21df98803f19a79e05b3a4a250",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "company",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "55c1a18f238651d1112bff83fb688066d5d454f812ac99609442cdcae5e12ee4",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "compelling",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "0cc984fdd0bceebbf089bec968096ed4902719cd482f6d95965fb3ebaf8486f6",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "competence",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "d6ba22d73b76125dce42cc856f64ad202374baf73194e8ad3900cbad0ba32f71",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "competition",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "c40db17b1b05717adda55d43deb069fcf3bcc5dfbde6442a0d097faec5b5fc3b",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "comprehensive",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "f7dc9cdc173a28f88e7d3083a5e224374178b52b4459bb62d1d39d0032aefd3c",
+      "duration_ms": 1548,
+      "bytes": 6416
+    },
+    {
+      "word": "computer",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "828ec7bc35d0fbeb91b58e35d0d2ba16063d6ba3c7bb4c740a7dd013679f5d0a",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "concentrate",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "8e3d3d9ac26da1a6690ccecc6772efb1407c524525e717ae19c898d018022bf9",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "confidence",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "f1f2a695ce1b4c5c5ddde672feffc525c8aa25769c34ee4731d6f0fb5c93c653",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "congestion",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "3ae44b94a37178449625d06a72e2b4461f23684247d62c403af58d77a6bf7ae2",
+      "duration_ms": 1440,
+      "bytes": 5984
+    },
+    {
+      "word": "connect",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "a658725703997aec6b09eec2a3aa03240dcd029c0a2ee824238e121cd20b2f85",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "conserve",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "b6615c032b60aa46fd5fdbc47093262795c9b38415bc03ed69b4b0dff82bf5dc",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "constraint",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "a499dad1f03fb4c1d7a875164c01886a32d7dea931d4390d99fe0f1d78274af2",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "construction",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "d311ec042cb242381cc6b8fb6614b4ef4403ec310bfe8e24ad18417c86357cad",
+      "duration_ms": 1512,
+      "bytes": 6272
+    },
+    {
+      "word": "consumer",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "c89c5a33989bb89dc9d22d9ac016c011c1c8799f027d27db734524355a20e193",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "contribute",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "e7610dcf8959364dcf99378a5ed152bf5187909d9c1af4bbe92a89c9016b5d5d",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "convenient",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "c63f12ce4baa8b80525aea939d86c7977ba04a4492f1e784ea847780c57b83a3",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "cost",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "d370f531f7fb409d757218465e5af8e6f565e996c133cfbe973b17475ad5a942",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "country",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "f20f285c14c7c333ef792aac830b1f854b1493e048278550e57c4d527fe2b554",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "course",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "69ec4c16f641c1733865f45dbad976a0410f9a4ba446aff04774c995ca07d68c",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "court",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "c5f802b6fd198b6bf30e50c0ab315ac890c5646516a400a3a58471f7b5530afa",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "creativity",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "57685184453fdd768b771e5a0bf0ea11da82be39d825ae82076dd70275a2ac4a",
+      "duration_ms": 1440,
+      "bytes": 5984
+    },
+    {
+      "word": "crime",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "dc79c2ad153246b59b451d46e568d55d987ea0223e96182400a82444affcdc6c",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "criteria",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "2df4b874f96d073b16c972d816c07c768170af247fdfbcb6e5f53e8cf2256334",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "crop",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "d3b970ea30839cb1db0ad505ea6aa663163fd3f19d1fed86f711905e3d80c0d5",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "crowded",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "a41843edcf83da74c5210bf2fe293a3d9dc316e560b8cfc5145f690ec7699493",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "crucial",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "7ceaaa3d949623b5684cddfd099bc628adbc720a81cc863b6a6c0fe1e7fac642",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "culture",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "f08a9f1ef5a7dfd80722c93044553f5207d8b11bb7474cbd608b3aa35bc7746a",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "custom",
+      "shard": "assets/audio/vocab_sd_v1_shard_02.json",
+      "audio_sha256": "dd72c62e55dd0ddc23ccf23ca774531311cb36d528093380831f72cf4f3d7b87",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "customer",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "52b36dcc437b68761785bd1547a414a6b6576d5e436542630d6e5cb11843cbeb",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "dance",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "7f54992c3a4cb2027e21d6dcd6ad4c250a67eecab9d4a61b517e2baccecf8a88",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "data",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "2cfe3eb87aa638c159fa28db3cc972b089b4e50006b673a5bf3a31789b786759",
+      "duration_ms": 756,
+      "bytes": 3248
+    },
+    {
+      "word": "decide",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "c110124e7b0d224cb912166d6e37ce0844617fbbcad83ff00b00f55b95e87998",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "degree",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "655f4585062afe08a637f3c57cd58751cd1580f70a623393cc0b5c98a495e4cb",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "delay",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "0764ed9ca9c39c65a719d631e935fe715c77740e8360294e06d380284e248795",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "deleterious",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "9c10e6d37fce77dd9b407b88ceca6c8cbc8a971ecd0330e9d596f8554568b86c",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "demand",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "c33b19eb088d7950e906ca1002168cc5b36fd2ab35b49c6c720134a054529be7",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "demonstrate",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "caab2435f0711ec0285e1b937b544c7f84060a6088c2db21ce35d0c9a55a19b3",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "describe",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "a40804a45ea6c44ca62172fd29e873910252733ee1b0db5bc205774267b62cb5",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "destination",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "594a0c6ee1e42c5d6081579f52a94aec5058a37f324876574fb19b97b875e40f",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "determine",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "0e53519d0e0249c08d19e190ad2651e71397f5f4f10154f958ac698908785fb8",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "develop",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "6f19e3b6fd865dde92861bdb8f1b07e1bfaea0da44ac17da8db2ec19691198b1",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "device",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "338548502e195097b8c5b951fb73fe84adf5743558141a2693946ddc310ca596",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "diet",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "5dd6596f0ea5d6ab4e74c1969d04bcba9abe0c9ecec3743abf169ec458660ac3",
+      "duration_ms": 756,
+      "bytes": 3248
+    },
+    {
+      "word": "digital",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "4ca7978cd7f88ca4d48ffd24b4519069f49d4b200fb3eb763986912bc3f47dce",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "discover",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "90efe93a5fb0a197b727db9dccef9e47b3158e63812a2f9e201322741b93a96e",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "discovery",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "73c835b7d66851f27f702192de89f355b978af9d4de23a1ad80af286cbf1aec5",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "discrepancy",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "55bdaccc9fb4ce14d29fab835b55bc033b1b62bd8801d57c06ae45d085cf51bb",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "disease",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "e3c31d1494d725576617c6658c68be27fc9d12cfafb5485738e592488bdb37c7",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "dismantle",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "8e0fa2b267ae94506c67de0ab28b0dd90db4f70b82b7e8e8cb6b11565546db73",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "distinguish",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "ad32db5fde852c463b56a3d8eb12b2ac2b685633d61932a728c60c6e0dea1246",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "diverse",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "4784d26e93d6a952816c7eaf4c05d709c0eb49ce1d8172fd2275dd84c431eff9",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "doctor",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "92977933ea88d279dd4205a0eaf5e9035bacb80e70e7627c84b445901894d5fd",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "drought",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "a74f769ed3b5e212dec1e2b697a44b3c82494b7dff2efca710135ee170217665",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "economy",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "6ad7cea55c4996b7803d827465373556c8e48a30a515248694ff95a652befaa1",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "education",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "1dde37483568fc1ce0e4413aa40b7b54cd3cb49903f3c7b42a8a2e90d4687e66",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "effective",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "359d9f00e7a75b8e4fbac146547f6533d92bec98a4baccdaae503fe5413622d9",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "efficient",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "a9fd93cb3ebe6b672af0dcf9100faf6bb4d9def539d90f045ea3619eafa3f19d",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "election",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "6a59349abbb3ec40767a106ff8db7080ab4299e331461cfec7ae25e712d62a00",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "empirical",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "82ec54f38fa2ea4a8e9340fdbee5872e16776f83fc28339d0a093b3742aa8a77",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "employee",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "cc2056e6abed7b13830183a13671ed1a287a5d1e4d6c10e1d41c236ae5fb3e23",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "employer",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "6ba637c3b8cb03810ef316831ab8b4b236d2f13b55eba9f97be8c07033e0b6a6",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "energy",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "6e43143c517d1f55a0cbaa376f41f6b46c15eedc198ee2c1ebbd4a12d6ae5889",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "enervate",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "0be058ece77a92186f36ee029152b749f8842f7a5ea263776a534777c04f7f6c",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "enhance",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "4e1749a4f8380e7495bf5350149996ef67c88bb764498744fee06cb5280cf779",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "entertainment",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "d9ed8c4b3a869c56f5d1abebae075b4473a4e9480365d62d9b60d8006b9464f5",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "environment",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "29125556a851684a25cb9533be09c0f44879bbf75cdd78370344fd82a10c42bc",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "ephemeral",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "9b2ab381786e9c4b3ce6e835d6d875cfd12344567cec0fcbc76a1173debd42d2",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "epitome",
+      "shard": "assets/audio/vocab_sd_v1_shard_03.json",
+      "audio_sha256": "71fee31196d63c1fbf49ba995e948698cb2592487889eb9b4e519c0eb4e27f18",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "equality",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "567d9cf86de4824ea6a91548c6085b167545b0106649eedf8c22044952615e95",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "equipment",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "61c305f00fd7c12fce640360a3b41fa129fd59814342f475b5512a859d25419b",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "erudite",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "8906f2420de68edbed8c276023e13493c0cbc52ccb19c230026ad23f08b03b75",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "evidence",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "e32c483b914955566f1da0482e9af46b98dd3a5fe70acc33e3344cb7b6d6deae",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "exam",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "03a1ad9065a5ca298cdf0cb775d1536d52d947443f90ff02c1edbee6d9a6f9c8",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "exemplify",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "d592707be5a366ee37a8f65deadbb630080cd3668d7e517ed6d8922fa3a7f92a",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "exercise",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "61e21ec39a07915b1af4291c06ee581399e9f8e09af8163695c2ddafe454d75d",
+      "duration_ms": 1440,
+      "bytes": 5984
+    },
+    {
+      "word": "experience",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "43ca951dd446678ed635d6c2a34ef0a5b247c43a3b2922e1d75efd75a197e121",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "experiment",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "215f82571763b70c8751ef3bc4ad1fee3f4e77f54a0e7ea510f5633b34d2b70b",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "explain",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "7886cc0c50d4e8443ef86f332f72af02d24a709788f0704086b67130c5e714a1",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "facilitate",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "002ccfd336dd1821f7770237a0d2c1be84ffae0fd51a2d8aac77f17ae2181572",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "facility",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "38799ba4dc2444580e3c1f584af0fd6ac77804439e7bdf7de732775a32028028",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "family",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "76d7856069b656726c66f261d57258cbe1d2ec35204d4c6e6b140da1ef87db60",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "farm",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "505c94477c13c2f9474db68f590dcbc822b44cc79e36730206fb7c0dd381de60",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "farmer",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "ce8673a6f4bb45369348eecb386a71f2573de00540a910d6ce6ee1adf72aba1c",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "fastidious",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "dea25e11234a76f149dd163d8c5ca5b8c6ba01c45863997920d9ba1b6d3d5e08",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "feasible",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "cc7acb1dbac3ef3a1130d5baadabf6dbfdafefa805a2c83d94619474d986f452",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "festival",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "b14a5288b11be5fc1779d156cca7a8b82787b82c43324ac325d48e0c47ac28fd",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "film",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "a0db174cc09fbf04b9e0f177b840d8d50964ab3e11d168e99e153e73e3790fc4",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "finance",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "d5774c10d55700a555dc73d52455b0482e737b5e707a3f7dc7df784d939293b7",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "fitness",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "733a707a0c76f66929dad295851637e098cf173fd47423ceefa0582b8fe4d210",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "flight",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "a85d5ffcd9090369dd7cad1be1efbe8120af7fdd9f09bd9e0d42fb03b70b6526",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "flood",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "71a7553ee6f305fa2c5727f56e0507aa0a1a2a83fb20196d0dde8d4693f2605e",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "fluctuate",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "2d6a4250b20828e70b61335e2a611c5b5725e132297c4553ca7bf810fef85c5c",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "food",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "61f75c2284e01f35dd6b898126b447aedf55df9e3f60d5c816169d501fb1456f",
+      "duration_ms": 756,
+      "bytes": 3248
+    },
+    {
+      "word": "forest",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "f2b3c2c5a048198a97862c4505829b28280ba747f9a3504cf8ae95bd60feac71",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "foster",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "49ec0e5b7eb8300e3db3df1507b5b76cccaff2fbe7c3937d857e68908c647227",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "fresh",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "e5e5464ae99627f32124e59ffb93e0b4ce7a187d61bfa5124cd0a608c0b8c42a",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "friend",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "4e76033a30a7f8c334e057c9bd9b0091fb9572da4462def90f153364ea45361f",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "fruit",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "8486c8270f77d1b998a80d68656b2f40ebf855817718933e1ee03c14d8db3adf",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "fundamental",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "10b971e1d1cc1f20f79f88162569e3205c194f31f7ee79e85b0863b99f5d208f",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "game",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "c4386dbf21783eff2d8bbd3125335e6db0e743855144a06cccea61320357f358",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "generation",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "4f4c6b565096825a227b472b3fb3af3d77301731093e9e6167633052ded7ad60",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "government",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "a8f3ba995a28947283dc592d4e8fde1d9ef08ffea38a803e90d7d01ebd4f31d7",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "grandiloquent",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "9e32283386fa34176f49dd759ab079d9eca35088243dd71278306a5fcdc662eb",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "growth",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "fc36353a6f2aa2535bd715d34ce783a5724bc6519093888ae5840b5311f34624",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "habit",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "ab2cdde618cfdded1f6656715454b7c0c1c78fea2651026480841fa94c943d3c",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "habitat",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "c64881a39f30e571ae7d61a1bac5c5b8189474867c8e6cf68c84a65914ca67b7",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "happy",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "2fa8fe11193916ef262b32fca522ba7be571dca05549fbad789e2fcaf804473b",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "harangue",
+      "shard": "assets/audio/vocab_sd_v1_shard_04.json",
+      "audio_sha256": "e2830fbb42dc4befcada6f9c708e62292b35f50ed021967e47912cd0dd6a7141",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "harvest",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "b5b0df8059671c68d5b4e1abf4c5f38446d12ec9abd4126c7e68e23215105617",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "health",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "81c386e318ea95d65eac4916a3ddcd9761069ee3fbe38624eaf8e5b275dd40ce",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "healthy",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "e573380a5d0dfb0baf83e6cfd47c707ff72dad9cb336b5326306d069292b8eb1",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "heritage",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "da44dea247dc9f1843c0a6a1f3819984be8562a28447d45a4ed5d0f8b5832619",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "hierarchy",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "4b1ab0d88a13aeac772ca4ab3d342a716b96a71613514823e7a635b1a62f4d9b",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "hire",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "988725a1d61f4ce50e86bc6e78b8afbe7eaccfc19af2b904d2e53fad929031f5",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "history",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "25c7e40da7ef340fc6fa6868ec22db40fa8a45c6cbaadbc690a68d9c8899324b",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "hobby",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "8d9328b71016f8da65521aaec6628be8b48d1eb16b1f3cc5e28ef06e520712ef",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "homework",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "b6d8bfb76de22cad7bc86f06ce4617aba3723a4813624ee98fd669c78eb3b951",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "hospital",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "7a17cf44e52aaf2e733f44642a6fd35c055922a129fdb8a9523526513d6acc60",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "housing",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "9b3898576fd1180041ac8b71df1007797d85f51cfb5e08bf53ccd4a0763b98f3",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "hypothesis",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "8ca7bb8ed4031f69b3e44b6a110d1b22935cae81da3e0fee58e9296f8d03fb3e",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "identity",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "0f8bb3b41c1967592072d3703c95cbef79c5aa7fc970629a1713efb63a24f0f3",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "idiosyncrasy",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "687288df899fed02d045e1024ca6c29d5bbc71e5fa2abf702b39d7e93a9cdc26",
+      "duration_ms": 1692,
+      "bytes": 6992
+    },
+    {
+      "word": "implement",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "4390260d284cbd12e9ac28d7ee3075229e48b9b2da1976949b136761112c986a",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "implication",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "4efaefb7877f77381fb5669662d77c2f2be7e269553531eabdeb5405cbca1a82",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "improve",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "f97ecca3fec52c13d3d76005dc11a8d7abe3671958abd7304a2e65187c48a06a",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "income",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "2acd127ac1729f6f402e8e642578f98ab51f214919744e596f453dafa5802305",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "incorporate",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "85dc263db82694182fa62c56d8c48d89e91ee037ea97ee65af736cfa54999dc1",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "independence",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "fce2126f7463585c6096d2dae1c8e72b30619bd713f4661bbeb38c7571f90a4e",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "indispensable",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "ec2d34d4147a430e7b8ae72a0b46dc607b4363940443d2b26c4d59a154dd53ab",
+      "duration_ms": 1656,
+      "bytes": 6848
+    },
+    {
+      "word": "individual",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "e8b38ef7008846cd9fb6fd93891c58ed611223281a1cca419e89044db44196d2",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "industry",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "1b3f98a5cf62fe0b8844f271e38933be703360b70abd9d57d82eaf2ec5107879",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "influence",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "a55bdae4e375392a2e93ebe38858bc09050b523f085a0946e9c4c4514357c6f4",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "information",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "05ae341f7f94341eb286a61ebf0dae84f7f789a480acd2cdfd831db1e7f9f263",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "infrastructure",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "e7b59aa3f7a7ad7ed66198aa7c97dfaf7efa748783c45c9461937a55d464875b",
+      "duration_ms": 1548,
+      "bytes": 6416
+    },
+    {
+      "word": "ingenious",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "c77121135d9c6099ff2d59a6158631ff64a1c9c8f8d3ec13c1be1981200bee5a",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "innovate",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "b847fe113aae85fd1b940a90c4866977ca155c2659879d67e55a6798df3b3525",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "innovation",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "9b531a7ee02eb7d4b3e2677a5a7d126cdd6e24ce78792be1e759d1bb60c1453c",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "interaction",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "2c80fe84f690780f2bfc706dfc644b673fca51bd7d6e2015a7ebecbd3469836b",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "internet",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "9eceaf115cbbd56c896830a7db979c9ee3ac54cd11ba18da470be090ff718bd3",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "interview",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "32bf71113a475b1e6e86f8ef33e7cf7f10ff45b32a9a8281d0cd93b251a2e11b",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "intrinsic",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "18dfc6be8fdf0522eb2ef25a220a958f2c4b5d07da7251ddb74061e718c4dfbd",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "invent",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "239d4741626784e0581975b99dc589000065bad412c6e3754b258ff9fa89b4dc",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "investigate",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "9467b0ab28e411e81ad4865c83e3b44584666e2eee0579de9ccb39a03fd578b6",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "investment",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "6da05669dbdd323af205439b53ff68e1e23dfcca80382a6f28f33a13beb0f77a",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "job",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "a5da9140487d6d4d455ddba8a2d19632651e877f6ce3c2dd696a198a1d8469ac",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "journalist",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "965d24e49d3cf2fea43499ddd9125e32fd3cf8f6b4b636205570646b6eb5dd56",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "journey",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "1dbeac11503468e6e585b3850db5a232e35e653318e6baebd1b02a2962935fb3",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "justice",
+      "shard": "assets/audio/vocab_sd_v1_shard_05.json",
+      "audio_sha256": "cb0825287db001c4024ef5d0a13d5e5cb2f2769838fc9ad49ad7d072515e3d86",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "justify",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "77eb62cba9a22b7b9b546fd8dbea84c21a5ec50c6a3733a7cfdb8daf96c8981d",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "juxtapose",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "27494b27440da1406dc11b5628f3b998da5a0298ac2e7dceafbe1a4ca3d81be1",
+      "duration_ms": 1512,
+      "bytes": 6272
+    },
+    {
+      "word": "juxtaposition",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "0c35df89d79aaf33149427774d172d5858eeee4202056de5afddc01c28bbfe09",
+      "duration_ms": 1656,
+      "bytes": 6848
+    },
+    {
+      "word": "knell",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "99cd2ca01f9f861f57f00d5b8c54239d68f7a806a2e452b25fd3578ab0c306e2",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "knowledge",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "071d1a4ecb306e5aa645c9d1a2d62fb2094346f3887a22d075a6e9c847159d61",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "laboratory",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "92b67e3591351569b12a977850f05220ae6bdd894c0956d5b0bd8d7aac32c17c",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "laconic",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "8c8068239317c817e7b7c45a62d198e8dc909392ca7e6d8b1404adf68f1f8094",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "language",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "091529a0c94cd75073a8fb7c7bc83808b7fa67b7e18d5616578d0307647e611f",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "law",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "913120a269d627668406adc2cab4378fbf58b24cde3634e2d9fd1e5de3fb0d77",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "learn",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "271caf23f3ee0d003c917d054548be3cadcb0443e69fca3583ffc13ab5b8c7c6",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "leisure",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "8e95d913d3102b9d4a788be1f7caad118aec47c18de1464ac176bb63fba7c54b",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "lesson",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "575495604ec8986145829ea92839475dd09da595e14aaaa35dada4702449eb48",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "library",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "11beced40a1a95be98fafe953b983329beb53d946c5dd966c52b653f1eb53cc4",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "listen",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "61ad32a031f70e6ac882e562346dfbfda3c045aa1cbe5b525994d2487ebfc2f0",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "literature",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "87e21b80998f94dab70675ff77e44f4cc865108a180bfa7427ef807edc6a715a",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "local",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "0633cb07bf2664312dcf2042ad0382d16e4ea155b5de8eb7acbe7e85c5dd1c4b",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "machine",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "8d6c02cdb77128d072fb4790f75a4985c412462f923d42c700fc04a11fb53ff0",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "magnanimous",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "8d16bf6f87ac1347edc8778aaae425c8587aabf0659fdbeeb2f64e8a809427ee",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "maintain",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "945daed447eea7f6a9a56e09bd9a6e5cb2c501817b97d498ef18b0cd1a07276c",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "manager",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "735e91d18963af39418d5f4037e17595725c1e1853d55a4527addf18d6adad8e",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "manifest",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "e6cbd43666828f75b8675143ea6da828c208406c400b617559c8997d98b4caf0",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "market",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "620908bb708bde4c90f2bcdc26a61000724f7622ec12a7c03bcd9950e4bb2ac9",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "measure",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "f85c9fd899f7b0b242ebe17cb9d7f52a43ee7e954c0f9dab5b9b01eea3a34377",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "media",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "acadc888d5942c591ed2b2663854daeeb4c3f4ce036c7b5f3ec45f8338706539",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "medicine",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "20d74e358dbe2d024fe331f77bc910edfc37a50114b13917db851868e60db5f9",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "mental",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "a62a35d1bd68c36d7271d9b61899c8f21abbb309da9930fdac7adcd4e0b7274c",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "message",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "573e5ecc9ccccf9035963f3b3a3561be491d148d6cb33c97c0c0c2e9ea35757c",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "method",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "80f91e320548c8d16ddcd78d17f6eb6db4b243b41047901f295b94d0aaf46bd0",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "mitigate",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "9566d4eef55605c34949c4649772d906058e877e969b0c35e93290131de1ed2e",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "money",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "ccbe263daf84599c2be23c652e42f00659d9b0be35a29a5611002d5bfe2e58e0",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "morning",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "4b7a326aeaa24045a0924c3e088de5398d06011df51f21135e4ec9a987430a9d",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "motivation",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "cc8b3f527a5e726e3db5b13c42124de56147ec3be17b5203200d342fe83acbf6",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "museum",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "da15ea6a51a7a01b2bc269e4169b1d31a1d2412d531e8728eb569ca400e33fda",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "music",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "e4092709a105f06d7b069d9d5606f2822316b5184e3828c2ae0d937066758543",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "nature",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "3f279150113da1947a9ce0e64eb7f725b8d955b1fd715b89714347cee147a6e7",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "nefarious",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "598de0c5bbf350f7b579fa2a5ed99c4ca47c0fd9cd284c3b35038d1a93ea3b04",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "negative",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "8954bf7adeff607ed871f891da1f5b403e328958b96b7da6464388f6929d742c",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "neighbour",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "8f5cedcd43753ba8998db54095b008da996e328672f2944586d5a853e40da62a",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "neighbourhood",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "4e189ef753eff065ec4c827b48ce360c9ed1b076ac253972e4ca56eed4f1aa93",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "network",
+      "shard": "assets/audio/vocab_sd_v1_shard_06.json",
+      "audio_sha256": "b6d266ddd2b50f8adfa23b0cab9f9f85f06a79b6b35ae0c31c1a044bf7f25f7b",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "news",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "edb7d22f54deb60505ad5da4c36c9549abd02d8a6bd37f43ef35af6ba3271411",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "newspaper",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "33645201850347a2adfa7357627476acca38907f93882ddcbd34aae2dd506b3b",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "night",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "e56ebc5559be97c4be7e867cf6e7373b9c3a3bc03cd3798ed62f193edd857e46",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "nuance",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "1505d74bd107b5f7f4ae516ea495f4b9b41e21c54696e6f2bd9a0befa1128f98",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "nutrition",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "b9ef7c9c3b94b7f7695e231efa8c5e178b79ae0586d96d9155919bc1d69efb0e",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "obfuscate",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "755b01f07f02d91a3e3fe8a871a33794da6c155f7b930f7aec8279fa2f274afa",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "observation",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "81f6b0d79652c11b09f2fdf844e6e5bf50673ef10c8045056fa60d71684acda0",
+      "duration_ms": 1512,
+      "bytes": 6272
+    },
+    {
+      "word": "office",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "6b6513ef29f81be8a272f4c724c2056286057a3de55cccb89948425290a800f3",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "online",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "f2959a5f5abe6ed9350062a9bf121cbf4996c5e911a4de39e05953fb56e76130",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "opinion",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "d090082720b02df6b7c765ee5c17eea5aaac3ebc2df62b9b80d447b7808c7493",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "opportunity",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "c9c7575c9b509a36941b2c1080351ec5a85c9292ace8390bff491c5a8d0e91f6",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "organic",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "74e7499e54fbbf619f5bd88f7cd35ddafe2784a89f0416e6137fe7c25b7b9722",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "panacea",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "b0dae56d3338b1ee85b03098b371ede522114a14e0b34555722d230fef235827",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "paradigm",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "e950572cb27f0a4e0dd282e059058ddfede41faf30c3e8add05ae92e974e197b",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "parent",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "a1c206f9c21260840fe70f39d21fa062c40da65627292a8a200a25a3bcfa1534",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "park",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "11edc09e2203e23d2a36b4a8704ff86e2485c18475ad3d575d0603e4d1d825d9",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "passenger",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "c91845d70e4ef50605540ef45a68f9b0d0c7e48ef3c46adc180de0ec178fd0df",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "patient",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "4937fcb50a5b427edd94ce1b6ab0f91565b67505a52aa8e66c265343e4166393",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "pedestrian",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "dd09472bec08ba2afa42e9ba43a7f48f0185e90ac86e7bdb11735ff6dfdc5d0a",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "people",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "f8b720453cfee9e05aab097591a22b2ee51177d96235e5afb8005b1e5d7ac478",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "perceive",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "17f8c61d2301e3f1b38c358c820237d743a1da3939ac5e3ba807f5096b4e552c",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "performance",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "f3703132fcfe0e1f481d294a791970f74b6f7809097067a36b02cb6e39d131c6",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "perspective",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "0ffcf505d6e5f3bfe9e97780e54ea7cd7e61a6ed602de726e3dfe0ce0592d644",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "perspicacious",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "dcbddaebd7e93429fd20d1f0411868fc3c64aa9c5b1dd8d4cdb6954c51790688",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "phenomenon",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "aa72fb34ae239ae1a119554f4f4c747fd24d02b4c69955dd770a9ead26df6162",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "physical",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "48fe78a704ca6d86e545d643e986a55bb51c0eebacb1d2b037241ae3f14b8608",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "plant",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "5815ab87cbd7438de0ff9de04019c78b333562c830a1c8ebff97e0005e651df5",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "player",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "ce76e8b3b2fd66832f4d6da792269d945811a777f5406dcd012e5913819ccd26",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "police",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "64e92bb0cc0f813cb61624a136ea15e60f80a97c4a64cc02ad628dcaab2e7c35",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "policy",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "b79e1aaebc31d2c50ff17f1fc589c453e23ba82a5e880d1ffffc7af1efcd14d1",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "pollution",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "2b8613c4bb19f1b6a028be4cd4c4d88cda985773b3fa30234660a1bdb41bd89c",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "population",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "7bc402223b2bbea7d240ee24d37b295357a8f7487354a8b3dbfb96ff02c347dd",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "positive",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "81594c913dc147a5165c4adabc59bbab21c65bc9474806aa2e431827d5ae0e6d",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "potential",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "f3603a70c2cb04c7d437b18528783c295178140b3f069ec872ee1c2c352d8f25",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "poverty",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "af6efaeff80cfd79eff1542578a03d45ea01074fb8e748c3fd163462b7dc4338",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "practice",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "ce82bf358f418eaaf8be3fe853a9e2c88c74f50fb84dfef5a4401cdbe6ea867e",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "pragmatic",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "3582f6908072af7aa98c5756c56b39891fe401a3b36b76aada9fc691514b7f39",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "prepare",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "c499686061c0b6010d79a882059594a9e1803172b71617be0605961bafa2f1c2",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "preserve",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "aab57d7bd8bddb6b18decaf9b1d54a580d92e05e6361670b7560300cfd438e7c",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "prevalent",
+      "shard": "assets/audio/vocab_sd_v1_shard_07.json",
+      "audio_sha256": "002dd22b8314cabb2050a6763092f0d95400e6f8db94baf500f5466b84209941",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "prevent",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "65b4727919d75c41d8abf751afdfe0c515fa48f4e73dc044ef3c4fe8798a8501",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "price",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "55fa63e2ec6571bacea5519f9602d976cc00064d2f1858209eca5fc5ee1ea662",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "priority",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "88e47d1e60a9fe6f2f4cb520baafa74c7dc9f2564687f0c7ecb30d4af9ce1e09",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "prison",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "f678b6316807005e4b2e1efc2cf4f7ff9927dde4331fd9bf3e0f54b69f69ae47",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "privacy",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "1da877ad463a5d1e34eb65269a2b6f63553e0577ee564cf6b9518fd657568f49",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "product",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "a802d192c6be1190910a513c6352fe82b46a51502d3c89d6d02fc631d16c8979",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "productive",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "d37663d856ce1ee871a209dc9961528561c688046742114bed3352bc957e4f06",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "productivity",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "2c450482a5b3b3d068697dc7f7380224164a9850bc93765fef1b8d1c0c952b94",
+      "duration_ms": 1476,
+      "bytes": 6128
+    },
+    {
+      "word": "profession",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "6ff5b460c00e99191dd13975365aa774b93b9c575db5a989d7afee612abbc181",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "profit",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "47a511792e2ae15e55f0023987cb085a1cb0419e48fca34a7023a47e2431307c",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "promotion",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "5e177867b78abb0115f41fdccdf97075a9bc376980cf000df622d2567686f7fb",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "protect",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "587ed7623d9679c77a8d9d875dee273aa04a1262cfed9eba748d1bcdf8ffd063",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "public",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "9830492bb6dc554e1495adf0068d8d88c39be8f7fcda7dc1a282488c588285d3",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "publish",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "c3b7953ce36ccb9e9f5486f86d5f424eaec1f8589540a3a5aa6efe0f390f3901",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "punishment",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "b35721e763cc4a1903ff1678fb52281462cda90f69f71e4c9e689d28e9d05c71",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "qualification",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "1978c0342c1141d0c0ea801651643d4f83bb24ba6880f95b8a759affb3817187",
+      "duration_ms": 1656,
+      "bytes": 6848
+    },
+    {
+      "word": "querulous",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "170aa95f52a2b1ab576ac00339ba933aeaf114c555ebb3db0bfba23762cea81b",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "quintessential",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "4294df71bcd7079ecf973afbcba79ca1d3c85d822480e630a66bf96d9d1e8991",
+      "duration_ms": 1584,
+      "bytes": 6560
+    },
+    {
+      "word": "radio",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "4033d909dc9b600eacf4311a2a53cedece246773ac58216e757b9b6c340c2e70",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "railway",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "fe56e9aab0a1719b9d7dcf67a3c582d7b4f57089424b90ed4b62b2f940c9fc6e",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "reading",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "11b403280173f8b02e870b8ae6651c45d96c76055db44efbf14d776beae1e5d8",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "recalcitrant",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "ebc5ccfe4b690ef4701b2bc11480e91511987ccbf0935cd5d86b9a0291b23001",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "reconcile",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "ff8a5ed7cac5b691839c77e9d59f3f5000e2b773fb46608fe67fd77bb875c3fc",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "recover",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "3219d307f44a75da298ebf4a85170cfb404dd49628e98ea5eefbafef3796ee78",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "recycle",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "108ab2168d935c9927d2c711f7a361e96bbca90765d9a9b2fe23ea81538c21d5",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "reduce",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "d3830a01ac1f7314ebe18e2fbf8d331475c7907db6a3b2bdf9df945c615d002a",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "regulation",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "b1826f8934fcabe834a7ce81874aa886d12c513fbed16bfa118b01fdeb226958",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "relationship",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "21bc6cc40c443c037079c77f0ef183727479fc9077935c02a1c4ce5be7183200",
+      "duration_ms": 1440,
+      "bytes": 5984
+    },
+    {
+      "word": "relax",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "6cfc5b95e9d4db27397aabbb32b5bb1440be8053ce16c80a8a69da3e8774d286",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "religion",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "7f79426241be710f684a8b8d1a603cb85a291633998f6a5d93ba3cc702cb0c52",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "renewable",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "617f9f5773b935176cf67670888af631737f3e03330131ff7f87dea89664db78",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "rent",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "69c9371639862c2e44a5010c795c641c4e2c1799263c5482100ee8e5348bfc76",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "report",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "6b469e93b371abe9c66e3f567ccf13bce47c768ef6814ee488c840ca73f52eda",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "resident",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "c2b85eca61e34fd5035a124884741c45f81ef15c99c40a7fb68066dcae5d074c",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "resource",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "34dbeea4df7ecff7a62ea52e4ac80b35036a2ad3a451dbc80bbba75de11081f7",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "responsibility",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "31e53ecdf7c94024ab9faac9fae85039f3290f8dadc0e8f784a1c9081b702d83",
+      "duration_ms": 1692,
+      "bytes": 6992
+    },
+    {
+      "word": "result",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "df84d37bc7a42bf4685e2f702a52ef46ab0ff806364f472e6f2b0da0f41cb395",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "retire",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "0273e1d8e720870c1487acb9eb710f2806277090e0df5533833ea7a595d318e3",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "right",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "322ce5b988169666e5c004641555a211ecd34014649d9316382e983116ca3837",
+      "duration_ms": 756,
+      "bytes": 3248
+    },
+    {
+      "word": "rigorous",
+      "shard": "assets/audio/vocab_sd_v1_shard_08.json",
+      "audio_sha256": "2271805b66b81a1caef1ec77dfa5cb5249406df1e9ac510e867a43b51d48a7df",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "robot",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "1e5aa8c19ca58b1d5ba797814f3af37511646d602e57b361c260d6e1a4d91f20",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "route",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "8a717f37a09d4b37ae2197c1c1aece8eb4da3b0dbd8ffbb8ca24b327c9ebbf99",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "rule",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "aa09cbadb173fde6ea030cb041d6f2eba0dc394abc5a9d2cbd35baf28396e6df",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "rural",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "4ca2b491d389ce81493df72f20b811ee6686cd35e9a6a63d76ee3fad5b755675",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "safety",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "25a97f7e3320716e34566ad14ef97ad8cdcd7b929a28f36b0dff4e5a3988c12a",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "salary",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "b06509bf52828aafc1b953004bb1b1304e93c52b7a2886748b895d6d3f3c3148",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "schedule",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "1f3adf9345c307124674c7a550262b420d7251efe7dea5296ec756c35ca504ff",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "school",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "7a7ba85b6feed05574d4f1d17218a3ead58e8d7789e3578048cce4ec4a0f2681",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "science",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "0695078c52e3f52051109f364d224f164901da90c684ffc3a8de44056d71adff",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "scientist",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "ffca8f2b8cfd2c46a59b39ea44727f8af8a8fb60f20b5379cafbfe0fdff0057b",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "scrutinize",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "beeb7785db0b0765eacbb888fb1eb8a1420a712f4f8975067a9eeeda74a29405",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "security",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "50492d04f8c377febe5aef1512b0b82e60a700f9a311717c0279da4361a93f38",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "serendipity",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "555f1ac5b7871b076d13693e361f404a6d23528c6f0847be0311b02da207eba7",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "service",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "9198c00e7942cd08b41cc7c43923e82f65d3e86c05831752156603eb8d9be92a",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "significant",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "f61a6d21f2097e7da22da2cbc14be898ce3218aeb3423c7ccb2b939111fc7f94",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "simultaneously",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "3814a21342bdd590ff6270ed52191bf9d016448ed6172b591bbd71a1a93760d3",
+      "duration_ms": 1692,
+      "bytes": 6992
+    },
+    {
+      "word": "situation",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "497f3fab9c938ca9cc528b32a71161b8bbd38f56804161b75af95c3a1c170dcb",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "skill",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "9d29ce4e3c23b16ae83fbd932fbdc60b4d2f3a807964272af7fddc2bd93f961b",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "sleep",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "0bf43cce669bef0ee3c984e5d685ec854f3c9bef3050fd8b136d057098a5bc8d",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "social",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "a11411d966575898e00354b8cad8423323c636f418fe24623abfe546913eee0f",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "society",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "7e4081938f10ad5d0939a45f2c4255d4ee47b44dd7ff98442affd79368a7c871",
+      "duration_ms": 1296,
+      "bytes": 5408
+    },
+    {
+      "word": "software",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "654e74d65a7081c847a5941285f0474184efc22abc866298ec568c2297b1f73b",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "soil",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "2a8df4e6d777f47d9331bdde5fcd3bbb90fb148f9e7db3324eb9054ee13bb56e",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "solution",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "eb1139c0bdd3b22f4081dd8dd4309d515fcc091e724d9c41535ba0c142025acb",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "source",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "80ee94edb1dba8e557dcce7300ce6f9bd2725caf249c7d9f81629f2ca4a5af87",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "space",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "276184427151200d4a77914e77f77dbb844764b9237496644b8e828d44ed4271",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "speak",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "8dbca058abe71ac46f7fe574b6e6c882951aebf3a8207538dab4f08f888b0795",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "species",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "6d2589e826caf9cc86162d357240671c93327df01e5697cc84d40b0b76ab177e",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "sport",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "22ad1bec7f25a06405702c47d4efc38d3a455b3eee171bbe8778c9f8fe24df72",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "strategy",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "018643fd1cbfa90513dc41599b00395d8d44ab5b8be78427dfc2837d0f41654f",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "stress",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "922691e3be55594bf298145c1effd56c525177893c8270d73097235032194617",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "student",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "7338631a589d6d5ab6f0e7eead94962ab2bedec00b9af7a68175a7fd6eaac721",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "study",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "2dc1790ecf3dd948e346e4eaf1e92966c8365766045f66a9bbe07512ac8fbff4",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "substantial",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "bb05938061d70b988e4ffb68ef2519d35874e634f23c10d6424b9a91ac70c0a6",
+      "duration_ms": 1512,
+      "bytes": 6272
+    },
+    {
+      "word": "substantiate",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "f0e7dbcefa218ddcdf1dc4734067bc514c188933c0d25da919679cde6c76527f",
+      "duration_ms": 1548,
+      "bytes": 6416
+    },
+    {
+      "word": "suburb",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "0bf0b269289dfb77e5d432696d2ffe39b8369d3b0c56821b536ed1fa6fcf2915",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "success",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "a751b6f9ff296b559de10747e013bd8aade381baa9a4c0a122ef2a5082410aae",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "supply",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "de1cdf791801bb0c47ba775a3eafd39f47e437634075e3cd3b1ceeaac3a890b5",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "support",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "e7068bf4e8effda11e19a37c479871d9ac4bf6617d0c75d7d6ef6fcac0debbe9",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "sustainable",
+      "shard": "assets/audio/vocab_sd_v1_shard_09.json",
+      "audio_sha256": "c0ce0a0e4f025cda5de91535c349f81c3068d876a0934ab2389d2ad9a762e576",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "sycophant",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "7cd9bcdc2b1b9ade13b88423b600781e8759648435495c6bb1459ec2e88b7689",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "symptom",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "a2daa82f2b8f3365fad533ac6fcb66cbbbb63573a9097b9cac6c249cb2e75a20",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "tangible",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "7d2f10544e910a0b422b490e8058a458ea49fabad2b3d803d1d2dd7fe53d38c6",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "tax",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "fd6df20d3f509bc0e85f683ebdfb1688a8aab0b81d1b18fd8999e12e15ea199e",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "teach",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "522530b60f773cd853b18584301285391657b196ba5074761fc50792611126b5",
+      "duration_ms": 972,
+      "bytes": 4112
+    },
+    {
+      "word": "teacher",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "a57fc5532cb94971027e9033c71d7a07feb5fb96ca67084c9416a291132274c6",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "team",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "925815cadbaef1398c74119e9b78b49823cc9e8f626cbbf3150255ed1b4fc657",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "technology",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "40b985817df724f871c9a004813ba404e7f073cccb4a19dcbd0600d1f61771d8",
+      "duration_ms": 1368,
+      "bytes": 5696
+    },
+    {
+      "word": "television",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "f3af1213d994985d0f17394e3327b2b0620fb9deafe4589832c8038d5538aebf",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "temperature",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "b9afeff9b4e8e487ae2db8bca22288d5724a4816818058786af66da6c72703e0",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "test",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "f3f18dd4ef79d3bdad6456f64bfc1578eee3ca04afaec9c32f6ce88fdd1c4a81",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "theatre",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "6ea83d733765509ca3a4a5695293c9a7984a922cbc1e95be45858311a4fabc3d",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "theory",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "e92acf2420aa0951d548b7547b58a384e3d2f1526aedf79d834210b6a9f6c28d",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "therapy",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "942fa1ebc23e9fe46cef5765cdc1a1b3c0ba6ab0be08f20936e8fcdb0cd37d23",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "ticket",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "289a1105174035f0053cca0568291682311eac416faaa69feafd003663d14995",
+      "duration_ms": 792,
+      "bytes": 3392
+    },
+    {
+      "word": "tourism",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "42288dd5e3b389413fe590889d3b8ccc411a1a6d450851476d987560e835d696",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "town",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "1d04104b34119511472aefceb3ac18eb89dd4cafb935f5cf197d15df75c17d6f",
+      "duration_ms": 936,
+      "bytes": 3968
+    },
+    {
+      "word": "trade",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "28e7d2515a13fbea3bf55a122d5f1c5d72a0bd920c216f5ee3cd864e8226bf09",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "tradition",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "6fb027a7283be73bd64ed24f67534c809e103c8e3b230f5e9b3cad85efd7cd4e",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "traditional",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "faaf751470eed7eea69beab70d02cb3cc0b96ac462fdc8dfab6f7cea47462e36",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "traffic",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "e08db18403a214283bcaf4523a6f95540b612115f5a7093d364072658f034649",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "training",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "fad7304ce2c6f43c91d927ecfa64e0dbd16d94af34d0b7f4edf3f8d940977845",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "transport",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "b43efffe560328be131a322bd5093addcc5d431b643769241f3ce13fa5a8c1d4",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "travel",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "7767ce710911b7067f74737c606dfaf88b651022408a616b3c91a97284d4cc14",
+      "duration_ms": 1044,
+      "bytes": 4400
+    },
+    {
+      "word": "treatment",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "eeaa418b359f95718f74b3a698e8f3cb5adc8ae900baf635b88cb3e9cc09ff61",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "trepidation",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "d45b085f9be10444dda84134860d43fadd5c6787bf982699b862a20c19bf5151",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "ubiquitous",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "1fffd5fd448e4670a0142001525bf27ec1bbf4299a7f5c0582d779688d0c356d",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "ubiquity",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "25b5e63cb1356da57c1492d96f1111fedadf32c15e60668add2fc6702228bf5f",
+      "duration_ms": 1224,
+      "bytes": 5120
+    },
+    {
+      "word": "underlying",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "dda65e45d026e5fd549b6bfe6ab160f41e5c9e89380fd2d31ef2fd780ee87d1e",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "unilateral",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "a04ae70bcf876b978bd8035a0bff5985d2b0ac00c06328b96eb6cbc6474c3b3b",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "university",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "686a1a25fca22a95f17777f456cc618f19c7d22438668a02c706a815ed8ebcd4",
+      "duration_ms": 1332,
+      "bytes": 5552
+    },
+    {
+      "word": "urban",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "c07650a1bcfc8480f3621226c9dd6667de2f68f7016fa237566c3685d2151933",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "vacillate",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "af8e11e6839ab481aeec49cfae72da6f6113c9bc512113c6a39d5b6ef214466c",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "vegetable",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "4f55c7dcd3a7747086c179e2af2c51652269a55da673f53926e54a0238673e4d",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "vehicle",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "ba028ff70b9d0a402953cf36217703dfdae30eda07696cc23ffc2b8e3305f321",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "viable",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "eba4aa0d521ba8f96172261399d4551385eec857eccbf99861744c1e01f08f64",
+      "duration_ms": 1152,
+      "bytes": 4832
+    },
+    {
+      "word": "village",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "1aeb306739a1f924782c2dcb4e7aaa8636a0ed7b2471ad95249524ec99c9d836",
+      "duration_ms": 864,
+      "bytes": 3680
+    },
+    {
+      "word": "volunteer",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "48ffa207b88ecbe790aa2786059eff0223fffc181b2a2e46c4b131d500b8fa1c",
+      "duration_ms": 1188,
+      "bytes": 4976
+    },
+    {
+      "word": "vote",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "82549580023df011c31e7e7ef9d1377a1417b0afe8053b957f0006660bce57cb",
+      "duration_ms": 720,
+      "bytes": 3104
+    },
+    {
+      "word": "vulnerable",
+      "shard": "assets/audio/vocab_sd_v1_shard_10.json",
+      "audio_sha256": "db3c6ef1290e3f10db30758421d605d61a49f87071f3e25d6088a039fe0bca29",
+      "duration_ms": 1260,
+      "bytes": 5264
+    },
+    {
+      "word": "waste",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "7be60cf3ccdfd0366fe1d8ba1d691e2d5963cfe0bded57dd98f512c23ae34c11",
+      "duration_ms": 1008,
+      "bytes": 4256
+    },
+    {
+      "word": "water",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "69b031b1d37ebc795eb52aebfccae6988b86a3f16a31300b380ef7ca5a7b9eb3",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "wealth",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "588629e027f447eb45212141e69ab561aa24eab41ef93c170be71a8c640c79c8",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "weather",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "4856c3d04f65b77256ef2acab8889a4c144e2d4167a297268fb875b2dc3ba2bb",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "website",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "68698ac90b7e73a4d73c9301c5d22d407392b80d7368f08702a0486e185f90be",
+      "duration_ms": 1080,
+      "bytes": 4544
+    },
+    {
+      "word": "welfare",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "f874cb363311bb563427227dd401abad7110247be1a85d4b246f4301b739069e",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "wildlife",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "025c308cb58da36cd2ee0aa09328eebf3cb38e4ba1fd4bdad05aae8c6e66f7f2",
+      "duration_ms": 1404,
+      "bytes": 5840
+    },
+    {
+      "word": "winsome",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "d781240b7a0e8e47943b8fe6e265f8f28efa7ccf1754043b5103f774e057400f",
+      "duration_ms": 1116,
+      "bytes": 4688
+    },
+    {
+      "word": "work",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "d39f5c62d843bd286ede4e1163ceddd1bd0aca9f81ff356de36cb932d683c6a5",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "write",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "322ce5b988169666e5c004641555a211ecd34014649d9316382e983116ca3837",
+      "duration_ms": 756,
+      "bytes": 3248
+    },
+    {
+      "word": "year",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "f341781005977c16e84aadec05d5cb6dd8283b8f9f15ef85cb81ec0e30dc06c3",
+      "duration_ms": 900,
+      "bytes": 3824
+    },
+    {
+      "word": "young",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "139a33157fac9e67dad053370727ea527f24c14c2d222672377a566559f82c53",
+      "duration_ms": 828,
+      "bytes": 3536
+    },
+    {
+      "word": "zealot",
+      "shard": "assets/audio/vocab_sd_v1_shard_11.json",
+      "audio_sha256": "3deff21c7d6bf4a2c0cc4294a6ae88a2f6ecefa44d7a0a67e43460b4b0bd0267",
+      "duration_ms": 756,
+      "bytes": 3248
+    }
+  ],
+  "shards": [
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_01.json",
+      "sha256": "522c15627e3e56641a54ba309264d640d29f7777c26078dab4481eecaf1b98bf",
+      "count": 40,
+      "bytes": 244893
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_02.json",
+      "sha256": "f900f1abd690b1ba8cdc4d66f04907a172905b46ab03926aafb1da0257a9c5f4",
+      "count": 40,
+      "bytes": 255286
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_03.json",
+      "sha256": "ff23ce2150dd37fcff57a8111c1cab5c81b7a38b0487314088b56c2f5e7bc7ec",
+      "count": 40,
+      "bytes": 250276
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_04.json",
+      "sha256": "e9cc6d0fd0321432e7c15deb5641151d840ac1d7a567a89dafaecc704721018e",
+      "count": 40,
+      "bytes": 236232
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_05.json",
+      "sha256": "12bb600203af59a3397eb83f4e174b37cab99334a2229c2b58f552352e1e67b2",
+      "count": 40,
+      "bytes": 266432
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_06.json",
+      "sha256": "fe037900453de6d539842a8d4806d2bb2df3fd78f91d9cfcbceec6dcb4e0b283",
+      "count": 40,
+      "bytes": 244879
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_07.json",
+      "sha256": "12fd8e204b053dcebc39393f61dff1dffeb01386e830fa61fe44b5814b7e243c",
+      "count": 40,
+      "bytes": 252002
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_08.json",
+      "sha256": "9a8a1dc0b366acc81496c4c75738611f62a54462cc213de08f2284f1720669ba",
+      "count": 40,
+      "bytes": 255849
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_09.json",
+      "sha256": "6444f30745cb819418d2a9725bba76faeff3aa8d70439c50329b3634ed3e1f3c",
+      "count": 40,
+      "bytes": 248327
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_10.json",
+      "sha256": "6a2a36e4f498fb56e74fc1093189ef1ebbbc9b4d0827c067cc13d3c874f2179e",
+      "count": 40,
+      "bytes": 242775
+    },
+    {
+      "asset": "assets/audio/vocab_sd_v1_shard_11.json",
+      "sha256": "55dde040e487163716bb150e2487481b12cb6d81eb7725452ae7520b05955d81",
+      "count": 13,
+      "bytes": 70893
+    }
+  ],
+  "excluded_engine_mismatch": [
+    "capitulate"
+  ],
+  "engine_phone_audit": "414 selected phone sequences nonempty. Capitulate excluded on observed final vowel mismatch. Synthetic isolated pronunciation aid only; not phonetic calibration or real acoustic review."
+}
