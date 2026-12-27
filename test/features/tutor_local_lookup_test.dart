@@ -1,0 +1,222 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/tutor_local_lookup.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/tutor_local_lookup_sheet.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('exact bundled source and all 92 TS/Dart lexical lookup cases', () async {
+    final lookup = await TutorLocalLookup.load();
+    expect(lookup.sources.length, 7);
+    expect(lookup.sources.map((source) => source.id).toSet().length, 7);
+    final file = File('test/fixtures/tutor_local_lookup_cases.json');
+    final fixture = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    expect(fixture['schemaVersion'], 'tutor-local-parity.v1');
+    final cases = fixture['cases'] as List;
+    expect(cases.length, 92);
+    for (final item in cases.cast<Map<String, dynamic>>()) {
+      final question = item['question'] as String;
+      final source = lookup.lookup(question);
+      expect(source?.id, item['expected'], reason: question);
+      if (source != null) {
+        expect(source.revision, 1);
+        expect(source.sections.length, 2);
+        expect(source.sections.join(' ').length, lessThanOrEqualTo(1000));
+        expect(() => source.sections.add('unreviewed'), throwsUnsupportedError);
+      }
+    }
+  });
+
+  test('local lookup fails closed on byte, version, or source substitution', () async {
+    final text = await rootBundle.loadString(TutorLocalLookup.assetPath);
+    for (final corrupt in [
+      '$text ',
+      text.replaceFirst('studydeck-tutor-local-v2', 'obsolete'),
+      text.replaceFirst('StudyDeck', 'invented'),
+      text.replaceFirst('Present Perfect', 'Injected answer'),
+    ]) {
+      // ReplaceFirst can be a no-op if a string is absent; only actual byte
+      // differences are tested. Hash validation rejects even whitespace drift.
+      if (corrupt != text) {
+        expect(() => TutorLocalLookup.fromAssetText(corrupt),
+            throwsFormatException);
+      }
+    }
+    expect(TutorLocalLookup.fromAssetText(text).lookup('borrow')?.id,
+        'sd-vocab-contrast-01');
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('local lookup stays clear at ${width}dp 2x dark=$dark with no provider/history write',
+          (tester) async {
+        // Validate the REAL bundle outside the fake animation clock, then
+        // supply that immutable source object to the actual modal route.
+        final local = await tester.runAsync(() => TutorLocalLookup.load());
+        expect(local, isNotNull);
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('local-fixture-$width-$dark');
+        await tester.binding.setSurfaceSize(Size(width, 760));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final shotKey = GlobalKey();
+        Future<void> capture(String state) async {
+          final directory = Platform.environment['TUTOR_LOCAL_CAPTURE_DIR'];
+          if (directory == null) return;
+          await tester.runAsync(() async {
+            final layer = shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            final image = await layer.toImage(pixelRatio: 2);
+            final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+            final theme = dark ? 'dark' : 'light';
+            await File('$directory/${width.toInt()}-$theme-$state.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+        final calls = <String>[];
+        final gateway = AiGateway.forTesting(
+          userId: () => UserScope.instance.owner,
+          transport: (operation, _) async {
+            calls.add(operation);
+            return const AiGatewayReply(503, {});
+          },
+        );
+        final router = GoRouter(routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, __) => AiTutorChatScreen(
+              ragAccessCheck: () async => false,
+              testGateway: gateway,
+              localLookupLoader: () async => local!,
+            ),
+          ),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => RepaintBoundary(
+              key: shotKey,
+              child: MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(2)),
+                  child: child!)),
+        ));
+        await tester.pumpAndSettle();
+        final ordinaryInput = find.byType(TextField);
+        await tester.enterText(ordinaryInput, 'Keep my ordinary draft');
+        await tester.pumpAndSettle();
+        final prefs = await SharedPreferences.getInstance();
+        final savedBefore = prefs.getKeys().toSet();
+        final open = find.byTooltip('Tra cứu học liệu (không gọi AI)');
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        expect(find.byType(TutorLocalLookupSheet), findsOneWidget);
+        expect(find.text('Không gọi AI · Chỉ học liệu StudyDeck có sẵn.'),
+            findsOneWidget);
+        final query = find.byKey(const ValueKey('tutor-local-query'));
+        final search = find.byKey(const ValueKey('tutor-local-search'));
+        await tester.enterText(query, 'What are countable nouns?');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        final cite = find.byKey(const ValueKey('local-source-sd-grammar-countable-01'));
+        expect(cite, findsOneWidget);
+        await tester.ensureVisible(cite);
+        await tester.tap(cite);
+        await tester.pumpAndSettle();
+        final excerpt = find.byWidgetPredicate((widget) =>
+            widget is SelectableText &&
+            (widget.data ?? '').contains('A countable noun can refer'));
+        expect(excerpt, findsOneWidget);
+        await tester.ensureVisible(excerpt);
+        await tester.pumpAndSettle();
+        await capture('source');
+        await tester.ensureVisible(query);
+        await tester.enterText(query, 'Giải thích câu bị động.');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text('Chưa có học liệu phù hợp.'), findsOneWidget);
+        expect(cite, findsNothing);
+        await capture('abstain');
+        await tester.tap(find.byTooltip('Đóng'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TutorLocalLookupSheet), findsNothing);
+        expect(tester.widget<TextField>(ordinaryInput).controller!.text,
+            'Keep my ordinary draft');
+        expect(calls, isEmpty);
+        expect(prefs.getKeys(), savedBefore);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('guest can open local lookup in existing Tutor hero and scope change clears query',
+      (tester) async {
+    final local = await tester.runAsync(() => TutorLocalLookup.load());
+    expect(local, isNotNull);
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting(null);
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => AiCenterOverview(
+            ragAccessCheck: () async => false, localLookupLoader: () async => local!),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pumpAndSettle();
+    final open = find.byKey(const ValueKey('ai-overview-local-lookup'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    final topic = find.byKey(const ValueKey('local-topic-sd-grammar-third-conditional-01'));
+    await tester.ensureVisible(topic);
+    await tester.tap(topic);
+    await tester.pumpAndSettle();
+    final citation = find.byKey(const ValueKey('local-source-sd-grammar-third-conditional-01'));
+    expect(citation, findsOneWidget);
+    final query = find.byKey(const ValueKey('tutor-local-query'));
+    await tester.ensureVisible(query);
+    await tester.enterText(query, 'Private temporary search');
+    await tester.pumpAndSettle();
+    UserScope.instance.selectForTesting('next-local-account');
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(query).controller!.text, isEmpty);
+    expect(citation, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('invalid asset displays local error and no search or topic controls',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: Scaffold(body: TutorLocalLookupSheet(loadLookup: () async {
+        throw const FormatException('Corrupt bundled source');
+      })),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Không thể xác minh học liệu trên thiết bị.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tutor-local-query')), findsNothing);
+    expect(find.byKey(const ValueKey('local-topic-sd-grammar-tense-01')), findsNothing);
+    expect(find.text('Thử lại'), findsOneWidget);
+  });
+}

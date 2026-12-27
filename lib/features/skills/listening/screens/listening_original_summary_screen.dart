@@ -89,7 +89,9 @@ class _ListeningOriginalSummaryState extends State<ListeningOriginalSummary> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Bài luyện StudyDeck',
+                            Text(widget.receipt.sourceId == ListeningOriginalPractice.id
+                                ? 'Bài luyện StudyDeck'
+                                : 'Bài luyện StudyDeck 2',
                                 style: Theme.of(context).textTheme.titleMedium),
                             const Text('Bản đọc máy · Không phải điểm IELTS'),
                             const SizedBox(height: 12),

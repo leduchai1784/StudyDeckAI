@@ -45,8 +45,12 @@ import '../../features/skills/listening/screens/dictation_library_screen.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
+import '../../features/skills/listening/screens/listening_test_screen.dart';
 import '../../features/skills/listening/models/listening_test_model.dart';
 import '../../features/skills/reading/screens/cloud_reading_screen.dart';
+import '../../features/skills/reading/screens/reading_original_practice_screen.dart';
+import '../../features/skills/reading/screens/original_reading_review_entry.dart';
+import '../../services/original_reading_review_recommendation.dart';
 import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
@@ -499,6 +503,17 @@ List<RouteBase> get userRoutes => [
         builder: (context, state) => const ListeningHubScreen(),
       ),
       GoRoute(
+        path: '/listening/studydeck-practice',
+        redirect: (_, state) => state.extra == null || state.extra is UserLease
+            ? null : '/listening',
+        pageBuilder: (_, state) => _studyPage(
+          state,
+          ListeningTestScreen.original(
+            launchLease: state.extra as UserLease? ?? UserScope.instance.capture(),
+          ),
+        ),
+      ),
+      GoRoute(
         path: '/listening/suggested',
         redirect: (_, state) =>
             _hasPayload<ListeningTest>(state, 'test') ? null : '/listening',
@@ -579,6 +594,25 @@ List<RouteBase> get userRoutes => [
         path: '/reading',
         builder: (context, state) => CloudReadingScreen(
             initialTestId: state.uri.queryParameters['test']),
+      ),
+      // Local, original practice only. A recommendation carries its
+      // captured owner lease through the route; a public deep link may start
+      // the independent practice with the current account (or as guest).
+      GoRoute(
+        path: '/reading/studydeck-practice',
+        redirect: (_, state) => state.extra == null || state.extra is UserLease ||
+                state.extra is OriginalReadingReviewLaunch
+            ? null : '/reading',
+        pageBuilder: (_, state) {
+          final launch = state.extra;
+          if (launch is OriginalReadingReviewLaunch) {
+            return _studyPage(state, OriginalReadingReviewEntry(launch: launch));
+          }
+          return _studyPage(state, ReadingOriginalPracticeScreen(
+            returnLabel: 'Quay lại',
+            ownerLease: launch as UserLease? ?? UserScope.instance.capture(),
+          ));
+        },
       ),
       GoRoute(
         path: '/reading/practice',

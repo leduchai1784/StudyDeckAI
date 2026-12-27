@@ -7,13 +7,18 @@ import '../../../shared/widgets/learning_ui.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../services/ai_gateway.dart';
 import '../services/ai_error.dart';
+import '../services/tutor_local_lookup.dart';
 import '../screens/ai_tool_detail_screen.dart';
 import 'ai_navigation_gate.dart';
+import 'tutor_local_lookup_sheet.dart';
 
 class AiCenterOverview extends StatefulWidget {
-  const AiCenterOverview({super.key, this.ragAccessCheck});
+  const AiCenterOverview({super.key, this.ragAccessCheck, this.localLookupLoader});
 
   final Future<bool> Function()? ragAccessCheck;
+
+  @visibleForTesting
+  final Future<TutorLocalLookup> Function()? localLookupLoader;
 
   @override
   State<AiCenterOverview> createState() => _AiCenterOverviewState();
@@ -25,6 +30,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   final _scope = UserScope.instance;
   bool _checkingConnection = false, _checkingRag = false, _opening = false;
   String? _connectionMessage;
+  bool _localLookupOpening = false;
   UserLease? _ragLease;
   int _ragRequest = 0;
 
@@ -122,6 +128,16 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     });
   }
 
+  Future<void> _openLocalLookup() async {
+    if (!mounted || _localLookupOpening) return;
+    _localLookupOpening = true;
+    try {
+      await showTutorLocalLookup(context, loadLookup: widget.localLookupLoader);
+    } finally {
+      _localLookupOpening = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
@@ -177,6 +193,12 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     onPressed: () => _open('/ai-tutor/chat'),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: const Text('Mở hội thoại'),
+                  ),
+                  TextButton(
+                    key: const ValueKey('ai-overview-local-lookup'),
+                    onPressed: _openLocalLookup,
+                    child: const Text('Tra cứu học liệu (không gọi AI)',
+                        textAlign: TextAlign.center),
                   ),
                   if (hasOwner && !available) ...[
                     TextButton.icon(

@@ -210,3 +210,22 @@ export function tutorExtract(note: Note) {
     citations: [citation],
   };
 }
+
+/** Read-only local lookup contract; runtime retrieval behavior is unchanged. */
+export function tutorLocalLookupSnapshot() {
+  return {
+    schemaVersion: 'studydeck-tutor-local-v2',
+    notes: tutorCorpusSnapshot(),
+    rules: notes.map(note => ({
+      id: note.id,
+      aliases: note.aliases.map(normalize),
+      strong: concepts[note.id].strong.map(normalize),
+      examples: concepts[note.id].examples.map(normalize),
+    })),
+    learningIntent: learningIntent.map(normalize),
+    conditional: {
+      id: 'sd-grammar-third-conditional-01',
+      required: ['if', 'had', 'would have'].map(normalize),
+    },
+  };
+}

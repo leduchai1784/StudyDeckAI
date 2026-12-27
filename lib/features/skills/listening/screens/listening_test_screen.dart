@@ -13,6 +13,7 @@ import '../../../../services/listening_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
+import '../data/listening_original_audio.dart';
 import '../data/listening_original_practice.dart';
 import '../models/listening_test_model.dart';
 import 'listening_original_summary_screen.dart';
@@ -40,7 +41,12 @@ class _PluginReferenceAudio implements ListeningReferenceAudio {
   @override
   Stream<void> get completed => _player.onPlayerComplete;
   @override
-  Future<void> prepare(String url) => _player.setSource(UrlSource(url));
+  Future<void> prepare(String url) {
+    const prefix = 'asset:';
+    return _player.setSource(url.startsWith(prefix)
+        ? AssetSource(url.substring(prefix.length))
+        : UrlSource(url));
+  }
   @override
   Future<void> resume() => _player.resume();
   @override
@@ -111,7 +117,7 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
   }
 }
 
-enum _Source { original, machine, unavailable }
+enum _Source { original, machine, bundled, unavailable }
 
 class ListeningTestScreen extends StatefulWidget {
   final ListeningTest test;
@@ -145,11 +151,12 @@ class ListeningTestScreen extends StatefulWidget {
     super.key,
     this.launchLease,
     this.speechFactory,
-  }) : test = ListeningOriginalPractice.test,
-       approvedMachineTranscripts = ListeningOriginalPractice.machineTranscripts,
+    this.audioFactory,
+    String sourceId = ListeningOriginalPractice.id,
+  }) : test = ListeningOriginalPractice.requireSource(sourceId),
+       approvedMachineTranscripts = ListeningOriginalPractice.transcriptsForSource(sourceId),
        targetPartNumber = null,
        isRealTest = false,
-       audioFactory = null,
        _originalPractice = true;
 
   @override
@@ -171,6 +178,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   _Source _source = _Source.unavailable;
   bool _playing = false, _starting = false, _prepared = false, _atEnd = false;
+  bool _preferDeviceReading = false;
+  bool _bundleResumeAccepted = false;
   String? _audioError;
   Duration _position = Duration.zero, _duration = Duration.zero;
   double _speed = 1;
@@ -191,11 +200,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
 
   bool get _current => mounted && _lease.isCurrent;
   bool get _isOriginal => widget._originalPractice &&
-      identical(widget.test, ListeningOriginalPractice.test);
+      ListeningOriginalPractice.isCanonical(widget.test);
   bool get _canAnswer => _current && !_submitting && _receipt == null &&
       (!_isOriginal || _heardParts.contains(_part) || _playing);
   bool get _canSubmit => _current && _isOriginal &&
-      _heardParts.length == ListeningOriginalPractice.test.sections.length &&
+      _heardParts.length == _test.sections.length &&
       !_submitting && _receipt == null;
   ListeningSection get _section => _test.sections[_part];
 
@@ -298,9 +307,23 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     return text != null && text.isNotEmpty && text.length <= 3500 ? text : null;
   }
 
-  _Source get _defaultSource => _originalUrl != null
-      ? _Source.original
-      : _machineText != null ? _Source.machine : _Source.unavailable;
+  String? get _bundledReference {
+    if (!_isOriginal || _test.sections.isEmpty) return null;
+    final relative = ListeningOriginalAudio.assetFor(_test.id, _section.partNumber);
+    return relative == null ? null : 'asset:$relative';
+  }
+
+  _Source get _defaultSource {
+    if (_bundledReference != null) {
+      return _preferDeviceReading && _machineText != null
+          ? _Source.machine : _Source.bundled;
+    }
+    return _originalUrl != null ? _Source.original
+        : _machineText != null ? _Source.machine : _Source.unavailable;
+  }
+
+  bool _isAudioSource(_Source mode) =>
+      mode == _Source.original || mode == _Source.bundled;
 
   bool _validMedia(int generation, _Source source) =>
       _current && generation == _mediaGeneration && source == _source;
@@ -319,6 +342,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     _starting = false;
     _prepared = false;
     _atEnd = false;
+    _bundleResumeAccepted = false;
     _position = Duration.zero;
     _duration = Duration.zero;
     for (final sub in _subscriptions) {
@@ -352,10 +376,16 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _switchSource() {
-    if (!_current || _originalUrl == null || _machineText == null) return;
+    if (!_current || _machineText == null || _submitting || _receipt != null) return;
+    final bundled = _bundledReference != null;
+    if (!bundled && _originalUrl == null) return;
+    final next = bundled
+        ? (_source == _Source.bundled ? _Source.machine : _Source.bundled)
+        : (_source == _Source.original ? _Source.machine : _Source.original);
     _invalidateMedia();
     setState(() {
-      _source = _source == _Source.original ? _Source.machine : _Source.original;
+      _source = next;
+      if (bundled) _preferDeviceReading = next == _Source.machine;
       _audioError = null;
     });
     // Selecting a source is not consent to begin playback.
@@ -366,7 +396,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     _invalidateMedia();
     setState(() => _audioError = source == _Source.original
         ? 'Không phát được âm thanh gốc.'
-        : 'Không phát được bản đọc máy.');
+        : source == _Source.bundled
+            ? 'Không phát được bản đọc có sẵn.'
+            : 'Không phát được bản đọc máy.');
   }
 
   Future<void> _toggle() async {
@@ -399,8 +431,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     try {
       await _retirement;
       if (!_validMedia(generation, mode)) return;
-      if (mode == _Source.original) {
-        final url = _originalUrl;
+      if (_isAudioSource(mode)) {
+        final url = mode == _Source.bundled ? _bundledReference : _originalUrl;
         if (url == null) throw StateError('Missing recording');
         final player = _audio ??=
             widget.audioFactory?.call() ?? _PluginReferenceAudio();
@@ -415,10 +447,19 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             }),
             player.completed.listen((_) {
               if (current()) {
+                // A bundled practice earns heard-Part evidence only after an
+                // accepted resume, while the same playback is still active.
+                // Duration/position notifications or stopped media do not count.
+                if (mode == _Source.bundled &&
+                    (!_bundleResumeAccepted || !_playing)) {
+                  return;
+                }
                 setState(() {
                   _playing = false;
                   _atEnd = true;
                   if (_duration > Duration.zero) _position = _duration;
+                  if (mode == _Source.bundled) _heardParts.add(_part);
+                  _bundleResumeAccepted = false;
                 });
               }
             }),
@@ -426,6 +467,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         }
         if (!_prepared || _atEnd) {
           _atEnd = false;
+          _bundleResumeAccepted = false;
           _position = Duration.zero;
           await player.prepare(url).timeout(const Duration(seconds: 15));
           if (!current()) return;
@@ -435,7 +477,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         if (!current()) return;
         await player.resume().timeout(const Duration(seconds: 5));
         if (!current()) return;
-        setState(() => _playing = !_atEnd);
+        setState(() {
+          _playing = !_atEnd;
+          _bundleResumeAccepted = mode == _Source.bundled && _playing;
+        });
       } else {
         final text = _machineText;
         if (text == null) throw StateError('Missing approved transcript');
@@ -517,7 +562,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       if (source == _Source.machine && _playing) {
         _invalidateMedia();
         setState(() {});
-      } else if (source == _Source.original && _audio != null) {
+      } else if (_isAudioSource(source) && _audio != null) {
         try {
           await _audio!.setRate(rate).timeout(const Duration(seconds: 3));
         } catch (_) {
@@ -575,6 +620,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                   IconButton(tooltip: 'Đóng cài đặt', onPressed: () => Navigator.pop(sheetContext),
                     icon: const Icon(Icons.close_rounded)),
                 ]),
+                if (mode == _Source.bundled) ...[
+                  const Text(ListeningOriginalAudio.voiceLabel),
+                  const SizedBox(height: 8),
+                ],
                 if (mode == _Source.machine) ...[
                   Text('Giọng đọc máy', style: Theme.of(context).textTheme.titleMedium),
                   Wrap(spacing: 8, children: [
@@ -647,7 +696,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     setState(() => _submitting = true);
     FocusManager.instance.primaryFocus?.unfocus();
     try {
-      final blank = ListeningOriginalPractice.total - _answered;
+      final blank = _test.totalQuestions - _answered;
       if (blank > 0) {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -665,8 +714,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         if (confirmed != true) return;
       }
       if (!_current) return;
-      final items = ListeningOriginalPractice.grade(_answers);
-      final receipt = ListeningOriginalReceipt.fromItems(items);
+      final items = ListeningOriginalPractice.grade(_answers, sourceId: _test.id);
+      final receipt = ListeningOriginalReceipt.fromItems(items, sourceId: _test.id);
       _invalidateMedia();
       setState(() {
         _submittedItems = items;
@@ -820,7 +869,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         _player(),
         if (_isOriginal) ...[
           const SizedBox(height: 4),
-          Text('Đã nghe trọn vẹn ${_heardParts.length}/4 Part',
+          Text('Đã nghe trọn vẹn ${_heardParts.length}/${_test.sections.length} Part',
               key: const ValueKey('original-listening-heard')),
           if (!_heardParts.contains(_part) && !_playing)
             const Text('Nghe bản đọc máy trước khi trả lời.'),
@@ -861,7 +910,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     final fill = _audioError == null ? colors.secondaryContainer : colors.errorContainer;
     final ink = _audioError == null ? colors.onSecondaryContainer : colors.onErrorContainer;
     final title = _source == _Source.original ? 'Bản ghi gốc'
+        : _source == _Source.bundled ? 'Bản đọc máy có sẵn'
         : _source == _Source.machine ? 'Bản đọc máy' : 'Chưa có âm thanh';
+    final playLabel = _source == _Source.bundled ? 'Nghe bản đọc có sẵn'
+        : _source == _Source.machine ? 'Nghe bản đọc máy' : 'Nghe bản ghi gốc';
     return Container(
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(12),
@@ -875,6 +927,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             icon: Icon(Icons.settings_outlined, color: ink),
           ),
         ]),
+        if (_source == _Source.bundled)
+          Text(ListeningOriginalAudio.voiceLabel, style: TextStyle(color: ink)),
         if (!enabled)
           Text('Phần này chưa có audio khả dụng. Không có bản đọc thay thế.',
               style: TextStyle(color: ink))
@@ -887,8 +941,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           else
             Row(children: [
               IconButton(
-                tooltip: _playing ? 'Tạm dừng' : _source == _Source.machine
-                    ? 'Nghe bản đọc máy' : 'Nghe bản ghi gốc',
+                tooltip: _playing ? 'Tạm dừng' : playLabel,
                 style: IconButton.styleFrom(backgroundColor: AppColors.green, foregroundColor: AppColors.ink),
                 onPressed: _starting ? null : _toggle,
                 icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
@@ -896,18 +949,27 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               const SizedBox(width: 8),
               Expanded(child: _starting
                   ? Text('Đang chuẩn bị...', style: TextStyle(color: ink))
-                  : _source == _Source.original && _duration > Duration.zero
+                  : _isAudioSource(_source) && _duration > Duration.zero
                       ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${_clock(_position)} / ${_clock(_duration)}', style: TextStyle(color: ink)),
-                          Slider(
-                            value: _position.inMilliseconds.toDouble().clamp(0, _duration.inMilliseconds.toDouble()).toDouble(),
-                            max: _duration.inMilliseconds.toDouble(),
-                            onChanged: seekable ? (v) => _seek(Duration(milliseconds: v.round())) : null,
-                          ),
+                          if (_source == _Source.bundled)
+                            LinearProgressIndicator(
+                              semanticsLabel: 'Tiến độ bản đọc có sẵn',
+                              value: (_position.inMilliseconds / _duration.inMilliseconds)
+                                  .clamp(0.0, 1.0).toDouble(),
+                              color: ink,
+                              backgroundColor: fill,
+                            )
+                          else
+                            Slider(
+                              value: _position.inMilliseconds.toDouble().clamp(0, _duration.inMilliseconds.toDouble()).toDouble(),
+                              max: _duration.inMilliseconds.toDouble(),
+                              onChanged: seekable ? (v) => _seek(Duration(milliseconds: v.round())) : null,
+                            ),
                         ])
                       : Text(_source == _Source.machine
-                          ? (_playing ? 'Đang đọc máy' : 'Nghe bản đọc máy')
-                          : (_playing ? 'Đang phát' : 'Nghe bản ghi gốc'), style: TextStyle(color: ink))),
+                          ? (_playing ? 'Đang đọc máy' : playLabel)
+                          : (_playing ? 'Đang phát' : playLabel), style: TextStyle(color: ink))),
             ]),
           if (seekable)
             Wrap(alignment: WrapAlignment.center, children: [
@@ -916,7 +978,14 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               IconButton(tooltip: 'Tiến 5s', icon: Icon(Icons.forward_5_rounded, color: ink),
                 onPressed: () => _seek(_position + const Duration(seconds: 5))),
             ]),
-          if (_originalUrl != null && _machineText != null)
+          if (_bundledReference != null && _machineText != null)
+            TextButton(
+              onPressed: _switchSource,
+              child: Text(_source == _Source.bundled
+                  ? 'Chọn giọng đọc thiết bị' : 'Chọn bản đọc có sẵn',
+                  style: TextStyle(color: ink)),
+            )
+          else if (_originalUrl != null && _machineText != null)
             TextButton(
               onPressed: _switchSource,
               child: Text(_source == _Source.original ? 'Chọn bản đọc máy' : 'Chọn bản ghi gốc',

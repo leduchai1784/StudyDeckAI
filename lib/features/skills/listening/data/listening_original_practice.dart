@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
 import '../models/listening_test_model.dart';
+import 'listening_original_practice_second.dart';
 
 /// Original StudyDeck exercises, written for local practice. Not a Cambridge
 /// release, official IELTS exam, validated band scale, or licensed recording.
@@ -11,6 +12,12 @@ import '../models/listening_test_model.dart';
 class ListeningOriginalPractice {
   static const id = 'studydeck-listening-original-v1';
   static const total = 40;
+  static const secondId = 'studydeck-listening-original-02-v1';
+  static const sourceTotals = {id: total, secondId: total};
+  static const sourceTitles = {
+    id: 'Luyện nghe StudyDeck',
+    secondId: 'Luyện nghe StudyDeck 2',
+  };
   static const test = ListeningTest(
     id: id,
     title: 'Luyện nghe StudyDeck',
@@ -443,6 +450,27 @@ class ListeningOriginalPractice {
       section.partNumber: section.fullTranscript,
   });
 
+  static const secondTest = studyDeckListeningSecond;
+  static final secondMachineTranscripts = Map<int, String>.unmodifiable({
+    for (final section in secondTest.sections)
+      section.partNumber: section.fullTranscript,
+  });
+
+  /// Never infer a source from a similar title, question number, or remote ID.
+  static ListeningTest requireSource(String sourceId) {
+    if (sourceId == id) return test;
+    if (sourceId == secondId) return secondTest;
+    throw ArgumentError.value(sourceId, 'sourceId', 'Unknown original practice');
+  }
+
+  static Map<int, String> transcriptsForSource(String sourceId) {
+    final source = requireSource(sourceId);
+    return identical(source, test) ? machineTranscripts : secondMachineTranscripts;
+  }
+
+  static bool isCanonical(ListeningTest source) =>
+      identical(source, test) || identical(source, secondTest);
+
   static String answerText(ListeningQuestion question, String answer) {
     for (final option in question.options ?? const <String>[]) {
       if (option.startsWith('$answer. ')) return option;
@@ -450,17 +478,18 @@ class ListeningOriginalPractice {
     return answer;
   }
 
-  static List<ListeningOriginalItem> grade(Map<String, String> answers) =>
-      List.unmodifiable([
-        for (var part = 0; part < test.sections.length; part++)
-          for (var index = 0;
-              index < test.sections[part].questions.length;
-              index++)
-            ListeningOriginalItem(
-              question: test.sections[part].questions[index],
-              answer: answers['$part:$index']?.trim() ?? '',
-            ),
-      ]);
+  static List<ListeningOriginalItem> grade(
+      Map<String, String> answers, {String sourceId = id}) {
+    final source = requireSource(sourceId);
+    return List.unmodifiable([
+      for (var part = 0; part < source.sections.length; part++)
+        for (var index = 0; index < source.sections[part].questions.length; index++)
+          ListeningOriginalItem(
+            question: source.sections[part].questions[index],
+            answer: answers['$part:$index']?.trim() ?? '',
+          ),
+    ]);
+  }
 }
 
 class ListeningOriginalItem {
@@ -475,20 +504,24 @@ class ListeningOriginalItem {
 /// Separate from the authenticated Cambridge evidence and official band scores.
 class ListeningOriginalReceipt {
   const ListeningOriginalReceipt._({
+    required this.sourceId,
     required this.correct, required this.wrong, required this.blank,
     required this.submittedAt,
   });
+  final String sourceId;
   final int correct;
   final int wrong;
   final int blank;
   final DateTime submittedAt;
-  int get total => ListeningOriginalPractice.total;
-  static const _key = 'listening:studydeck-listening-original-v1:first:v1';
+  int get total => ListeningOriginalPractice.requireSource(sourceId).totalQuestions;
+  static String _key(String sourceId) => 'listening:$sourceId:first:v1';
 
-  static ListeningOriginalReceipt fromItems(List<ListeningOriginalItem> items) {
-    final questions = ListeningOriginalPractice.test.sections
+  static ListeningOriginalReceipt fromItems(List<ListeningOriginalItem> items,
+      {String sourceId = ListeningOriginalPractice.id}) {
+    final source = ListeningOriginalPractice.requireSource(sourceId);
+    final questions = source.sections
         .expand((section) => section.questions).toList(growable: false);
-    if (items.length != ListeningOriginalPractice.total ||
+    if (items.length != source.totalQuestions ||
         items.asMap().entries.any((entry) =>
             !identical(entry.value.question, questions[entry.key]))) {
       throw const FormatException('Invalid original practice result');
@@ -496,16 +529,17 @@ class ListeningOriginalReceipt {
     final correct = items.where((item) => item.correct).length;
     final blank = items.where((item) => item.blank).length;
     return ListeningOriginalReceipt._(
-      correct: correct, wrong: items.length - correct - blank, blank: blank,
+      sourceId: sourceId, correct: correct, wrong: items.length - correct - blank, blank: blank,
       submittedAt: DateTime.now().toUtc(),
     );
   }
 
-  static ListeningOriginalReceipt? _parse(String? raw) {
+  static ListeningOriginalReceipt? _parse(String? raw, String sourceId) {
+    final total = ListeningOriginalPractice.requireSource(sourceId).totalQuestions;
     if (raw == null) return null;
     final decoded = jsonDecode(raw);
-    if (decoded is! Map || decoded['source'] != ListeningOriginalPractice.id ||
-        decoded['total'] is! int || decoded['total'] != ListeningOriginalPractice.total) {
+    if (decoded is! Map || decoded['source'] != sourceId ||
+        decoded['total'] is! int || decoded['total'] != total) {
       throw const FormatException('Invalid original Listening receipt');
     }
     final correct = decoded['correct'];
@@ -514,7 +548,7 @@ class ListeningOriginalReceipt {
     final timestamp = decoded['submittedAt'];
     if (correct is! int || wrong is! int || blank is! int ||
         correct < 0 || wrong < 0 || blank < 0 ||
-        correct + wrong + blank != ListeningOriginalPractice.total ||
+        correct + wrong + blank != total ||
         timestamp is! String) {
       throw const FormatException('Invalid original Listening receipt counts');
     }
@@ -524,14 +558,17 @@ class ListeningOriginalReceipt {
       throw const FormatException('Invalid original Listening receipt time');
     }
     return ListeningOriginalReceipt._(
-      correct: correct, wrong: wrong, blank: blank, submittedAt: submitted,
+      sourceId: sourceId, correct: correct, wrong: wrong, blank: blank, submittedAt: submitted,
     );
   }
 
-  static Future<ListeningOriginalReceipt?> loadFirst(UserScope scope) async {
+  static Future<ListeningOriginalReceipt?> loadFirst(UserScope scope,
+      {String sourceId = ListeningOriginalPractice.id}) async {
+    ListeningOriginalPractice.requireSource(sourceId);
     final storage = UserScopedStorage(scope: scope);
     if (storage.lease.owner == null) return null;
-    return storage.run(() async => _parse((await storage.open()).getString(_key)));
+    return storage.run(() async =>
+        _parse((await storage.open()).getString(_key(sourceId)), sourceId));
   }
 
   /// Saves only once. Returns false for guest sessions, never creates a guest
@@ -544,9 +581,9 @@ class ListeningOriginalReceipt {
     return storage.run(() async {
       lease.validate(writing: true);
       final prefs = await storage.open();
-      if (_parse(prefs.getString(_key)) != null) return true;
-      return prefs.setString(_key, jsonEncode({
-        'source': ListeningOriginalPractice.id,
+      if (_parse(prefs.getString(_key(sourceId)), sourceId) != null) return true;
+      return prefs.setString(_key(sourceId), jsonEncode({
+        'source': sourceId,
         'correct': correct, 'wrong': wrong, 'blank': blank, 'total': total,
         'submittedAt': submittedAt.toIso8601String(),
       }));

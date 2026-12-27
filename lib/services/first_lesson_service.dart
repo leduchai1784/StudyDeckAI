@@ -4,12 +4,11 @@ import '../features/onboarding/domain/practice_priority.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/vocabulary_completeness.dart';
 import '../features/skills/speaking/data/speaking_forecast_repository.dart';
+import '../features/skills/listening/data/listening_original_practice.dart';
 import '../features/skills/writing/data/writing_catalog_repository.dart';
 import '../features/skills/writing/models/writing_model.dart';
 import 'cloud_learning_catalog.dart';
-import 'listening_service.dart';
 import 'practice_review_deadline.dart';
-import 'reading_catalog_service.dart';
 
 class FirstLessonSuggestion {
   const FirstLessonSuggestion(
@@ -108,23 +107,25 @@ class FirstLessonService {
         }
         return null;
       case PracticePriority.reading:
-        final rows = await ReadingCatalogService().listTests();
-        if (rows.isEmpty) return null;
-        final lesson = rows.first;
+        // The imported Cambridge list is a preview directory, not proof that
+        // its first item can actually be graded. This independently authored
+        // six-question practice has exact in-app keys and no Cloud dependency.
+        // Its question count is factual; no duration or proficiency is inferred.
         return FirstLessonSuggestion(
-            id: lesson.id,
-            title: lesson.title,
-            route: Uri(path: '/reading', queryParameters: {'test': lesson.id})
-                .toString());
+            id: 'studydeck-reading-quick-v1',
+            title: 'Luyện đọc StudyDeck · 6 câu',
+            route: '/reading/studydeck-practice',
+            extra: UserScope.instance.capture());
       case PracticePriority.listening:
-        final rows = await ListeningService.effective.fetchTests();
-        if (rows.isEmpty) return null;
-        final lesson = rows.first;
+        // The independently authored script practice has an exact score route
+        // and a clearly labelled machine voice. Never present preview catalog
+        // ordering as evidence of playable audio, keys, or time-to-completion.
         return FirstLessonSuggestion(
-            id: lesson.id,
-            title: lesson.title,
-            route: '/listening/suggested',
-            extra: {'test': lesson});
+            id: ListeningOriginalPractice.id,
+            title: '${ListeningOriginalPractice.test.title} · '
+                '${ListeningOriginalPractice.total} câu · Bản đọc máy',
+            route: '/listening/studydeck-practice',
+            extra: UserScope.instance.capture());
       case PracticePriority.speaking:
         await SpeakingForecastRepository.ensureLoaded();
         final rows = SpeakingForecastRepository.getAllTopics()
