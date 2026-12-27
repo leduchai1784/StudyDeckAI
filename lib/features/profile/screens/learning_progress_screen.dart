@@ -51,7 +51,8 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
     });
     try {
       final load = widget.loadProgress ??
-          MaterialProgressRepository().loadRoadmapProgress;
+          () => MaterialProgressRepository()
+              .loadRoadmapProgress(currentIpaCoverage: true);
       final result = await load();
       if (!mounted || !_authorized) return;
       setState(() {

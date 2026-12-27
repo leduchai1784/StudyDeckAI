@@ -1,0 +1,48 @@
+# Profile progress evidence contract
+
+Profile progress counts study activity (not CEFR level, official IELTS band,
+or knowledge mastery). Read-only, current signed-in owner; no server writes or
+attempt sync from this screen. Account generation must remain unchanged from
+the first ledger read through metadata validation and UI publication.
+
+## Current IPA coverage
+
+Only the dedicated Profile progress entrypoint opts in. The existing Home and
+Roadmap local summary retain their low-cost historical count. Profile requests
+current account-visible catalog identity:
+- At most 64 categories (65-row overflow sentinel), `id,total_questions`.
+- At most 800 choices (declared-total + 1 sentinel), strictly matching
+  `id,category_id,word_a,word_b,target_word`.
+- 2-second timeout per request; no summaries/explanations, audio, or full
+  practice payload and no persistent or cross-owner cache.
+- Exact positive declared count per category, unique category/question IDs,
+  matching category ancestry, valid distinct choices, valid target. Require
+  server exact-count headers to agree with returned rows; a server-side
+  result cap must never shrink the denominator. Any
+  unavailable, malformed, ambiguous, or incomplete catalog keeps the
+  historical count, never a reduced denominator.
+- Current completion of a pair requires an original non-conflicting completed
+  local attempt with exactly the current question IDs, target snapshots, and
+  valid recorded responses. A 0 correctness score may be completed activity;
+  duplicate attempts, incomplete practice, wrong-only review, removed pairs,
+  and changed question identity do not add coverage.
+- A disputed current original without a different exact completed original
+  blocks the current percentage; historical evidence stays separately labeled.
+  If disputed history itself cannot establish a count, show a read error.
+
+## Remaining denominator requirements
+
+| Area | Current app receipt | Required current denominator / identity |
+|---|---|---|
+| CEFR vocab / IELTS vocab | Verified deck word interactions (local historical count) | Existing public catalog summary exposes only source lesson ID, title/order and release description, not exact per-deck word IDs or counts. Need bounded release-backed distinct card manifest keyed by actual logical deck ID + word ID; combined CEFR must verify both source releases, deduplicate actual combined word IDs, and not include pending/unplayable rows. Do not fetch every topic payload from Profile. |
+| Grammar | Completed lesson IDs joined to current lesson list | Existing valid lesson identity set; only measured when current catalog succeeds. |
+| IELTS Reading | Existing retained local result and acknowledged exact receipts; current submission count | Current playable/scorable exact exam list, not all reference previews. Any full exam receipt must match its canonical test ID/source release, and completion differs from submitted with blanks. |
+| IELTS Listening | No general completion ledger; exact score evidence is separate from study coverage | Current playable and reviewed distinct test release IDs + owner-attributed exact attempt coverage, not metadata for all preview tests. |
+| IELTS Speaking / Writing | Session-only or separate translation exercise counts; no equivalent exam completion ledger | Stable session/topic/test receipt with source identity, complete actual response provenance and current accessible catalog. Never infer official score from activity completion. |
+| Writing translation | Account-scoped completed sentence indices per exercise | Bounded current manifest keyed by canonical exercise ID + exact current sentence identity/version; mutable positional indices alone cannot prove parity. Existing count is intentionally count-only. |
+| Dictation | Strict original receipts; newest 20 retained, exact fully checked exercise count | Current exercise IDs plus exact sentence/audio version fingerprint and owner-retained completion ledger beyond the 20-history window. Do not claim complete lifetime progress from bounded receipt history. |
+
+These are requirements for future measurement, not claims that unavailable data
+has been computed. Optional local original-practice releases should have
+separately labeled coverage based only on their own canonical versioned
+receipt; do not mix with IELTS certification results.
