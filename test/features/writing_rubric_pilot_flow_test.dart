@@ -62,14 +62,14 @@ void main() {
 
   Future<void> mount(WidgetTester t, WritingRubricAdapter a,
       {bool granted=true, WritingPrompt question=prompt,
-        String text='', double width=390}) async {
+        String text='', double width=390, bool dark=false, double? scale}) async {
     t.view.devicePixelRatio=1;
     t.view.physicalSize=Size(width, width==320 ? 640 : 844);
     addTearDown(t.view.reset);
-    await t.pumpWidget(RepaintBoundary(key:boundary, child:MaterialApp(theme:AppTheme.lightTheme,
+    await t.pumpWidget(RepaintBoundary(key:boundary, child:MaterialApp(theme:dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder:(context,child)=>MediaQuery(
         data:MediaQuery.of(context).copyWith(
-          textScaler:TextScaler.linear(width==320 ? 1.5 : 1)),
+          textScaler:TextScaler.linear(scale ?? (width==320 ? 1.5 : 1))),
         child:child!),
       home:WritingPracticeScreen(prompt:question, initialDraft:text,
         rubricAdapter:a,rubricAccessCheck:() async=>granted))));
@@ -145,6 +145,56 @@ void main() {
       expect(t.takeException(),isNull);
       await t.pumpWidget(const SizedBox());
     });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Local Writing review accurately reports current estimate $width dark=$dark', (t) async {
+        var calls = 0;
+        final a = adapter((_, input) async {
+          calls++;
+          return AiGatewayReply(200, {'output': output(input)});
+        });
+        await mount(t, a, text: essay, width: width, dark: dark, scale: 1.5);
+        await tap(t, 'Chấm bài bằng AI');
+        await t.pumpAndSettle();
+        await tap(t, 'Đồng ý và chấm bài');
+        await t.pumpAndSettle();
+        expect(find.text('Ước tính 6.5/9'), findsOneWidget);
+        expect(calls, 1);
+
+        final dialog = find.byType(AlertDialog);
+        Finder within(String label) => find.descendant(of: dialog, matching: find.text(label));
+        await tap(t, 'Nộp bài');
+        await t.pumpAndSettle();
+        expect(within('Xem lại bài viết'), findsOneWidget);
+        expect(within('Chưa có chấm điểm hay nhận xét AI.'), findsNothing);
+        expect(within('Đã có nhận xét AI cho bản nháp này. Kết quả chỉ để luyện tập, chưa lưu điểm.'), findsOneWidget);
+        expect(find.descendant(of: dialog, matching: find.byType(SelectableText)), findsOneWidget);
+        expect(calls, 1, reason: 'Local review must not call a model again');
+        await capture(t, width, 'review-with-estimate-${dark ? 'dark' : 'light'}');
+        await t.ensureVisible(within('Sửa bài'));
+        await t.tap(within('Sửa bài'));
+        await t.pumpAndSettle();
+        expect(find.text('Ước tính 6.5/9'), findsOneWidget);
+        expect(t.widget<TextField>(find.byType(TextField)).controller!.text, essay);
+
+        await t.ensureVisible(find.byType(TextField));
+        await t.enterText(find.byType(TextField), 'Changed draft.');
+        t.testTextInput.hide();
+        await t.pumpAndSettle();
+        expect(find.text('Ước tính 6.5/9'), findsNothing);
+        await tap(t, 'Nộp bài');
+        await t.pumpAndSettle();
+        expect(within('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+        expect(calls, 1);
+        await t.tap(within('Sửa bài'));
+        await t.pumpAndSettle();
+        expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'Changed draft.');
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   testWidgets('unavailable or short text never sends AI and local review survives',(t) async {
