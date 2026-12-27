@@ -99,34 +99,79 @@ class TtsService {
     }
   }
 
-  Future<void> setVoice(TtsVoice newVoice) async {
-    _voice = newVoice;
-    try {
-      await _flutterTts
-          .setLanguage(newVoice.locale)
-          .timeout(const Duration(seconds: 3));
-    } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefVoiceKey, newVoice == TtsVoice.uk ? 'uk' : 'us');
-    settingsVersionNotifier.value++;
+  // A failed legacy preferences write also changes its in-memory cache.
+  // Finish recovery before allowing another audio write to start.
+  Future<void> _settingsTail = Future<void>.value();
+
+  Future<bool> _saveSetting(
+    Future<bool> Function(SharedPreferences) write,
+    FutureOr<void> Function() apply,
+  ) {
+    final result = _settingsTail.then((_) async {
+      try {
+        await init();
+        final prefs = await SharedPreferences.getInstance();
+        var saved = false;
+        try {
+          saved = await write(prefs);
+        } finally {
+          if (!saved) await prefs.reload();
+        }
+        if (!saved) return false;
+        await apply();
+        settingsVersionNotifier.value++;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    });
+    _settingsTail = result.then<void>((_) {});
+    return result;
   }
+
+  // Existing fire-and-forget callers keep their Future<void> contract.
+  Future<void> setVoice(TtsVoice newVoice) async {
+    await trySetVoice(newVoice);
+  }
+
+  Future<bool> trySetVoice(TtsVoice newVoice) => _saveSetting(
+        (prefs) => prefs.setString(_prefVoiceKey, newVoice.name),
+        () async {
+          _voice = newVoice;
+          try {
+            await _flutterTts
+                .setLanguage(newVoice.locale)
+                .timeout(const Duration(seconds: 3));
+          } catch (_) {}
+        },
+      );
 
   Future<void> setAutoPlay(bool enabled) async {
-    _autoPlay = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefAutoPlayKey, enabled);
-    settingsVersionNotifier.value++;
+    await trySetAutoPlay(enabled);
   }
 
+  Future<bool> trySetAutoPlay(bool enabled) => _saveSetting(
+        (prefs) => prefs.setBool(_prefAutoPlayKey, enabled),
+        () {
+          _autoPlay = enabled;
+        },
+      );
+
   Future<void> setSpeechRate(double rate) async {
-    _speechRate = rate;
-    try {
-      await _flutterTts.setSpeechRate(rate).timeout(const Duration(seconds: 3));
-    } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_prefRateKey, rate);
-    settingsVersionNotifier.value++;
+    await trySetSpeechRate(rate);
   }
+
+  Future<bool> trySetSpeechRate(double rate) => _saveSetting(
+        (prefs) => prefs.setDouble(_prefRateKey, rate),
+        () async {
+          _speechRate = rate;
+          try {
+            await _flutterTts
+                .setSpeechRate(rate)
+                .timeout(const Duration(seconds: 3));
+          } catch (_) {}
+        },
+      );
 
   Future<void> speak(String text, {
     Object? playbackOwner,

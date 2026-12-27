@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +24,11 @@ class AiRuleSuggestionPanel extends StatefulWidget {
   final VoidCallback onCatalog, onHome;
   final Future<AiRuleSuggestion> Function(UserLease)? loader;
 
+  // Allow the existing optional receipt (3 s) + fallback catalog (12 s)
+  // budgets, with time for scoped preferences and ledger reads. A slow
+  // private storage queue must not leave the learner permanently blocked.
+  static const lookupTimeout = Duration(seconds: 20);
+
   @override
   State<AiRuleSuggestionPanel> createState() => _AiRuleSuggestionPanelState();
 }
@@ -32,6 +39,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   AiRuleSuggestion? _result;
   bool _busy = false;
   String? _message;
+  int _request = 0;
 
   @override
   void initState() {
@@ -41,12 +49,14 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
 
   @override
   void dispose() {
+    ++_request;
     _scope.removeListener(_invalidate);
     super.dispose();
   }
 
   void _invalidate() {
     if (!mounted || _lease.isCurrent) return;
+    ++_request;
     setState(() {
       _busy = false;
       _result = null;
@@ -57,14 +67,20 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   bool get _visible =>
       mounted && _lease.isCurrent && ModalRoute.of(context)?.isCurrent == true;
 
+  bool _owns(int request) => _visible && request == _request;
+
   Future<AiRuleSuggestion> _load() {
     _lease.validate();
     final loader = widget.loader;
-    return loader == null ? loadAiRuleSuggestion(_lease) : loader(_lease);
+    final lookup = loader == null ? loadAiRuleSuggestion(_lease) : loader(_lease);
+    // Only read-only work is started. Future.timeout ignores late completion;
+    // the next explicit retry obtains a fresh owner-scoped lookup.
+    return lookup.timeout(AiRuleSuggestionPanel.lookupTimeout);
   }
 
   Future<void> _find() async {
     if (!_visible || _busy || _lease.owner == null) return;
+    final request = ++_request;
     setState(() {
       _busy = true;
       _result = null;
@@ -72,13 +88,19 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     });
     try {
       final result = await _load();
-      if (_visible) setState(() => _result = result);
+      if (_owns(request)) setState(() => _result = result);
+    } on TimeoutException {
+      if (_owns(request)) {
+        setState(() => _message = 'Kiểm tra gợi ý quá lâu. Hãy thử lại.');
+      }
     } catch (_) {
-      if (_visible) {
+      if (_owns(request)) {
         setState(() => _message = 'Chưa đọc được dữ liệu gợi ý. Hãy thử lại.');
       }
     } finally {
-      if (mounted && _lease.isCurrent) setState(() => _busy = false);
+      if (mounted && _lease.isCurrent && request == _request) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -106,6 +128,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         !identical(_result?.recommendation, shown)) {
       return;
     }
+    final request = ++_request;
     setState(() {
       _busy = true;
       _message = null;
@@ -114,7 +137,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       // Re-run the exact rule and rights checks before accepting the tap.
       // Never route with data captured before an account or catalog change.
       final result = await _load();
-      if (!_visible || !identical(_result?.recommendation, shown)) return;
+      if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
       final fresh = result.recommendation;
       setState(() => _result = result);
       if (fresh == null || !_same(shown, fresh)) {
@@ -126,7 +149,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       final launch = lesson.extra;
       if (launch is ReadingReviewLaunch) {
         final ready = await launch.revalidate();
-        if (!_visible || !launch.isCurrent ||
+        if (!_owns(request) || !launch.isCurrent ||
             !identical(_result?.recommendation, fresh)) {
           return;
         }
@@ -144,16 +167,25 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         if (!mounted) return;
         await context.push<void>(lesson.route, extra: lesson.extra);
       }
-      if (_visible) setState(() => _result = null);
+      if (_owns(request)) setState(() => _result = null);
+    } on TimeoutException {
+      if (_owns(request)) {
+        setState(() {
+          _result = null;
+          _message = 'Kiểm tra bài gợi ý quá lâu. Hãy kiểm tra lại.';
+        });
+      }
     } catch (_) {
-      if (_visible) {
+      if (_owns(request)) {
         setState(() {
           _result = null;
           _message = 'Chưa mở được bài đã chọn. Hãy kiểm tra và thử lại.';
         });
       }
     } finally {
-      if (mounted && _lease.isCurrent) setState(() => _busy = false);
+      if (mounted && _lease.isCurrent && request == _request) {
+        setState(() => _busy = false);
+      }
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,8 @@ enum _Failure { rejected, exception }
 class _Store extends InMemorySharedPreferencesStore {
   _Store() : super.empty();
 
+  Completer<void>? hold;
+  final started = Completer<void>();
   String? target;
   late _Failure failure;
   final attempts = <Object>[];
@@ -26,6 +30,8 @@ class _Store extends InMemorySharedPreferencesStore {
     if (key == 'flutter.$target') {
       attempts.add(value);
       if (attempts.length == 1) {
+        started.complete();
+        await hold?.future;
         if (failure == _Failure.exception) {
           throw StateError('synthetic device write failure');
         }
@@ -39,6 +45,7 @@ class _Store extends InMemorySharedPreferencesStore {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final tts = TtsService();
+  final native = <MethodCall>[];
   late SharedPreferences prefs;
   late _Store store;
   late int initialVersion;
@@ -47,7 +54,10 @@ void main() {
     const channel = MethodChannel('flutter_tts');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (_) async => 1);
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      native.add(call);
+      return 1;
+    });
     final original = SharedPreferencesStorePlatform.instance;
     addTearDown(() {
       messenger.setMockMethodCallHandler(channel, null);
@@ -66,6 +76,7 @@ void main() {
     await tts.setVoice(TtsVoice.us);
     await tts.setAutoPlay(false);
     await tts.setSpeechRate(.48);
+    native.clear();
     initialVersion = tts.settingsVersionNotifier.value;
   });
 
@@ -110,6 +121,54 @@ void main() {
             [expected(oldValue, 0), expected(requested, 1)]);
       });
     }
+
+    test('delayed $failure serializes recovery and native updates', () async {
+      await prefs.setString('unrelated', 'retained');
+      final hold = Completer<void>();
+      store
+        ..target = _rate
+        ..failure = failure
+        ..hold = hold;
+
+      final first = tts.setSpeechRate(.62);
+      await store.started.future;
+      final next = tts.trySetSpeechRate(.74);
+      final voice = tts.trySetVoice(TtsVoice.uk);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.attempts, [.62]);
+      expect(tts.speechRate, .48);
+      expect(native, isEmpty);
+      expect(tts.settingsVersionNotifier.value, initialVersion);
+      hold.complete();
+      await first;
+      expect(await next, isTrue);
+      expect(await voice, isTrue);
+      expect(store.attempts, [.62, .74]);
+      expect(await snapshot(_rate), expected(.74, 2));
+      expect(await snapshot(_voice), expected('uk', 2));
+      expect(native.map((call) => call.method), ['setSpeechRate', 'setLanguage']);
+      expect(native.first.arguments, .74);
+      expect(native.last.arguments, 'en-GB');
+      expect(prefs.getString('unrelated'), 'retained');
+      expect((await store.getAll())['flutter.unrelated'], 'retained');
+    });
+
+    test('legacy callers consume $failure without native changes', () async {
+      for (final (key, save) in [
+        (_voice, () => tts.setVoice(TtsVoice.uk)),
+        (_auto, () => tts.setAutoPlay(true)),
+        (_rate, () => tts.setSpeechRate(.72)),
+      ]) {
+        store
+          ..target = key
+          ..failure = failure
+          ..attempts.clear();
+        await expectLater(save(), completes);
+        expect(store.attempts, hasLength(1));
+      }
+      expect(native, isEmpty);
+      expect(tts.settingsVersionNotifier.value, initialVersion);
+    });
 
     for (final width in [320, 390]) {
       for (final dark in [false, true]) {
