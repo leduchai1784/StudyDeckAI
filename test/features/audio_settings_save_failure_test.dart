@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/features/profile/screens/audio_settings_screen.dart';
+import 'package:studydeck_ai/services/tts_service.dart';
+
+const _voice = 'studydeck_tts_voice_v1';
+const _auto = 'studydeck_tts_autoplay_v1';
+const _rate = 'studydeck_tts_rate_v1';
+
+enum _Failure { rejected, exception }
+
+class _Store extends InMemorySharedPreferencesStore {
+  _Store() : super.empty();
+
+  String? target;
+  late _Failure failure;
+  final attempts = <Object>[];
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (key == 'flutter.$target') {
+      attempts.add(value);
+      if (attempts.length == 1) {
+        if (failure == _Failure.exception) {
+          throw StateError('synthetic device write failure');
+        }
+        return false;
+      }
+    }
+    return super.setValue(type, key, value);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final tts = TtsService();
+  late SharedPreferences prefs;
+  late _Store store;
+  late int initialVersion;
+
+  setUp(() async {
+    const channel = MethodChannel('flutter_tts');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => 1);
+    final original = SharedPreferencesStorePlatform.instance;
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      SharedPreferences.setMockInitialValues({});
+      SharedPreferencesStorePlatform.instance = original;
+    });
+    SharedPreferences.setMockInitialValues({});
+    store = _Store();
+    SharedPreferencesStorePlatform.instance = store;
+    await store.setValue('String', 'flutter.$_voice', 'us');
+    await store.setValue('Bool', 'flutter.$_auto', false);
+    await store.setValue('Double', 'flutter.$_rate', .48);
+    prefs = await SharedPreferences.getInstance();
+    // The singleton survives between tests. Restore it before arming the fault.
+    await tts.init();
+    await tts.setVoice(TtsVoice.us);
+    await tts.setAutoPlay(false);
+    await tts.setSpeechRate(.48);
+    initialVersion = tts.settingsVersionNotifier.value;
+  });
+
+  Future<Map<String, Object?>> snapshot(String key) async => {
+        'device': (await store.getAll())['flutter.$key'],
+        'cache': prefs.get(key),
+        'effective': switch (key) {
+          _voice => tts.voice.name,
+          _auto => tts.autoPlay,
+          _rate => tts.speechRate,
+          _ => throw ArgumentError(key),
+        },
+        'versionDelta': tts.settingsVersionNotifier.value - initialVersion,
+      };
+
+  Map<String, Object> expected(Object value, int delta) => {
+        'device': value,
+        'cache': value,
+        'effective': value,
+        'versionDelta': delta,
+      };
+
+  for (final failure in _Failure.values) {
+    for (final (key, oldValue, requested, save) in [
+      (_voice, 'us', 'uk', () => tts.setVoice(TtsVoice.uk)),
+      (_auto, false, true, () => tts.setAutoPlay(true)),
+      (_rate, .48, .72, () => tts.setSpeechRate(.72)),
+    ]) {
+      test('$key $failure keeps the saved setting until one retry', () async {
+        store
+          ..target = key
+          ..failure = failure;
+        try {
+          await save();
+        } catch (_) {
+          // A setter may propagate the write failure to its caller.
+        }
+        final failed = await snapshot(key);
+        await save();
+        expect(store.attempts, [requested, requested]);
+        expect([failed, await snapshot(key)],
+            [expected(oldValue, 0), expected(requested, 1)]);
+      });
+    }
+
+    for (final width in [320, 390]) {
+      for (final dark in [false, true]) {
+        testWidgets('audio slider $failure retry $width dark=$dark text=150%',
+            (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width.toDouble(), 844);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetPhysicalSize);
+          store
+            ..target = _rate
+            ..failure = failure;
+          await tester.pumpWidget(MaterialApp(
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: child!,
+            ),
+            home: const AudioSettingsScreen(),
+          ));
+          await tester.pumpAndSettle();
+          final slider = find.byType(Slider);
+          final error = find.textContaining('Chưa lưu');
+          Future<void> selectRate() async {
+            await tester.ensureVisible(slider);
+            await tester.pumpAndSettle();
+            await tester.tap(slider);
+            await tester.pumpAndSettle();
+          }
+
+          expect(find.text('Tốc độ 0.48'), findsOneWidget);
+          await selectRate();
+          final requested = store.attempts.single as double;
+          expect(requested, isNot(.48));
+          final failed = {
+            ...await snapshot(_rate),
+            'error': error.evaluate().length,
+            'slider': tester.widget<Slider>(slider).value,
+            'oldLabel': find.text('Tốc độ 0.48').evaluate().length,
+          };
+
+          // Re-select the same speed through the actual control.
+          await selectRate();
+          expect(store.attempts, [requested, requested]);
+          expect(error, findsNothing);
+          expect(tester.widget<Slider>(slider).value, requested);
+          expect(find.text('Tốc độ ${requested.toStringAsFixed(2)}'),
+              findsOneWidget);
+          expect([failed, await snapshot(_rate)], [
+            {
+              ...expected(.48, 0),
+              'error': 1,
+              'slider': .48,
+              'oldLabel': 1,
+            },
+            expected(requested, 1),
+          ]);
+        });
+      }
+    }
+  }
+}
