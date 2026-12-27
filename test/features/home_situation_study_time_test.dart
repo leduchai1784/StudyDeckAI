@@ -147,7 +147,9 @@ void main() {
           } else {
             Future<void> tap(Finder target) async {
               await tester.ensureVisible(target);
-              await tester.tap(target);
+              await tester.pumpAndSettle();
+              expect(target.hitTestable(), findsOneWidget);
+              await tester.tap(target.hitTestable());
               await tester.pumpAndSettle();
             }
 
@@ -169,7 +171,7 @@ void main() {
             final review = find.byKey(
                 const ValueKey('reading-original-review-question-0'));
             await tester.scrollUntilVisible(
-              review,
+              review.hitTestable(),
               120,
               scrollable: find.descendant(
                 of: find.byKey(const PageStorageKey('reading-original-summary')),
@@ -182,7 +184,7 @@ void main() {
             await advance(10);
             final passage = find.text('Xem đoạn bài đọc');
             await tester.scrollUntilVisible(
-              passage,
+              passage.hitTestable(),
               120,
               scrollable: find.descendant(
                 of: find.byKey(
