@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -10,6 +15,19 @@ import 'package:studydeck_ai/services/reading_original_receipts.dart';
 import 'cloud_reading_screen_test.dart' show FixtureReadingService;
 
 void main() {
+  const captureKey = ValueKey('reading-original-extended-capture');
+  Future<void> capture(WidgetTester tester, String name) async {
+    if (!const bool.fromEnvironment('AUDIT_CAPTURE')) return;
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(captureKey));
+      final image = await boundary.toImage(pixelRatio: 2);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = await Directory('/tmp/studydeck-reading-original').create(recursive: true);
+      await File('${dir.path}/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('extended practice has three independent passages and 40 exact keys', () {
@@ -99,7 +117,20 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
         addTearDown(tester.view.reset);
+        if (const bool.fromEnvironment('AUDIT_CAPTURE')) {
+          await tester.runAsync(() async {
+            final fonts = FontLoader('BeVietnamPro');
+            for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+              fonts.addFont(rootBundle.load('assets/fonts/be_vietnam_pro/BeVietnamPro-$weight.ttf'));
+            }
+            await fonts.load();
+            final icons = FontLoader('MaterialIcons')
+              ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+            await icons.load();
+          });
+        }
         final service = FixtureReadingService()..fail = width == 320;
+        final fixture = '${width.toInt()}-${dark ? "dark" : "light"}';
         await tester.pumpWidget(MaterialApp(
           theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
           home: CloudReadingScreen(service: service),
@@ -107,7 +138,7 @@ void main() {
             data: MediaQueryData.fromView(tester.view).copyWith(
               textScaler: const TextScaler.linear(1.5),
             ),
-            child: child!,
+            child: RepaintBoundary(key: captureKey, child: child!),
           ),
         ));
         await tester.pumpAndSettle();
@@ -124,8 +155,10 @@ void main() {
         }
         await visibleTap(find.byKey(const ValueKey('reading-original-extended-entry')));
         expect(find.text(ReadingOriginalExtended.titles.first), findsOneWidget);
+        await capture(tester, '$fixture-passage');
         await tap(find.byKey(const ValueKey('reading-original-questions')));
         await visibleTap(find.byKey(const ValueKey('reading-original-answer-0-1')));
+        await capture(tester, '$fixture-question');
         await tap(find.byKey(const ValueKey('reading-original-jump')));
         await visibleTap(find.byKey(const ValueKey('reading-original-jump-39')));
         expect(find.text('Câu 40/40 • Đã trả lời 1/40'), findsOneWidget);
@@ -138,11 +171,13 @@ void main() {
         await tap(find.descendant(
           of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
         expect(find.text('Đúng 1/40 câu'), findsOneWidget);
+        await capture(tester, '$fixture-result');
         final receipt = (await ReadingOriginalReceipts().read()).single;
         expect(receipt.correct, 1);
         expect(receipt.wrong, 1);
         expect(receipt.blank, 38);
         await visibleTap(find.text('Ôn 1 câu sai'));
+        await capture(tester, '$fixture-review');
         await visibleTap(find.text('Xem đoạn bài đọc'));
         expect(find.text(ReadingOriginalExtended.titles.last), findsOneWidget);
         expect(tester.takeException(), isNull);
