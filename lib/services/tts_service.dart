@@ -336,14 +336,29 @@ class TtsService {
       await _stopNative();
       checkCurrent();
       await (() async {
+        final checkedAndroid =
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
         final available = await _flutterTts.isLanguageAvailable(_voice.locale);
         checkCurrent();
-        if (kIsWeb ? available != true : available == false || available == 0) {
+        // flutter_tts 4.2.5 Android returns positive voice availability;
+        // a missing response cannot establish a usable selected voice.
+        final unavailable = kIsWeb
+            ? available != true
+            : checkedAndroid
+                ? available != true && available != 1
+                : available == false || available == 0;
+        if (unavailable) {
           throw const TtsPlaybackException(
               'Thiết bị chưa có giọng đọc tiếng Anh đã chọn. Hãy cài giọng đọc hoặc chọn giọng khác.');
         }
-        await _flutterTts.setLanguage(_voice.locale);
+        final languageSelected = await _flutterTts.setLanguage(_voice.locale);
         checkCurrent();
+        // The pinned Android plugin reports 1 for a selected language and 0
+        // for rejection. Do not play another voice and label it as selected.
+        if (checkedAndroid && languageSelected != 1) {
+          throw const TtsPlaybackException(
+              'Chưa chọn được giọng đọc trên thiết bị. Vui lòng thử lại hoặc đổi giọng.');
+        }
         await _flutterTts.setSpeechRate(speechRateOverride ?? _speechRate);
         checkCurrent();
         await _flutterTts.setVolume(1.0);
@@ -353,6 +368,12 @@ class TtsService {
         if (kIsWeb && completionEnabled != 1) {
           throw const TtsPlaybackException(
               'Bộ đọc trên trình duyệt chưa sẵn sàng. Vui lòng thử lại.');
+        }
+        // Android's success(1) can otherwise mean that speech was only
+        // dispatched, not completed. Its awaitSpeakCompletion ACK is 1.
+        if (checkedAndroid && completionEnabled != 1) {
+          throw const TtsPlaybackException(
+              'Bộ đọc trên thiết bị chưa xác nhận nghe hết từ. Vui lòng thử lại.');
         }
       })()
           .timeout(const Duration(seconds: 5));
