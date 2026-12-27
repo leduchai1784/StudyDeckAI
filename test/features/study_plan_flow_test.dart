@@ -866,8 +866,13 @@ void main() {
           find.text('Bài có thời lượng đã xác minh'),
           fixture.allowGrammar ? findsOneWidget : findsNothing,
         );
+        // A selected Reading skill now uses the remaining five-minute
+        // timebox for the playable original exercise, not Grammar.
+        final wantsReading = fixture.skills?.contains('reading') == true;
+        expect(find.text('Dành 5 phút luyện đọc'),
+            wantsReading ? findsOneWidget : findsNothing);
         expect(
-          find.text(fixture.allowGrammar
+          find.text(fixture.allowGrammar || wantsReading
               ? '10/10 phút đề xuất'
               : '5/10 phút đề xuất'),
           findsOneWidget,
