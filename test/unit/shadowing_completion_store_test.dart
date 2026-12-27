@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_shadowing_data.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/studydeck_shadowing_audio_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/services/shadowing_completion_store.dart';
 
@@ -48,9 +49,15 @@ void main() {
       expect(byExercise[item.id]!.completed, 0);
       expect(byExercise[item.id]!.total, item.sentences.length);
     }
+    for (final item in StudyDeckShadowingAudioData.exercises) {
+      expect(byExercise[item.id]!.completed, 0);
+      expect(byExercise[item.id]!.total, 3);
+    }
     expect(() => byExercise.clear(), throwsUnsupportedError);
-    expect(coverage.total, exercises.fold<int>(0, (sum, item) => sum + item.sentences.length));
-    expect(coverage.sourceRelease, receipts.singleWhere((item) => item.sentenceId == first.sentences.first.id).sourceRelease);
+    expect(coverage.total, 21);
+    expect((await store.readVerifiedExerciseCoverage())![first.id]!.sourceRelease,
+        receipts.first.sourceRelease);
+    expect(coverage.sourceRelease, matches(r'^studydeck\.speaking\.shadowing\.current\.v2@[a-f0-9]{64}$'));
     final storage = UserScopedStorage(scope: scope);
     final raw = await storage.run(() async =>
         (await storage.open()).getString(ShadowingCompletionStore.storageKey));
@@ -59,6 +66,42 @@ void main() {
       'sourceRelease', 'exerciseId', 'sentenceId', 'confirmedAtUtc',
     ]));
     expect(raw, isNot(contains(first.sentences.first.englishText)));
+  });
+
+  test('authored fixed-US bundle adds a separate receipt cohort without rewriting legacy',
+      () async {
+    final store = ShadowingCompletionStore(scope: scope);
+    final legacyId = first.sentences.first.id;
+    expect(await record(store, {legacyId}), 1);
+    final legacyReceipt = (await store.read()).single;
+    expect(legacyReceipt.sourceRelease,
+        'studydeck.speaking.shadowing.local.v1@ab6da2fdddb65d54d55ec5e2268e18f4654754e1237c4e56eaf7433ddd77d452');
+    final authored = StudyDeckShadowingAudioData.exercises.first;
+    final ids = authored.sentences.map((sentence) => sentence.id).toSet();
+    expect(await record(store, ids, exercise: authored), 3);
+    final rows = await store.read();
+    expect(rows.length, 4);
+    expect(rows.first.sourceRelease, legacyReceipt.sourceRelease);
+    expect(rows.first.confirmedAtUtc, legacyReceipt.confirmedAtUtc);
+    expect(rows.skip(1).every((row) => row.sourceRelease.startsWith(
+        'studydeck.speaking.shadowing.authored_us.v1@')), isTrue);
+    final coverage = (await store.readVerifiedCurrentCoverage())!;
+    expect(coverage.completed, 4);
+    expect(coverage.total, 21);
+    final perExercise = (await store.readVerifiedExerciseCoverage())!;
+    expect(perExercise[first.id]!.completed, 1);
+    expect(perExercise[authored.id]!.completed, 3);
+    expect(perExercise[authored.id]!.sourceRelease, isNot(legacyReceipt.sourceRelease));
+    final changed = ShadowingExercise(id: authored.id, title: authored.title,
+        topic: authored.topic, category: authored.category, bandTarget: '',
+        description: '', sentences: [
+          ShadowingSentence(id: authored.sentences.first.id,
+              englishText: 'Changed reference text.', vietnameseTranslation: '',
+              phonetic: '', audioUrl: authored.sentences.first.audioUrl),
+          ...authored.sentences.skip(1),
+        ]);
+    expect(await record(store, {authored.sentences.first.id}, exercise: changed), 0);
+    expect(await store.readCompletedSentenceCount(), 4);
   });
 
   test('unknown sentence, altered actual source and empty set cannot become progress', () async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../../app/routes/study_time_tracking.dart';
@@ -8,6 +9,7 @@ import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../data/speaking_shadowing_data.dart';
+import '../data/studydeck_shadowing_audio_data.dart';
 import '../models/speaking_shadowing_model.dart';
 import '../services/shadowing_completion_store.dart';
 import '../services/speaking_mode_progress_controller.dart';
@@ -26,6 +28,7 @@ class _SpeakingShadowingLibraryScreenState
     extends State<SpeakingShadowingLibraryScreen> {
   static const _filters = [
     (key: 'all', label: 'Tất cả'),
+    (key: 'studydeck', label: 'StudyDeck'),
     (key: 'ielts_speaking', label: 'IELTS Speaking'),
     (key: 'conversation', label: 'Hội thoại đời sống'),
   ];
@@ -73,7 +76,11 @@ class _SpeakingShadowingLibraryScreenState
 
   @override
   Widget build(BuildContext context) {
-    const all = SpeakingShadowingData.allExercises;
+    final all = [
+      if (kIsWeb) ...StudyDeckShadowingAudioData.exercises,
+      ...SpeakingShadowingData.allExercises,
+      if (!kIsWeb) ...StudyDeckShadowingAudioData.exercises,
+    ];
     final selectedKey = _filters[_filter].key;
     final displayed = selectedKey == 'all'
         ? all
@@ -137,6 +144,7 @@ class _SpeakingShadowingLibraryScreenState
     final colors = AppColors.of(context);
     final type = Theme.of(context).textTheme;
     final ielts = exercise.category == 'ielts_speaking';
+    final studyDeck = exercise.category == 'studydeck';
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: LearnHub.surface(context, radius: AppRadius.card),
@@ -153,7 +161,8 @@ class _SpeakingShadowingLibraryScreenState
                 decoration: BoxDecoration(
                     color: ielts ? LearnHub.sky : LearnHub.mint,
                     borderRadius: BorderRadius.circular(6)),
-                child: Text(ielts ? 'IELTS SPEAKING' : 'HỘI THOẠI',
+                child: Text(studyDeck ? 'STUDYDECK · US' :
+                    (ielts ? 'IELTS SPEAKING' : 'HỘI THOẠI'),
                     style: type.labelMedium?.copyWith(
                         fontWeight: FontWeight.bold, color: LearnHub.ink)),
               ),
