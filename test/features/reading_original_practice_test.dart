@@ -122,15 +122,31 @@ void main() {
       expect(find.text('A library for bicycles'), findsOneWidget);
       await tap(find.byTooltip('Quay lại'));
       expect(find.text('Câu 1 · Đúng'), findsOneWidget);
+      final next = find.text('Câu tiếp theo').hitTestable();
+      // Deliver two taps before the next question has painted. Both callbacks
+      // belong to the same rendered review question.
+      await tester.tap(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('Câu 2 · Sai'), findsOneWidget);
       await tap(find.byTooltip('Quay lại'));
       await openReview(1);
       expect(find.text('Câu 2 · Sai'), findsOneWidget);
       expect(find.text('Đáp án: The bicycle key'), findsOneWidget);
       await tap(find.byTooltip('Quay lại'));
-      await openReview(5);
+      await openReview(4);
+      expect(find.text('Câu 5 · Bỏ trống'), findsOneWidget);
+      await tester.tap(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
       expect(find.text('Câu 6 · Bỏ trống'), findsOneWidget);
       expect(find.text('Đáp án: Không có thông tin'), findsOneWidget);
-      await tap(find.byTooltip('Quay lại'));
+      final finish = find.text('Về tổng kết').hitTestable();
+      await tester.tap(finish);
+      await tester.tap(finish);
+      await tester.pumpAndSettle();
+      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      expect(find.text('Đúng 1/6 câu'), findsOneWidget);
       await tapInList(find.text('Luyện lại'));
       expect(find.text('A library for bicycles'), findsOneWidget);
       await tap(find.byKey(const ValueKey('reading-original-questions')));
