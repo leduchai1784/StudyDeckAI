@@ -199,15 +199,24 @@ class _CreateFlashcardScreenState extends State<CreateFlashcardScreen> {
                 ),
                 ElevatedButton(
                   onPressed: saving || name.trim().isEmpty ? null : () async {
-                    if (!_authorized) return;
+                    // The same rendered callback can run twice before the
+                    // disabled button is rebuilt. Reserve the save now.
+                    if (!_authorized || saving || name.trim().isEmpty ||
+                        !ctx.mounted || ModalRoute.of(ctx)?.isCurrent != true) {
+                      return;
+                    }
                     setDialogState(() => saving = true);
                     try {
                       final newDeck = await _progressService.createCustomDeck(
                         name: name,
                       );
-                      if (ctx.mounted && _authorized) Navigator.pop(ctx, newDeck);
+                      if (ctx.mounted && _authorized &&
+                          ModalRoute.of(ctx)?.isCurrent == true) {
+                        Navigator.pop(ctx, newDeck);
+                      }
                     } catch (_) {
-                      if (ctx.mounted && _authorized) {
+                      if (ctx.mounted && _authorized &&
+                          ModalRoute.of(ctx)?.isCurrent == true) {
                         setDialogState(() {
                           saving = false;
                           error = 'Chưa tạo được bộ thẻ. Vui lòng thử lại.';
