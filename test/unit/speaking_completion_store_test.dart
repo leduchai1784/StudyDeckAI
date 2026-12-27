@@ -114,6 +114,64 @@ void main() {
         matches(r'^studydeck\.catalog\.v1\.speaking_forecast@[a-f0-9]{64}$'));
     expect(receipts.every((receipt) =>
         receipt.kind == SpeakingCompletionKind.typedAndRecorded), isTrue);
+    final perTopic = (await store.readVerifiedForecastTopicCoverage())!;
+    final measured = perTopic[topic.id]!;
+    expect(measured.completed, 2);
+    expect(measured.total, topic.questions.length);
+    expect(measured.byPart[SpeakingPart.part2]!.completed, 1);
+    expect(measured.byPart[SpeakingPart.part2]!.total, 1);
+    expect(measured.byPart[SpeakingPart.part3]!.completed, 1);
+    expect(measured.byPart[SpeakingPart.part3]!.total, topic.questions.length - 1);
+    final other = SpeakingForecastRepository.getAllTopics().firstWhere((item) => item.id != topic.id);
+    expect(perTopic[other.id]!.completed, 0);
+    expect(perTopic[other.id]!.total, other.questions.length);
+    expect(() => perTopic.clear(), throwsUnsupportedError);
+  });
+
+  test('verified source intersection: no Forecast fetch; exact Roulette and loaded Forecast denominators', () async {
+    SpeakingForecastRepository.clearCache();
+    final store = SpeakingCompletionStore(scope: scope);
+    final initial = await store.readVerifiedCurrentCoverage();
+    expect(initial.forecast, isNull);
+    expect(initial.roulette!.completed, 0);
+    expect(initial.roulette!.total, SpeakingMockData.rouletteCards.length);
+    expect(await record(store, rouletteTopic(0)), SpeakingCompletionWrite.saved);
+    await SpeakingForecastRepository.ensureLoaded();
+    final topic = SpeakingForecastRepository.getAllTopics().first;
+    expect(await record(store, topic), SpeakingCompletionWrite.saved);
+    final coverage = await store.readVerifiedCurrentCoverage();
+    expect(coverage.forecast!.completed, 1);
+    expect(coverage.forecast!.total, 576);
+    expect(coverage.roulette!.completed, 1);
+    expect(coverage.roulette!.total, SpeakingMockData.rouletteCards.length);
+    SpeakingForecastRepository.clearCache();
+    final unloaded = await store.readVerifiedCurrentCoverage();
+    expect(unloaded.forecast, isNull);
+    expect(await store.readVerifiedForecastTopicCoverage(), isNull);
+    expect(unloaded.roulette!.completed, 1);
+    expect(await store.readCompletedPromptCount(), 2);
+  });
+
+  test('historical release or unknown current identity mismatch is count-only, not false current zero', () async {
+    final store = SpeakingCompletionStore(scope: scope);
+    await record(store, rouletteTopic(0));
+    final storage = UserScopedStorage(scope: scope);
+    final original = await storage.run(() async =>
+        (await storage.open()).getString(SpeakingCompletionStore.storageKey));
+    for (final tamper in [false, true]) {
+      final data = jsonDecode(original!) as Map;
+      final receipt = data['receipts'][0] as Map;
+      if (tamper) {
+        receipt['topicId'] = 'roulette_roulette_99';
+        receipt['promptId'] = 'roulette_99';
+      } else {
+        receipt['sourceRelease'] = 'studydeck.speaking.roulette.local.v1@${'a' * 64}';
+      }
+      await storage.run(() async => (await storage.open()).setString(
+          SpeakingCompletionStore.storageKey, jsonEncode(data)));
+      expect(await store.readCompletedPromptCount(), 1);
+      expect((await store.readVerifiedCurrentCoverage()).roulette, isNull);
+    }
   });
 
   test('unknown or altered prompt, no response and guest cannot write', () async {
@@ -127,6 +185,10 @@ void main() {
     final guest = SpeakingCompletionStore(scope: scope);
     expect(await record(guest, rouletteTopic(0)), SpeakingCompletionWrite.guest);
     expect(await guest.read(), isEmpty);
+    final coverage = await guest.readVerifiedCurrentCoverage();
+    expect(coverage.forecast, isNull);
+    expect(coverage.roulette, isNull);
+    expect(await guest.readVerifiedForecastTopicCoverage(), isNull);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys().where((key) => key.startsWith('user:')), isEmpty);
   });

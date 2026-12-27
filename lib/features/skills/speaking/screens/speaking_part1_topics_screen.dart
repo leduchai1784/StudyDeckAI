@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../models/speaking_model.dart';
 import '../data/speaking_forecast_repository.dart';
+import '../services/speaking_topic_progress_controller.dart';
 import 'speaking_practice_screen.dart';
 import 'speaking_part1_topic_card.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -28,15 +29,22 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
   bool _loadFailed = false;
   final Set<String> _expandedTopicIds = {};
   bool _openingPractice = false;
+  final _progress = SpeakingTopicProgressController();
+
+  void _progressChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
+    _progress.addListener(_progressChanged);
     _loadTopics();
   }
 
   @override
   void dispose() {
+    _progress.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -66,6 +74,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
         _isLoading = false;
         // Không tự động mở bất kỳ thẻ nào khi vào màn hình
       });
+      await _progress.refresh();
     }
   }
 
@@ -233,6 +242,12 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
                           ),
                           const SizedBox(height: 10),
 
+                          if (_progress.state == SpeakingTopicProgressState.error)
+                            TextButton.icon(
+                              onPressed: _progress.refresh,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Thử lại tiến độ'),
+                            ),
                           // 4. Danh Sách Topic Cards
                           if (displayed.isEmpty)
                             Container(
@@ -306,6 +321,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
       );
     } finally {
       _openingPractice = false;
+      if (mounted) await _progress.refresh();
     }
   }
 
@@ -314,6 +330,7 @@ class _SpeakingPart1TopicsScreenState extends State<SpeakingPart1TopicsScreen> {
       key: ValueKey(topic.id),
       topic: topic,
       expanded: isExpanded,
+      completion: _progress.topic(topic.id),
       onToggle: () => _toggleQuestions(topic.id),
       onPractice: (questionIndex) => _openPractice(topic, questionIndex),
     );

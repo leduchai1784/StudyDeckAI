@@ -10,6 +10,8 @@ on:
       - 'test/features/speaking_recording_flow_test.dart'
       - 'test/features/speaking_playback_transition_test.dart'
       - 'test/unit/speaking_completion_store_test.dart'
+      - 'test/unit/speaking_topic_progress_controller_test.dart'
+      - 'test/features/speaking_topic_progress_bars_test.dart'
       - 'test/features/speaking_cloud_screens_test.dart'
       - 'test/features/speaking_part23_catalog_test.dart'
       - 'test/features/speaking_practice_entry_owner_test.dart'
@@ -49,17 +51,19 @@ jobs:
         run: flutter test --no-pub test/features/speaking_practice_entry_owner_test.dart
       - name: Verify decoder retry, stale playback and owner-bound completion
         run: flutter test --no-pub test/features/speaking_playback_transition_test.dart test/unit/speaking_completion_store_test.dart
+      - name: Verify topic progress owner isolation and stable bars
+        run: flutter test --no-pub test/unit/speaking_topic_progress_controller_test.dart test/features/speaking_topic_progress_bars_test.dart
       - name: Exercise actual widget with fake platform media and capture
         run: |
           export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/speaking-capture"
           mkdir -p "$SPEAKING_CAPTURE_DIR"
           flutter test --no-pub test/features/speaking_recording_flow_test.dart
           for width in 320 390; do
-            for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09a-content-review 09b-basic-catalog 10-basic-audio 11-cue-list 11b-cue-detail 12-cue 13-prep 13b-speaking 14-discussion 14a-discussion-hint 14c-full-summary 14d-review-audio 14e-review-text 16-summary; do
+            for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09a-content-review 09a-catalog-progress 09b-basic-catalog 10-basic-audio 11-cue-list 11b-cue-detail 12-cue 13-prep 13b-speaking 14-discussion 14a-discussion-hint 14c-full-summary 14d-review-audio 14e-review-text 14f-catalog-progress 16-summary; do
               test -s "$SPEAKING_CAPTURE_DIR/$width-$frame.png"
             done
           done
-          for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09a-content-review 09b-basic-catalog 10-basic-audio 11-cue-list 11b-cue-detail 12-cue 13-prep 13b-speaking 14-discussion 14a-discussion-hint 14c-full-summary 14d-review-audio 14e-review-text 16-summary; do
+          for frame in 01-hub 02-catalog 02b-expanded 03-practice 04-denied 05-recording 07-answer 09-summary-part1 09a-content-review 09a-catalog-progress 09b-basic-catalog 10-basic-audio 11-cue-list 11b-cue-detail 12-cue 13-prep 13b-speaking 14-discussion 14a-discussion-hint 14c-full-summary 14d-review-audio 14e-review-text 14f-catalog-progress 16-summary; do
             test -s "$SPEAKING_CAPTURE_DIR/390-dark-$frame.png"
           done
       - name: Upload synthetic fixture screenshots
@@ -74,6 +78,7 @@ jobs:
             ${{ runner.temp }}/speaking-capture/*-04-denied.png
             ${{ runner.temp }}/speaking-capture/*-09-summary-part1.png
             ${{ runner.temp }}/speaking-capture/*-09a-content-review.png
+            ${{ runner.temp }}/speaking-capture/*-09a-catalog-progress.png
             ${{ runner.temp }}/speaking-capture/*-09b-basic-catalog.png
             ${{ runner.temp }}/speaking-capture/*-05-recording.png
             ${{ runner.temp }}/speaking-capture/*-07-answer.png
@@ -87,6 +92,7 @@ jobs:
             ${{ runner.temp }}/speaking-capture/*-14a-discussion-hint.png
             ${{ runner.temp }}/speaking-capture/*-14d-review-audio.png
             ${{ runner.temp }}/speaking-capture/*-14e-review-text.png
+            ${{ runner.temp }}/speaking-capture/*-14f-catalog-progress.png
             ${{ runner.temp }}/speaking-capture/*-14c-full-summary.png
             ${{ runner.temp }}/speaking-capture/*-16-summary.png
           if-no-files-found: error

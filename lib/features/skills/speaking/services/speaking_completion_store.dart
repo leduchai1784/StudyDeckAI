@@ -137,28 +137,21 @@ String _release(String source, List<List<Object>> projection) {
   return '$source@$digest';
 }
 
-/// Verify the exact displayed question against the current playable source.
-/// Direct/fixture-only arbitrary route parameters never become a receipt.
-String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
+String? _rouletteRelease() {
   const roulette = SpeakingMockData.rouletteCards;
-  for (final card in roulette) {
-    if (topic.id != 'roulette_${card.id}' || question.id != card.id) continue;
-    if (question.part != card.part || question.questionText != card.question ||
-        !listEquals(question.ideaHints, card.cuePoints) ||
-        (question.cueCardPrompts?.isNotEmpty ?? false)) {
-      return null;
-    }
-    if (roulette.isEmpty ||
-        roulette.any((item) => !_roulettePrompt.hasMatch(item.id)) ||
-        roulette.map((item) => item.id).toSet().length != roulette.length) {
-      return null;
-    }
-    return _release(_rouletteSource, [
-      for (final item in roulette)
-        ['roulette_${item.id}', item.id, item.part.name, item.question, item.cuePoints],
-    ]);
+  if (roulette.isEmpty ||
+      roulette.any((item) => !_roulettePrompt.hasMatch(item.id)) ||
+      roulette.map((item) => item.id).toSet().length != roulette.length) {
+    return null;
   }
+  return _release(_rouletteSource, [
+    for (final item in roulette)
+      ['roulette_${item.id}', item.id, item.part.name, item.question, item.cuePoints],
+  ]);
+}
 
+String? _forecastRelease({SpeakingTopic? topic, SpeakingQuestion? question}) {
+  if ((topic == null) != (question == null)) return null;
   final topics = SpeakingForecastRepository.getAllTopics();
   if (topics.length != 112 ||
       topics.map((item) => item.id).toSet().length != topics.length) {
@@ -166,7 +159,7 @@ String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
   }
   final entries = <List<Object>>[];
   final seen = <String>{};
-  var matched = false;
+  var matched = topic == null && question == null;
   for (final knownTopic in topics) {
     for (final known in knownTopic.questions) {
       if (!_forecastIdentity(knownTopic.id, known.id, known.part) ||
@@ -179,7 +172,8 @@ String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
       entries.add([
         knownTopic.id, known.id, known.part.name, known.questionText, points,
       ]);
-      if (knownTopic.id == topic.id && known.id == question.id &&
+      if (topic != null && question != null &&
+          knownTopic.id == topic.id && known.id == question.id &&
           known.part == question.part && known.questionText == question.questionText &&
           listEquals(points, question.cueCardPrompts ?? const <String>[])) {
         matched = true;
@@ -188,6 +182,35 @@ String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
   }
   if (!matched || entries.length != 576) return null;
   return _release(_forecastSource, entries);
+}
+
+/// Verify the exact displayed question against the current playable source.
+/// Direct/fixture-only arbitrary route parameters never become a receipt.
+String? _sourceFor(SpeakingTopic topic, SpeakingQuestion question) {
+  for (final card in SpeakingMockData.rouletteCards) {
+    if (topic.id != 'roulette_${card.id}' || question.id != card.id) continue;
+    if (question.part != card.part || question.questionText != card.question ||
+        !listEquals(question.ideaHints, card.cuePoints) ||
+        (question.cueCardPrompts?.isNotEmpty ?? false)) {
+      return null;
+    }
+    return _rouletteRelease();
+  }
+  return _forecastRelease(topic: topic, question: question);
+}
+
+class SpeakingCompletionCoverage {
+  const SpeakingCompletionCoverage(this.sourceRelease, this.completed, this.total);
+  final String sourceRelease;
+  final int completed, total;
+}
+
+class SpeakingTopicCompletion {
+  SpeakingTopicCompletion(this.total, this.completed,
+      Map<SpeakingPart, SpeakingCompletionCoverage> byPart)
+      : byPart = Map.unmodifiable(byPart);
+  final int total, completed;
+  final Map<SpeakingPart, SpeakingCompletionCoverage> byPart;
 }
 
 class SpeakingCompletionStore {
@@ -256,6 +279,87 @@ class SpeakingCompletionStore {
   }
 
   Future<int> readCompletedPromptCount() async => (await read()).length;
+
+  /// Exact current source intersection only. This never loads or fetches
+  /// Forecast; an unloaded/incomplete catalogue or any historical mismatch
+  /// remains count-only for that source rather than a false zero/percentage.
+  Future<({SpeakingCompletionCoverage? forecast, SpeakingCompletionCoverage? roulette})>
+      readVerifiedCurrentCoverage() async {
+    _validate();
+    if (_storage.lease.owner == null) return (forecast: null, roulette: null);
+    final receipts = await read();
+    final forecastRelease = _forecastRelease();
+    final rouletteRelease = _rouletteRelease();
+    final forecastKeys = {
+      if (forecastRelease != null)
+        for (final topic in SpeakingForecastRepository.getAllTopics())
+          for (final question in topic.questions)
+            jsonEncode([forecastRelease, topic.id, question.part.name, question.id]),
+    };
+    final rouletteKeys = {
+      if (rouletteRelease != null)
+        for (final card in SpeakingMockData.rouletteCards)
+          jsonEncode([rouletteRelease, 'roulette_${card.id}', card.part.name, card.id]),
+    };
+    SpeakingCompletionCoverage? coverage(
+        String source, String? release, Set<String> currentKeys) {
+      if (release == null || currentKeys.isEmpty) return null;
+      final historical = receipts.where((receipt) =>
+          receipt.sourceRelease.startsWith('$source@')).toList();
+      if (historical.any((receipt) => receipt.sourceRelease != release ||
+          !currentKeys.contains(receipt._key))) {
+        return null;
+      }
+      return SpeakingCompletionCoverage(release, historical.length, currentKeys.length);
+    }
+    _validate();
+    return (
+      forecast: coverage(_forecastSource, forecastRelease, forecastKeys),
+      roulette: coverage(_rouletteSource, rouletteRelease, rouletteKeys),
+    );
+  }
+
+  /// One strict read, measured per current Forecast topic and actual Part.
+  /// Catalogue screen must already load the actual complete source. A
+  /// source mismatch, guest or unavailable manifest returns unknown (null)
+  /// for the entire topic projection; never manufactures zero.
+  Future<Map<String, SpeakingTopicCompletion>?> readVerifiedForecastTopicCoverage() async {
+    _validate();
+    if (_storage.lease.owner == null) return null;
+    final receipts = await read();
+    final release = _forecastRelease();
+    if (release == null) return null;
+    final topics = SpeakingForecastRepository.getAllTopics();
+    String key(SpeakingTopic topic, SpeakingQuestion question) =>
+        jsonEncode([release, topic.id, question.part.name, question.id]);
+    final currentKeys = {
+      for (final topic in topics)
+        for (final question in topic.questions) key(topic, question),
+    };
+    final historical = receipts.where((receipt) =>
+        receipt.sourceRelease.startsWith('$_forecastSource@')).toList();
+    if (currentKeys.isEmpty || historical.any((receipt) =>
+        receipt.sourceRelease != release || !currentKeys.contains(receipt._key))) {
+      return null;
+    }
+    final confirmed = historical.map((receipt) => receipt._key).toSet();
+    final result = <String, SpeakingTopicCompletion>{};
+    for (final topic in topics) {
+      final byPart = <SpeakingPart, SpeakingCompletionCoverage>{};
+      var completed = 0;
+      for (final part in SpeakingPart.values) {
+        final questions = topic.questions.where((question) => question.part == part).toList();
+        if (questions.isEmpty) continue;
+        final matching = questions.where((question) =>
+            confirmed.contains(key(topic, question))).length;
+        completed += matching;
+        byPart[part] = SpeakingCompletionCoverage(release, matching, questions.length);
+      }
+      result[topic.id] = SpeakingTopicCompletion(topic.questions.length, completed, byPart);
+    }
+    _validate();
+    return Map.unmodifiable(result);
+  }
 
   /// Only the original, current source prompt and explicit confirmation
   /// with typed words and/or a platform-prepared local recording qualify.
