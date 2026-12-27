@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
 import 'entry_check_recommendation.dart';
+import 'ielts_starter_resolver.dart';
+import 'practice_review_deadline.dart';
 import 'vocabulary_practice_score_repository.dart';
 import 'vocabulary_review_recommendation.dart';
 
@@ -9,15 +13,18 @@ import 'vocabulary_review_recommendation.dart';
 class RecommendationService {
   RecommendationService({
     EntryCheckRecommender? recommender,
+    IeltsStarterResolver? ieltsStarter,
     Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
         vocabularyReview,
     Future<EntryCheckRecommendation?> Function(
             Set<VocabularyPracticeKind>, bool, bool)? practiceReview,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
+        _ieltsStarter = ieltsStarter ?? IeltsStarterResolver(),
         _vocabularyReview = vocabularyReview,
         _practiceReview = practiceReview;
 
   final EntryCheckRecommender _recommender;
+  final IeltsStarterResolver _ieltsStarter;
   final Future<EntryCheckRecommendation?> Function(Set<VocabularyPracticeKind>)?
       _vocabularyReview;
   final Future<EntryCheckRecommendation?> Function(
@@ -38,6 +45,8 @@ class RecommendationService {
     // The caller keeps its existing resume/review action. Do not read the
     // catalog just to produce a suggestion the learner cannot see.
     if (hasContinuing || dueCount > 0) return null;
+    final wantsIelts = roadmapSkills?.contains('ielts') == true;
+    final ieltsLease = wantsIelts ? _ieltsStarter.captureLease() : null;
     // A current roadmap selection supersedes the onboarding priority. Only
     // modules with genuine lesson adapters can be selected automatically.
     // IELTS vocabulary and IPA are not interchangeable with CEFR or Listening.
@@ -96,7 +105,10 @@ class RecommendationService {
         }
       }
     }
-    if (selected?.isEmpty == true) return null;
+    // IELTS vocabulary is a distinct explicitly selected catalog, not CEFR.
+    // It is a starter fallback only after optional receipt review and the
+    // existing selected supported modules, with no implied level or duration.
+    if (selected?.isEmpty == true && !wantsIelts) return null;
     final configuredHint = const {5, 10, 15, 30}.contains(studyMinutes)
         ? studyMinutes
         : null;
@@ -108,13 +120,32 @@ class RecommendationService {
             remainingMinutes <= 30
         ? (remainingMinutes == 0 ? null : remainingMinutes)
         : configuredHint;
-    return _recommender.suggest(
-      entryCheck?.isComplete == true ? entryCheck : null,
-      priority: roadmapSkills == null ? priority : null,
-      restrictedPriorities: selected,
-      goal: goal,
-      studyMinutes: durationHint,
-      allowOtherPriorities: true,
-    );
+    Future<EntryCheckRecommendation?> existing() => _recommender.suggest(
+          entryCheck?.isComplete == true ? entryCheck : null,
+          priority: roadmapSkills == null ? priority : null,
+          restrictedPriorities: selected,
+          goal: goal,
+          studyMinutes: durationHint,
+          allowOtherPriorities: true,
+        );
+    if (!wantsIelts) return existing();
+
+    // Preserve the original fallback time budget across supported modules
+    // and the new IELTS adapter, instead of starting another 12-second pass.
+    final deadline = PracticeReviewDeadline(_recommender.maxWait);
+    try {
+      if (selected?.isNotEmpty == true) {
+        final current = await deadline.run(existing);
+        if (deadline.expired) return null;
+        if (current != null) return current;
+      }
+      final lesson = await _ieltsStarter.resolve(
+          sharedDeadline: deadline, capturedLease: ieltsLease);
+      if (lesson == null || deadline.expired) return null;
+      return EntryCheckRecommendation(lesson,
+          'Bạn chọn luyện từ vựng IELTS. Đây là bộ từ có thể học trong học liệu hiện có.');
+    } on TimeoutException {
+      return null;
+    }
   }
 }
