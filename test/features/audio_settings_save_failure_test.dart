@@ -22,7 +22,7 @@ class _Store extends InMemorySharedPreferencesStore {
   Completer<void>? hold;
   final started = Completer<void>();
   String? target;
-  late _Failure failure;
+  _Failure? failure;
   final attempts = <Object>[];
 
   @override
@@ -35,7 +35,7 @@ class _Store extends InMemorySharedPreferencesStore {
         if (failure == _Failure.exception) {
           throw StateError('synthetic device write failure');
         }
-        return false;
+        if (failure == _Failure.rejected) return false;
       }
     }
     return super.setValue(type, key, value);
@@ -98,6 +98,27 @@ void main() {
         'effective': value,
         'versionDelta': delta,
       };
+
+  for (final fault in [null, ..._Failure.values]) {
+    test('immediate flashcard speech uses confirmed rate after $fault', () async {
+      final hold = Completer<void>();
+      store
+        ..target = _rate
+        ..failure = fault
+        ..hold = hold;
+      final saving = tts.setSpeechRate(.72);
+      final speaking = tts.speak('fixture');
+      await store.started.future;
+      await Future<void>.delayed(Duration.zero);
+      final spokeEarly = native.any((call) => call.method == 'speak');
+      hold.complete();
+      await Future.wait([saving, speaking]);
+      expect(spokeEarly, isFalse);
+      expect(native.where((call) => call.method == 'speak'), hasLength(1));
+      final rates = native.where((call) => call.method == 'setSpeechRate');
+      expect(rates.last.arguments, fault == null ? .72 : .48);
+    });
+  }
 
   for (final failure in _Failure.values) {
     for (final (key, oldValue, requested, save) in [

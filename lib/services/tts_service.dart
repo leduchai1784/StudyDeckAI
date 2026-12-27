@@ -45,7 +45,14 @@ class TtsService {
   double get speechRate => _speechRate;
   bool get isSpeaking => isSpeakingNotifier.value;
 
-  Future<void> init() {
+  Future<void> init() async {
+    // Flashcards can request a rate and immediately start speaking. Readers
+    // must see the outcome of settings queued before their initialization.
+    await _settingsTail;
+    await _ensureInitialized();
+  }
+
+  Future<void> _ensureInitialized() {
     if (_isInitialized) return Future.value();
     return _initializing ??=
         _initialize().whenComplete(() => _initializing = null);
@@ -109,7 +116,7 @@ class TtsService {
   ) {
     final result = _settingsTail.then((_) async {
       try {
-        await init();
+        await _ensureInitialized();
         final prefs = await SharedPreferences.getInstance();
         var saved = false;
         try {
