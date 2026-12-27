@@ -12,6 +12,9 @@ import '../../../../shared/widgets/learn_hub.dart';
 import '../../../../services/tts_service.dart';
 import '../data/speaking_mock_data.dart';
 import '../models/speaking_model.dart';
+import '../services/speaking_completion_store.dart';
+import '../services/speaking_mode_progress_controller.dart';
+import '../widgets/speaking_mode_progress_bar.dart';
 import 'speaking_practice_screen.dart';
 
 class SpeakingRouletteScreen extends StatefulWidget {
@@ -29,6 +32,20 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
   bool _launching = false;
   int _audioToken = 0;
   bool _audioActive = false;
+  final _progress = SpeakingModeProgressController<Set<String>>(
+      (lease) => SpeakingCompletionStore(expectedLease: lease)
+          .readVerifiedRoulettePromptIds());
+
+  @override
+  void initState() {
+    super.initState();
+    _progress.addListener(_progressChanged);
+    unawaited(_progress.refresh());
+  }
+
+  void _progressChanged() {
+    if (mounted) setState(() {});
+  }
 
   List<SpeakingRouletteCard> get _pool => _selectedPart == 0
       ? SpeakingMockData.rouletteCards
@@ -84,6 +101,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
 
   @override
   void dispose() {
+    _progress.dispose();
     unawaited(_stopAudio());
     super.dispose();
   }
@@ -133,7 +151,10 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _launching = false);
+      if (mounted) {
+        setState(() => _launching = false);
+        await _progress.refresh();
+      }
     }
   }
 
@@ -142,6 +163,7 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
     final colors = AppColors.of(context);
     final text = Theme.of(context).textTheme;
     final pool = _pool;
+    final confirmedIds = _progress.value;
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
@@ -211,6 +233,22 @@ class _SpeakingRouletteScreenState extends State<SpeakingRouletteScreen> {
                     : '${pool.length} thẻ hiện có',
                 style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
+              if (pool.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SpeakingModeProgressBar(
+                  key: const ValueKey('roulette-pool-progress'),
+                  label: 'Thẻ đã xác nhận',
+                  completed: confirmedIds == null
+                      ? null
+                      : pool.where((card) => confirmedIds.contains(card.id)).length,
+                  total: pool.length,
+                ),
+                if (_progress.error)
+                  TextButton(
+                    onPressed: _progress.refresh,
+                    child: const Text('Thử lại tiến độ'),
+                  ),
+              ],
               const SizedBox(height: 12),
               if (pool.isEmpty)
                 const Text('Chưa có thẻ trong bộ lọc này.')

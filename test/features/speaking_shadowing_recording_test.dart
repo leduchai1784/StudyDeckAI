@@ -10,10 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/skills/speaking/services/shadowing_completion_store.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_model.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/speaking_shadowing_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_roulette_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_library_screen.dart';
@@ -498,17 +501,38 @@ void main() {
         await tester.tap(find.text('Dừng nghe'));
         await tester.pumpAndSettle();
         expect(plays, 1);
+        await tapText('Tự đối chiếu bản ghi');
+        expect(find.text('0/3 mục đã chọn'), findsOneWidget);
+        Future<void> selfReview() async {
+          for (final (index, achieved) in [(0, true), (1, false), (2, true)]) {
+            final key = find.byKey(ValueKey('shadowing-self-$index-$achieved'));
+            await tester.ensureVisible(key);
+            await tester.pumpAndSettle();
+            await tester.tap(key);
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsOneWidget);
+        }
+        await selfReview();
+        await snapshot('self-review');
         await tapText('Luyện lại câu này');
         await record('valid');
+        expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsNothing);
+        await tapText('Tự đối chiếu bản ghi');
+        expect(find.text('0/3 mục đã chọn'), findsOneWidget);
+        await selfReview();
         await record('empty');
+        expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsOneWidget);
         expect(find.text('Nghe lại bản ghi'), findsOneWidget);
         await finish(1);
+        expect(find.text('Đã tự đối chiếu 1/1 bản ghi.'), findsOneWidget);
         await snapshot('partial');
         final review = find.byKey(const ValueKey('shadowing-review-0'));
         await tester.ensureVisible(review);
         await tester.tap(review);
         await tester.pumpAndSettle();
         expect(find.text('Tổng kết Shadowing'), findsNothing);
+        expect(find.text('Tự đối chiếu: 2/3 mục đạt'), findsOneWidget);
         expect(find.text('Nghe lại bản ghi'), findsOneWidget);
         expect(tester.widget<LinearProgressIndicator>(recordingProgress).value,
             closeTo(1 / 3, 0.001));
@@ -528,12 +552,46 @@ void main() {
         await tapText('Hoàn tất bài luyện');
         expect(find.textContaining('3/3 câu có bản ghi'), findsOneWidget);
         expect(find.textContaining('xuất sắc'), findsNothing);
-        await tapText('Luyện lại từ đầu');
+        final store = ShadowingCompletionStore();
+        final before = await tester.runAsync(() => store.readCompletedSentenceCount());
+        expect(before, width == 320 ? 0 : 3);
+        if (width == 320) {
+          final storage = UserScopedStorage();
+          final old = await tester.runAsync(() => storage.run(() async =>
+              (await storage.open()).getString(ShadowingCompletionStore.storageKey)));
+          await tester.runAsync(() => storage.run(() async =>
+              (await storage.open()).setString(ShadowingCompletionStore.storageKey, 'bad-fixture')));
+          await tapText('Hoàn tất');
+          expect(find.textContaining('Chưa lưu được tiến độ trên thiết bị'), findsOneWidget);
+          expect(find.textContaining('3/3 câu có bản ghi'), findsOneWidget);
+          expect(find.text('Hoàn tất chỉ trong phiên'), findsOneWidget);
+          await snapshot('save-failure');
+          await tester.runAsync(() => storage.run(() async {
+            final prefs = await storage.open();
+            if (old == null) {
+              await prefs.remove(ShadowingCompletionStore.storageKey);
+            } else {
+              await prefs.setString(ShadowingCompletionStore.storageKey, old);
+            }
+          }));
+        }
+        await tapText('Hoàn tất');
+        expect(find.text('Tổng kết Shadowing'), findsNothing);
+        expect(await tester.runAsync(() => store.readCompletedSentenceCount()), 3);
+        final firstExercise = SpeakingShadowingData.allExercises.first;
+        final bar = find.byKey(ValueKey('shadowing-exercise-progress-${firstExercise.id}'));
+        await tester.ensureVisible(bar);
+        await tester.pumpAndSettle();
+        expect(tester.widget<LinearProgressIndicator>(find.descendant(
+            of: bar, matching: find.byType(LinearProgressIndicator))).value, 1);
+        await snapshot('saved-progress');
+        await tapText('Bắt đầu');
         await record('valid');
         await finish(1);
         UserScope.instance.selectForTesting('another');
         await tester.pumpAndSettle();
         expect(find.textContaining('1/3 câu có bản ghi'), findsNothing);
+        expect(await tester.runAsync(() => ShadowingCompletionStore().readCompletedSentenceCount()), 0);
         await tapText('Đóng');
         await tester.tap(find.byType(AppBackButton));
         await tester.pumpAndSettle();

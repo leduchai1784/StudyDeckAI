@@ -7,6 +7,9 @@ on:
       - 'lib/features/skills/speaking/**'
       - 'test/features/speaking_roulette_flow_test.dart'
       - 'test/features/speaking_shadowing_recording_test.dart'
+      - 'test/unit/speaking_mode_progress_controller_test.dart'
+      - 'test/unit/shadowing_completion_store_test.dart'
+      - 'test/unit/speaking_completion_store_test.dart'
       - '.github/workflows/speaking-roulette-shadowing.yml'
 
 permissions:
@@ -34,6 +37,8 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
+      - name: Verify completion stores and owner-bound mode projection
+        run: flutter test --no-pub test/unit/speaking_mode_progress_controller_test.dart test/unit/shadowing_completion_store_test.dart test/unit/speaking_completion_store_test.dart
       - name: Exercise routes and capture fixture images
         run: |
           export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/roulette-shadowing-capture"
@@ -45,10 +50,11 @@ jobs:
             done
           done
           for width in 320 390; do
-            for frame in mic-error empty partial pilot-consent pilot-review; do
+            for frame in mic-error empty partial self-review pilot-consent pilot-review saved-progress; do
               test -s "$SPEAKING_CAPTURE_DIR/$width-shadowing-$frame-fixture.png"
             done
           done
+          test -s "$SPEAKING_CAPTURE_DIR/320-shadowing-save-failure-fixture.png"
       - name: Upload fixture screenshots
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

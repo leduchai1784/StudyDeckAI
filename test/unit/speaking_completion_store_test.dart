@@ -135,6 +135,7 @@ void main() {
     expect(initial.forecast, isNull);
     expect(initial.roulette!.completed, 0);
     expect(initial.roulette!.total, SpeakingMockData.rouletteCards.length);
+    expect(await store.readVerifiedRoulettePromptIds(), isEmpty);
     expect(await record(store, rouletteTopic(0)), SpeakingCompletionWrite.saved);
     await SpeakingForecastRepository.ensureLoaded();
     final topic = SpeakingForecastRepository.getAllTopics().first;
@@ -143,6 +144,7 @@ void main() {
     expect(coverage.forecast!.completed, 1);
     expect(coverage.forecast!.total, 576);
     expect(coverage.roulette!.completed, 1);
+    expect(await store.readVerifiedRoulettePromptIds(), {rouletteTopic(0).questions.single.id});
     expect(coverage.roulette!.total, SpeakingMockData.rouletteCards.length);
     SpeakingForecastRepository.clearCache();
     final unloaded = await store.readVerifiedCurrentCoverage();
@@ -171,6 +173,7 @@ void main() {
           SpeakingCompletionStore.storageKey, jsonEncode(data)));
       expect(await store.readCompletedPromptCount(), 1);
       expect((await store.readVerifiedCurrentCoverage()).roulette, isNull);
+      expect(await store.readVerifiedRoulettePromptIds(), isNull);
     }
   });
 
@@ -188,6 +191,7 @@ void main() {
     final coverage = await guest.readVerifiedCurrentCoverage();
     expect(coverage.forecast, isNull);
     expect(coverage.roulette, isNull);
+    expect(await guest.readVerifiedRoulettePromptIds(), isNull);
     expect(await guest.readVerifiedForecastTopicCoverage(), isNull);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys().where((key) => key.startsWith('user:')), isEmpty);

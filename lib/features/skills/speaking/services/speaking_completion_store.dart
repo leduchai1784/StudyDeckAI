@@ -319,6 +319,28 @@ class SpeakingCompletionStore {
     );
   }
 
+  /// Filtered Roulette pool progress can only count exact current cards.
+  /// One read, no source network. Unknown/mismatch is null, not zero.
+  Future<Set<String>?> readVerifiedRoulettePromptIds() async {
+    _validate();
+    if (_storage.lease.owner == null) return null;
+    final receipts = await read();
+    final release = _rouletteRelease();
+    if (release == null) return null;
+    final keys = {
+      for (final card in SpeakingMockData.rouletteCards)
+        jsonEncode([release, 'roulette_${card.id}', card.part.name, card.id]),
+    };
+    final historical = receipts.where((receipt) =>
+        receipt.sourceRelease.startsWith('$_rouletteSource@')).toList();
+    if (keys.isEmpty || historical.any((receipt) =>
+        receipt.sourceRelease != release || !keys.contains(receipt._key))) {
+      return null;
+    }
+    _validate();
+    return Set.unmodifiable(historical.map((receipt) => receipt.promptId));
+  }
+
   /// One strict read, measured per current Forecast topic and actual Part.
   /// Catalogue screen must already load the actual complete source. A
   /// source mismatch, guest or unavailable manifest returns unknown (null)

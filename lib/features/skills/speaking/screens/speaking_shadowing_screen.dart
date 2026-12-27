@@ -15,6 +15,8 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../models/speaking_shadowing_model.dart';
 import '../services/shadowing_audio_pilot.dart';
+import '../services/shadowing_self_review.dart';
+import '../services/shadowing_completion_store.dart';
 
 /// A widget-test harness only. Production has no pilot transport.
 @visibleForTesting
@@ -43,6 +45,7 @@ class SpeakingShadowingScreen extends StatefulWidget {
 class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   final FlutterTts _flutterTts = FlutterTts();
   final ScopedTemporaryFiles _privateMedia = ScopedTemporaryFiles();
+  late final _completionStore = ShadowingCompletionStore(expectedLease: _privateMedia.lease);
   final AudioRecorder _audioRecorder = AudioRecorder();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -63,12 +66,14 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
 
   // Only files prepared by the local decoder for this session qualify.
   final _clips = <String, String>{};
+  final _selfReviews = <String, ShadowingSelfReview>{};
   String? _pendingPath;
   int _attempt = 0;
   bool _checking = false;
   ShadowingAttempt? _reviewAttempt;
   ShadowingReview? _review;
   bool _reviewing = false;
+  bool _summaryOpen = false;
 
   void _clearReview() {
     _reviewAttempt = null;
@@ -197,6 +202,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   void _sessionChanged() {
     if (!mounted || _privateMedia.lease.isCurrent) return;
     _clips.clear();
+    _selfReviews.clear();
     _clearReview();
     _recordTimer?.cancel();
     _recordTimeoutTimer?.cancel();
@@ -360,6 +366,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         _isPlayingUser = false;
         _clearReview();
         _clips.remove(id);
+        _selfReviews.remove(id);
         _clipError = 'Không phát được bản ghi. Hãy ghi lại.';
       });
     }
@@ -521,6 +528,7 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
         return;
       }
       _clips[id] = path;
+      _selfReviews.remove(id);
       _reviewAttempt = _prepareReview(path, duration);
     } catch (_) {
       if (_current) _clipError = 'Không đọc được bản ghi mới. Hãy thử lại.';
@@ -557,94 +565,240 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
   }
 
   void _showCompletionDialog() {
+    if (!_current || _summaryOpen) return;
+    _summaryOpen = true;
     unawaited(_stopNativeAudio());
     unawaited(_audioPlayer.stop());
     _clips.removeWhere((_, path) => !_hasFile(path));
+    _selfReviews.removeWhere((id, review) =>
+        _clips[id] != review.recordingPath);
     final total = widget.exercise.sentences.map((s) => s.id).toSet().length;
-    showDialog<void>(
+    var saving = false;
+    String? saveError;
+    unawaited(showDialog<void>(
       context: context,
-      builder: (ctx) => ListenableBuilder(
-        listenable: UserScope.instance,
-        builder: (_, child) {
-          if (!_current) {
-            return AlertDialog(
-              title: const Text('Phiên luyện đã kết thúc'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Đóng'),
-                ),
-              ],
-            );
-          }
-          final count = _validRecordingCount;
-          final colors = AppColors.of(ctx);
-          return AlertDialog(
-            scrollable: true,
-            title: const Text('Tổng kết Shadowing'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('$count/$total câu có bản ghi trong phiên này.',
-                    style: Theme.of(ctx).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                Text(
-                  kIsWeb
-                      ? 'Web chưa hỗ trợ ghi âm. Không có bản ghi để nghe lại.'
-                      : count == 0
-                          ? 'Chưa có bản ghi hợp lệ.'
-                          : 'Mỗi câu chỉ tính một lần.',
-                ),
-                const SizedBox(height: 6),
-                const Text('Không chấm điểm phát âm hay IELTS.'),
-                if (count > 0) ...[
-                  const SizedBox(height: 16),
-                  Text('Xem lại bản ghi',
-                      style: Theme.of(ctx).textTheme.titleSmall),
-                  for (var i = 0; i < widget.exercise.sentences.length; i++)
-                    if (_clips.containsKey(widget.exercise.sentences[i].id) &&
-                        _hasFile(_clips[widget.exercise.sentences[i].id]!))
-                      OutlinedButton.icon(
-                        key: ValueKey('shadowing-review-$i'),
-                        onPressed: () {
-                          if (!_current) return;
-                          Navigator.pop(ctx);
-                          _openSentence(i, playModel: false);
-                        },
-                        icon: const Icon(Icons.volume_up_outlined),
-                        label: Text('Câu ${i + 1} · Có bản ghi'),
-                        style: OutlinedButton.styleFrom(
-                            foregroundColor: colors.onSurface),
-                      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (_, updateDialog) => ListenableBuilder(
+          listenable: UserScope.instance,
+          builder: (_, child) {
+            if (!_current) {
+              return AlertDialog(
+                title: const Text('Phiên luyện đã kết thúc'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Đóng'),
+                  ),
                 ],
-                const SizedBox(height: 10),
-                Text(
-                  'Bản ghi chỉ dùng trong phiên này, không đồng bộ tài khoản.',
-                  style: Theme.of(ctx).textTheme.bodySmall
-                      ?.copyWith(color: colors.onSurfaceVariant),
+              );
+            }
+            final count = _validRecordingCount;
+            final selfReviewed = _selfReviews.entries.where((entry) =>
+                entry.value.score != null &&
+                _clips[entry.key] == entry.value.recordingPath &&
+                _hasFile(entry.value.recordingPath)).length;
+            final colors = AppColors.of(ctx);
+
+            Future<void> finish({bool sessionOnly = false}) async {
+              if (!_current || saving) return;
+              final ids = {
+                for (final entry in _clips.entries)
+                  if (_hasFile(entry.value)) entry.key,
+              };
+              var stored = 0;
+              if (!sessionOnly && _privateMedia.lease.owner != null &&
+                  ids.isNotEmpty) {
+                updateDialog(() {
+                  saving = true;
+                  saveError = null;
+                });
+                try {
+                  stored = await _completionStore.recordExercise(
+                    exercise: widget.exercise,
+                    recordedSentenceIds: ids,
+                    confirmedAt: DateTime.now().toUtc(),
+                  );
+                  if (!ctx.mounted || !_current) return;
+                  if (stored != ids.length) {
+                    throw StateError('Untracked Shadowing source');
+                  }
+                } catch (_) {
+                  if (!ctx.mounted || !_current) return;
+                  updateDialog(() {
+                    saving = false;
+                    saveError = 'Chưa lưu được tiến độ trên thiết bị. Thử lại hoặc hoàn tất chỉ trong phiên.';
+                  });
+                  return;
+                }
+                updateDialog(() => saving = false);
+              }
+              if (!mounted || !ctx.mounted || !_current) return;
+              if (stored > 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Tiến độ Shadowing trên thiết bị: $stored câu đã xác nhận.')));
+              }
+              Navigator.pop(ctx);
+              if (mounted) Navigator.pop(context);
+            }
+
+            return PopScope(
+              canPop: !saving,
+              child: AlertDialog(
+                scrollable: true,
+                title: const Text('Tổng kết Shadowing'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('$count/$total câu có bản ghi trong phiên này.',
+                        style: Theme.of(ctx).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text(
+                      kIsWeb
+                          ? 'Web chưa hỗ trợ ghi âm. Không có bản ghi để nghe lại.'
+                          : count == 0
+                              ? 'Chưa có bản ghi hợp lệ.'
+                              : 'Mỗi câu chỉ tính một lần.',
+                    ),
+                    const SizedBox(height: 6),
+                    const Text('Không chấm điểm phát âm hay IELTS.'),
+                    if (selfReviewed > 0) ...[
+                      const SizedBox(height: 8),
+                      Text('Đã tự đối chiếu $selfReviewed/$count bản ghi.'),
+                    ],
+                    if (count > 0) ...[
+                      const SizedBox(height: 16),
+                      Text('Xem lại bản ghi',
+                          style: Theme.of(ctx).textTheme.titleSmall),
+                      for (var i = 0; i < widget.exercise.sentences.length; i++)
+                        if (_clips.containsKey(widget.exercise.sentences[i].id) &&
+                            _hasFile(_clips[widget.exercise.sentences[i].id]!))
+                          OutlinedButton.icon(
+                            key: ValueKey('shadowing-review-$i'),
+                            onPressed: saving ? null : () {
+                              if (!_current) return;
+                              Navigator.pop(ctx);
+                              _openSentence(i, playModel: false);
+                            },
+                            icon: const Icon(Icons.volume_up_outlined),
+                            label: Text(_reviewLabel(i)),
+                            style: OutlinedButton.styleFrom(
+                                foregroundColor: colors.onSurface),
+                          ),
+                    ],
+                    const SizedBox(height: 10),
+                    Text(
+                      'Bản ghi chỉ dùng trong phiên này, không đồng bộ tài khoản.',
+                      style: Theme.of(ctx).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                    if (count > 0 && _privateMedia.lease.owner != null) ...[
+                      const SizedBox(height: 6),
+                      const Text('Khi hoàn tất, chỉ trạng thái xác nhận từng câu được lưu trên thiết bị.'),
+                    ],
+                    if (saveError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(saveError!, style: Theme.of(ctx).textTheme.bodySmall
+                          ?.copyWith(color: colors.error)),
+                    ],
+                  ],
                 ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _clips.clear();
-                  _openSentence(0);
-                },
-                child: const Text('Luyện lại từ đầu'),
+                actions: [
+                  TextButton(
+                    onPressed: saving ? null : () {
+                      Navigator.pop(ctx);
+                      _clips.clear();
+                      _selfReviews.clear();
+                      _openSentence(0);
+                    },
+                    child: const Text('Luyện lại từ đầu'),
+                  ),
+                  if (saveError != null)
+                    TextButton(
+                      onPressed: saving ? null : () => unawaited(finish(sessionOnly: true)),
+                      child: const Text('Hoàn tất chỉ trong phiên'),
+                    ),
+                  ElevatedButton(
+                    onPressed: saving ? null : () => unawaited(finish()),
+                    child: Text(saving ? 'Đang lưu tiến độ…' : 'Hoàn tất'),
+                  ),
+                ],
               ),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  if (mounted) Navigator.pop(context);
-                },
-                child: const Text('Hoàn tất'),
+            );
+          },
+        ),
+      ),
+    ).whenComplete(() {
+      _summaryOpen = false;
+    }));
+  }
+
+  String _reviewLabel(int index) {
+    final sentence = widget.exercise.sentences[index];
+    final review = _selfReviews[sentence.id];
+    final score = review?.score;
+    final self = score == null || review!.recordingPath != _clips[sentence.id]
+        ? ''
+        : ' · Tự đối chiếu $score/${ShadowingSelfReview.criteria.length}';
+    return 'Câu ${index + 1} · Có bản ghi$self';
+  }
+
+  Widget _selfReviewCard(String path) {
+    final id = _currentSentence.id;
+    final review = _selfReviews.putIfAbsent(id, () => ShadowingSelfReview(path));
+    final score = review.score;
+    bool current() => _current && !_busy &&
+        _currentSentence.id == id && _recordedFilePath == path &&
+        identical(_selfReviews[id], review) &&
+        review.recordingPath == path;
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    return Container(
+      decoration: LearnHub.surface(context),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: ObjectKey(review),
+          title: const Text('Tự đối chiếu bản ghi'),
+          subtitle: Text(score == null
+              ? '${review.answered}/${ShadowingSelfReview.criteria.length} mục đã chọn'
+              : 'Tự đối chiếu: $score/${ShadowingSelfReview.criteria.length} mục đạt'),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Nghe lại câu mẫu và bản ghi của bạn, sau đó tự chọn.'),
+            const SizedBox(height: AppSpace.s8),
+            for (var i = 0; i < ShadowingSelfReview.criteria.length; i++) ...[
+              Text(ShadowingSelfReview.criteria[i], style: type.bodyMedium),
+              Wrap(
+                spacing: AppSpace.s8,
+                children: [
+                  for (final achieved in [true, false])
+                    ChoiceChip(
+                      key: ValueKey('shadowing-self-$i-$achieved'),
+                      label: Text(achieved ? 'Đạt' : 'Cần luyện'),
+                      selected: review.choice(i) == achieved,
+                      selectedColor: colors.primary,
+                      labelStyle: type.bodyMedium?.copyWith(
+                        color: review.choice(i) == achieved
+                            ? colors.onPrimary
+                            : colors.onSurface,
+                      ),
+                      onSelected: (_) {
+                        if (current()) {
+                          setState(() => review.select(i, achieved));
+                        }
+                      },
+                    ),
+                ],
               ),
+              const SizedBox(height: AppSpace.s8),
             ],
-          );
-        },
+            const Text('Tự đánh giá của người học. Ứng dụng không phân tích âm thanh hay tính điểm IELTS.'),
+          ],
+        ),
       ),
     );
   }
@@ -1040,6 +1194,10 @@ class _SpeakingShadowingScreenState extends State<SpeakingShadowingScreen> {
                   'Hãy nghe và đọc theo câu mẫu.')
             else
               _recordingCard(),
+            if (!kIsWeb && !_busy && _recordedFilePath != null) ...[
+              const SizedBox(height: 14),
+              _selfReviewCard(_recordedFilePath!),
+            ],
             if (_reviewing) const Text('Đang chờ phản hồi thử…'),
             if (_reviewAttempt != null && !_busy && !_isPlayingUser)
               TextButton(
