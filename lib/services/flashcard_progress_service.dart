@@ -706,13 +706,19 @@ class FlashcardProgressService {
     String deckId, {
     bool strict = false,
     bool verifyAnswers = false,
+    // A stricter read-only evidence check for historical section progress.
+    // Preserve the existing compatibility contract for other callers.
+    bool verifyInteractionEvidence = false,
   }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
       final key = '$_cardStatsPrefix${deckId.toUpperCase()}';
       final jsonStr = prefs.getString(key);
-      if (jsonStr == null || (!verifyAnswers && jsonStr.isEmpty)) return {};
-      final failOnError = strict || verifyAnswers;
+      if (jsonStr == null ||
+          (!verifyAnswers && !verifyInteractionEvidence && jsonStr.isEmpty)) {
+        return {};
+      }
+      final failOnError = strict || verifyAnswers || verifyInteractionEvidence;
 
       try {
         final Map<String, dynamic> rawMap = jsonDecode(jsonStr);
@@ -731,6 +737,14 @@ class FlashcardProgressService {
                     (v['last_reviewed_at'] != null &&
                         stat.lastReviewedAt == null))) {
               throw const FormatException('Invalid card answer evidence');
+            }
+            if (verifyInteractionEvidence &&
+                (k != intId.toString() ||
+                    stat.deckId.toUpperCase() != deckId.toUpperCase() ||
+                    !v.containsKey('last_reviewed_at') ||
+                    !_validInteractionTimestamp(
+                        v['last_reviewed_at'], stat.lastReviewedAt))) {
+              throw const FormatException('Invalid card interaction evidence');
             }
             result[intId] = stat;
           } else if (failOnError) {
