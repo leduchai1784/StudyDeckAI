@@ -34,6 +34,17 @@ Map<String, Object?> grammar(String id, Object? minutes) => {
     };
 
 void main() {
+  test('explicit Reading starter opens a playable local StudyDeck practice without a Cloud preview', () async {
+    final result = await RecommendationService().suggest(
+      roadmapSkills: {'reading'},
+      studyMinutes: 5,
+    );
+    expect(result?.lesson.id, 'studydeck-reading-quick-v1');
+    expect(result?.lesson.route, '/reading/studydeck-practice');
+    expect(result?.lesson.title, contains('StudyDeck'));
+    expect(result?.reason, isNot(contains('5 phút')));
+  });
+
   _testIpaReviewEvidence();
 
   group('explicit IELTS starter routing', () {

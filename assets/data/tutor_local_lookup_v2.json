@@ -1,0 +1,2083 @@
+{
+  "schemaVersion": "studydeck-tutor-local-v2",
+  "notes": [
+    {
+      "id": "sd-grammar-tense-01",
+      "title": "Present Perfect và Past Simple",
+      "revision": 1,
+      "aliases": [
+        "present perfect",
+        "past simple",
+        "simple past",
+        "hiện tại hoàn thành",
+        "quá khứ đơn"
+      ],
+      "sections": [
+        "Past Simple describes a completed past event; use it with a finished time such as yesterday. “I visited my aunt yesterday.”",
+        "Present Perfect (have/has + past participle) connects a past event with the present or describes experience without naming a finished time. “I have visited that museum twice.” Do not use Present Perfect with yesterday for the same event."
+      ]
+    },
+    {
+      "id": "sd-grammar-articles-01",
+      "title": "Mạo từ a, an và the",
+      "revision": 1,
+      "aliases": [
+        "mạo từ",
+        "english articles",
+        "indefinite article",
+        "definite article",
+        "a an the"
+      ],
+      "sections": [
+        "Use a/an for one non-specific singular countable noun. Choose a or an based on the sound, not the initial letter: “a university”, “an hour”.",
+        "Use the when the listener can identify which person or thing you mean. “I found a key. The key was under my chair.”"
+      ]
+    },
+    {
+      "id": "sd-vocab-contrast-01",
+      "title": "Phân biệt borrow và lend",
+      "revision": 1,
+      "aliases": [
+        "borrow",
+        "lend",
+        "mượn và cho mượn"
+      ],
+      "sections": [
+        "Borrow means receive something temporarily: borrow something from someone. “I borrowed a book from Minh.”",
+        "Lend means give something temporarily: lend something to someone or lend someone something. “Minh lent his book to me.” “Minh lent me his book.”"
+      ]
+    },
+    {
+      "id": "sd-grammar-countable-01",
+      "title": "Danh từ đếm được và không đếm được",
+      "revision": 1,
+      "aliases": [
+        "countable and uncountable",
+        "countable noun",
+        "countable nouns",
+        "uncountable noun",
+        "uncountable nouns",
+        "danh từ đếm được",
+        "danh từ không đếm được"
+      ],
+      "sections": [
+        "A countable noun can refer to separate units and has singular and plural forms. “An assistant placed two chairs near the door.” An uncountable noun is treated as a mass or an idea in that use: “We need some advice before the trip.” Do not add a/an or a plural ending to advice, information, or equipment in these ordinary meanings.",
+        "Use many or a few with plural countable nouns: “a few chairs”. Use much or a little with uncountable nouns: “a little water”. To count units of an uncountable noun, use a measure or container, such as “two bottles of water” or “three pieces of advice”. Some nouns can be countable in one meaning and uncountable in another."
+      ]
+    },
+    {
+      "id": "sd-grammar-agreement-01",
+      "title": "Sự hòa hợp chủ ngữ và động từ",
+      "revision": 1,
+      "aliases": [
+        "subject verb agreement",
+        "subject and verb agreement",
+        "sự hòa hợp chủ ngữ động từ",
+        "sự hòa hợp chủ ngữ và động từ",
+        "chia động từ theo chủ ngữ"
+      ],
+      "sections": [
+        "In the affirmative present simple, use the base verb with I, you, we, and they; use the third-person singular form with he, she, it, or a singular subject. “Linh checks the schedule each morning.” “Her cousins check the schedule each morning.” Be has the separate forms am, is, and are.",
+        "In present-simple questions and negatives with do/does, keep the main verb in its base form: “Does Linh check the schedule?” “Linh does not check it on Sundays.” The subject, not an intervening noun, determines agreement: “The box of pencils is on the shelf.”"
+      ]
+    },
+    {
+      "id": "sd-vocab-make-do-01",
+      "title": "Phân biệt make và do",
+      "revision": 1,
+      "aliases": [
+        "make and do",
+        "do and make",
+        "make vs do",
+        "do vs make",
+        "make or do",
+        "phân biệt make và do",
+        "phân biệt make do"
+      ],
+      "sections": [
+        "Make often points to creating a thing, result, or choice. Common collocations include make a plan, make a decision, and make progress. “We made a plan for Saturday.” “Nhi made progress with her pronunciation.”",
+        "Do often points to performing a task or activity. Common collocations include do homework, do an exercise, and do the dishes. “I did an exercise before breakfast.” These are common word combinations rather than a rule that predicts every use; learn the whole phrase."
+      ]
+    },
+    {
+      "id": "sd-grammar-third-conditional-01",
+      "title": "Câu điều kiện loại ba",
+      "revision": 1,
+      "aliases": [
+        "third conditional",
+        "conditional type 3",
+        "type 3 conditional",
+        "câu điều kiện loại ba",
+        "câu điều kiện loại 3",
+        "điều kiện loại ba",
+        "điều kiện loại 3"
+      ],
+      "sections": [
+        "Use the third conditional to imagine a different past condition and its unreal past result: if + had + past participle, would have + past participle. “If Mai had set an alarm, she would have caught the early bus.” The sentence imagines a different outcome for a finished past situation.",
+        "The clauses can change order without changing the relationship: “I would have joined the walk if I had finished my work earlier.” Could have can express a possible result instead of would have. The normal third-conditional pattern does not put would have inside the if-clause."
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "sd-grammar-tense-01",
+      "aliases": [
+        " present perfect ",
+        " past simple ",
+        " simple past ",
+        " hien tai hoan thanh ",
+        " qua khu don "
+      ],
+      "strong": [
+        " have has v3 ",
+        " have has past participle ",
+        " have has phan tu hai ",
+        " thoi gian da ket thuc ",
+        " completed past event ",
+        " trai nghiem khong neu thoi diem ",
+        " experience without naming a finished time "
+      ],
+      "examples": [
+        " finished time ",
+        " visited my aunt yesterday ",
+        " visited that museum twice "
+      ]
+    },
+    {
+      "id": "sd-grammar-articles-01",
+      "aliases": [
+        " mao tu ",
+        " english articles ",
+        " indefinite article ",
+        " definite article ",
+        " a an the "
+      ],
+      "strong": [
+        " chon a hay an ",
+        " dung a hay an ",
+        " a or an ",
+        " dung the ",
+        " article before vowel sound ",
+        " article before consonant sound ",
+        " danh tu dem duoc so it khong xac dinh ",
+        " non specific singular countable noun "
+      ],
+      "examples": [
+        " a university ",
+        " an university ",
+        " an hour ",
+        " a hour ",
+        " the key was under my chair "
+      ]
+    },
+    {
+      "id": "sd-vocab-contrast-01",
+      "aliases": [
+        " borrow ",
+        " lend ",
+        " muon va cho muon "
+      ],
+      "strong": [
+        " cho muon ",
+        " cho ai muon ",
+        " muon sach tu ",
+        " muon mot vat tu ai ",
+        " borrowed from someone ",
+        " borrowed a book from ",
+        " give something temporarily ",
+        " receive something temporarily "
+      ],
+      "examples": [
+        " lent me ",
+        " lent his book ",
+        " lent her book "
+      ]
+    },
+    {
+      "id": "sd-grammar-countable-01",
+      "aliases": [
+        " countable and uncountable ",
+        " countable noun ",
+        " countable nouns ",
+        " uncountable noun ",
+        " uncountable nouns ",
+        " danh tu dem duoc ",
+        " danh tu khong dem duoc "
+      ],
+      "strong": [
+        " many or much ",
+        " much or many ",
+        " much hay many voi danh tu ",
+        " a few and a little ",
+        " a few or a little ",
+        " a little hay a few ",
+        " count units of an uncountable noun ",
+        " luong tu much many "
+      ],
+      "examples": [
+        " pieces of advice ",
+        " piece of advice ",
+        " bottles of water ",
+        " some information ",
+        " some advice ",
+        " some equipment ",
+        " a few chairs ",
+        " an advice ",
+        " advices ",
+        " an information ",
+        " informations ",
+        " equipments ",
+        " many advice "
+      ]
+    },
+    {
+      "id": "sd-grammar-agreement-01",
+      "aliases": [
+        " subject verb agreement ",
+        " subject and verb agreement ",
+        " su hoa hop chu ngu dong tu ",
+        " su hoa hop chu ngu va dong tu ",
+        " chia dong tu theo chu ngu "
+      ],
+      "strong": [
+        " third person singular form ",
+        " ngoi thu ba so it ",
+        " present simple affirmative verb form ",
+        " does followed by base verb ",
+        " chia dong tu theo chu ngu so it ",
+        " dong tu theo chu ngu so nhieu "
+      ],
+      "examples": [
+        " does linh check ",
+        " linh checks the schedule ",
+        " her cousins check the schedule ",
+        " the box of pencils is ",
+        " does not check ",
+        " does goes ",
+        " he go ",
+        " she go ",
+        " he goes ",
+        " she goes "
+      ]
+    },
+    {
+      "id": "sd-vocab-make-do-01",
+      "aliases": [
+        " make and do ",
+        " do and make ",
+        " make vs do ",
+        " do vs make ",
+        " make or do ",
+        " phan biet make va do ",
+        " phan biet make do "
+      ],
+      "strong": [
+        " collocations with make and do ",
+        " cum tu make va do ",
+        " do homework or make homework ",
+        " make a decision or do a decision "
+      ],
+      "examples": [
+        " make a plan ",
+        " make a decision ",
+        " make progress ",
+        " do homework ",
+        " do an exercise ",
+        " do the dishes ",
+        " do a decision ",
+        " make homework "
+      ]
+    },
+    {
+      "id": "sd-grammar-third-conditional-01",
+      "aliases": [
+        " third conditional ",
+        " conditional type 3 ",
+        " type 3 conditional ",
+        " cau dieu kien loai ba ",
+        " cau dieu kien loai 3 ",
+        " dieu kien loai ba ",
+        " dieu kien loai 3 "
+      ],
+      "strong": [
+        " if had past participle ",
+        " would have past participle ",
+        " if had v3 ",
+        " would have v3 ",
+        " gia dinh trai voi qua khu ",
+        " unreal past condition "
+      ],
+      "examples": [
+        " if mai had set an alarm ",
+        " would have caught the early bus ",
+        " if i had finished my work earlier "
+      ]
+    }
+  ],
+  "learningIntent": [
+    " vi sao ",
+    " tai sao ",
+    " dung ",
+    " sai ",
+    " giai thich ",
+    " dung ",
+    " nghia ",
+    " why ",
+    " which ",
+    " grammar ",
+    " correct ",
+    " use ",
+    " can i say ",
+    " what does ",
+    " how do i say ",
+    " example "
+  ],
+  "conditional": {
+    "id": "sd-grammar-third-conditional-01",
+    "required": [
+      " if ",
+      " had ",
+      " would have "
+    ]
+  },
+  "corpusSha256": "814ae97ae7ff9dc30c3c170e780f5b181ac6e08890f3ace7ced928afd585b052",
+  "normalization": {
+    "version": "nfd-ascii-v1",
+    "fold": {
+      "192": "a",
+      "193": "a",
+      "194": "a",
+      "195": "a",
+      "196": "a",
+      "197": "a",
+      "199": "c",
+      "200": "e",
+      "201": "e",
+      "202": "e",
+      "203": "e",
+      "204": "i",
+      "205": "i",
+      "206": "i",
+      "207": "i",
+      "209": "n",
+      "210": "o",
+      "211": "o",
+      "212": "o",
+      "213": "o",
+      "214": "o",
+      "217": "u",
+      "218": "u",
+      "219": "u",
+      "220": "u",
+      "221": "y",
+      "224": "a",
+      "225": "a",
+      "226": "a",
+      "227": "a",
+      "228": "a",
+      "229": "a",
+      "231": "c",
+      "232": "e",
+      "233": "e",
+      "234": "e",
+      "235": "e",
+      "236": "i",
+      "237": "i",
+      "238": "i",
+      "239": "i",
+      "241": "n",
+      "242": "o",
+      "243": "o",
+      "244": "o",
+      "245": "o",
+      "246": "o",
+      "249": "u",
+      "250": "u",
+      "251": "u",
+      "252": "u",
+      "253": "y",
+      "255": "y",
+      "256": "a",
+      "257": "a",
+      "258": "a",
+      "259": "a",
+      "260": "a",
+      "261": "a",
+      "262": "c",
+      "263": "c",
+      "264": "c",
+      "265": "c",
+      "266": "c",
+      "267": "c",
+      "268": "c",
+      "269": "c",
+      "270": "d",
+      "271": "d",
+      "272": "d",
+      "273": "d",
+      "274": "e",
+      "275": "e",
+      "276": "e",
+      "277": "e",
+      "278": "e",
+      "279": "e",
+      "280": "e",
+      "281": "e",
+      "282": "e",
+      "283": "e",
+      "284": "g",
+      "285": "g",
+      "286": "g",
+      "287": "g",
+      "288": "g",
+      "289": "g",
+      "290": "g",
+      "291": "g",
+      "292": "h",
+      "293": "h",
+      "296": "i",
+      "297": "i",
+      "298": "i",
+      "299": "i",
+      "300": "i",
+      "301": "i",
+      "302": "i",
+      "303": "i",
+      "304": "i",
+      "308": "j",
+      "309": "j",
+      "310": "k",
+      "311": "k",
+      "313": "l",
+      "314": "l",
+      "315": "l",
+      "316": "l",
+      "317": "l",
+      "318": "l",
+      "323": "n",
+      "324": "n",
+      "325": "n",
+      "326": "n",
+      "327": "n",
+      "328": "n",
+      "332": "o",
+      "333": "o",
+      "334": "o",
+      "335": "o",
+      "336": "o",
+      "337": "o",
+      "340": "r",
+      "341": "r",
+      "342": "r",
+      "343": "r",
+      "344": "r",
+      "345": "r",
+      "346": "s",
+      "347": "s",
+      "348": "s",
+      "349": "s",
+      "350": "s",
+      "351": "s",
+      "352": "s",
+      "353": "s",
+      "354": "t",
+      "355": "t",
+      "356": "t",
+      "357": "t",
+      "360": "u",
+      "361": "u",
+      "362": "u",
+      "363": "u",
+      "364": "u",
+      "365": "u",
+      "366": "u",
+      "367": "u",
+      "368": "u",
+      "369": "u",
+      "370": "u",
+      "371": "u",
+      "372": "w",
+      "373": "w",
+      "374": "y",
+      "375": "y",
+      "376": "y",
+      "377": "z",
+      "378": "z",
+      "379": "z",
+      "380": "z",
+      "381": "z",
+      "382": "z",
+      "416": "o",
+      "417": "o",
+      "431": "u",
+      "432": "u",
+      "461": "a",
+      "462": "a",
+      "463": "i",
+      "464": "i",
+      "465": "o",
+      "466": "o",
+      "467": "u",
+      "468": "u",
+      "469": "u",
+      "470": "u",
+      "471": "u",
+      "472": "u",
+      "473": "u",
+      "474": "u",
+      "475": "u",
+      "476": "u",
+      "478": "a",
+      "479": "a",
+      "480": "a",
+      "481": "a",
+      "486": "g",
+      "487": "g",
+      "488": "k",
+      "489": "k",
+      "490": "o",
+      "491": "o",
+      "492": "o",
+      "493": "o",
+      "496": "j",
+      "500": "g",
+      "501": "g",
+      "504": "n",
+      "505": "n",
+      "506": "a",
+      "507": "a",
+      "512": "a",
+      "513": "a",
+      "514": "a",
+      "515": "a",
+      "516": "e",
+      "517": "e",
+      "518": "e",
+      "519": "e",
+      "520": "i",
+      "521": "i",
+      "522": "i",
+      "523": "i",
+      "524": "o",
+      "525": "o",
+      "526": "o",
+      "527": "o",
+      "528": "r",
+      "529": "r",
+      "530": "r",
+      "531": "r",
+      "532": "u",
+      "533": "u",
+      "534": "u",
+      "535": "u",
+      "536": "s",
+      "537": "s",
+      "538": "t",
+      "539": "t",
+      "542": "h",
+      "543": "h",
+      "550": "a",
+      "551": "a",
+      "552": "e",
+      "553": "e",
+      "554": "o",
+      "555": "o",
+      "556": "o",
+      "557": "o",
+      "558": "o",
+      "559": "o",
+      "560": "o",
+      "561": "o",
+      "562": "y",
+      "563": "y",
+      "7680": "a",
+      "7681": "a",
+      "7682": "b",
+      "7683": "b",
+      "7684": "b",
+      "7685": "b",
+      "7686": "b",
+      "7687": "b",
+      "7688": "c",
+      "7689": "c",
+      "7690": "d",
+      "7691": "d",
+      "7692": "d",
+      "7693": "d",
+      "7694": "d",
+      "7695": "d",
+      "7696": "d",
+      "7697": "d",
+      "7698": "d",
+      "7699": "d",
+      "7700": "e",
+      "7701": "e",
+      "7702": "e",
+      "7703": "e",
+      "7704": "e",
+      "7705": "e",
+      "7706": "e",
+      "7707": "e",
+      "7708": "e",
+      "7709": "e",
+      "7710": "f",
+      "7711": "f",
+      "7712": "g",
+      "7713": "g",
+      "7714": "h",
+      "7715": "h",
+      "7716": "h",
+      "7717": "h",
+      "7718": "h",
+      "7719": "h",
+      "7720": "h",
+      "7721": "h",
+      "7722": "h",
+      "7723": "h",
+      "7724": "i",
+      "7725": "i",
+      "7726": "i",
+      "7727": "i",
+      "7728": "k",
+      "7729": "k",
+      "7730": "k",
+      "7731": "k",
+      "7732": "k",
+      "7733": "k",
+      "7734": "l",
+      "7735": "l",
+      "7736": "l",
+      "7737": "l",
+      "7738": "l",
+      "7739": "l",
+      "7740": "l",
+      "7741": "l",
+      "7742": "m",
+      "7743": "m",
+      "7744": "m",
+      "7745": "m",
+      "7746": "m",
+      "7747": "m",
+      "7748": "n",
+      "7749": "n",
+      "7750": "n",
+      "7751": "n",
+      "7752": "n",
+      "7753": "n",
+      "7754": "n",
+      "7755": "n",
+      "7756": "o",
+      "7757": "o",
+      "7758": "o",
+      "7759": "o",
+      "7760": "o",
+      "7761": "o",
+      "7762": "o",
+      "7763": "o",
+      "7764": "p",
+      "7765": "p",
+      "7766": "p",
+      "7767": "p",
+      "7768": "r",
+      "7769": "r",
+      "7770": "r",
+      "7771": "r",
+      "7772": "r",
+      "7773": "r",
+      "7774": "r",
+      "7775": "r",
+      "7776": "s",
+      "7777": "s",
+      "7778": "s",
+      "7779": "s",
+      "7780": "s",
+      "7781": "s",
+      "7782": "s",
+      "7783": "s",
+      "7784": "s",
+      "7785": "s",
+      "7786": "t",
+      "7787": "t",
+      "7788": "t",
+      "7789": "t",
+      "7790": "t",
+      "7791": "t",
+      "7792": "t",
+      "7793": "t",
+      "7794": "u",
+      "7795": "u",
+      "7796": "u",
+      "7797": "u",
+      "7798": "u",
+      "7799": "u",
+      "7800": "u",
+      "7801": "u",
+      "7802": "u",
+      "7803": "u",
+      "7804": "v",
+      "7805": "v",
+      "7806": "v",
+      "7807": "v",
+      "7808": "w",
+      "7809": "w",
+      "7810": "w",
+      "7811": "w",
+      "7812": "w",
+      "7813": "w",
+      "7814": "w",
+      "7815": "w",
+      "7816": "w",
+      "7817": "w",
+      "7818": "x",
+      "7819": "x",
+      "7820": "x",
+      "7821": "x",
+      "7822": "y",
+      "7823": "y",
+      "7824": "z",
+      "7825": "z",
+      "7826": "z",
+      "7827": "z",
+      "7828": "z",
+      "7829": "z",
+      "7830": "h",
+      "7831": "t",
+      "7832": "w",
+      "7833": "y",
+      "7840": "a",
+      "7841": "a",
+      "7842": "a",
+      "7843": "a",
+      "7844": "a",
+      "7845": "a",
+      "7846": "a",
+      "7847": "a",
+      "7848": "a",
+      "7849": "a",
+      "7850": "a",
+      "7851": "a",
+      "7852": "a",
+      "7853": "a",
+      "7854": "a",
+      "7855": "a",
+      "7856": "a",
+      "7857": "a",
+      "7858": "a",
+      "7859": "a",
+      "7860": "a",
+      "7861": "a",
+      "7862": "a",
+      "7863": "a",
+      "7864": "e",
+      "7865": "e",
+      "7866": "e",
+      "7867": "e",
+      "7868": "e",
+      "7869": "e",
+      "7870": "e",
+      "7871": "e",
+      "7872": "e",
+      "7873": "e",
+      "7874": "e",
+      "7875": "e",
+      "7876": "e",
+      "7877": "e",
+      "7878": "e",
+      "7879": "e",
+      "7880": "i",
+      "7881": "i",
+      "7882": "i",
+      "7883": "i",
+      "7884": "o",
+      "7885": "o",
+      "7886": "o",
+      "7887": "o",
+      "7888": "o",
+      "7889": "o",
+      "7890": "o",
+      "7891": "o",
+      "7892": "o",
+      "7893": "o",
+      "7894": "o",
+      "7895": "o",
+      "7896": "o",
+      "7897": "o",
+      "7898": "o",
+      "7899": "o",
+      "7900": "o",
+      "7901": "o",
+      "7902": "o",
+      "7903": "o",
+      "7904": "o",
+      "7905": "o",
+      "7906": "o",
+      "7907": "o",
+      "7908": "u",
+      "7909": "u",
+      "7910": "u",
+      "7911": "u",
+      "7912": "u",
+      "7913": "u",
+      "7914": "u",
+      "7915": "u",
+      "7916": "u",
+      "7917": "u",
+      "7918": "u",
+      "7919": "u",
+      "7920": "u",
+      "7921": "u",
+      "7922": "y",
+      "7923": "y",
+      "7924": "y",
+      "7925": "y",
+      "7926": "y",
+      "7927": "y",
+      "7928": "y",
+      "7929": "y",
+      "8490": "k",
+      "8491": "a"
+    },
+    "marks": [
+      [
+        768,
+        879
+      ],
+      [
+        1155,
+        1161
+      ],
+      [
+        1425,
+        1469
+      ],
+      [
+        1471,
+        1471
+      ],
+      [
+        1473,
+        1474
+      ],
+      [
+        1476,
+        1477
+      ],
+      [
+        1479,
+        1479
+      ],
+      [
+        1552,
+        1562
+      ],
+      [
+        1611,
+        1631
+      ],
+      [
+        1648,
+        1648
+      ],
+      [
+        1750,
+        1756
+      ],
+      [
+        1759,
+        1764
+      ],
+      [
+        1767,
+        1768
+      ],
+      [
+        1770,
+        1773
+      ],
+      [
+        1809,
+        1809
+      ],
+      [
+        1840,
+        1866
+      ],
+      [
+        1958,
+        1968
+      ],
+      [
+        2027,
+        2035
+      ],
+      [
+        2045,
+        2045
+      ],
+      [
+        2070,
+        2073
+      ],
+      [
+        2075,
+        2083
+      ],
+      [
+        2085,
+        2087
+      ],
+      [
+        2089,
+        2093
+      ],
+      [
+        2137,
+        2139
+      ],
+      [
+        2200,
+        2207
+      ],
+      [
+        2250,
+        2273
+      ],
+      [
+        2275,
+        2307
+      ],
+      [
+        2362,
+        2364
+      ],
+      [
+        2366,
+        2383
+      ],
+      [
+        2385,
+        2391
+      ],
+      [
+        2402,
+        2403
+      ],
+      [
+        2433,
+        2435
+      ],
+      [
+        2492,
+        2492
+      ],
+      [
+        2494,
+        2500
+      ],
+      [
+        2503,
+        2504
+      ],
+      [
+        2507,
+        2509
+      ],
+      [
+        2519,
+        2519
+      ],
+      [
+        2530,
+        2531
+      ],
+      [
+        2558,
+        2558
+      ],
+      [
+        2561,
+        2563
+      ],
+      [
+        2620,
+        2620
+      ],
+      [
+        2622,
+        2626
+      ],
+      [
+        2631,
+        2632
+      ],
+      [
+        2635,
+        2637
+      ],
+      [
+        2641,
+        2641
+      ],
+      [
+        2672,
+        2673
+      ],
+      [
+        2677,
+        2677
+      ],
+      [
+        2689,
+        2691
+      ],
+      [
+        2748,
+        2748
+      ],
+      [
+        2750,
+        2757
+      ],
+      [
+        2759,
+        2761
+      ],
+      [
+        2763,
+        2765
+      ],
+      [
+        2786,
+        2787
+      ],
+      [
+        2810,
+        2815
+      ],
+      [
+        2817,
+        2819
+      ],
+      [
+        2876,
+        2876
+      ],
+      [
+        2878,
+        2884
+      ],
+      [
+        2887,
+        2888
+      ],
+      [
+        2891,
+        2893
+      ],
+      [
+        2901,
+        2903
+      ],
+      [
+        2914,
+        2915
+      ],
+      [
+        2946,
+        2946
+      ],
+      [
+        3006,
+        3010
+      ],
+      [
+        3014,
+        3016
+      ],
+      [
+        3018,
+        3021
+      ],
+      [
+        3031,
+        3031
+      ],
+      [
+        3072,
+        3076
+      ],
+      [
+        3132,
+        3132
+      ],
+      [
+        3134,
+        3140
+      ],
+      [
+        3142,
+        3144
+      ],
+      [
+        3146,
+        3149
+      ],
+      [
+        3157,
+        3158
+      ],
+      [
+        3170,
+        3171
+      ],
+      [
+        3201,
+        3203
+      ],
+      [
+        3260,
+        3260
+      ],
+      [
+        3262,
+        3268
+      ],
+      [
+        3270,
+        3272
+      ],
+      [
+        3274,
+        3277
+      ],
+      [
+        3285,
+        3286
+      ],
+      [
+        3298,
+        3299
+      ],
+      [
+        3315,
+        3315
+      ],
+      [
+        3328,
+        3331
+      ],
+      [
+        3387,
+        3388
+      ],
+      [
+        3390,
+        3396
+      ],
+      [
+        3398,
+        3400
+      ],
+      [
+        3402,
+        3405
+      ],
+      [
+        3415,
+        3415
+      ],
+      [
+        3426,
+        3427
+      ],
+      [
+        3457,
+        3459
+      ],
+      [
+        3530,
+        3530
+      ],
+      [
+        3535,
+        3540
+      ],
+      [
+        3542,
+        3542
+      ],
+      [
+        3544,
+        3551
+      ],
+      [
+        3570,
+        3571
+      ],
+      [
+        3633,
+        3633
+      ],
+      [
+        3636,
+        3642
+      ],
+      [
+        3655,
+        3662
+      ],
+      [
+        3761,
+        3761
+      ],
+      [
+        3764,
+        3772
+      ],
+      [
+        3784,
+        3790
+      ],
+      [
+        3864,
+        3865
+      ],
+      [
+        3893,
+        3893
+      ],
+      [
+        3895,
+        3895
+      ],
+      [
+        3897,
+        3897
+      ],
+      [
+        3902,
+        3903
+      ],
+      [
+        3953,
+        3972
+      ],
+      [
+        3974,
+        3975
+      ],
+      [
+        3981,
+        3991
+      ],
+      [
+        3993,
+        4028
+      ],
+      [
+        4038,
+        4038
+      ],
+      [
+        4139,
+        4158
+      ],
+      [
+        4182,
+        4185
+      ],
+      [
+        4190,
+        4192
+      ],
+      [
+        4194,
+        4196
+      ],
+      [
+        4199,
+        4205
+      ],
+      [
+        4209,
+        4212
+      ],
+      [
+        4226,
+        4237
+      ],
+      [
+        4239,
+        4239
+      ],
+      [
+        4250,
+        4253
+      ],
+      [
+        4957,
+        4959
+      ],
+      [
+        5906,
+        5909
+      ],
+      [
+        5938,
+        5940
+      ],
+      [
+        5970,
+        5971
+      ],
+      [
+        6002,
+        6003
+      ],
+      [
+        6068,
+        6099
+      ],
+      [
+        6109,
+        6109
+      ],
+      [
+        6155,
+        6157
+      ],
+      [
+        6159,
+        6159
+      ],
+      [
+        6277,
+        6278
+      ],
+      [
+        6313,
+        6313
+      ],
+      [
+        6432,
+        6443
+      ],
+      [
+        6448,
+        6459
+      ],
+      [
+        6679,
+        6683
+      ],
+      [
+        6741,
+        6750
+      ],
+      [
+        6752,
+        6780
+      ],
+      [
+        6783,
+        6783
+      ],
+      [
+        6832,
+        6862
+      ],
+      [
+        6912,
+        6916
+      ],
+      [
+        6964,
+        6980
+      ],
+      [
+        7019,
+        7027
+      ],
+      [
+        7040,
+        7042
+      ],
+      [
+        7073,
+        7085
+      ],
+      [
+        7142,
+        7155
+      ],
+      [
+        7204,
+        7223
+      ],
+      [
+        7376,
+        7378
+      ],
+      [
+        7380,
+        7400
+      ],
+      [
+        7405,
+        7405
+      ],
+      [
+        7412,
+        7412
+      ],
+      [
+        7415,
+        7417
+      ],
+      [
+        7616,
+        7679
+      ],
+      [
+        8400,
+        8432
+      ],
+      [
+        11503,
+        11505
+      ],
+      [
+        11647,
+        11647
+      ],
+      [
+        11744,
+        11775
+      ],
+      [
+        12330,
+        12335
+      ],
+      [
+        12441,
+        12442
+      ],
+      [
+        42607,
+        42610
+      ],
+      [
+        42612,
+        42621
+      ],
+      [
+        42654,
+        42655
+      ],
+      [
+        42736,
+        42737
+      ],
+      [
+        43010,
+        43010
+      ],
+      [
+        43014,
+        43014
+      ],
+      [
+        43019,
+        43019
+      ],
+      [
+        43043,
+        43047
+      ],
+      [
+        43052,
+        43052
+      ],
+      [
+        43136,
+        43137
+      ],
+      [
+        43188,
+        43205
+      ],
+      [
+        43232,
+        43249
+      ],
+      [
+        43263,
+        43263
+      ],
+      [
+        43302,
+        43309
+      ],
+      [
+        43335,
+        43347
+      ],
+      [
+        43392,
+        43395
+      ],
+      [
+        43443,
+        43456
+      ],
+      [
+        43493,
+        43493
+      ],
+      [
+        43561,
+        43574
+      ],
+      [
+        43587,
+        43587
+      ],
+      [
+        43596,
+        43597
+      ],
+      [
+        43643,
+        43645
+      ],
+      [
+        43696,
+        43696
+      ],
+      [
+        43698,
+        43700
+      ],
+      [
+        43703,
+        43704
+      ],
+      [
+        43710,
+        43711
+      ],
+      [
+        43713,
+        43713
+      ],
+      [
+        43755,
+        43759
+      ],
+      [
+        43765,
+        43766
+      ],
+      [
+        44003,
+        44010
+      ],
+      [
+        44012,
+        44013
+      ],
+      [
+        64286,
+        64286
+      ],
+      [
+        65024,
+        65039
+      ],
+      [
+        65056,
+        65071
+      ],
+      [
+        66045,
+        66045
+      ],
+      [
+        66272,
+        66272
+      ],
+      [
+        66422,
+        66426
+      ],
+      [
+        68097,
+        68099
+      ],
+      [
+        68101,
+        68102
+      ],
+      [
+        68108,
+        68111
+      ],
+      [
+        68152,
+        68154
+      ],
+      [
+        68159,
+        68159
+      ],
+      [
+        68325,
+        68326
+      ],
+      [
+        68900,
+        68903
+      ],
+      [
+        69291,
+        69292
+      ],
+      [
+        69373,
+        69375
+      ],
+      [
+        69446,
+        69456
+      ],
+      [
+        69506,
+        69509
+      ],
+      [
+        69632,
+        69634
+      ],
+      [
+        69688,
+        69702
+      ],
+      [
+        69744,
+        69744
+      ],
+      [
+        69747,
+        69748
+      ],
+      [
+        69759,
+        69762
+      ],
+      [
+        69808,
+        69818
+      ],
+      [
+        69826,
+        69826
+      ],
+      [
+        69888,
+        69890
+      ],
+      [
+        69927,
+        69940
+      ],
+      [
+        69957,
+        69958
+      ],
+      [
+        70003,
+        70003
+      ],
+      [
+        70016,
+        70018
+      ],
+      [
+        70067,
+        70080
+      ],
+      [
+        70089,
+        70092
+      ],
+      [
+        70094,
+        70095
+      ],
+      [
+        70188,
+        70199
+      ],
+      [
+        70206,
+        70206
+      ],
+      [
+        70209,
+        70209
+      ],
+      [
+        70367,
+        70378
+      ],
+      [
+        70400,
+        70403
+      ],
+      [
+        70459,
+        70460
+      ],
+      [
+        70462,
+        70468
+      ],
+      [
+        70471,
+        70472
+      ],
+      [
+        70475,
+        70477
+      ],
+      [
+        70487,
+        70487
+      ],
+      [
+        70498,
+        70499
+      ],
+      [
+        70502,
+        70508
+      ],
+      [
+        70512,
+        70516
+      ],
+      [
+        70709,
+        70726
+      ],
+      [
+        70750,
+        70750
+      ],
+      [
+        70832,
+        70851
+      ],
+      [
+        71087,
+        71093
+      ],
+      [
+        71096,
+        71104
+      ],
+      [
+        71132,
+        71133
+      ],
+      [
+        71216,
+        71232
+      ],
+      [
+        71339,
+        71351
+      ],
+      [
+        71453,
+        71467
+      ],
+      [
+        71724,
+        71738
+      ],
+      [
+        71984,
+        71989
+      ],
+      [
+        71991,
+        71992
+      ],
+      [
+        71995,
+        71998
+      ],
+      [
+        72000,
+        72000
+      ],
+      [
+        72002,
+        72003
+      ],
+      [
+        72145,
+        72151
+      ],
+      [
+        72154,
+        72160
+      ],
+      [
+        72164,
+        72164
+      ],
+      [
+        72193,
+        72202
+      ],
+      [
+        72243,
+        72249
+      ],
+      [
+        72251,
+        72254
+      ],
+      [
+        72263,
+        72263
+      ],
+      [
+        72273,
+        72283
+      ],
+      [
+        72330,
+        72345
+      ],
+      [
+        72751,
+        72758
+      ],
+      [
+        72760,
+        72767
+      ],
+      [
+        72850,
+        72871
+      ],
+      [
+        72873,
+        72886
+      ],
+      [
+        73009,
+        73014
+      ],
+      [
+        73018,
+        73018
+      ],
+      [
+        73020,
+        73021
+      ],
+      [
+        73023,
+        73029
+      ],
+      [
+        73031,
+        73031
+      ],
+      [
+        73098,
+        73102
+      ],
+      [
+        73104,
+        73105
+      ],
+      [
+        73107,
+        73111
+      ],
+      [
+        73459,
+        73462
+      ],
+      [
+        73472,
+        73473
+      ],
+      [
+        73475,
+        73475
+      ],
+      [
+        73524,
+        73530
+      ],
+      [
+        73534,
+        73538
+      ],
+      [
+        78912,
+        78912
+      ],
+      [
+        78919,
+        78933
+      ],
+      [
+        92912,
+        92916
+      ],
+      [
+        92976,
+        92982
+      ],
+      [
+        94031,
+        94031
+      ],
+      [
+        94033,
+        94087
+      ],
+      [
+        94095,
+        94098
+      ],
+      [
+        94180,
+        94180
+      ],
+      [
+        94192,
+        94193
+      ],
+      [
+        113821,
+        113822
+      ],
+      [
+        118528,
+        118573
+      ],
+      [
+        118576,
+        118598
+      ],
+      [
+        119141,
+        119145
+      ],
+      [
+        119149,
+        119154
+      ],
+      [
+        119163,
+        119170
+      ],
+      [
+        119173,
+        119179
+      ],
+      [
+        119210,
+        119213
+      ],
+      [
+        119362,
+        119364
+      ],
+      [
+        121344,
+        121398
+      ],
+      [
+        121403,
+        121452
+      ],
+      [
+        121461,
+        121461
+      ],
+      [
+        121476,
+        121476
+      ],
+      [
+        121499,
+        121503
+      ],
+      [
+        121505,
+        121519
+      ],
+      [
+        122880,
+        122886
+      ],
+      [
+        122888,
+        122904
+      ],
+      [
+        122907,
+        122913
+      ],
+      [
+        122915,
+        122916
+      ],
+      [
+        122918,
+        122922
+      ],
+      [
+        123023,
+        123023
+      ],
+      [
+        123184,
+        123190
+      ],
+      [
+        123566,
+        123566
+      ],
+      [
+        123628,
+        123631
+      ],
+      [
+        124140,
+        124143
+      ],
+      [
+        125136,
+        125142
+      ],
+      [
+        125252,
+        125258
+      ],
+      [
+        917760,
+        917999
+      ]
+    ]
+  }
+}

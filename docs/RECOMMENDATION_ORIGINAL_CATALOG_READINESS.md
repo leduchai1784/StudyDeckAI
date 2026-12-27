@@ -1,0 +1,67 @@
+# Original practice recommendation and REC-01 evidence boundary
+
+The current StudyDeck runtime uses deterministic, owner-scoped rule suggestions.
+This is separate from the offline Python / TypeScript REC-01 hybrid ranker.
+There is no model training, inferred CEFR/IELTS level, or calculated
+learning-effectiveness score in the original-practice routes.
+
+## Why the original catalog is not currently admissible to REC-01
+
+Read actual `supabase/functions/_shared/recommendation_evidence.ts` and
+`recommendation.ts`: the evidence adapter accepts six Cloud deck/lesson
+namespaces with UUID content IDs and a verified source payload hash.
+The original local practice source identities below intentionally are not
+Cloud lesson UUIDs.
+
+| Original source | Source identity / inventory | Duration evidence | Eligibility gap |
+|---|---|---|---|
+| Reading quick | studydeck-reading-quick-v1, 6 questions | none; question count only | local bundled source |
+| Reading extended | studydeck-reading-extended-v1, 3 passages / 40 questions | none | local receipt content SHA, no Cloud curator registry |
+| Listening | studydeck-listening-original-v1, 4 scripts / 40 questions | source declares 0 (unknown), machine voice | local authored TTS only |
+| Grammar | 30 exact lesson IDs / 162 section IDs; 278 distinct authored prompts, 23 mixed reviews | none per original section | original manifest is not server source scoring approval |
+| Writing Task 1 | studydeck-original-task1-community-visits-v1 | 20-minute practice target, not measured completion | original task/chart, no REC-01 curator evidence |
+
+Exact app routes and authored answer mappings make these useful for local
+practice, but do not establish a verified CEFR level, duration to completion,
+expert approval, prerequisite registry, current authenticated Cloud access,
+or the REC-01 namespace/UUID binding. Therefore **none of these original
+identities is admissible to the existing TS Hybrid gate**. This statement
+does not re-audit the entire live Cloud catalog. Do not flip evidence flags,
+substitute an approximate CEFR level, map IELTS bands to CEFR, treat question
+count as minutes, invent a UUID mapping, or turn on the Hybrid ranker to
+produce a number.
+
+## Safe user-facing runtime behavior
+
+- Reading starter uses the independently authored six-question practice
+  directly rather than the first imported Cambridge preview row. The source
+  count is factual; no claim that 6 questions take a certain number of minutes.
+- Listening starter opens the original 40-question script practice, explicitly
+  labelled machine voice; its existing playback gate controls scoring.
+- A recent original Reading 40-question receipt with at least two actually
+  incorrect answered items can suggest the same practice. The device-local
+  content fingerprint and owner are checked, and the latest receipt is
+  revalidated at route opening. Blank-only/future/stale/conflicting receipts
+  do not imply weakness and cannot become a review recommendation.
+- Existing eligible server-exact practice and vocabulary recommendations
+  remain separate. Competing review candidates are ordered by observed
+  completion/receipt recency, never by comparing correctness percentages
+  from unlike exercises.
+- Resume and real due-card priorities remain unchanged; no catalog score,
+  learning plan, receipt, provider request, Supabase write or calendar
+  operation is created by making a suggestion.
+- The direct practice route participates in existing actual active-learning
+  time tracking. Time spent is not an estimated duration or a mandatory
+  completion target. The existing deterministic Learning Agent draft
+  validator continues to admit only trusted positive duration metadata;
+  unestimated local practice is not inserted as a fabricated planned lesson.
+
+## Evaluation boundary
+
+The default Reading starter regression was demonstrated RED before the
+route fix; current tests exercise actual registered routes, owner-switch and
+receipt freshness, local practice rendering at 320/390 dp in both themes,
+and existing publication/owner gates. Device-local fixture results do not
+represent actual learner outcomes, physical audio playback, or a provider
+benchmark. A future hybrid deployment requires reviewed versioned metadata
+and request access evidence, plus a valid offline/online learning study.

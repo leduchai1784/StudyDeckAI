@@ -59,6 +59,74 @@ class _LocalPlanRepo extends MaterialProgressRepository {
 
 void main() {
   for (final width in [320.0, 390.0]) {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets('Agent offers original Reading practice within measured timebox at $width/$brightness',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({});
+      UserScope.instance.selectForTesting('original-plan-owner');
+      addTearDown(() => UserScope.instance.selectForTesting(null));
+      await RoadmapPreferencesService().save(minutes: 30, skills: {'reading'});
+      final ledger = StudyTimeLedger();
+      await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
+      Object? opened;
+      final router = GoRouter(initialLocation: '/ai/tools/agent', routes: [
+        GoRoute(path: '/ai/tools/agent', builder: (_, __) => MaterialRoadmapScreen(
+          agentFocused: true,
+          repository: _PlanRepo(dueCards: 0),
+          grammarCheckpointLoader: () async => throw StateError('grammar excluded'),
+          planGrammarLoader: () async => throw StateError('grammar excluded'),
+        )),
+        GoRoute(path: '/reading/studydeck-practice', builder: (_, state) {
+          opened = state.extra;
+          return const Scaffold(body: Text('Original Reading route fixture'));
+        }),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        routerConfig: router,
+        theme: ThemeData(brightness: brightness),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final propose = find.text('Xem gợi ý hôm nay');
+      await tester.ensureVisible(propose);
+      await tester.tap(propose);
+      await tester.pumpAndSettle();
+      expect(find.text('2/2 phút đề xuất'), findsOneWidget);
+      final action = find.text('Dành 2 phút luyện đọc');
+      expect(action, findsOneWidget);
+      final oldTap = tester.widget<ListTile>(find.ancestor(of: action, matching: find.byType(ListTile))).onTap!;
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+      expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(find.text('Original Reading route fixture'), findsOneWidget);
+      expect(opened, isA<UserLease>().having(
+        (lease) => lease.isCurrent, 'current', isTrue,
+      ));
+      expect((await RoadmapPreferencesService().load()).minutes, 30);
+      router.pop();
+      await tester.pumpAndSettle();
+      opened = null;
+      UserScope.instance.selectForTesting('different-plan-owner');
+      oldTap();
+      await tester.pumpAndSettle();
+      expect(opened, isNull);
+      expect(find.text('Original Reading route fixture'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
     for (final fixture in ['zero', 'remaining', 'reached', 'unreadable']) {
       testWidgets('Agent uses real daily allowance $fixture at $width',
           (tester) async {
@@ -798,8 +866,13 @@ void main() {
           find.text('Bài có thời lượng đã xác minh'),
           fixture.allowGrammar ? findsOneWidget : findsNothing,
         );
+        // A selected Reading skill now uses the remaining five-minute
+        // timebox for the playable original exercise, not Grammar.
+        final wantsReading = fixture.skills?.contains('reading') == true;
+        expect(find.text('Dành 5 phút luyện đọc'),
+            wantsReading ? findsOneWidget : findsNothing);
         expect(
-          find.text(fixture.allowGrammar
+          find.text(fixture.allowGrammar || wantsReading
               ? '10/10 phút đề xuất'
               : '5/10 phút đề xuất'),
           findsOneWidget,

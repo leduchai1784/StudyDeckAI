@@ -143,7 +143,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('listening-studydeck-original')));
     await tester.pumpAndSettle();
     expect(find.text('Đã làm: 0/40'), findsOneWidget);
-    expect(find.text('Bản đọc máy'), findsOneWidget);
+    expect(find.text('Bản đọc máy có sẵn'), findsOneWidget);
+    expect(find.text('Giọng tổng hợp Mỹ (StudyDeck)'), findsOneWidget);
     expect(find.text('Có chấm'), findsOneWidget);
     expect(find.text('Chỉ xem'), findsNothing);
   });
@@ -212,6 +213,7 @@ void main() {
         await frame('hub');
         await tap(tester,find.byKey(const ValueKey('listening-studydeck-original')));
         await frame('entry');
+        await tap(tester,find.text('Chọn giọng đọc thiết bị'),up:true);
         final field = find.byKey(const ValueKey('reference-answer-0:0'));
         await show(tester,field);
         expect(tester.widget<TextField>(field).enabled,isFalse);
@@ -303,6 +305,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tap(tester,find.text('Chọn giọng đọc thiết bị'),up:true);
     // Seek the actual lazy question list without depending on fling physics,
     // loaded fonts, or the timing of the rest of the full test suite. Keep all
     // 40 answers going through visible TextField/InkWell/Dropdown controls.
