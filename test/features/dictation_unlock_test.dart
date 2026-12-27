@@ -142,6 +142,112 @@ void main() {
   });
 
   for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      for (final confirm in [false, true]) {
+        testWidgets(
+            'Dictation finish dialog consumes its callback once $width $brightness confirm=$confirm',
+            (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          UserScope.instance.selectForTesting('dictation-finish-owner');
+          addTearDown(() => UserScope.instance.selectForTesting(null));
+          final messenger =
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('flutter_tts'), (_) async => 1);
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('xyz.luan/audioplayers.global'),
+              (_) async => null);
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('xyz.luan/audioplayers.global/events'),
+              (_) async => null);
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('xyz.luan/audioplayers'), (call) async {
+            if (call.method == 'create') {
+              final id = (call.arguments as Map)['playerId'];
+              messenger.setMockMethodCallHandler(
+                  MethodChannel('xyz.luan/audioplayers/events/$id'),
+                  (_) async => null);
+            }
+            return null;
+          });
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 844);
+          addTearDown(tester.view.reset);
+          await tester.runAsync(() => service.fetchDictationExercises());
+          final router = GoRouter(
+            initialLocation: '/dictation',
+            routes: [
+              userRoutes.whereType<GoRoute>().singleWhere(
+                    (route) => route.path == '/dictation',
+                  ),
+            ],
+          );
+          addTearDown(router.dispose);
+          await tester.pumpWidget(MaterialApp.router(
+            theme: brightness == Brightness.dark
+                ? AppTheme.darkTheme
+                : AppTheme.lightTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+          ));
+          await tester.pumpAndSettle();
+
+          Future<void> tap(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          // Enter through the real catalogue, not an isolated dialog.
+          await tap(find.text('Higher band'));
+          expect(find.byType(ListeningDictationScreen), findsOneWidget);
+          expect(find.text('Đã kiểm tra: 0/2'), findsOneWidget);
+          await tap(find.text('Kết thúc'));
+          expect(find.text('Kết thúc bài học?'), findsOneWidget);
+          final callback = confirm
+              ? tester
+                  .widget<ElevatedButton>(
+                      find.widgetWithText(ElevatedButton, 'Xem kết quả'))
+                  .onPressed!
+              : tester
+                  .widget<TextButton>(
+                      find.widgetWithText(TextButton, 'Luyện tiếp'))
+                  .onPressed!;
+          // Same rendered callback can be queued twice before the dialog
+          // has rebuilt/finished its route transition.
+          callback();
+          callback();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(ListeningDictationScreen), findsOneWidget,
+              reason: 'Closing the confirmation must not pop the lesson.');
+          expect(find.text('Kết thúc bài học?'), findsNothing);
+          if (!confirm) {
+            expect(find.text('Câu 1/2'), findsOneWidget);
+            await tap(find.text('Kết thúc'));
+            await tap(find.text('Xem kết quả'));
+          }
+          expect(find.text('Kết quả lượt luyện'), findsOneWidget);
+          expect(find.text('Chưa kiểm tra câu nào'), findsOneWidget);
+          expect(await tester.runAsync(
+                  () => DictationScoreRepository().readHistory()),
+              isEmpty,
+              reason: 'Finishing without a check must not persist a score.');
+          await tap(find.byTooltip('Quay lại'));
+          expect(find.byType(DictationLibraryScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+      }
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
     testWidgets('Dictation ignores a late playback request at ${width}dp',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
