@@ -174,7 +174,8 @@ void main() {
       expect(ttsCalls, 0);
       await snapshot('before');
       await tap('Nghe câu mẫu');
-      await waitUntil(() => find.textContaining('Không phát được bản đọc US có sẵn').evaluate().isNotEmpty);
+      await waitUntil(() => find.textContaining('Không phát được bản đọc US có sẵn').evaluate().isNotEmpty &&
+          find.text('Nghe câu mẫu').evaluate().isNotEmpty);
       expect(players.single.sources.single, 'audio/shd_sd_campus_1.mp3');
       expect(find.text('Đã nghe trọn câu mẫu'), findsNothing);
       await tap('Nghe câu mẫu');
