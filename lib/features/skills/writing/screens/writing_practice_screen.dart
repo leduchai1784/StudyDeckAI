@@ -13,6 +13,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
 import '../models/writing_model.dart';
+import '../widgets/writing_original_chart.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
@@ -59,8 +60,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   String? _rubricError;
   int get _rubricMinimum => widget.prompt.minWords > 250
       ? widget.prompt.minWords : 250;
-  bool get _isPreview => widget.prompt.taskType == WritingTaskType.task1 &&
-      (widget.prompt.imageUrl?.trim().isEmpty ?? true);
+  bool get _isPreview => widget.prompt.isPreviewOnly;
   bool get _isTask2 => widget.prompt.taskType == WritingTaskType.task2 &&
       (widget.prompt.imageUrl?.trim().isEmpty ?? true);
   int _wordCount = 0;
@@ -718,6 +718,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                         Text(_evaluationResult == null
                             ? 'Chưa có chấm điểm hay nhận xét AI.'
                             : 'Đã có nhận xét AI cho bản nháp này. Kết quả chỉ để luyện tập, chưa lưu điểm.'),
+                        if (widget.prompt.originalChart != null) ...[
+                          const SizedBox(height: 12),
+                          const Text('Tự kiểm tra: nêu xu hướng chính, so sánh '
+                              'các tháng và dùng đúng số liệu trên biểu đồ.'),
+                        ],
                         const Divider(height: 24),
                         SelectableText(_textController.text.trim()),
                       ],
@@ -982,7 +987,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                       color: AppColors.of(context).primary),
                 ),
               ),
-              if (widget.prompt.aiBrainstorm != null)
+              if (!_isPreview && widget.prompt.aiBrainstorm != null)
                 InkWell(
                   onTap: _showBrainstormModal,
                   child: Wrap(
@@ -1019,6 +1024,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   height: 1.4,
                 ),
           ),
+          if (widget.prompt.originalChart case final chart?) ...[
+            const SizedBox(height: 16),
+            WritingOriginalChart(chart: chart),
+          ],
           if (_isPreview)
             const Padding(
                 padding: EdgeInsets.only(top: 8),
