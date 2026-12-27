@@ -54,7 +54,7 @@ jobs:
               for frame in practice feedback summary; do
                 test -s "$DICTATION_LIBRARY_CAPTURE_DIR/$width-$theme-dictation-$frame.png"
               done
-              for frame in catalog practice result; do
+              for frame in catalog practice result progress; do
                 test -s "$DICTATION_LIBRARY_CAPTURE_DIR/$width-$theme-dictation-original-$frame.png"
               done
             done
