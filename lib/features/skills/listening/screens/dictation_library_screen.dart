@@ -7,6 +7,7 @@ import '../../../../services/listening_service.dart';
 import '../../../../services/dictation_score_repository.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../models/dictation_model.dart';
+import '../data/dictation_original_practice.dart';
 import 'listening_dictation_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
@@ -389,6 +390,67 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
     );
   }
 
+
+  // A separate, network-independent original set. Do not mingle its 15
+  // independently authored sentences with remote IELTS/BBC/TED catalogue
+  // counts, band filters, or estimated duration.
+  Widget _originalPanel({bool ignoreCloudFilters = false}) {
+    final query = ignoreCloudFilters ? '' : _searchQuery.toLowerCase();
+    if (!ignoreCloudFilters && (_selectedTabIndex != 0 ||
+        _selectedBandFilter != null || _selectedDifficultyFilter != null)) {
+      return const SizedBox.shrink();
+    }
+    final exercises = DictationOriginalPractice.exercises.where((exercise) =>
+        query.isEmpty || exercise.title.toLowerCase().contains(query) ||
+        exercise.sourceTopic.toLowerCase().contains(query)).toList();
+    if (exercises.isEmpty) return const SizedBox.shrink();
+    final colors = AppColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s12),
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: colors.surface,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Chép chính tả StudyDeck',
+                style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: AppSpace.s4),
+              Text('15 câu · Bản đọc máy có sẵn',
+                style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: AppSpace.s8),
+              Wrap(
+                spacing: AppSpace.s8,
+                runSpacing: AppSpace.s8,
+                children: [
+                  for (final exercise in exercises)
+                    ActionChip(
+                      key: ValueKey('dictation-original-${exercise.id.split('-').last}'),
+                      label: Text('${exercise.title.replaceFirst('StudyDeck · ', '')} · 5 câu'),
+                      avatar: const Icon(Icons.volume_up_rounded),
+                      onPressed: () => _openExercise(exercise),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _offlineCatalogueState(Widget state) => ResponsiveContent(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpace.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_originalPanel(ignoreCloudFilters: true), state],
+        ),
+      ),
+    );
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -407,10 +469,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 ),
           ),
         ),
-        body: const ResponsiveContent(
-            child: Center(
-          child: CustomLoading(),
-        )),
+        body: _offlineCatalogueState(const Center(child: CustomLoading())),
       );
     }
 
@@ -430,21 +489,19 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 ),
           ),
         ),
-        body: ResponsiveContent(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_errorMessage!),
-                const SizedBox(height: AppSpace.s8),
-                TextButton(
-                  onPressed: () => _loadExercises(forceRefresh: true),
-                  child: const Text('Thử lại'),
-                ),
-              ],
-            ),
+        body: _offlineCatalogueState(Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_errorMessage!),
+              const SizedBox(height: AppSpace.s8),
+              TextButton(
+                onPressed: () => _loadExercises(forceRefresh: true),
+                child: const Text('Thử lại'),
+              ),
+            ],
           ),
-        ),
+        )),
       );
     }
 
@@ -614,6 +671,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
               ),
             ),
             const SizedBox(height: 18),
+            _originalPanel(),
 
             // 3. Section Title & Sort Indicator
             Wrap(
