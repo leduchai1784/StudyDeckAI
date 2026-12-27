@@ -459,6 +459,23 @@ void main() {
               'I use a computer when I need to write reports for school.'),
           findsOneWidget);
       await frame('09a-review-preserved');
+      await press('Tự đánh giá nội dung');
+      expect(find.text('Văn bản đã nhập: 12 từ (ước lượng)'), findsOneWidget);
+      expect(find.text('0/3 mục đã chọn'), findsOneWidget);
+      for (final (index, positive) in [(0, true), (1, false), (2, true)]) {
+        final key = find.byKey(ValueKey(
+            'speaking-content-${positive ? 'yes' : 'no'}-$index'));
+        await tester.ensureVisible(key);
+        await tester.pumpAndSettle();
+        await tester.tap(key);
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Tự đánh giá: 2/3 mục đạt'), findsOneWidget);
+      await frame('09a-content-review');
+      await press('Về tổng kết');
+      expect(find.textContaining('Đã tự đánh giá nội dung 1/'), findsOneWidget);
+      await press(topic.questions.first.questionText);
+      expect(find.text('Tự đánh giá: 2/3 mục đạt'), findsOneWidget);
       await press('Về tổng kết');
       await press('Về danh sách chủ đề');
       await back();
