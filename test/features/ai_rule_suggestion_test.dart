@@ -15,9 +15,11 @@ import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dar
 import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart';
 import 'package:studydeck_ai/features/learning/vocabulary_topic_launch.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
+import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 
@@ -521,6 +523,115 @@ void main() {
     expect(reads, 0);
     expect(tester.takeException(), isNull);
   });
+
+  // Home ignores the historical SM2_REVIEW checkpoint and its synthetic
+  // stats: it is a virtual queue, not a real resumable deck. Recommendation
+  // has to use the same policy or its "Về Trang chủ" action points nowhere.
+  for (final (width, virtualId) in [
+    (320.0, 'SM2_REVIEW'),
+    (390.0, 'sm2_review'),
+  ]) {
+    testWidgets(
+        'virtual review checkpoint cannot suppress a real suggestion at $width',
+        (tester) async {
+      await RoadmapPreferencesService().save(
+          goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
+      final progress = FlashcardProgressService();
+      await progress.saveDeckProgress(UserDeckProgress(
+        deckId: virtualId,
+        totalCards: 10,
+        completedCards: 1,
+        status: DeckStatus.inProgress,
+      ));
+      // Legacy synthetic stats cannot establish a genuine due card either.
+      await progress.saveCardStats('SM2_REVIEW', {
+        100: CardLearningStat(
+            wordId: 100, deckId: 'SM2_REVIEW', incorrectCount: 1),
+      });
+      expect(
+          (await progress.getGlobalDueFlashcardsSummary(strict: true))
+              .totalDueCount,
+          0);
+
+      var catalogReads = 0;
+      Object? payload;
+      await render(tester, width: width, loader: (lease) =>
+          loadAiRuleSuggestion(
+            lease,
+            recommendationForDecks: (_) => RecommendationService(
+              recommender: EntryCheckRecommender(
+                catalog: (kind) async {
+                  expect(kind, 'grammar');
+                  catalogReads++;
+                  return [
+                    {
+                      'id': 'eligible-grammar',
+                      'title': 'Grammar eligible',
+                      'durationMinutes': 15,
+                      'review_status': 'approved',
+                    }
+                  ];
+                },
+              ),
+            ),
+          ), onOpen: (value) => payload = value);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsNothing);
+      expect(find.text('Grammar eligible'), findsOneWidget);
+      expect(catalogReads, 1);
+      await tap(tester, 'Mở bài gợi ý');
+      expect(catalogReads, 2);
+      expect(find.text('Bài học fixture'), findsOneWidget);
+      final args = payload! as Map;
+      expect(args['lessonId'], 'eligible-grammar');
+      expect((args['launchLease'] as UserLease).isCurrent, isTrue);
+      expect((await progress.getDeckProgress(virtualId))?.status,
+          DeckStatus.inProgress); // read-only; preserve historical bytes.
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final genuineDue in [false, true]) {
+    testWidgets(
+        'real resume or due cards remain preferred with a virtual checkpoint (due=$genuineDue)',
+        (tester) async {
+      await RoadmapPreferencesService().save(
+          goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
+      final progress = FlashcardProgressService();
+      await progress.saveDeckProgress(UserDeckProgress(
+        deckId: 'SM2_REVIEW',
+        totalCards: 10,
+        status: DeckStatus.inProgress,
+      ));
+      if (genuineDue) {
+        await progress.saveCardStats('A1', {
+          101: CardLearningStat(
+              wordId: 101, deckId: 'A1', incorrectCount: 1),
+        });
+      } else {
+        await progress.saveDeckProgress(UserDeckProgress(
+          deckId: 'A1',
+          totalCards: 10,
+          status: DeckStatus.inProgress,
+        ));
+      }
+      var catalogReads = 0;
+      await render(tester, loader: (lease) => loadAiRuleSuggestion(
+            lease,
+            recommendationForDecks: (_) {
+              catalogReads++;
+              return RecommendationService();
+            },
+          ));
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsOneWidget);
+      expect(find.text('Mở bài gợi ý'), findsNothing);
+      expect(catalogReads, 0);
+      await tap(tester, 'Về Trang chủ');
+      expect(find.text('Trang chủ fixture'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('lookup reads saved preferences and uses real deterministic resolver',
       () async {
