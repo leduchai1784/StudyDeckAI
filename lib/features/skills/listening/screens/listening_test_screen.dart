@@ -13,7 +13,9 @@ import '../../../../services/listening_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
+import '../data/listening_original_practice.dart';
 import '../models/listening_test_model.dart';
+import 'listening_original_summary_screen.dart';
 
 /// Media is lazy and can be replaced by a deterministic offline fixture.
 abstract interface class ListeningReferenceAudio {
@@ -118,6 +120,7 @@ class ListeningTestScreen extends StatefulWidget {
   // Kept for old callers. This public reference route never scores or times
   // an exam, even if an older link passes true.
   final bool isRealTest;
+  final bool _originalPractice;
 
   /// Only a caller with independently approved, answer-free transcript
   /// material may supply it. The public catalog supplies none: do not derive
@@ -135,7 +138,19 @@ class ListeningTestScreen extends StatefulWidget {
     this.approvedMachineTranscripts = const {},
     this.audioFactory,
     this.speechFactory,
-  });
+  }) : _originalPractice = false;
+
+  /// Only the original bundled practice can use the local score pathway.
+  ListeningTestScreen.original({
+    super.key,
+    this.launchLease,
+    this.speechFactory,
+  }) : test = ListeningOriginalPractice.test,
+       approvedMachineTranscripts = ListeningOriginalPractice.machineTranscripts,
+       targetPartNumber = null,
+       isRealTest = false,
+       audioFactory = null,
+       _originalPractice = true;
 
   @override
   State<ListeningTestScreen> createState() => _ListeningTestScreenState();
@@ -168,7 +183,20 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   final _subscriptions = <StreamSubscription<dynamic>>[];
   Future<void> _retirement = Future<void>.value();
 
+  final _heardParts = <int>{};
+  bool _submitting = false, _saved = false, _saving = false;
+  bool _reviewActive = false;
+  List<ListeningOriginalItem>? _submittedItems;
+  ListeningOriginalReceipt? _receipt;
+
   bool get _current => mounted && _lease.isCurrent;
+  bool get _isOriginal => widget._originalPractice &&
+      identical(widget.test, ListeningOriginalPractice.test);
+  bool get _canAnswer => _current && !_submitting && _receipt == null &&
+      (!_isOriginal || _heardParts.contains(_part) || _playing);
+  bool get _canSubmit => _current && _isOriginal &&
+      _heardParts.length == ListeningOriginalPractice.test.sections.length &&
+      !_submitting && _receipt == null;
   ListeningSection get _section => _test.sections[_part];
 
   @override
@@ -191,6 +219,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     _loadGeneration++;
     _invalidateMedia();
     _answers.clear();
+    _heardParts.clear();
+    _submittedItems = null;
+    _receipt = null;
+    _saved = false;
+    _reviewActive = false;
     for (final controller in _controllers.values) {
       controller.clear();
     }
@@ -304,7 +337,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   void _switchPart(int index) {
-    if (!_current || index == _part || index < 0 || index >= _test.sections.length) return;
+    if (!_current || _submitting || _receipt != null || index == _part ||
+        index < 0 || index >= _test.sections.length) return;
     FocusManager.instance.primaryFocus?.unfocus();
     _invalidateMedia();
     setState(() {
@@ -334,7 +368,8 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   }
 
   Future<void> _toggle() async {
-    if (!_current || _starting || _source == _Source.unavailable) return;
+    if (!_current || _starting || _source == _Source.unavailable ||
+        _receipt != null || _submitting) return;
     final mode = _source;
     final generation = _mediaGeneration;
     if (_playing) {
@@ -414,10 +449,20 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         _speech = speech;
         bool current() => _validMedia(generation, mode) && identical(_speech, speech);
         var completed = false;
+        var accepted = false;
+        final part = _part;
+        void recordCompleted() {
+          if (_isOriginal && accepted && completed && current()) {
+            _heardParts.add(part);
+          }
+        }
         _subscriptions.addAll([
           speech.completed.listen((_) {
             completed = true;
-            if (current()) setState(() => _playing = false);
+            if (current()) setState(() {
+              _playing = false;
+              recordCompleted();
+            });
           }),
           speech.failed.listen((_) {
             if (current()) _mediaFailure(generation, mode);
@@ -428,7 +473,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         // Speech is only invoked after an explicit machine-reading play action.
         await speech.speak(text).timeout(const Duration(seconds: 8));
         if (!current()) return;
-        setState(() => _playing = !completed);
+        accepted = true;
+        setState(() {
+          _playing = !completed;
+          recordCompleted();
+        });
       }
     } catch (_) {
       _mediaFailure(generation, mode);
@@ -577,7 +626,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   int get _answered => _answers.values.where((v) => v.trim().isNotEmpty).length;
 
   void _answer(String id, String value) {
-    if (!_current) return;
+    if (!_canAnswer) return;
     setState(() {
       if (value.trim().isEmpty) {
         _answers.remove(id);
@@ -587,14 +636,103 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     });
   }
 
+  Future<void> _submitOriginal() async {
+    if (!_canSubmit) return;
+    setState(() => _submitting = true);
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      final blank = ListeningOriginalPractice.total - _answered;
+      if (blank > 0) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Nộp bài nghe?'),
+            content: Text('Còn $blank câu bỏ trống.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Làm tiếp')),
+              TextButton(onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Nộp bài')),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+      }
+      if (!_current) return;
+      final items = ListeningOriginalPractice.grade(_answers);
+      final receipt = ListeningOriginalReceipt.fromItems(items);
+      _invalidateMedia();
+      setState(() {
+        _submittedItems = items;
+        _receipt = receipt;
+      });
+      await _saveOriginal();
+    } finally {
+      if (_current) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _saveOriginal() async {
+    final receipt = _receipt;
+    if (!_current || _saving || receipt == null || _lease.owner == null) return;
+    setState(() => _saving = true);
+    var saved = false;
+    try {
+      saved = await receipt.saveFirst(_lease);
+    } catch (_) {
+      // Do not claim a receipt when the local transaction fails.
+    } finally {
+      if (_current && identical(receipt, _receipt)) {
+        setState(() {
+          _saving = false;
+          _saved = saved;
+        });
+      }
+    }
+  }
+
+  void _retryOriginal() {
+    if (!_current || _saving) return;
+    _invalidateMedia();
+    setState(() {
+      _answers.clear();
+      for (final controller in _controllers.values) {
+        controller.clear();
+      }
+      _heardParts.clear();
+      _part = 0;
+      _source = _defaultSource;
+      _audioError = null;
+      _submittedItems = null;
+      _receipt = null;
+      _saved = false;
+      _submitting = false;
+      _reviewActive = false;
+    });
+  }
+
   String _clock(Duration value) =>
       '${value.inMinutes.toString().padLeft(2, '0')}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) => StudyTimeRoutePhase(
         active: _current && !_loading && _loadError == null &&
-            _test.sections.isNotEmpty,
-        child: _buildReferencePage(context),
+            _test.sections.isNotEmpty && (_receipt == null || _reviewActive),
+        child: _receipt != null && _submittedItems != null
+            ? ListeningOriginalSummary(
+                items: _submittedItems!,
+                receipt: _receipt!,
+                current: _current,
+                saved: _saved,
+                saving: _saving,
+                guest: _lease.owner == null,
+                onSave: _saveOriginal,
+                onRetry: _retryOriginal,
+                onReviewChanged: (value) {
+                  if (_current) setState(() => _reviewActive = value);
+                },
+              )
+            : _buildReferencePage(context),
       );
 
   Widget _buildReferencePage(BuildContext context) {
@@ -633,7 +771,13 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                       },
                       child: const Text('Part tiếp theo'),
                     )
-                  : OutlinedButton(onPressed: () => Navigator.maybePop(context), child: const Text('Về danh sách đề')),
+                  : _isOriginal
+                      ? FilledButton(
+                          key: const ValueKey('original-listening-submit'),
+                          onPressed: _canSubmit ? _submitOriginal : null,
+                          child: const Text('Nộp bài'),
+                        )
+                      : OutlinedButton(onPressed: () => Navigator.maybePop(context), child: const Text('Về danh sách đề')),
             )),
     );
   }
@@ -655,7 +799,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         Wrap(spacing: 8, runSpacing: 4, alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text('Part ${_section.partNumber} · Đã điền ${_partAnswered(_part)}/${_section.questions.length}'),
-          const Text('Chỉ xem'),
+          Text(_isOriginal ? 'Có chấm' : 'Chỉ xem'),
         ]),
         const SizedBox(height: 4),
         LinearProgressIndicator(
@@ -668,6 +812,15 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         Text('Đã làm: $_answered/${_test.totalQuestions}', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 6),
         _player(),
+        if (_isOriginal) ...[
+          const SizedBox(height: 4),
+          Text('Đã nghe trọn vẹn ${_heardParts.length}/4 Part',
+              key: const ValueKey('original-listening-heard')),
+          if (!_heardParts.contains(_part) && !_playing)
+            const Text('Nghe bản đọc máy trước khi trả lời.'),
+          if (_part == _test.sections.length - 1 && !_canSubmit)
+            const Text('Nghe hết 4 Part để nộp bài.'),
+        ],
       ]),
     );
     final questions = [
@@ -790,6 +943,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
       key: ValueKey('reference-answer-$id'),
       controller: controller,
       focusNode: focus,
+      enabled: _canAnswer,
       // No forced numeric keyboard: leading zero, spaces or words may be
       // valid unless the source explicitly supplies a verified input type.
       keyboardType: TextInputType.text,
@@ -862,7 +1016,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
           items: [for (final option in values)
             DropdownMenuItem(value: option.value,
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Text(option.label)))],
-          onChanged: (value) { if (value != null) _answer(id, value); },
+          onChanged: _canAnswer ? (value) { if (value != null) _answer(id, value); } : null,
         ),
       ]);
     } else {
@@ -879,7 +1033,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             ),
             child: Material(color: Colors.transparent, child: InkWell(
               key: ValueKey('reference-option-$id-${option.value}'),
-              onTap: () => _answer(id, option.value),
+              onTap: _canAnswer ? () => _answer(id, option.value) : null,
               borderRadius: BorderRadius.circular(8),
               child: Padding(padding: const EdgeInsets.all(10),
                 child: Row(children: [
