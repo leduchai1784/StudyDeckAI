@@ -11,6 +11,7 @@ import 'cloud_learning_catalog.dart';
 import 'dictation_score_repository.dart';
 import 'flashcard_progress_service.dart';
 import 'ipa_progress_service.dart';
+import 'listening_service.dart';
 import 'roadmap_progress_service.dart';
 import 'reading_cam15_three_receipts.dart';
 import 'reading_full_score_repository.dart';
@@ -21,12 +22,14 @@ class MaterialProgressRepository {
   MaterialProgressRepository(
       {FlashcardProgressService? flashcards,
       CloudLearningCatalog? catalog,
-      this.loadIpa = true})
+      this.loadIpa = true,
+      this.currentIpaCoverage = false})
       : flashcards = flashcards ?? FlashcardProgressService(),
         catalog = catalog ?? CloudLearningCatalog.instance;
   final FlashcardProgressService flashcards;
   final CloudLearningCatalog catalog;
   final bool loadIpa;
+  final bool currentIpaCoverage;
   final lease = UserScope.instance.capture();
 
   /// The same local strict historical-ID scan used by Home. Do not hydrate
@@ -432,12 +435,49 @@ class MaterialProgressRepository {
       await read(RoadmapSection.ipa, () async {
         final ipa = IpaProgressService();
         try {
-          final count = await ipa.readCompletedOriginalPairCount();
-          // Retained original attempts are evidence of past completion, not
-          // current catalog coverage. No remote fetch or inferred denominator.
-          return RoadmapSectionProgress.count(
-            RoadmapProgressUnit.soundPairs, count,
+          final evidence = await ipa.readCompletedOriginalCoverageEvidence();
+          final historical = RoadmapSectionProgress.count(
+            RoadmapProgressUnit.soundPairs,
+            evidence.historicalCount,
           );
+          // Home/Roadmap remain local-only. Only the dedicated learning
+          // progress screen requests a bounded current IPA catalogue.
+          if (!currentIpaCoverage) return historical;
+          try {
+            final pairs = await ListeningService.effective
+                .fetchIpaProgressCatalog(lease);
+            lease.validate();
+            final done = <String>{};
+            for (final original in evidence.attempts) {
+              final questions = pairs[original.categoryId];
+              if (questions == null ||
+                  questions.length != original.questionIds.length) {
+                continue;
+              }
+              final matches = original.questionIds.every((id) {
+                final q = questions[id];
+                final answer = original.answers[id];
+                return q != null &&
+                    q.targetWord == original.targetWords[id] &&
+                    (answer == q.wordA || answer == q.wordB);
+              });
+              if (matches) done.add(original.categoryId);
+            }
+            if (evidence.uncertainPairIds.any(
+                (id) => pairs.containsKey(id) && !done.contains(id))) {
+              return historical;
+            }
+            return RoadmapSectionProgress.count(
+              RoadmapProgressUnit.soundPairs,
+              done.length,
+              total: pairs.length,
+            );
+          } on UserScopeException {
+            rethrow;
+          } catch (_) {
+            // Offline/partial/changed metadata is historical count only.
+            return historical;
+          }
         } finally {
           ipa.dispose();
         }

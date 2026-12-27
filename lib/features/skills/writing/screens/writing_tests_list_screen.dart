@@ -568,7 +568,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
-                      'Đề chưa có hình biểu đồ/bản đồ · Chỉ xem trước.')),
+                      'Đề chưa có hình biểu đồ/bản đồ đã xác minh · Chỉ xem trước.')),
             if (hasDraft)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
