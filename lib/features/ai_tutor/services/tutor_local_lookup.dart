@@ -205,44 +205,7 @@ class TutorLocalLookup {
       final id = note['id'] as String;
       final sections = strings(note['sections']);
       if (baseIds.contains(id) || byId.containsKey(id) ||
-          !RegExp(r'^sd-(grammar|vocab)-[a-z0-9-]{1,50}
-    final out = StringBuffer();
-    for (final code in value.runes) {
-      if ((code >= 97 && code <= 122) || (code >= 48 && code <= 57)) {
-        out.writeCharCode(code);
-      } else if (code >= 65 && code <= 90) {
-        out.writeCharCode(code + 32);
-      } else if (_marks.contains(code)) {
-        continue;
-      } else {
-        out.write(_fold[code] ?? ' ');
-      }
-    }
-    return ' ${out.toString().trim().replaceAll(RegExp(r" +"), " ")} ';
-  }
-
-  TutorLocalSource? lookup(String text) {
-    if (text.trim().isEmpty || text.trim().length > 2000) return null;
-    final query = _normalize(text);
-    bool matches(List<String> phrases) => phrases.any(query.contains);
-    final learningIntent = matches(_intent);
-    TutorLocalSource? selected;
-    for (final rule in _rules) {
-      if (matches(rule.aliases) ||
-          matches(rule.strong) ||
-          (learningIntent &&
-              (matches(rule.examples) ||
-                  (rule.source.id == _conditionalId &&
-                      _conditionalTerms.every(query.contains))))) {
-        // No arbitrary score or first-match winner when topics conflict.
-        if (selected != null) return null;
-        selected = rule.source;
-      }
-    }
-    return selected;
-  }
-}
-).hasMatch(id) ||
+          !RegExp(r'^sd-(grammar|vocab)-[a-z0-9-]{1,50}$').hasMatch(id) ||
           sections.length != 2 || sections.join(' ').length > 1000 ||
           (note['title'] as String).trim().isEmpty) {
         throw const FormatException('Invalid extension source boundary');
