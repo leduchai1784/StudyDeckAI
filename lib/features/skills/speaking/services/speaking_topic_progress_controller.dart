@@ -46,7 +46,7 @@ class SpeakingTopicProgressController extends ChangeNotifier {
       : SpeakingTopicProgressState.unknown;
 
   SpeakingTopicCompletion? topic(String id) =>
-      state == SpeakingTopicProgressState.ready ? _topics?[id] : null;
+      state == SpeakingTopicProgressState.ready ? (_topics?[id]) : null;
 
   Future<void> refresh() async {
     if (_disposed) return;
