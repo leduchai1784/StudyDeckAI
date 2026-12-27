@@ -8,6 +8,8 @@ on:
       - 'lib/core/storage/user_scope.dart'
       - 'lib/core/storage/scoped_temporary_files.dart'
       - 'test/features/speaking_recording_flow_test.dart'
+      - 'test/features/speaking_playback_transition_test.dart'
+      - 'test/unit/speaking_completion_store_test.dart'
       - 'test/features/speaking_cloud_screens_test.dart'
       - 'test/features/speaking_part23_catalog_test.dart'
       - 'test/features/speaking_practice_entry_owner_test.dart'
@@ -45,6 +47,8 @@ jobs:
         run: flutter test --no-pub test/features/speaking_cloud_screens_test.dart test/features/speaking_part23_catalog_test.dart
       - name: Verify Speaking first-entry and original owner across native routes
         run: flutter test --no-pub test/features/speaking_practice_entry_owner_test.dart
+      - name: Verify decoder retry, stale playback and owner-bound completion
+        run: flutter test --no-pub test/features/speaking_playback_transition_test.dart test/unit/speaking_completion_store_test.dart
       - name: Exercise actual widget with fake platform media and capture
         run: |
           export SPEAKING_CAPTURE_DIR="$RUNNER_TEMP/speaking-capture"
