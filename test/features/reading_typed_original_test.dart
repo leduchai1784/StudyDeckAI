@@ -153,7 +153,17 @@ void main() {
 
   Future<void> tap(WidgetTester tester, Finder target) async {
     await tester.ensureVisible(target);
-    await tester.tap(target);
+    // Render the actual scrolled position before pointer input. At 320 dp
+    // and enlarged text, a lower MC choice can be under the fixed footer
+    // until the scroll layout has painted.
+    await tester.pumpAndSettle();
+    if (target.hitTestable().evaluate().isEmpty) {
+      await Scrollable.ensureVisible(tester.element(target),
+          alignment: .5, duration: Duration.zero);
+      await tester.pumpAndSettle();
+    }
+    expect(target.hitTestable(), findsOneWidget);
+    await tester.tap(target.hitTestable());
     await tester.pumpAndSettle();
   }
 
