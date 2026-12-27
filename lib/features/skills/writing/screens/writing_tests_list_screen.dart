@@ -562,7 +562,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
             if (original)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Đề luyện tập do StudyDeck biên soạn · Số liệu minh họa'),
+                child: Text('Đề luyện tập do StudyDeck biên soạn · Dữ liệu minh họa'),
               ),
             if (preview)
               const Padding(

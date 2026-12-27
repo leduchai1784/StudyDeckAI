@@ -6,7 +6,10 @@ const model = 'deepseek-flash';
 // Only fixed, StudyDeck-authored questions reach the provider. A single
 // keyword hit on arbitrary input may show a related excerpt, but must
 // not send learner text or claim to answer the unseen portions of a query.
-const canonical = {
+type CanonicalQuestion = readonly [alias: string, question: string, expected: readonly number[]];
+// New original notes are retrieval-only until separately reviewed canonical
+// questions and section labels are approved. No dynamic learner text is sent.
+const canonical: Partial<Record<Note['id'], readonly CanonicalQuestion[]>> = {
   'sd-grammar-tense-01': [
     ['Phân biệt Present Perfect và Past Simple.', 'Compare Present Perfect and Past Simple.', [1, 2]],
     ['So sánh hiện tại hoàn thành với quá khứ đơn.', 'Compare Present Perfect and Past Simple.', [1, 2]],
@@ -39,7 +42,7 @@ const canonicalize = (text: string) => text.normalize('NFC')
   .trim().toLowerCase().replace(/[.?]$/, '').trim().replace(/\s+/g, ' ');
 
 export async function deepSeekExtract({ key, question, note, fetcher, signal, json }: Args) {
-  const matched = canonical[note.id].find(([alias]) =>
+  const matched = canonical[note.id]?.find(([alias]) =>
     canonicalize(alias) === canonicalize(question),
   );
   if (!key || !matched || signal.aborted) return undefined;

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
@@ -16,7 +18,7 @@ class WritingOriginalChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Đề luyện tập do StudyDeck biên soạn · Số liệu minh họa'),
+        const Text('Đề luyện tập do StudyDeck biên soạn · Dữ liệu minh họa'),
         const SizedBox(height: 8),
         Text(chart.title, style: text.titleSmall),
         const SizedBox(height: 4),
@@ -29,6 +31,8 @@ class WritingOriginalChart extends StatelessWidget {
               rows: table.rows,
             ),
           final WritingOriginalLineChart line => _WritingLineChart(chart: line),
+          final WritingOriginalPieChart pie => _WritingPieCharts(chart: pie),
+          final WritingOriginalMap map => _WritingMapView(chart: map),
         },
       ],
     );
@@ -318,4 +322,200 @@ class _WritingLinePainter extends CustomPainter {
       oldDelegate.gridColor != gridColor ||
       oldDelegate.seriesColors[0] != seriesColors[0] ||
       oldDelegate.seriesColors[1] != seriesColors[1];
+}
+
+class _WritingPieCharts extends StatelessWidget {
+  final WritingOriginalPieChart chart;
+
+  const _WritingPieCharts({required this.chart});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final sliceColors = [
+      colors.primary,
+      colors.tertiary,
+      colors.onSurfaceVariant,
+      colors.error,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Unit: ${chart.unit}', style: text.bodySmall),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < chart.periods.length; i++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(
+                    children: [
+                      Text(chart.periods[i], style: text.titleSmall),
+                      const SizedBox(height: 6),
+                      AspectRatio(
+                        aspectRatio: 1,
+                        child: ExcludeSemantics(
+                          child: CustomPaint(
+                            key: ValueKey('writing-pie-${chart.periods[i]}'),
+                            painter: _WritingPiePainter(
+                              values: chart.rows.map((row) => row.values[i]).toList(),
+                              sliceColors: sliceColors,
+                              separator: colors.surface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            for (var i = 0; i < chart.rows.length; i++)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.square, size: 12, color: sliceColors[i]),
+                  const SizedBox(width: 4),
+                  Text(chart.rows[i].label, style: text.labelMedium),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _WritingValueTable(
+          unit: chart.unit,
+          rowHeading: 'Category',
+          columns: chart.periods,
+          rows: chart.rows,
+        ),
+      ],
+    );
+  }
+}
+
+class _WritingPiePainter extends CustomPainter {
+  final List<int> values;
+  final List<Color> sliceColors;
+  final Color separator;
+
+  const _WritingPiePainter({
+    required this.values,
+    required this.sliceColors,
+    required this.separator,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final edge = math.min(size.width, size.height) - 2;
+    final bounds = Rect.fromCenter(
+        center: size.center(Offset.zero), width: edge, height: edge);
+    final total = values.fold<int>(0, (a, b) => a + b);
+    var start = -math.pi / 2;
+    for (var i = 0; i < values.length; i++) {
+      final sweep = math.pi * 2 * values[i] / total;
+      canvas.drawArc(bounds, start, sweep, true,
+          Paint()..color = sliceColors[i]);
+      canvas.drawArc(
+        bounds,
+        start,
+        sweep,
+        true,
+        Paint()
+          ..color = separator
+          ..strokeWidth = 1
+          ..style = PaintingStyle.stroke,
+      );
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WritingPiePainter oldDelegate) =>
+      !_sameList(oldDelegate.values, values) ||
+      !_sameList(oldDelegate.sliceColors, sliceColors) ||
+      oldDelegate.separator != separator;
+}
+
+bool _sameList<T>(List<T> a, List<T> b) =>
+    a.length == b.length &&
+    Iterable<int>.generate(a.length).every((i) => a[i] == b[i]);
+
+class _WritingMapView extends StatelessWidget {
+  final WritingOriginalMap chart;
+
+  const _WritingMapView({required this.chart});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final text = Theme.of(context).textTheme;
+    const northSouth = ['North', 'Centre', 'South'];
+    const westEast = ['west', 'centre', 'east'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('North ↑ · ${chart.unit}', style: text.bodySmall),
+        const SizedBox(height: 12),
+        for (final layout in chart.layouts) ...[
+          Text(layout.label, style: text.titleSmall),
+          const SizedBox(height: 6),
+          Table(
+            key: ValueKey('writing-map-${layout.label}'),
+            border: TableBorder.all(color: colors.outline),
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            children: [
+              TableRow(
+                decoration: BoxDecoration(color: colors.surfaceContainerHighest),
+                children: [
+                  for (final direction in ['West', 'Centre', 'East'])
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Text(direction,
+                          textAlign: TextAlign.center, style: text.labelSmall),
+                    ),
+                ],
+              ),
+              for (var y = 0; y < layout.rows.length; y++)
+                TableRow(children: [
+                  for (var x = 0; x < layout.rows[y].length; x++)
+                    Semantics(
+                      key: ValueKey('writing-map-${layout.label}-$y-$x'),
+                      label: '${layout.label}, ${northSouth[y]}-${westEast[x]}: '
+                          '${layout.rows[y][x]}',
+                      excludeSemantics: true,
+                      child: Container(
+                        constraints: BoxConstraints(
+                            minHeight: 60 * MediaQuery.textScalerOf(context).scale(1)),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(4),
+                        color: ['Path', 'Entrance'].contains(layout.rows[y][x])
+                            ? colors.primaryContainer
+                            : colors.surfaceContainerHigh,
+                        child: Text(
+                          layout.rows[y][x],
+                          textAlign: TextAlign.center,
+                          style: text.labelMedium?.copyWith(
+                            color: ['Path', 'Entrance'].contains(layout.rows[y][x])
+                                ? colors.onPrimaryContainer : colors.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
 }

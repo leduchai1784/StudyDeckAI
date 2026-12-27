@@ -86,9 +86,71 @@ const originalWritingTask1Line = WritingPrompt(
   ),
 );
 
+const originalWritingTask1Pie = WritingPrompt(
+  id: 'studydeck-original-task1-festival-budget-v1',
+  taskType: WritingTaskType.task1,
+  category: WritingCategory.pieChart,
+  categoryLabel: 'Pie Chart',
+  title: 'Local Arts Festival Budget',
+  promptText:
+      'The pie charts show how the budget of a fictional local arts festival '
+      'was distributed among four categories in 2022 and 2025. Summarise '
+      'the information by selecting and reporting the main features, and '
+      'make comparisons where relevant.',
+  minWords: 150,
+  timeMinutes: 20,
+  targetBand: '',
+  sampleEssayBand8: '',
+  originalChart: WritingOriginalPieChart(
+    title: 'Festival budget by category',
+    unit: '% of total budget',
+    periods: ['2022', '2025'],
+    rows: [
+      WritingTableRow('Venue', [40, 30]),
+      WritingTableRow('Staff', [25, 35]),
+      WritingTableRow('Promotion', [20, 20]),
+      WritingTableRow('Equipment', [15, 15]),
+    ],
+  ),
+);
+
+const originalWritingTask1Map = WritingPrompt(
+  id: 'studydeck-original-task1-garden-layout-v1',
+  taskType: WritingTaskType.task1,
+  category: WritingCategory.map,
+  categoryLabel: 'Map',
+  title: 'Community Garden Layout',
+  promptText:
+      'The two maps show the layout of a fictional community garden in '
+      '2005 and 2025. Summarise the information by selecting and reporting '
+      'the main features, and make comparisons where relevant.',
+  minWords: 150,
+  timeMinutes: 20,
+  targetBand: '',
+  sampleEssayBand8: '',
+  originalChart: WritingOriginalMap(
+    title: 'Community garden',
+    unit: 'schematic maps, not to scale',
+    layouts: [
+      WritingMapLayout('2005', [
+        ['Orchard', 'Pond', 'Lawn'],
+        ['Flower beds', 'Path', 'Lawn'],
+        ['Parking', 'Entrance', 'Storage'],
+      ]),
+      WritingMapLayout('2025', [
+        ['Play area', 'Pond', 'Café'],
+        ['Flower beds', 'Path', 'Picnic area'],
+        ['Parking', 'Entrance', 'Cycle rack'],
+      ]),
+    ],
+  ),
+);
+
 /// Stable identities and a separate source from the downloaded catalogue.
 const originalWritingTask1Prompts = [
   originalWritingTask1,
   originalWritingTask1Table,
   originalWritingTask1Line,
+  originalWritingTask1Pie,
+  originalWritingTask1Map,
 ];

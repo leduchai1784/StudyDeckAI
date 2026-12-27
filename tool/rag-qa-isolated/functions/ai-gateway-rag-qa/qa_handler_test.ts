@@ -193,7 +193,7 @@ Deno.test('provider failure or invalid selection retains only the related note w
 });
 
 Deno.test('no-hit and ambiguous topics give insufficient evidence without a provider call', async () => {
-  for (const question of ['Giải thích câu điều kiện loại ba.', 'Past Simple và borrow?']) {
+  for (const question of ['Giải thích câu bị động.', 'Past Simple và borrow?', 'Mạo từ cho danh từ không đếm được?']) {
     const f = fixture({ env: enabled, question });
     const { output } = await (await f.send()).json();
     check(output.grounding === 'insufficient_evidence' && output.citations.length === 0);
@@ -317,5 +317,25 @@ Deno.test('each of the three discoverable material prompts resolves to the revie
     check(output.text === 'Trích nguyên văn từ học liệu StudyDeck:\n\n' + excerpt);
     for (const fragment of expected) check(excerpt.includes(fragment));
     check(f.events.join() === 'auth,quota,DeepSeek mock');
+  }
+});
+
+Deno.test('expanded original notes are related excerpts only, never new paid provider prompts', async () => {
+  const samples = [
+    ['Danh từ không đếm được là gì?', 'sd-grammar-countable-01', 'a little water'],
+    ['Giải thích sự hòa hợp chủ ngữ và động từ.', 'sd-grammar-agreement-01', 'Does Linh check the schedule?'],
+    ['Phân biệt make và do.', 'sd-vocab-make-do-01', 'make a decision'],
+    ['Giải thích câu điều kiện loại ba.', 'sd-grammar-third-conditional-01', 'If Mai had set an alarm'],
+  ] as const;
+  for (const [question, sourceId, fragment] of samples) {
+    const f = fixture({ question, sourceId, env: productionEnabled, production: true });
+    const result = await f.send('rag_chat', 'https://studydeck-ai-omega.vercel.app');
+    check(result.status === 200);
+    const { output } = await result.json();
+    check(output.grounding === 'reference_used');
+    check(output.text.includes('không xác nhận toàn bộ câu hỏi'));
+    check(output.citations.length === 1 && output.citations[0].id === sourceId);
+    check(output.citations[0].revision === 1 && output.citations[0].excerpt.includes(fragment));
+    check(f.events.join() === 'auth,quota');
   }
 });
