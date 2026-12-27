@@ -172,10 +172,12 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
             ? const PracticeEvidence()
             : _ReadingFullEvidence(rows.first, rows.length);
       case RetainedSource.readingOriginal:
+      case RetainedSource.readingTypedOriginal:
       case RetainedSource.listeningOriginal:
       case RetainedSource.grammarOriginal:
         final section = switch (source) {
           RetainedSource.readingOriginal => OriginalPracticeSection.reading,
+          RetainedSource.readingTypedOriginal => OriginalPracticeSection.readingTyped,
           RetainedSource.listeningOriginal => OriginalPracticeSection.listening,
           RetainedSource.grammarOriginal => OriginalPracticeSection.grammar,
           _ => throw StateError('Not an original-practice source'),
@@ -274,6 +276,11 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
                 _retained[RetainedSource.readingOriginal],
                 'Đề 40 câu StudyDeck biên soạn · Kết quả lưu trên máy, không phải điểm IELTS.',
                 history: RetainedSource.readingOriginal),
+            const Divider(),
+            _row(context, 'Reading 15 câu StudyDeck',
+                _retained[RetainedSource.readingTypedOriginal],
+                'Đề 15 câu StudyDeck biên soạn · Tối đa 30 lượt lưu trên máy, không phải điểm IELTS.',
+                history: RetainedSource.readingTypedOriginal),
             const Divider(),
             _row(context, 'Listening tự luyện StudyDeck',
                 _retained[RetainedSource.listeningOriginal],

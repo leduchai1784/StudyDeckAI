@@ -20,7 +20,7 @@ enum RoadmapProgressUnit {
 
 enum RoadmapProgressState { measured, countOnly, notTracked, readFailed }
 
-enum OriginalPracticeSection { reading, listening, grammar }
+enum OriginalPracticeSection { reading, readingTyped, listening, grammar }
 
 /// Profile-only coverage from exact local activity receipts, without altering
 /// shared roadmap units or combining them with standard IELTS outcomes.
@@ -99,16 +99,18 @@ class CompletionProfileSnapshot {
     required this.speaking,
     required this.shadowing,
     required this.writing,
+    this.starter = const ProfileCoverageEvidence.notTracked(),
     this.forecast,
     this.roulette,
   });
-  final ProfileCoverageEvidence speaking, shadowing, writing;
+  final ProfileCoverageEvidence speaking, shadowing, writing, starter;
   final ProfileCoverageEvidence? forecast, roulette;
 
   Iterable<ProfileCoverageEvidence> get all => [
     speaking,
     shadowing,
     writing,
+    starter,
     if (forecast != null) forecast!,
     if (roulette != null) roulette!,
   ];

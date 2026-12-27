@@ -16,6 +16,7 @@ class CompletionProfileRepository {
     final speaking = await readSpeaking();
     final shadowing = await readShadowing();
     final writing = await readWriting();
+    final starter = await readStarter();
     lease.validate(writing: true);
     return CompletionProfileSnapshot(
       speaking: speaking.overall,
@@ -23,6 +24,7 @@ class CompletionProfileRepository {
       roulette: speaking.roulette,
       shadowing: shadowing,
       writing: writing,
+      starter: starter,
     );
   }
 
@@ -50,6 +52,24 @@ class CompletionProfileRepository {
         }
         return ProfileCoverageEvidence.count(
             currentIds.length, total: current.length);
+      });
+
+  Future<ProfileCoverageEvidence> readStarter() => _safe(() async {
+        final store = SpeakingCompletionStore(expectedLease: lease);
+        try {
+          final current = await store.readVerifiedStarterCoverage();
+          lease.validate(writing: true);
+          if (current != null) {
+            return ProfileCoverageEvidence.count(
+                current.completed, total: current.total);
+          }
+        } on UserScopeException {
+          rethrow;
+        } catch (_) {
+          // Do not infer a current denominator if manifest validation fails.
+        }
+        final historical = await store.readStarterCompletedPromptCount();
+        return ProfileCoverageEvidence.count(historical);
       });
 
   Future<ProfileCoverageEvidence> readShadowing() => _safe(() async {
