@@ -47,6 +47,7 @@ import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
 import '../../features/skills/listening/models/listening_test_model.dart';
 import '../../features/skills/reading/screens/cloud_reading_screen.dart';
+import '../../features/skills/reading/screens/reading_original_practice_screen.dart';
 import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
@@ -579,6 +580,21 @@ List<RouteBase> get userRoutes => [
         path: '/reading',
         builder: (context, state) => CloudReadingScreen(
             initialTestId: state.uri.queryParameters['test']),
+      ),
+      // Local, original practice only. A recommendation carries its
+      // captured owner lease through the route; a public deep link may start
+      // the independent practice with the current account (or as guest).
+      GoRoute(
+        path: '/reading/studydeck-practice',
+        redirect: (_, state) => state.extra == null || state.extra is UserLease
+            ? null : '/reading',
+        pageBuilder: (_, state) => _studyPage(
+          state,
+          ReadingOriginalPracticeScreen(
+            returnLabel: 'Quay lại',
+            ownerLease: state.extra as UserLease? ?? UserScope.instance.capture(),
+          ),
+        ),
       ),
       GoRoute(
         path: '/reading/practice',
