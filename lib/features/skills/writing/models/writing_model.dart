@@ -138,18 +138,103 @@ class WritingChartPoint {
   const WritingChartPoint(this.label, this.value);
 }
 
-class WritingOriginalBarChart {
+sealed class WritingOriginalVisual {
   final String title;
   final String unit;
+
+  const WritingOriginalVisual({required this.title, required this.unit});
+
+  String get reviewHint =>
+      'Tự kiểm tra: nêu xu hướng chính, so sánh các nhóm hoặc mốc thời gian '
+      'và dùng đúng số liệu.';
+}
+
+class WritingOriginalBarChart extends WritingOriginalVisual {
   final int maximum;
   final List<WritingChartPoint> points;
 
   const WritingOriginalBarChart({
-    required this.title,
-    required this.unit,
+    required super.title,
+    required super.unit,
     required this.maximum,
     required this.points,
   });
+}
+
+class WritingTableRow {
+  final String label;
+  final List<int> values;
+
+  const WritingTableRow(this.label, this.values);
+}
+
+class WritingOriginalTable extends WritingOriginalVisual {
+  final String rowHeading;
+  final List<String> columns;
+  final List<WritingTableRow> rows;
+
+  const WritingOriginalTable({
+    required super.title,
+    required super.unit,
+    required this.rowHeading,
+    required this.columns,
+    required this.rows,
+  });
+}
+
+class WritingLineSeries {
+  final String label;
+  final List<int> values;
+
+  const WritingLineSeries(this.label, this.values);
+}
+
+class WritingOriginalLineChart extends WritingOriginalVisual {
+  final int maximum;
+  final List<String> labels;
+  final List<WritingLineSeries> series;
+
+  const WritingOriginalLineChart({
+    required super.title,
+    required super.unit,
+    required this.maximum,
+    required this.labels,
+    required this.series,
+  });
+}
+
+class WritingOriginalPieChart extends WritingOriginalVisual {
+  final List<String> periods;
+  final List<WritingTableRow> rows;
+
+  const WritingOriginalPieChart({
+    required super.title,
+    required super.unit,
+    required this.periods,
+    required this.rows,
+  });
+}
+
+class WritingMapLayout {
+  final String label;
+  final List<List<String>> rows;
+
+  const WritingMapLayout(this.label, this.rows);
+}
+
+class WritingOriginalMap extends WritingOriginalVisual {
+  final List<WritingMapLayout> layouts;
+
+  const WritingOriginalMap({
+    required super.title,
+    required super.unit,
+    required this.layouts,
+  });
+
+  @override
+  String get reviewHint =>
+      'Tự kiểm tra: mô tả các thay đổi chính, vị trí và phần không đổi; '
+      'không suy diễn nguyên nhân ngoài bản đồ.';
 }
 
 class WritingPrompt {
@@ -161,7 +246,7 @@ class WritingPrompt {
   final String promptText;
   final String? imageUrl;
   // Only bundled, authored content can provide a verified visual here.
-  final WritingOriginalBarChart? originalChart;
+  final WritingOriginalVisual? originalChart;
 
   bool get isPreviewOnly =>
       taskType == WritingTaskType.task1 && originalChart == null;

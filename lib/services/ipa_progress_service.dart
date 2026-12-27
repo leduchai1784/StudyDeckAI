@@ -12,6 +12,27 @@ import 'ipa_scoring_fingerprint.dart';
 import 'listening_service.dart';
 import 'skill_evidence_service.dart';
 
+/// Local original attempts are coverage evidence, not a proficiency estimate.
+/// Keep unresolved completed identities separately; a stale finished attempt
+/// cannot settle whether a disputed current version has been completed.
+class IpaOriginalCoverageEvidence {
+  IpaOriginalCoverageEvidence._(
+      List<IpaPracticeAttempt> attempts, Set<String> uncertainPairIds)
+      : attempts = List.unmodifiable(attempts),
+        uncertainPairIds = Set.unmodifiable(uncertainPairIds);
+
+  final List<IpaPracticeAttempt> attempts;
+  final Set<String> uncertainPairIds;
+
+  int get historicalCount {
+    final completed = attempts.map((attempt) => attempt.categoryId).toSet();
+    if (uncertainPairIds.any((id) => !completed.contains(id))) {
+      throw const FormatException('Uncertain IPA completion');
+    }
+    return completed.length;
+  }
+}
+
 enum IpaSyncStatus { saved, pending, syncing, unavailable, error, conflict }
 
 class IpaRemoteRecord {
@@ -221,30 +242,32 @@ class IpaProgressService extends ChangeNotifier {
   /// Distinct pair IDs in retained, completed original attempts on this
   /// device. This is historical activity, not current catalogue coverage.
   /// A conflicting or malformed original cannot silently become a zero.
-  Future<int> readCompletedOriginalPairCount() async {
+  Future<int> readCompletedOriginalPairCount() async =>
+      (await readCompletedOriginalCoverageEvidence()).historicalCount;
+
+  /// Strict local history only: no refresh, merge, sync, or writes.
+  Future<IpaOriginalCoverageEvidence>
+      readCompletedOriginalCoverageEvidence() async {
     lease.validate(writing: true);
     final entries = await _storage.run(() async =>
         _readEntries(await _storage.open(), strictIdentity: true));
     lease.validate(writing: true);
-    final completed = _originalScores(entries.values)
-        .map((attempt) => attempt.categoryId)
-        .toSet();
+    final completed = _originalScores(entries.values);
+    final acceptedIds = completed.map((attempt) => attempt.id).toSet();
+    final uncertain = <String>{};
     for (final entry in entries.values) {
       final attempt = entry.attempt;
       if (attempt.categoryId.trim().isEmpty ||
           attempt.categoryId != attempt.categoryId.trim()) {
         throw const FormatException('Invalid IPA pair identity');
       }
-      // A fork/invalid date cannot establish whether this pair was finished.
-      // If another original already proves the same pair, deduplication means
-      // that the ambiguous attempt cannot alter its retained completion count.
       if (attempt.parentId == null &&
           attempt.completed &&
-          !completed.contains(attempt.categoryId)) {
-        throw const FormatException('Uncertain IPA completion');
+          !acceptedIds.contains(attempt.id)) {
+        uncertain.add(attempt.categoryId);
       }
     }
-    return completed.length;
+    return IpaOriginalCoverageEvidence._(completed, uncertain);
   }
 
   static ({DateTime completedAt, int correct, int total}) _score(

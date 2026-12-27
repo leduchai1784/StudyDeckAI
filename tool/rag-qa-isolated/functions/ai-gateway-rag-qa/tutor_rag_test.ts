@@ -104,14 +104,14 @@ function assert(value: unknown, message: string): asserts value {
 }
 
 function source(question: string) {
-  return retrieveTutorNote(question)?.id ?? null;
+  return retrieveTutorNote(question, 'v1')?.id ?? null;
 }
 
 Deno.test('authored lexical retrieval cases match exact source or abstain', () => {
   assert(authoredCases.length === 61, 'development fixture count');
-  const corpus = tutorCorpusSnapshot();
+  const corpus = tutorCorpusSnapshot('v1');
   for (const [kind, question, expected] of authoredCases) {
-    const note = retrieveTutorNote(question);
+    const note = retrieveTutorNote(question, 'v1');
     assert((note?.id ?? null) === expected, `${kind}: ${question}`);
     if (!note) continue;
     const original = corpus.find(value => value.id === expected);
@@ -149,7 +149,7 @@ Deno.test('lexical paraphrases never send learner text or expand canonical provi
   let resolved = 0;
   for (const [kind, question] of [...authoredCases, ...variantCases]) {
     if (kind !== 'paraphrase') continue;
-    const note = retrieveTutorNote(question);
+    const note = retrieveTutorNote(question, 'v1');
     if (!note) continue;
     resolved++;
     const result = await deepSeekExtract({

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../app/routes/study_time_tracking.dart';
+import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../services/listening_service.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -8,9 +10,13 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import '../models/listening_test_model.dart';
 import 'cambridge_tests_list_screen.dart';
+import 'listening_test_screen.dart';
 
 class ListeningHubScreen extends StatefulWidget {
-  const ListeningHubScreen({super.key});
+  const ListeningHubScreen({super.key, this.originalSpeechFactory});
+
+  /// Injectable media boundary used for deterministic widget checks.
+  final ListeningReferenceSpeech Function()? originalSpeechFactory;
 
   @override
   State<ListeningHubScreen> createState() => _ListeningHubScreenState();
@@ -85,11 +91,34 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
     }
   }
 
+  Future<void> _openOriginal() async {
+    if (_openingVolume) return;
+    _openingVolume = true;
+    FocusScope.of(context).unfocus();
+    final lease = UserScope.instance.capture();
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: activeStudyRouteSettings,
+        builder: (_) => ListeningTestScreen.original(
+          launchLease: lease,
+          speechFactory: widget.originalSpeechFactory,
+        ),
+      ));
+    } finally {
+      _openingVolume = false;
+    }
+  }
+
+  bool get _matchesOriginal {
+    final query = _search.text.trim().toLowerCase();
+    return query.isEmpty ||
+        'luyện nghe studydeck 40 câu bản đọc máy'.contains(query);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // This catalog exposes Cambridge book groups only. Other stored Listening
-    // records, existing suggestion routes and the learner's voice preference
-    // are unchanged.
+    // Keep original machine-read practice visibly distinct from Cambridge
+    // book groups and never substitute it for any stored exam.
     final cambridgeVolumes = <int, List<ListeningTest>>{};
     for (final test in _allTests) {
       int? volume = test.bookSeries;
@@ -140,6 +169,17 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (_matchesOriginal) ...[
+                  HubTile(
+                    key: const ValueKey('listening-studydeck-original'),
+                    icon: Icons.headphones_rounded,
+                    title: 'Luyện nghe StudyDeck',
+                    description: '4 Part · 40 câu có chấm · Bản đọc máy',
+                    tint: LearnHub.sky,
+                    onTap: _openOriginal,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 Text('Đề thi Cambridge',
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 12),

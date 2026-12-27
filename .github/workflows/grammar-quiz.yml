@@ -42,9 +42,27 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze Grammar code and tests
-        run: flutter analyze --no-pub lib/features/grammar lib/services/grammar_nouns_assessment_service.dart lib/services/grammar_remaining_assessment_service.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
+        run: flutter analyze --no-pub lib/features/grammar lib/services/grammar_nouns_assessment_service.dart lib/services/grammar_remaining_assessment_service.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart lib/services/grammar_original_receipts.dart test/features/grammar_original_practice_test.dart
       - name: Test Grammar Quiz with mocked catalog
         run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
+      - name: Test original section practice with fixture screenshots
+        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_original_practice_test.dart
+      - name: Verify original Grammar fixture screenshots
+        run: |
+          for width in 320 390; do
+            for theme in light dark; do
+              for frame in question result review; do
+                test -s "/tmp/studydeck-grammar-original/$width-$theme-$frame.png"
+              done
+            done
+          done
+      - name: Upload original Grammar fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: grammar-original-fixture-${{ github.event.pull_request.head.sha }}
+          path: /tmp/studydeck-grammar-original/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Test Grammar Quiz in local-catalog mode
         run: flutter test --no-pub --dart-define=USE_CLOUD_CATALOG=false test/features/grammar_exercise_flow_test.dart test/features/grammar_catalog_flow_test.dart
       - name: Test exact and legacy Grammar viewport consistency

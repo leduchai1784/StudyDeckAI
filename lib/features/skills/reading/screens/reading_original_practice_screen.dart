@@ -1,5 +1,6 @@
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/storage/user_scope.dart';
+import '../../../../services/reading_original_receipts.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/responsive/responsive_builder.dart';
@@ -13,10 +14,12 @@ class ReadingOriginalPracticeScreen extends StatefulWidget {
     super.key,
     this.returnLabel = 'Về danh sách Reading',
     this.ownerLease,
+    this.extended = false,
   });
 
   final String returnLabel;
   final UserLease? ownerLease;
+  final bool extended;
 
   @override
   State<ReadingOriginalPracticeScreen> createState() =>
@@ -31,7 +34,14 @@ class _ReadingOriginalPracticeScreenState
   bool _submitting = false;
   final _viewOffsets = <String, double>{};
   var _scroll = ScrollController(keepScrollOffset: false);
-  String get _viewIdentity => _questionsOpen ? 'question-$_question' : 'passage';
+  List<ReadingOriginalQuestion> get _items => widget.extended
+      ? ReadingOriginalExtended.questions : ReadingOriginalPractice.questions;
+  int get _part => _items[_question].part;
+  late final ReadingOriginalReceipts? _receipts =
+      widget.extended && widget.ownerLease?.owner != null
+          ? ReadingOriginalReceipts(scope: widget.ownerLease!.scope) : null;
+  String get _viewIdentity => _questionsOpen
+      ? 'question-$_question' : 'passage-$_part';
 
   @override
   void dispose() {
@@ -40,7 +50,7 @@ class _ReadingOriginalPracticeScreenState
   }
 
   void _switchView({required bool questions, required int index}) {
-    if (_questionsOpen == questions && _question == index) return;
+    if (_submitting || (_questionsOpen == questions && _question == index)) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final previous = _scroll;
     if (previous.hasClients) _viewOffsets[_viewIdentity] = previous.offset;
@@ -59,16 +69,35 @@ class _ReadingOriginalPracticeScreenState
 
   void _selectQuestion(int index) => _switchView(questions: true, index: index);
 
+  Widget _guardOverlay(BuildContext context, WidgetBuilder current,
+      WidgetBuilder expired) {
+    final lease = widget.ownerLease;
+    if (lease == null) return current(context);
+    return ListenableBuilder(
+      listenable: lease.scope,
+      builder: (context, _) =>
+          lease.isCurrent ? current(context) : expired(context),
+    );
+  }
+
+  Widget _expiredDialog(BuildContext context) => AlertDialog(
+    title: const Text('Phiên học đã đổi tài khoản.'),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context),
+          child: const Text('Đóng')),
+    ],
+  );
+
   Future<void> _submit() async {
     if (_submitting || widget.ownerLease?.isCurrent == false) return;
     _submitting = true;
     var openedSummary = false;
     try {
-      final blank = ReadingOriginalPractice.questions.length - _answers.length;
+      final blank = _items.length - _answers.length;
       if (blank > 0) {
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => _guardOverlay(context, (context) => AlertDialog(
             title: const Text('Nộp bài đọc?'),
             content: Text('Còn $blank câu bỏ trống.'),
             actions: [
@@ -81,7 +110,7 @@ class _ReadingOriginalPracticeScreenState
                 child: const Text('Nộp bài'),
               ),
             ],
-          ),
+          ), _expiredDialog),
         );
         if (confirmed != true) return;
       }
@@ -89,6 +118,24 @@ class _ReadingOriginalPracticeScreenState
       final answers = Map<int, int>.unmodifiable(_answers);
       final returnLabel = widget.returnLabel;
       final ownerLease = widget.ownerLease;
+      final extended = widget.extended;
+      final receipts = _receipts;
+      ReadingOriginalReceipt? receipt;
+      var saved = false;
+      if (receipts != null) {
+        receipt = ReadingOriginalReceipt.fromAnswers(
+          attemptId: ReadingOriginalReceipt.newAttemptId(),
+          receivedAt: DateTime.now(),
+          answers: answers,
+        );
+        try {
+          await receipts.record(receipt);
+          saved = true;
+        } catch (_) {
+          // The exact answers stay frozen; retry this same receipt from summary.
+        }
+      }
+      if (!mounted || ownerLease?.isCurrent == false) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
           // The score overview is not an activity. The summary screen
@@ -97,6 +144,10 @@ class _ReadingOriginalPracticeScreenState
             answers: answers,
             returnLabel: returnLabel,
             ownerLease: ownerLease,
+            extended: extended,
+            receipt: receipt,
+            receipts: receipts,
+            saved: saved,
           ),
         ),
       );
@@ -110,10 +161,11 @@ class _ReadingOriginalPracticeScreenState
   Widget build(BuildContext context) => _PracticeLeaseBoundary(
         lease: widget.ownerLease,
         builder: _buildPractice,
+        title: widget.extended ? 'Luyện đọc 40 câu' : 'Thử thách hôm nay',
       );
 
   Widget _buildPractice(BuildContext context) {
-    final total = ReadingOriginalPractice.questions.length;
+    final total = _items.length;
     return Scaffold(
       bottomNavigationBar: _questionsOpen ? _questionActions(total, _question) :
           SafeArea(top: false, child: Padding(
@@ -122,7 +174,7 @@ class _ReadingOriginalPracticeScreenState
                 onPressed: () => _selectTab(true)),
           )),
       appBar: AppBar(
-        title: const Text('Luyện đọc có chấm'),
+        title: Text(widget.extended ? 'Luyện đọc 40 câu' : 'Luyện đọc có chấm'),
         leading: const AppBackButton(),
       ),
       body: FocusTraversalGroup(
@@ -148,6 +200,13 @@ class _ReadingOriginalPracticeScreenState
                     Text(_questionsOpen ?
                         'Câu ${_question + 1}/$total • Đã trả lời ${_answers.length}/$total' :
                         'Đã trả lời ${_answers.length}/$total'),
+                    if (widget.extended)
+                      TextButton.icon(
+                        key: const ValueKey('reading-original-jump'),
+                        onPressed: _submitting ? null : _jump,
+                        icon: const Icon(Icons.grid_view_rounded),
+                        label: Text('Phần ${_part + 1}/3 • Chọn câu'),
+                      ),
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
                       value: _answers.length / total,
@@ -193,10 +252,12 @@ class _ReadingOriginalPracticeScreenState
         children: [
           _OriginalPanel(
             children: [
-              Text(ReadingOriginalPractice.title,
+              Text(widget.extended ? ReadingOriginalExtended.titles[_part] : ReadingOriginalPractice.title,
                   style: Theme.of(context).textTheme.headlineSmall),
               const Text('Bài luyện StudyDeck • Không phải đề IELTS'),
-              for (final paragraph in ReadingOriginalPractice.paragraphs)
+              for (final paragraph in (widget.extended
+                  ? ReadingOriginalExtended.passages[_part]
+                  : ReadingOriginalPractice.paragraphs))
                 SelectableText(paragraph),
             ],
           ),
@@ -206,7 +267,7 @@ class _ReadingOriginalPracticeScreenState
 
   Widget _questions(BuildContext context) {
     final index = _question;
-    final question = ReadingOriginalPractice.questions[index];
+    final question = _items[index];
     return ListView(
       // Preserve question scroll when switching to the passage and back.
       key: ValueKey('reading-original-question-$index'),
@@ -217,9 +278,9 @@ class _ReadingOriginalPracticeScreenState
 
         _OriginalPanel(
           children: [
-            Text(index < 3
-                ? 'Chọn một đáp án.'
-                : 'Chọn theo thông tin có trong bài đọc.'),
+            Text(question.fact
+                ? 'Chọn theo thông tin có trong bài đọc.'
+                : 'Chọn một đáp án.'),
             Text(question.text, style: Theme.of(context).textTheme.titleMedium),
             for (var i = 0; i < question.options.length; i++)
               SizedBox(
@@ -252,6 +313,70 @@ class _ReadingOriginalPracticeScreenState
         ),
       ],
     );
+  }
+
+  Future<void> _jump() async {
+    if (_submitting || widget.ownerLease?.isCurrent == false) return;
+    final index = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _guardOverlay(context, (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .70),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text('Chọn câu hỏi'),
+                trailing: IconButton(
+                  tooltip: 'Đóng',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              Flexible(child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  for (var part = 0; part < 3; part++) ...[
+                    Text('Phần ${part + 1}'),
+                    Wrap(spacing: 8, children: [
+                      for (var i = 0; i < _items.length; i++)
+                        if (_items[i].part == part)
+                          ChoiceChip(
+                            key: ValueKey('reading-original-jump-$i'),
+                            label: Text(
+                              '${i + 1}${_answers.containsKey(i) ? " ✓" : ""}',
+                            ),
+                            selected: i == _question,
+                            selectedColor: LearnHub.sky,
+                            labelStyle: i == _question
+                                ? const TextStyle(color: LearnHub.ink) : null,
+                            onSelected: (_) => Navigator.pop(context, i),
+                          ),
+                    ]),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              )),
+            ],
+          ),
+        ),
+      ), (context) => SafeArea(
+        child: ListTile(
+          title: const Text('Phiên học đã đổi tài khoản.'),
+          trailing: IconButton(
+            tooltip: 'Đóng',
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+      )),
+    );
+    if (index != null && mounted && !_submitting &&
+        widget.ownerLease?.isCurrent != false) {
+      _selectQuestion(index);
+    }
   }
 
   // Taps before the next frame must target the same adjacent question.
@@ -296,11 +421,18 @@ class _ReadingOriginalSummary extends StatefulWidget {
     required this.answers,
     required this.returnLabel,
     this.ownerLease,
+    required this.extended,
+    this.receipt,
+    this.receipts,
+    required this.saved,
   });
 
   final Map<int, int> answers;
   final String returnLabel;
   final UserLease? ownerLease;
+  final bool extended, saved;
+  final ReadingOriginalReceipt? receipt;
+  final ReadingOriginalReceipts? receipts;
 
   @override
   State<_ReadingOriginalSummary> createState() => _ReadingOriginalSummaryState();
@@ -309,7 +441,23 @@ class _ReadingOriginalSummary extends StatefulWidget {
 enum _OriginalReviewFilter { all, incorrect, blank }
 
 class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
-  static const _questions = ReadingOriginalPractice.questions;
+  List<ReadingOriginalQuestion> get _questions => widget.extended
+      ? ReadingOriginalExtended.questions : ReadingOriginalPractice.questions;
+  late bool _saved = widget.saved;
+  bool _saving = false;
+
+  Future<void> _retrySave() async {
+    if (_saving || _saved || !_current || widget.receipt == null) return;
+    setState(() => _saving = true);
+    try {
+      await widget.receipts!.record(widget.receipt!);
+      if (mounted && _current) setState(() => _saved = true);
+    } catch (_) {
+      // A failed device-local save is not a completed history entry.
+    } finally {
+      if (mounted && _current) setState(() => _saving = false);
+    }
+  }
   var _filter = _OriginalReviewFilter.all;
   int? _reviewIndex;
   bool _showPassage = false;
@@ -332,7 +480,8 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
 
   @override
   Widget build(BuildContext context) => _PracticeLeaseBoundary(
-      lease: widget.ownerLease, builder: _buildSummary);
+      lease: widget.ownerLease, builder: _buildSummary,
+      title: widget.extended ? 'Luyện đọc 40 câu' : 'Thử thách hôm nay');
 
   void _openReview(int index, {_OriginalReviewFilter? filter}) {
     if (!_current) return;
@@ -375,6 +524,7 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
         builder: (_) => ReadingOriginalPracticeScreen(
           returnLabel: widget.returnLabel,
           ownerLease: widget.ownerLease,
+          extended: widget.extended,
         ),
       ),
     );
@@ -412,7 +562,7 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
           body: ResponsiveContent(
             reading: true,
             child: question == null ? _summary(context) :
-                _showPassage ? _passage(context) : _reviewPage(context, question),
+                _showPassage ? _passage(context, question) : _reviewPage(context, question),
           ),
         ),
       ),
@@ -425,7 +575,7 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
       key: const PageStorageKey('reading-original-summary'),
       padding: const EdgeInsets.all(12),
       children: [
-        const Text('Bài luyện StudyDeck • 6 câu'),
+        Text('Bài luyện StudyDeck • ${_questions.length} câu'),
         const SizedBox(height: 8),
         _OriginalPanel(children: [
           Wrap(
@@ -454,8 +604,22 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
                 style: TextStyle(color: colors.onSurfaceVariant)),
           ])),
           Text('Đã trả lời ${widget.answers.length}/${_questions.length}'),
-          const Text('Kết quả luyện tập, không quy đổi điểm IELTS. '
-              'Lượt này không lưu vào tiến độ.'),
+          if (widget.extended) ...[
+            const Text('Kết quả luyện tập, không quy đổi điểm IELTS.'),
+            if (widget.receipt == null)
+              const Text('Lượt này không lưu vào tiến độ.')
+            else if (_saved)
+              const Text('Đã lưu kết quả luyện tập trên thiết bị này.')
+            else ...[
+              const Text('Chưa lưu được kết quả luyện tập trên thiết bị.'),
+              TextButton(
+                onPressed: _saving ? null : _retrySave,
+                child: Text(_saving ? 'Đang lưu…' : 'Thử lưu lại'),
+              ),
+            ],
+          ] else
+            const Text('Kết quả luyện tập, không quy đổi điểm IELTS. '
+                'Lượt này không lưu vào tiến độ.'),
         ]),
         const SizedBox(height: 8),
         Wrap(
@@ -511,13 +675,15 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
     );
   }
 
-  Widget _passage(BuildContext context) => ListView(
+  Widget _passage(BuildContext context, int index) => ListView(
     padding: const EdgeInsets.all(12),
     children: [
       _OriginalPanel(children: [
-        Text(ReadingOriginalPractice.title,
+        Text(widget.extended ? ReadingOriginalExtended.titles[_questions[index].part] : ReadingOriginalPractice.title,
             style: Theme.of(context).textTheme.titleLarge),
-        for (final paragraph in ReadingOriginalPractice.paragraphs)
+        for (final paragraph in (widget.extended
+            ? ReadingOriginalExtended.passages[_questions[index].part]
+            : ReadingOriginalPractice.paragraphs))
           SelectableText(paragraph),
       ]),
       SecondaryButton(label: 'Về câu đang ôn', onPressed: _back),
@@ -598,10 +764,12 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
 /// opened it. Keep the guard through route replacement and retries. Existing
 /// standalone catalog entry is unchanged when no lease is supplied.
 class _PracticeLeaseBoundary extends StatelessWidget {
-  const _PracticeLeaseBoundary({required this.lease, required this.builder});
+  const _PracticeLeaseBoundary({required this.lease, required this.builder,
+      required this.title});
 
   final UserLease? lease;
   final WidgetBuilder builder;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -616,7 +784,7 @@ class _PracticeLeaseBoundary extends StatelessWidget {
               child: Scaffold(
                 appBar: AppBar(
                   leading: const AppBackButton(),
-                  title: const Text('Thử thách hôm nay'),
+                  title: Text(title),
                 ),
                 body: const Center(
                   child: Padding(

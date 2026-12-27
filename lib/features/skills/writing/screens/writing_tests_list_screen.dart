@@ -562,13 +562,13 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
             if (original)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: Text('Đề luyện tập do StudyDeck biên soạn · Số liệu minh họa'),
+                child: Text('Đề luyện tập do StudyDeck biên soạn · Dữ liệu minh họa'),
               ),
             if (preview)
               const Padding(
                   padding: EdgeInsets.only(top: 8),
                   child: Text(
-                      'Đề chưa có hình biểu đồ/bản đồ · Chỉ xem trước.')),
+                      'Đề chưa có hình biểu đồ/bản đồ đã xác minh · Chỉ xem trước.')),
             if (hasDraft)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

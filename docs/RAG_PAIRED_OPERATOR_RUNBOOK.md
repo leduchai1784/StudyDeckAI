@@ -1,6 +1,6 @@
 # Fixed paired RAG evaluation — operator-only runbook
 
-**No live provider call or deployment has been executed here.** The fixture is pinned to the #102 hashes and existing three StudyDeck original notes. The executable is a local one-run command, not an Edge Function/HTTP service or new production route.
+**No live provider call or deployment has been executed here.** The fixture is pinned to the #102 hashes and the complete frozen three-note V1 StudyDeck corpus. Runtime corpus V2 adds four retrieval-only original notes; their separate manifest and technical tests are in [RAG_CORPUS_V2.md](RAG_CORPUS_V2.md). The paired operator explicitly selects V1 and neither the fixture nor pinned V1 hash is changed; V2 is not an expanded provider-evaluation budget. The executable is a local one-run command, not an Edge Function/HTTP service or new production route.
 
 ## Dry-run, always safe
 
