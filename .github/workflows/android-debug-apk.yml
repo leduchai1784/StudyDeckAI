@@ -46,8 +46,25 @@ jobs:
           flutter --version
           flutter config --jdk-dir "$JAVA_HOME"
           flutter pub get --enforce-lockfile
+      - name: Exercise reminder platform contract and settings route
+        run: |
+          flutter test --no-pub test/services/study_reminder_service_test.dart test/features/study_reminder_screen_test.dart test/features/study_reminder_route_test.dart
       - name: Build debug APK without release credentials
         run: flutter build apk --debug --no-pub
+      - name: Test native reminder timing (no notification delivery)
+        working-directory: android
+        run: |
+          ./gradlew :app:testDebugUnitTest --no-daemon
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          report = Path("../build/app/test-results/testDebugUnitTest/TEST-com.example.studydeck_ai.ReminderClockTest.xml")
+          root = ElementTree.parse(report).getroot()
+          count = int(root.attrib["tests"])
+          assert count == 7, f"Expected 7 native reminder tests, got {count}"
+          assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
+          print(f"Study reminder Kotlin: {count} passed")
+          PY
       - name: Verify and record build artifact
         shell: bash
         run: |
