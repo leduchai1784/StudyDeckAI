@@ -9,6 +9,7 @@ import 'package:studydeck_ai/services/tts_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Object? languageAvailable = true;
+  Object? languageSelected = 1;
   Object? completionEnabled = 1;
   Object? speakResult = 1;
   Completer<Object?>? stalled;
@@ -17,6 +18,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     languageAvailable = true;
+    languageSelected = 1;
     completionEnabled = 1;
     speakResult = 1;
     stalled = null;
@@ -27,6 +29,7 @@ void main() {
             (call) async {
       calls.add(call);
       if (call.method == 'isLanguageAvailable') return languageAvailable;
+      if (call.method == 'setLanguage') return languageSelected;
       if (call.method == 'awaitSpeakCompletion') return completionEnabled;
       if (call.method == 'setSpeechRate' && stalledRate != null) {
         return stalledRate!.future;
@@ -169,5 +172,51 @@ void main() {
     await pending;
     expect(calls.where((call) => call.method == 'speak'), isEmpty);
   });
+
+  test('Android checked playback rejects missing voice availability before speak',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    languageAvailable = null;
+    await expectLater(
+        TtsService().speakAndWait('wet'),
+        throwsA(isA<TtsPlaybackException>()
+            .having((e) => e.message, 'message', contains('chưa có giọng'))));
+    expect(calls.where((call) => call.method == 'speak'), isEmpty);
+  }, skip: kIsWeb);
+
+  test('Android checked playback rejects unsuccessful locale selection before speak',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final rejected in [0, null]) {
+      languageSelected = rejected;
+      await expectLater(
+          TtsService().speakAndWait('wet'),
+          throwsA(isA<TtsPlaybackException>()));
+      expect(calls.where((call) => call.method == 'speak'), isEmpty);
+    }
+    languageSelected = 1;
+    await TtsService().speakAndWait('wet');
+    expect(calls.where((call) => call.method == 'speak'), hasLength(1));
+  }, skip: kIsWeb);
+
+  test('Android checked playback rejects absent completion acknowledgement',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final rejected in [null, 0]) {
+      completionEnabled = rejected;
+      // A plugin without await-completion may still return success(1) just
+      // after dispatch; this is not evidence that the learner heard a word.
+      await expectLater(
+          TtsService().speakAndWait('wet'),
+          throwsA(isA<TtsPlaybackException>()));
+      expect(calls.where((call) => call.method == 'speak'), isEmpty);
+    }
+    completionEnabled = 1;
+    await TtsService().speakAndWait('wet');
+    expect(calls.where((call) => call.method == 'speak'), hasLength(1));
+  }, skip: kIsWeb);
 
 }
