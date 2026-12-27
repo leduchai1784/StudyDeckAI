@@ -28,7 +28,17 @@ test -x "$sdkmanager_path"
 test -x "$avdmanager_path"
 test -x "$ANDROID_HOME/platform-tools/adb"
 "$sdkmanager_path" --install emulator "$image"
-echo no | "$avdmanager_path" create avd --force --name studydeck_smoke --package "$image"
+# The hosted runner's AVD manager and emulator used different default homes.
+# Pin both to one fresh absolute directory and verify the descriptor is visible.
+export ANDROID_AVD_HOME="$(mktemp -d "${RUNNER_TEMP:-/tmp}/studydeck-avd.XXXXXX")"
+export ANDROID_USER_HOME="$ANDROID_AVD_HOME/user"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+mkdir -p "$ANDROID_USER_HOME"
+echo no | "$avdmanager_path" create avd --force --name studydeck_smoke --package "$image" -p "$ANDROID_AVD_HOME/studydeck_smoke.avd"
+"$avdmanager_path" list avd | tee "$output/avd-list.txt"
+test -s "$ANDROID_AVD_HOME/studydeck_smoke.ini"
+"$ANDROID_HOME/emulator/emulator" -list-avds | tee "$output/emulator-avds.txt"
+grep -Fxq studydeck_smoke "$output/emulator-avds.txt"
 "$ANDROID_HOME/emulator/emulator" -avd studydeck_smoke -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect >"$output/emulator.log" 2>&1 &
 emulator_pid=$!
 export ANDROID_SERIAL=emulator-5554
@@ -37,12 +47,16 @@ cleanup() {
   kill "$emulator_pid" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-timeout 180 adb wait-for-device
-for attempt in $(seq 1 90); do
-  if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then
+# Detect a dead emulator immediately instead of waiting for ADB until timeout.
+for attempt in $(seq 1 180); do
+  if ! kill -0 "$emulator_pid" 2>/dev/null; then
+    cat "$output/emulator.log" >&2
+    exit 1
+  fi
+  if [[ "$(adb get-state 2>/dev/null || true)" == device &&
+        "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
     break
   fi
-  kill -0 "$emulator_pid"
   sleep 2
 done
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
