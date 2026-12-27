@@ -41,6 +41,8 @@ void main() {
     );
     expect(receipt.correct, 40);
     expect(receipt.blank, 0);
+    final tampered = receipt.toJson()..['contentFingerprint'] = 'invalid';
+    expect(() => ReadingOriginalReceipt.fromJson(tampered), throwsFormatException);
     expect(ReadingOriginalPractice.questions.length, 6);
   });
 
@@ -116,7 +118,7 @@ void main() {
         Future<void> visibleTap(Finder finder) async {
           await tester.scrollUntilVisible(finder, 140,
             scrollable: find.descendant(
-              of: find.byType(ListView), matching: find.byType(Scrollable)).last);
+              of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
           await tester.pumpAndSettle();
           await tap(finder.hitTestable());
         }

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
+
 import '../core/storage/user_scope.dart';
 import '../core/storage/user_scoped_storage.dart';
 import '../features/skills/reading/data/reading_original_practice.dart';
@@ -9,7 +11,7 @@ import '../features/skills/reading/data/reading_original_practice.dart';
 /// Cambridge/IELTS score, cloud assessment, or certified proficiency result.
 class ReadingOriginalReceipt {
   ReadingOriginalReceipt._(this.attemptId, this.receivedAt,
-      Map<int, int> answers)
+      this.contentFingerprint, Map<int, int> answers)
       : answers = Map.unmodifiable(answers);
 
   static const testId = 'studydeck-reading-extended-v1';
@@ -17,6 +19,7 @@ class ReadingOriginalReceipt {
   static final _validId = RegExp(r'^[0-9a-f]{32}$');
   final String attemptId;
   final DateTime receivedAt;
+  final String contentFingerprint;
   final Map<int, int> answers;
 
   int get total => ReadingOriginalExtended.questions.length;
@@ -51,12 +54,19 @@ class ReadingOriginalReceipt {
         throw const FormatException('Invalid original Reading answer');
       }
     }
-    return ReadingOriginalReceipt._(attemptId, receivedAt.toUtc(), answers);
+    final fingerprint = sha256.convert(utf8.encode(jsonEncode([
+      ReadingOriginalExtended.titles,
+      ReadingOriginalExtended.passages,
+      for (final q in questions)
+        [q.part, q.text, q.options, q.correct, q.explanation, q.fact],
+    ]))).toString();
+    return ReadingOriginalReceipt._(attemptId, receivedAt.toUtc(), fingerprint, answers);
   }
 
   Map<String, Object> toJson() => {
     'testId': testId,
     'origin': origin,
+    'contentFingerprint': contentFingerprint,
     'attemptId': attemptId,
     'receivedAt': receivedAt.toIso8601String(),
     'answers': {
@@ -67,7 +77,8 @@ class ReadingOriginalReceipt {
   factory ReadingOriginalReceipt.fromJson(Object? raw) {
     const invalid = FormatException('Invalid original Reading receipt');
     if (raw is! Map ||
-        raw.length != 5 ||
+        raw.length != 6 ||
+        raw['contentFingerprint'] is! String ||
         raw['testId'] != testId ||
         raw['origin'] != origin ||
         raw['attemptId'] is! String ||
@@ -90,11 +101,13 @@ class ReadingOriginalReceipt {
       }
       answers[number] = entry.value as int;
     }
-    return ReadingOriginalReceipt.fromAnswers(
+    final receipt = ReadingOriginalReceipt.fromAnswers(
       attemptId: raw['attemptId'] as String,
       receivedAt: time,
       answers: answers,
     );
+    if (receipt.contentFingerprint != raw['contentFingerprint']) throw invalid;
+    return receipt;
   }
 }
 
@@ -139,7 +152,8 @@ class ReadingOriginalReceipts {
       final rows = _decode(prefs.getString(key));
       for (final row in rows) {
         if (row.attemptId != receipt.attemptId) continue;
-        if (row.answers.length != receipt.answers.length ||
+        if (row.contentFingerprint != receipt.contentFingerprint ||
+            row.answers.length != receipt.answers.length ||
             row.answers.entries.any((entry) =>
                 receipt.answers[entry.key] != entry.value)) {
           throw const FormatException('Conflicting original Reading receipt');
