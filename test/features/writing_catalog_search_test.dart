@@ -14,6 +14,7 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
@@ -393,9 +394,11 @@ void main() {
               find.byKey(const ValueKey('writing-chart-point-May'));
           expect(tester.widget<Semantics>(mayPoint).properties.label,
               'May: 390 visits');
-          await tester.ensureVisible(mayPoint);
-          await tester.pumpAndSettle();
           if (scale == 1) {
+            await originalFrame(tester, shot, 'original-task1-prompt-$suffix');
+            await tester.ensureVisible(
+                find.byKey(const ValueKey('writing-original-visual')));
+            await tester.pumpAndSettle();
             await originalFrame(tester, shot, 'original-task1-chart-$suffix');
           }
           final text = find.byType(TextField);
@@ -452,7 +455,7 @@ void main() {
         findsOneWidget);
     expect(find.text('Campus map'), findsNothing);
     expect(find.text('Education essay'), findsNothing);
-    expect(action('Luyện Task 1'), findsOneWidget);
+    expect(action('Luyện Task 1'), findsNWidgets(3));
     failCatalog = false;
     await tester.tap(find.text('Thử lại'));
     await waitFor(tester, find.text('Education essay'));
@@ -463,4 +466,117 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  test('Original Task 1 data is complete and cannot be granted by remote JSON',
+      () {
+    const prompts = originalWritingTask1Prompts;
+    expect(prompts.map((prompt) => prompt.id).toSet().length, prompts.length);
+    for (final prompt in prompts) {
+      expect(prompt.isPreviewOnly, isFalse);
+      expect(prompt.minWords, 150);
+      expect(prompt.timeMinutes, 20);
+      expect(prompt.targetBand, isEmpty);
+      expect(prompt.sampleEssayBand8, isEmpty);
+      expect(WritingPrompt.fromJson(prompt.toJson()).isPreviewOnly, isTrue);
+    }
+    final table = originalWritingTask1Table.originalChart! as WritingOriginalTable;
+    expect(table.rows.every((row) => row.values.length == table.columns.length),
+        isTrue);
+    for (var i = 0; i < table.columns.length; i++) {
+      expect(table.rows.fold<int>(0, (total, row) => total + row.values[i]),
+          100);
+    }
+    final line = originalWritingTask1Line.originalChart! as WritingOriginalLineChart;
+    expect(line.series.every((series) => series.values.length == line.labels.length),
+        isTrue);
+    expect(line.series.expand((series) => series.values).every(
+        (value) => value >= 0 && value <= line.maximum), isTrue);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+        for (final (category, title, keyName, accessibleValue) in [
+          (WritingCategory.table, 'Travel to Work',
+              'writing-data-Car-2025', 'Car, 2025: 35 % of employees'),
+          (WritingCategory.lineGraph, 'Printed and Digital Library Loans',
+              'writing-data-2024-Digital', '2024, Digital: 48 thousand loans'),
+        ]) {
+          testWidgets(
+              'Original ${category.name} form, values and local review at $width dark=$dark x $scale',
+              (tester) async {
+            final shot = GlobalKey();
+            await mountEntry(tester, width, dark, shot: shot, scale: scale);
+            final suffix = '${category.name}-${width.toInt()}-${dark ? 'dark' : 'light'}';
+            await tester.ensureVisible(find.text('Task 1'));
+            await tester.tap(find.text('Task 1'));
+            await tester.pumpAndSettle();
+            final filter =
+                find.byKey(ValueKey('writing-category-${category.name}'));
+            await tester.ensureVisible(filter);
+            await tester.pumpAndSettle();
+            await tester.tap(filter);
+            await tester.pumpAndSettle();
+            expect(find.text(title), findsOneWidget);
+            final start = action('Luyện Task 1');
+            expect(start, findsOneWidget);
+            await tester.ensureVisible(start);
+            await tester.pumpAndSettle();
+            if (scale == 1) {
+              await originalFrame(tester, shot, 'original-task1-list-$suffix');
+            }
+            await tester.tap(start);
+            await tester.pumpAndSettle();
+            final practice = find.byType(WritingPracticeScreen);
+            final prompt = tester.widget<WritingPracticeScreen>(practice).prompt;
+            expect(prompt.title, title);
+            expect(prompt.category, category);
+            expect(prompt.minWords, 150);
+            expect(prompt.timeMinutes, 20);
+            expect(find.textContaining('StudyDeck biên soạn'), findsOneWidget);
+            final plot =
+                find.byKey(const ValueKey('writing-original-line-plot'));
+            expect(plot, category == WritingCategory.lineGraph
+                ? findsOneWidget : findsNothing);
+            final data = find.byKey(ValueKey(keyName));
+            expect(tester.widget<Semantics>(data).properties.label,
+                accessibleValue);
+            final visual =
+                find.byKey(const ValueKey('writing-original-visual'));
+            await tester.ensureVisible(visual);
+            await tester.pumpAndSettle();
+            if (scale == 1) {
+              await originalFrame(tester, shot, 'original-task1-visual-$suffix');
+              await tester.ensureVisible(
+                  find.byKey(const ValueKey('writing-original-data-table')));
+              await tester.pumpAndSettle();
+              await originalFrame(tester, shot, 'original-task1-values-$suffix');
+            }
+            final field = find.byType(TextField);
+            const essay = 'The figures show changes across the period.';
+            await tester.ensureVisible(field);
+            await tester.enterText(field, essay);
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('writing-submit-essay')));
+            await tester.pumpAndSettle();
+            expect(find.text('Xem lại bài viết'), findsOneWidget);
+            expect(find.text('7 từ · Mục tiêu 150 từ'), findsOneWidget);
+            expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+            expect(find.textContaining('Tự kiểm tra:'), findsOneWidget);
+            expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
+                essay);
+            if (scale == 1) {
+              await originalFrame(tester, shot, 'original-task1-review-$suffix');
+            }
+            await tester.tap(find.text('Sửa bài'));
+            await tester.pumpAndSettle();
+            expect(tester.widget<TextField>(field).controller!.text, essay);
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox.shrink());
+          });
+        }
+      }
+    }
+  }
 }
