@@ -8,6 +8,7 @@ import '../../../services/roadmap_preferences_service.dart';
 import '../../../shared/widgets/studydeck_policy.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/theme_mode_picker.dart';
+import '../../notifications/services/study_reminder_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -339,7 +340,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _row(Icons.schedule_outlined, 'Thời gian học mỗi ngày',
                   status: _durationStatus, onTap: _durationAction),
               _row(Icons.notifications_none_rounded, 'Nhắc nhở học tập',
-                  status: 'Chưa hỗ trợ'),
+                  status: StudyReminderService.instance.supported
+                      ? null
+                      : 'Chỉ Android',
+                  onTap: () => context.push('/settings/reminders')),
             ]),
             _heading('Ứng dụng'),
             _group([
