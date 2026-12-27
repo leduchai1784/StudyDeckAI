@@ -207,6 +207,57 @@ void main() {
     }
   }
 
+  testWidgets('footer double tap advances only the rendered Part and preserves answers',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final first = fixture(audio: false);
+    final exam = first.copyWithSections([
+      ...first.sections,
+      ListeningSection(
+        partNumber: 3,
+        sectionTitle: 'Synthetic third Part',
+        sectionInstruction: '',
+        fullTranscript: '',
+        questions: [q(1, QuestionType.gapFill, 'Third: ___')],
+      ),
+      ListeningSection(
+        partNumber: 4,
+        sectionTitle: 'Synthetic fourth Part',
+        sectionInstruction: '',
+        fullTranscript: '',
+        questions: [q(1, QuestionType.gapFill, 'Fourth: ___')],
+      ),
+    ]);
+    await tester.pumpWidget(MaterialApp(home: ListeningTestScreen(test: exam)));
+    await tester.pumpAndSettle();
+    final firstAnswer = find.byKey(const ValueKey('reference-answer-0:0'));
+    await show(tester, firstAnswer);
+    await tester.enterText(firstAnswer, '00123');
+    tester.testTextInput.hide();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+
+    final next = find.text('Part tiếp theo').hitTestable();
+    for (var part = 1; part < 4; part++) {
+      expect(next, findsOneWidget);
+      // Both taps are delivered before the next Part has rendered.
+      await tester.tap(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(
+          find.byKey(ValueKey('reference-part-$part'))).selected, isTrue);
+    }
+    expect(find.text('Về danh sách đề'), findsOneWidget);
+    expect(find.text('Nộp bài'), findsNothing);
+    await tap(tester, find.byKey(const ValueKey('reference-part-0')), up: true);
+    await show(tester, firstAnswer);
+    expect(tester.widget<TextField>(firstAnswer).controller!.text, '00123');
+    expect(find.text('Đã làm: 1/8'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('ordinary mobile keyboard layout retains the focused inline answer',
       (tester) async {
     tester.view.devicePixelRatio = 1;

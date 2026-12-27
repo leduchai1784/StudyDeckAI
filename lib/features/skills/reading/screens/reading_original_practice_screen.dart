@@ -352,10 +352,18 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
     });
   }
 
-  void _next() {
-    if (!_current || _reviewIndex == null) return;
+  void _next(int? displayedIndex, _OriginalReviewFilter displayedFilter) {
+    // A second tap can arrive before the next review question is rendered.
+    // An old callback may advance only the question and filter it displayed.
+    if (!_current ||
+        displayedIndex == null ||
+        _reviewIndex != displayedIndex ||
+        _filter != displayedFilter ||
+        _showPassage) {
+      return;
+    }
     setState(() => _reviewIndex =
-        _reviewIndex! + 1 < _filtered.length ? _reviewIndex! + 1 : null);
+        displayedIndex + 1 < _filtered.length ? displayedIndex + 1 : null);
   }
 
   void _retry() {
@@ -372,7 +380,9 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
   }
 
   Widget _buildSummary(BuildContext context) {
-    final detail = _reviewIndex != null;
+    final displayedIndex = _reviewIndex;
+    final displayedFilter = _filter;
+    final detail = displayedIndex != null;
     final question = detail ? _filtered[_reviewIndex!] : null;
     return PopScope(
       canPop: !detail,
@@ -392,7 +402,7 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
                 child: PrimaryButton(
                   label: _reviewIndex! + 1 == _filtered.length
                       ? 'Về tổng kết' : 'Câu tiếp theo',
-                  onPressed: _next,
+                  onPressed: () => _next(displayedIndex, displayedFilter),
                 ),
               ))
             : null,
