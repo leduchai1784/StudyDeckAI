@@ -635,6 +635,20 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     final completedCount = _evidence.checkedCount;
     final total = _exercise.sentences.length;
 
+    // Both actions belong to this particular dialog, not to whatever route
+    // is current when a queued callback runs. Consume either action once.
+    var dismissed = false;
+    bool dismissDialog(BuildContext dialogContext) {
+      if (dismissed ||
+          !dialogContext.mounted ||
+          ModalRoute.of(dialogContext)?.isCurrent != true) {
+        return false;
+      }
+      dismissed = true;
+      Navigator.pop(dialogContext);
+      return true;
+    }
+
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -655,7 +669,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              dismissDialog(ctx);
+            },
             child: Text('Luyện tiếp',
                 style: Theme.of(context)
                     .textTheme
@@ -664,8 +680,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              Navigator.pop(ctx);
-              if (!mounted || !_current || _isFinished) return;
+              if (!dismissDialog(ctx) ||
+                  !mounted ||
+                  !_current ||
+                  _isFinished) {
+                return;
+              }
               setState(() => _isFinished = true);
               _retainOriginalScore();
             },
