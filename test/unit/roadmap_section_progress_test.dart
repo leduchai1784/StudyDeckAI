@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
@@ -101,6 +103,45 @@ void main() {
       expect(other[RoadmapSection.writing].completed, 0);
     },
   );
+
+  for (final (name, first, second, expected) in [
+    ('empty', <String>[], <String>[], 0),
+    ('duplicates per exercise', ['0', '0'], ['0'], 2),
+    ('malformed only', ['not-an-index'], <String>[], null),
+    ('mixed malformed', ['0', '0', 'bad'], ['1'], null),
+    ('mixed negative', ['0', '0'], ['1', '-1'], null),
+  ]) {
+    test('Writing aggregate preserves evidence: $name', () async {
+      final key = UserScopedStorage().namespace!;
+      final raw = jsonEncode({
+        'schemaVersion': 1,
+        'ownerId': 'roadmap-a',
+        'values': {
+          'writing_trans_progress_buoc1-a': first,
+          'writing_trans_progress_buoc1-b': second,
+        },
+      });
+      SharedPreferences.setMockInitialValues({key: raw});
+      final snapshot = await MaterialProgressRepository(loadIpa: false)
+          .loadRoadmapProgress();
+      final writing = snapshot[RoadmapSection.writing];
+      expect(snapshot[RoadmapSection.cefr].completed, 0);
+      expect((await SharedPreferences.getInstance()).getString(key), raw);
+
+      UserScope.instance.selectForTesting('roadmap-b');
+      final other = await MaterialProgressRepository(loadIpa: false)
+          .loadRoadmapProgress();
+      expect(other[RoadmapSection.writing].completed, 0);
+      expect(
+        writing.state,
+        expected == null
+            ? RoadmapProgressState.readFailed
+            : RoadmapProgressState.countOnly,
+      );
+      expect(writing.completed, expected);
+      expect(writing.fraction, isNull);
+    });
+  }
 
   test(
     'Malformed private storage is a read failure, not zero progress',

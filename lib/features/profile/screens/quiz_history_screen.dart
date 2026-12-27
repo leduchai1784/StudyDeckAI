@@ -7,14 +7,18 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
 class QuizHistoryScreen extends StatefulWidget {
-  const QuizHistoryScreen({super.key, this.sessionId, this.deckId});
+  const QuizHistoryScreen(
+      {super.key, this.sessionId, this.deckId, this.launchLease});
   final String? sessionId, deckId;
+  final UserLease? launchLease;
   @override
   State<QuizHistoryScreen> createState() => _QuizHistoryScreenState();
 }
 
 class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
-  final _lease = UserScope.instance.capture();
+  // A pushed route can mount after the active account changes. Keep the
+  // originating generation rather than adopting the new owner's receipt.
+  late final _lease = widget.launchLease ?? UserScope.instance.capture();
   final _service = FlashcardProgressService();
   List<QuizSession> _sessions = const [];
   Map<String, ({String? name, bool removed})> _privateLabels = const {};
@@ -80,7 +84,8 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     setState(() => _opening = true);
     try {
       await context.push(
-          '/profile/history/${Uri.encodeComponent(session.deckId)}/${Uri.encodeComponent(session.id)}');
+          '/profile/history/${Uri.encodeComponent(session.deckId)}/${Uri.encodeComponent(session.id)}',
+          extra: {'launchLease': _lease});
       if (mounted && _canRead) await _load();
     } finally {
       if (mounted && _canRead) setState(() => _opening = false);
@@ -148,7 +153,10 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
                     'Kết quả không còn trong lịch sử của tài khoản này trên thiết bị.'),
             OutlinedButton(
                 onPressed: () {
-                  if (_canRead) context.go('/profile/history');
+                  if (_canRead) {
+                    context.go('/profile/history',
+                        extra: {'launchLease': _lease});
+                  }
                 },
                 child: const Text('Xem lịch sử Quiz')),
           ] else if (detail) ...[

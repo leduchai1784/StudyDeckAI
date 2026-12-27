@@ -123,24 +123,31 @@ class WritingTranslationRepository {
 
   /// Count explicitly completed translation sentences on this device.
   /// Keys are account-scoped and indices are unique per exercise.
-  Future<int> getTotalCompletedSentences() => _storage.run(() async {
-    final prefs = await _storage.open();
-    var count = 0;
-    for (final key in prefs.getKeys()) {
-      if (!key.startsWith(_progressKeyPrefix) ||
-          key.length == _progressKeyPrefix.length) {
-        continue;
-      }
-      final indices = prefs.getStringList(key) ?? const <String>[];
-      count += indices
-          .map(int.tryParse)
-          .whereType<int>()
-          .where((index) => index >= 0)
-          .toSet()
-          .length;
-    }
-    return count;
-  });
+  Future<int> getTotalCompletedSentences({bool strict = false}) =>
+      _storage.run(() async {
+        final prefs = await _storage.open();
+        var count = 0;
+        for (final key in prefs.getKeys()) {
+          if (!key.startsWith(_progressKeyPrefix) ||
+              key.length == _progressKeyPrefix.length) {
+            continue;
+          }
+          final indices = prefs.getStringList(key) ?? const <String>[];
+          final unique = <int>{};
+          for (final item in indices) {
+            final index = int.tryParse(item);
+            if (index == null || index < 0) {
+              if (strict) {
+                throw const FormatException('Invalid translation progress.');
+              }
+              continue;
+            }
+            unique.add(index);
+          }
+          count += unique.length;
+        }
+        return count;
+      });
 
   Future<void> markSentenceCompleted(
       String exerciseId, int sentenceIndex) async {

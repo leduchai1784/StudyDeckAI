@@ -406,7 +406,7 @@ class MaterialProgressRepository {
     });
     await read(RoadmapSection.writing, () async {
       final count = await WritingTranslationRepository.instance
-          .getTotalCompletedSentences();
+          .getTotalCompletedSentences(strict: true);
       return RoadmapSectionProgress.count(RoadmapProgressUnit.sentences, count);
     });
     await read(RoadmapSection.dictation, () async {

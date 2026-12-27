@@ -196,6 +196,10 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   String? _userAudioFileName;
   bool _audioImported = false;
   bool _isPlayingUserAudio = false;
+  // Native play/pause can complete after the question or summary has changed.
+  // Keep a single pending toggle, but never block saving a completed answer.
+  bool _userPlaybackTransition = false;
+  int _userPlaybackGeneration = 0;
   Duration _audioDuration = Duration.zero;
   Duration _audioPosition = Duration.zero;
   bool _isPickingAudio = false;
@@ -267,6 +271,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   }
 
   Future<void> _stopUserAudio() async {
+    _userPlaybackGeneration++;
     if (kIsWeb) return;
     try {
       await _audioPlayer.stop();
@@ -487,27 +492,37 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Future<void> _togglePlayUserAudio() async {
     if (kIsWeb) return;
     final path = _userAudioPath;
-    if (!_sessionCurrent || path == null || _audioBusy) return;
+    if (!_sessionCurrent || path == null || _audioBusy ||
+        _userPlaybackTransition) {
+      return;
+    }
+    final generation = _userPlaybackGeneration;
+    bool currentPlayback() => mounted && _sessionCurrent && !_summary &&
+        _userPlaybackGeneration == generation && _userAudioPath == path &&
+        !_audioBusy;
+    setState(() => _userPlaybackTransition = true);
     try {
       if (_isPlayingUserAudio) {
         await _audioPlayer.pause();
       } else {
         await _stopExaminer();
-        if (!mounted || !_sessionCurrent || _summary || _userAudioPath != path || _audioBusy) {
-          return;
-        }
+        if (!currentPlayback()) return;
         setState(() {
           _isSpeaking = false;
           _recordingError = null;
         });
         await _audioPlayer.play(DeviceFileSource(path));
-        if (!mounted || !_sessionCurrent) await _stopUserAudio();
+        // An immediate stop may race a pending platform resume. Stop again
+        // once that operation returns if its question/media is no longer current.
+        if (!currentPlayback()) await _stopUserAudio();
       }
     } catch (_) {
-      if (mounted && _sessionCurrent && _userAudioPath == path) {
+      if (currentPlayback()) {
         setState(
             () => _recordingError = 'Không phát được âm thanh. Hãy thử lại.');
       }
+    } finally {
+      if (mounted) setState(() => _userPlaybackTransition = false);
     }
   }
 
@@ -1350,7 +1365,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           Row(
             children: [
               InkWell(
-                onTap: _audioBusy ? null : _togglePlayUserAudio,
+                onTap: _audioBusy || _userPlaybackTransition
+                    ? null : _togglePlayUserAudio,
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: 32,
