@@ -523,6 +523,7 @@ List<RouteBase> get userRoutes => [
             key: state.pageKey,
             child: GrammarLessonDetailScreen(
               lessonId: lessonId,
+              launchLease: extra.value<UserLease>('launchLease'),
               initialSubtopicIndex: initialSubtopicIndex,
               resumeSubtopicId: extra.text('resumeSubtopicId'),
               startSubtopicId: extra.text('startSubtopicId'),

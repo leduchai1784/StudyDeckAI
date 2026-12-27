@@ -776,6 +776,37 @@ void main() {
       });
     }
 
+
+    testWidgets('Roadmap Grammar timebox cannot mount under a different owner',
+        (tester) async {
+      final storage = UserScopedStorage();
+      await storage.run(() async {
+        final prefs = await storage.open();
+        await prefs.setInt('roadmap.minutes', 10);
+        await prefs.setStringList('roadmap.skills', ['grammar']);
+      });
+      final grammarRoute = userRoutes.whereType<GoRoute>()
+          .singleWhere((r) => r.path == '/grammar/lesson');
+      final router = await open(tester, '/profile/roadmap',
+          const Size(390, 844), 1.5, routes: [
+        GoRoute(path: '/profile/roadmap', builder: (_, __) =>
+            MaterialRoadmapScreen(repository: _TimeboxPlanRepo(0))),
+        grammarRoute,
+      ]);
+      await tap(tester, find.text('Xem gợi ý hôm nay'));
+      final action = find.text('Học trong 10 phút');
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      UserScope.instance.selectForTesting('grammar-timebox-owner-b');
+      await settle(tester);
+      expect(router.state.uri.path, '/grammar/lesson');
+      expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+      expect(find.textContaining('Phiên học · Còn'), findsNothing);
+      expect(await GrammarStudyCheckpointRepository().load(), isNull);
+      expect(await GrammarScoreRepository().readHistory(), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Invalid fresh timebox target cannot start a timer', (tester) async {
       final router = await open(tester, '/learning', const Size(390, 844), 1);
       router.push('/grammar/lesson', extra: {
