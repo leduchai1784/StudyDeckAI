@@ -130,4 +130,44 @@ void main() {
     expect(calls.where((call) => call.method == 'speak'), hasLength(1));
   });
 
+  test('unleased legacy utterance cannot dispatch after newer checked playback', () async {
+    final service = TtsService();
+    await service.init();
+    calls.clear();
+    final delayedRate = Completer<Object?>();
+    stalledRate = delayedRate;
+    final pending = service.speak('obsolete learning example');
+    for (var i = 0; i < 100 &&
+        !calls.any((call) => call.method == 'setSpeechRate'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(calls.any((call) => call.method == 'setSpeechRate'), isTrue);
+    stalledRate = null;
+    await service.speakAndWait('school');
+    expect(calls.where((call) => call.method == 'speak'), hasLength(1));
+    delayedRate.complete(1);
+    await pending;
+    expect(calls.where((call) => call.method == 'speak'), hasLength(1));
+    expect(service.isSpeaking, isFalse);
+  });
+
+  test('unleased legacy utterance pending voice setup stays stopped', () async {
+    final service = TtsService();
+    await service.init();
+    calls.clear();
+    final delayedRate = Completer<Object?>();
+    stalledRate = delayedRate;
+    final pending = service.speak('obsolete learning example');
+    for (var i = 0; i < 100 &&
+        !calls.any((call) => call.method == 'setSpeechRate'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(calls.any((call) => call.method == 'setSpeechRate'), isTrue);
+    await service.stop();
+    delayedRate.complete(1);
+    stalledRate = null;
+    await pending;
+    expect(calls.where((call) => call.method == 'speak'), isEmpty);
+  });
+
 }

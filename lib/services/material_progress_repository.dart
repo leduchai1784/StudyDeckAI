@@ -2,6 +2,7 @@ import '../core/storage/user_scope.dart';
 import '../models/material_progress.dart';
 import '../models/roadmap_section_progress.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
+import '../features/skills/listening/data/dictation_original_practice.dart';
 import 'original_practice_profile_repository.dart';
 import 'completion_profile_repository.dart';
 import '../features/skills/writing/data/writing_translation_repository.dart';
@@ -297,6 +298,9 @@ class MaterialProgressRepository {
     lease.validate();
     if (lease.owner == null) return RoadmapProgressSnapshot({});
     final sections = <RoadmapSection, RoadmapSectionProgress>{};
+    ProfileCoverageEvidence? authoredDictation = includeOriginalPractice
+        ? const ProfileCoverageEvidence.readFailed()
+        : null;
 
     Future<void> read(
       RoadmapSection section,
@@ -428,6 +432,15 @@ class MaterialProgressRepository {
           fullyChecked.add(receipt.exerciseId);
         }
       }
+      if (includeOriginalPractice) {
+        // Read once, so the historical and current authored projections
+        // cannot observe different snapshots of the same private ledger.
+        try {
+          authoredDictation = _authoredDictationCoverage(retained);
+        } catch (_) {
+          authoredDictation = const ProfileCoverageEvidence.readFailed();
+        }
+      }
       // The strict receipt history keeps at most 20 original sessions.
       // A partial retake adds no completion and cannot erase a retained one.
       return RoadmapSectionProgress.count(
@@ -497,7 +510,59 @@ class MaterialProgressRepository {
         : null;
     lease.validate();
     return RoadmapProgressSnapshot(sections,
-        originalPractice: originals, completion: completion);
+        originalPractice: originals, completion: completion,
+        authoredDictation: authoredDictation);
+  }
+
+  /// Each exact authored theme contributes the checked count of its latest
+  /// retained original attempt. Match the library's latest/tie policy; never
+  /// combine retries, fall back to an older compatible receipt, or treat
+  /// correct answers as completion. A full 20-row ledger cannot prove a
+  /// missing theme is unstarted because an earlier attempt may be evicted.
+  static ProfileCoverageEvidence _authoredDictationCoverage(
+      List<DictationPracticeScore> retained) {
+    final exercises = DictationOriginalPractice.exercises;
+    final ids = exercises.map((exercise) => exercise.id).toSet();
+    if (exercises.isEmpty || ids.length != exercises.length ||
+        exercises.any((exercise) =>
+            dictationExerciseFingerprint(exercise) == null)) {
+      throw const FormatException('Invalid authored Dictation manifest');
+    }
+
+    final now = DateTime.now().toUtc();
+    final total = exercises.fold<int>(
+        0, (count, exercise) => count + exercise.sentences.length);
+    var checked = 0;
+    var unknown = false;
+    for (final exercise in exercises) {
+      // The strict repository returns newest first.
+      final attempts =
+          retained.where((receipt) => receipt.exerciseId == exercise.id);
+      final latest = attempts.firstOrNull;
+      if (latest == null) {
+        if (retained.length >= DictationScoreRepository.historyLimit) {
+          unknown = true;
+        }
+        continue;
+      }
+      final tied = attempts.skip(1).any((receipt) =>
+          receipt.completedAt == latest.completedAt &&
+          receipt.attemptId != latest.attemptId);
+      if (tied || latest.completedAt.isAfter(now) ||
+          !latest.matchesExercise(exercise)) {
+        unknown = true;
+        continue;
+      }
+      checked += latest.checkedCount;
+    }
+    if (unknown) {
+      // A positive lower bound remains useful, but absence of evidence
+      // must not masquerade as a verified zero or a current fraction.
+      return checked == 0
+          ? const ProfileCoverageEvidence.notTracked()
+          : ProfileCoverageEvidence.count(checked);
+    }
+    return ProfileCoverageEvidence.count(checked, total: total);
   }
 
   /// Read acknowledged server results separately from the old local result
