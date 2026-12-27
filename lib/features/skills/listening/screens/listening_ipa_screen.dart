@@ -17,10 +17,13 @@ import '../../../../shared/widgets/foundation_buttons.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 import '../../../../shared/widgets/material_progress_widgets.dart';
 import '../data/ipa_browser_playback.dart';
+import '../data/ipa_bundled_catalog.dart';
+import '../data/ipa_bundled_playback.dart';
 import '../models/dictation_model.dart';
 import '../models/ipa_practice_attempt.dart';
 
 enum _IpaPage { catalog, detail, practice, result }
+enum _IpaAudioChoice { bundledUs, deviceUs, deviceUk }
 
 // A remote history merge may advance the same active attempt without opening
 // another attempt. Successful playback belongs to this exact question only.
@@ -31,7 +34,8 @@ class ListeningIpaScreen extends StatefulWidget {
       {super.key,
       this.initialSoundPairId,
       this.initialAttemptId,
-      this.progress})
+      this.progress,
+      this.bundledPlayer})
       : _reviewLease = null;
 
   /// Internal, typed entry for an approved review suggestion. Intentionally not
@@ -41,12 +45,14 @@ class ListeningIpaScreen extends StatefulWidget {
     required String pairId,
     required UserLease lease,
     this.progress,
+    this.bundledPlayer,
   })  : initialSoundPairId = pairId,
         initialAttemptId = null,
         _reviewLease = lease;
   final String? initialSoundPairId;
   final String? initialAttemptId;
   final IpaProgressService? progress;
+  final IpaBundledPlayer? bundledPlayer;
   final UserLease? _reviewLease;
 
   @override
@@ -57,6 +63,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   late final IpaProgressService _progress;
   final TtsService _tts = TtsService();
   final IpaBrowserPlayback _browserPlayback = IpaBrowserPlayback();
+  late final IpaBundledPlayer _bundledAudio;
+  bool _bundleSelected = false;
+  String? _audioPairId;
   List<IpaMinimalPairCategory> _categories = const [];
   _IpaPage _page = _IpaPage.catalog;
   IpaMinimalPairCategory? _pair;
@@ -120,6 +129,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   void initState() {
     super.initState();
     _progress = widget.progress ?? IpaProgressService();
+    _bundledAudio = widget.bundledPlayer ?? IpaBundledPlayback();
     _progress.addListener(_changed);
     _progress.lease.scope.addListener(_accountChanged);
     unawaited(_load());
@@ -158,6 +168,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       if (mounted) {
         setState(() {
           _pair = null;
+          _audioPairId = null;
+          _bundleSelected = false;
           _attemptId = null;
           _page = _IpaPage.catalog;
           _resetHistoryView();
@@ -243,6 +255,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         _categories = categories;
         _loading = false;
         _pair = selected;
+        _configureAudioFor(selected);
         if (selected == null) _page = _IpaPage.catalog;
       });
       if (detail || (selected != null && !_canPractice(selected))) {
@@ -282,13 +295,28 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     if (widget.progress == null) _progress.dispose();
     ++_audioGeneration;
     _browserPlayback.stop();
+    unawaited(_bundledAudio.dispose());
     _tts.stop();
     super.dispose();
   }
 
-  String get _voiceLabel => _fallbackLocale == null
-      ? 'Giọng tổng hợp · ${_voice.label}'
-      : 'Giọng thay thế · $_fallbackLocale';
+  void _configureAudioFor(IpaMinimalPairCategory? pair) {
+    if (_audioPairId != pair?.id) {
+      _audioPairId = pair?.id;
+      // Explicitly labelled stored US clips are the default only for a
+      // matching pair and US preference. UK remains the requested device voice.
+      _bundleSelected = _tts.voice == TtsVoice.us &&
+          IpaBundledCatalog.hasMatchingClip(pair);
+    } else if (!IpaBundledCatalog.hasMatchingClip(pair)) {
+      _bundleSelected = false;
+    }
+  }
+
+  String get _voiceLabel => _bundleSelected
+      ? IpaBundledCatalog.sourceLabel
+      : _fallbackLocale == null
+          ? 'Giọng tổng hợp · ${_voice.label}'
+          : 'Giọng thay thế · $_fallbackLocale';
 
   Future<void> _stopAudio() async {
     final generation = ++_audioGeneration;
@@ -297,7 +325,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     _heardFor = null;
     _playingFor = null;
     _browserPlayback.stop();
-    await _tts.stop();
+    await Future.wait([_tts.stop(), _bundledAudio.stop()]);
     if (mounted && generation == _audioGeneration) {
       setState(() => _playing = false);
     }
@@ -316,7 +344,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     }
     final generation = ++_audioGeneration;
     final playedAttempt = target ? _attempt : null;
-    final playedPair = target ? _pair : null;
+    final playedPair = _pair;
+    final bundled = _bundleSelected;
     bool currentPlayback() =>
         mounted &&
         _progress.lease.isCurrent &&
@@ -338,7 +367,14 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       final rate = _tts.speechRate;
       final settingsVersion = _tts.settingsVersionNotifier.value;
       var returnedLocale = requestedLocale;
-      if (kIsWeb) {
+      if (bundled) {
+        final clip = IpaBundledCatalog.clipFor(playedPair, questionId, word);
+        if (clip == null) {
+          throw const TtsPlaybackException(
+              'Mẫu Mỹ lưu sẵn không khớp câu này. Hãy chọn giọng thiết bị.');
+        }
+        await _bundledAudio.play(clip);
+      } else if (kIsWeb) {
         returnedLocale = await _browserPlayback.play(word,
             locale: requestedLocale, rate: rate);
         if (currentPlayback() &&
@@ -353,7 +389,8 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         // Successful fallback or changed TTS configuration still permits
         // the learner to answer, but cannot certify a uniform snapshot.
         final current = _attempt;
-        if (playedPair != null &&
+        if (!bundled &&
+            playedPair != null &&
             identical(playedPair, _pair) &&
             playedAttempt != null &&
             current?.id == playedAttempt.id &&
@@ -379,7 +416,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           _failedWord = word;
           _audioError = error is TtsPlaybackException
               ? error.message
-              : 'Chưa phát được âm thanh. Kiểm tra giọng đọc trên thiết bị rồi thử lại.';
+              : bundled
+                  ? 'Chưa phát được mẫu lưu sẵn. Thử lại hoặc chọn giọng thiết bị.'
+                  : 'Chưa phát được âm thanh. Kiểm tra giọng đọc trên thiết bị rồi thử lại.';
         });
       }
     } finally {
@@ -433,6 +472,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       return;
     }
     _pair = pair;
+    _configureAudioFor(pair);
     final resume = _resume(pair);
     if (resume == null) {
       await _start();
@@ -450,6 +490,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     unawaited(_stopAudio());
     setState(() {
       _pair = pair;
+      _configureAudioFor(pair);
       _page = _IpaPage.detail;
       _attemptId = null;
       _actionError = null;
@@ -553,7 +594,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
 
   String? _currentFingerprint(IpaPracticeAttempt attempt) {
     final pair = _pair;
-    if (pair == null) return null;
+    if (pair == null || _bundleSelected) return null;
     return ipaScoringContentFingerprint(
       pair, attempt, locale: _tts.voice.locale,
       rate: _tts.speechRate, browserTts: kIsWeb,
@@ -608,6 +649,48 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
         await _openAttempt(next);
       });
 
+  Future<void> _chooseAudio(_IpaAudioChoice choice) async {
+    if (!_progress.lease.isCurrent ||
+        (_approvedReview && !_reviewLeaseIsCurrent) ||
+        (choice == _IpaAudioChoice.bundledUs &&
+            !IpaBundledCatalog.hasMatchingClip(_pair))) {
+      return;
+    }
+    final generation = ++_audioGeneration;
+    _browserPlayback.stop();
+    setState(() {
+      _playing = true;
+      _heardFor = null;
+      _heardFingerprint = null;
+      _fallbackLocale = null;
+      _audioError = null;
+      _audioErrorFor = null;
+    });
+    try {
+      await _bundledAudio.stop();
+      if (choice == _IpaAudioChoice.bundledUs) {
+        // Stored US is a separate source; do not change global TTS settings.
+        if (mounted && generation == _audioGeneration) {
+          setState(() => _bundleSelected = true);
+        }
+      } else {
+        await _tts.setVoice(choice == _IpaAudioChoice.deviceUk
+            ? TtsVoice.uk
+            : TtsVoice.us);
+        if (mounted && generation == _audioGeneration) {
+          setState(() => _bundleSelected = false);
+        }
+      }
+    } finally {
+      if (mounted && generation == _audioGeneration) {
+        setState(() {
+          _voice = _tts.voice;
+          _playing = false;
+        });
+      }
+    }
+  }
+
   void _back() {
     if (_saving) return;
     ++_navigationGeneration;
@@ -651,38 +734,22 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
               : _pair?.soundPairTitle ?? 'IPA'),
           actions: [
             if (_page != _IpaPage.catalog)
-              PopupMenuButton<TtsVoice>(
+              PopupMenuButton<_IpaAudioChoice>(
                 tooltip: 'Giọng đọc',
                 enabled: !_playing && _progress.lease.isCurrent,
-                onSelected: (voice) async {
-                  if (!_progress.lease.isCurrent ||
-                      (_approvedReview && !_reviewLeaseIsCurrent)) {
-                    return;
-                  }
-                  setState(() {
-                    _playing = true;
-                    _heardFor = null;
-                    _audioError = null;
-                    _audioErrorFor = null;
-                  });
-                  final generation = ++_audioGeneration;
-                  _browserPlayback.stop();
-                  _fallbackLocale = null;
-                  _heardFingerprint = null;
-                  try {
-                    await _tts.setVoice(voice);
-                  } finally {
-                    if (mounted && generation == _audioGeneration) {
-                      setState(() {
-                        _voice = _tts.voice;
-                        _playing = false;
-                      });
-                    }
-                  }
-                },
+                onSelected: _chooseAudio,
                 itemBuilder: (_) => [
-                  for (final voice in TtsVoice.values)
-                    PopupMenuItem(value: voice, child: Text(voice.label))
+                  if (IpaBundledCatalog.hasMatchingClip(_pair))
+                    const PopupMenuItem(
+                      value: _IpaAudioChoice.bundledUs,
+                      child: Text(IpaBundledCatalog.sourceLabel),
+                    ),
+                  PopupMenuItem(
+                      value: _IpaAudioChoice.deviceUk,
+                      child: Text(TtsVoice.uk.label)),
+                  PopupMenuItem(
+                      value: _IpaAudioChoice.deviceUs,
+                      child: Text(TtsVoice.us.label)),
                 ],
                 icon: const Icon(Icons.settings_outlined),
               ),
@@ -974,10 +1041,16 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
                   target: target, questionId: _failedQuestionId),
           child: const Text('Thử lại'),
         ),
+        if (!_bundleSelected &&
+            IpaBundledCatalog.clipFor(_pair, _failedQuestionId, _failedWord) != null)
+          TextButton(
+            onPressed: _playing ? null : () => _chooseAudio(_IpaAudioChoice.bundledUs),
+            child: const Text('Chọn mẫu Mỹ lưu sẵn'),
+          ),
       ]);
 
-  Widget _sample(String word, String ipa) => OutlinedButton.icon(
-      onPressed: _playing ? null : () => _play(word),
+  Widget _sample(String word, String ipa, String questionId) => OutlinedButton.icon(
+      onPressed: _playing ? null : () => _play(word, questionId: questionId),
       icon: const Icon(Icons.volume_up_rounded),
       label: Text(ipa.trim().isEmpty ? word : '$word  $ipa'));
 
@@ -1010,9 +1083,9 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
           Text('Nghe mẫu', style: _type.titleMedium),
           _note(_voiceLabel),
           const SizedBox(height: AppSpace.s8),
-          _sample(sample.wordA, sample.ipaA),
+          _sample(sample.wordA, sample.ipaA, sample.id),
           const SizedBox(height: AppSpace.s8),
-          _sample(sample.wordB, sample.ipaB),
+          _sample(sample.wordB, sample.ipaB, sample.id),
           if (_audioError != null) _retryAudio(),
         ],
       ]),
