@@ -55,7 +55,38 @@ jobs:
           path: ${{ runner.temp }}/shadowing-studydeck/*.png
           if-no-files-found: error
           retention-days: 7
+      - name: Build real standalone Web media check (no deployment)
+        run: flutter build web --release --no-pub -t test/fixtures/shadowing_studydeck_browser_fixture.dart
       - name: Actual Chrome bundled MP3 playback completion (no fake player)
         run: |
-          cp test/fixtures/shadowing_studydeck_browser_fixture.dart test/shadowing_studydeck_browser_chrome_test.dart
-          flutter test --no-pub --platform chrome test/shadowing_studydeck_browser_chrome_test.dart
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory build/web > "$RUNNER_TEMP/shadowing-http.log" 2>&1 &
+          server=$!
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ >/dev/null
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$chrome" --headless=new --no-sandbox --disable-dev-shm-usage \
+            --autoplay-policy=no-user-gesture-required --remote-debugging-port=9222 \
+            --user-data-dir="$RUNNER_TEMP/shadowing-chrome" http://127.0.0.1:8765/ \
+            > "$RUNNER_TEMP/shadowing-browser.log" 2>&1 &
+          browser=$!
+          trap 'kill "$browser" "$server" 2>/dev/null || true' EXIT
+          last=""
+          for i in $(seq 1 110); do
+            title="$(curl -fsS http://127.0.0.1:9222/json/list 2>/dev/null | python3 -c 'import json,sys; print(next((p.get("title","") for p in json.load(sys.stdin) if p.get("url","").startswith("http://127.0.0.1:8765")), ""))' 2>/dev/null || true)"
+            if [ "$title" != "$last" ]; then
+              echo "Browser media stage: $title"
+              last="$title"
+            fi
+            case "$title" in
+              SHADOWING_QA_COMPLETE_6) exit 0 ;;
+              SHADOWING_QA_FAIL*) cat "$RUNNER_TEMP/shadowing-browser.log"; exit 1 ;;
+            esac
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/shadowing-http.log" "$RUNNER_TEMP/shadowing-browser.log"
+          echo "Actual browser media completion not observed: $last"
+          exit 1
