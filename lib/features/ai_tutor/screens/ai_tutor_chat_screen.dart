@@ -2,6 +2,7 @@ import '../../../core/widgets/custom_loading.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
 import '../widgets/tutor_citation_tile.dart';
+import '../widgets/tutor_local_lookup_sheet.dart';
 import '../services/ai_error.dart';
 import '../services/ai_gateway.dart';
 import '../../../core/storage/user_scope.dart';
@@ -46,6 +47,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   final FocusNode _focusNode = FocusNode();
 
   int _requestId = 0;
+  bool _localLookupOpening = false;
   GeminiAiTutorService? _sendingService;
   ChatMessageModel? _pendingMessage;
   bool get _isLoading => _sendingService != null;
@@ -427,6 +429,17 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     );
   }
 
+  Future<void> _openLocalLookup() async {
+    if (!mounted || _localLookupOpening) return;
+    _localLookupOpening = true;
+    _focusNode.unfocus();
+    try {
+      await showTutorLocalLookup(context);
+    } finally {
+      _localLookupOpening = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.centerOverview) return const AiCenterOverview();
@@ -454,6 +467,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               Divider(height: 1, color: AppColors.of(context).outlineVariant),
         ),
         actions: [
+          IconButton(
+              tooltip: 'Tra cứu học liệu (không gọi AI)',
+              onPressed: _openLocalLookup,
+              icon: const Icon(Icons.library_books_outlined)),
           IconButton(
               tooltip: 'Lịch sử hội thoại',
               onPressed: !_hasOwner || _historyLoading || _historyLoadFailed
