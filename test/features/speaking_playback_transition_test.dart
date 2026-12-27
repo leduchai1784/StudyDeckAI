@@ -35,6 +35,7 @@ void main() {
     int resumes = 0;
     int stops = 0;
     bool platformPlaying = false;
+    bool prepareFails = false;
     handle('flutter_tts', (_) async => 1);
     handle('plugins.flutter.io/path_provider', (_) async => temporary.path);
     handle('xyz.luan/audioplayers.global', (_) async => null);
@@ -45,6 +46,7 @@ void main() {
         handle('xyz.luan/audioplayers/events/$id', (_) async => null);
       }
       if (call.method == 'setSourceUrl') {
+        if (prepareFails) throw PlatformException(code: 'decoder_fixture');
         final id = call.arguments['playerId'];
         await messenger.handlePlatformMessage(
             'xyz.luan/audioplayers/events/$id',
@@ -118,6 +120,9 @@ void main() {
           }
 
           await tap(find.text('Open session'));
+          final retryUnprepared = width == 320 && !dark && transition == 'next';
+          final saveTypedWithUnprepared = width == 390 && dark && transition == 'summary';
+          prepareFails = retryUnprepared || saveTypedWithUnprepared;
           await tap(find.text('Chọn tệp âm thanh'));
           for (var i = 0;
               i < 50 && find.text('answer.m4a').evaluate().isEmpty;
@@ -128,6 +133,17 @@ void main() {
           }
           await tester.pumpAndSettle();
           expect(find.text('answer.m4a'), findsOneWidget);
+          final saveButton = find.byKey(const ValueKey('speaking-save-answer'));
+          if (prepareFails) {
+            expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+            expect(find.textContaining('chưa phát được'), findsWidgets);
+          }
+          prepareFails = false;
+          if (retryUnprepared) {
+            await tap(find.byIcon(Icons.play_arrow_rounded));
+            expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
+            await tap(find.byIcon(Icons.pause_rounded));
+          }
           const answer = 'Answer kept for original question.';
           await tester.ensureVisible(find.byType(TextField));
           await tester.enterText(find.byType(TextField), answer);
@@ -146,6 +162,10 @@ void main() {
           await tap(find.byKey(const ValueKey('speaking-save-answer')));
           if (finalQuestion) {
             expect(find.text('Đã hoàn thành 1/1 câu'), findsOneWidget);
+            if (saveTypedWithUnprepared) {
+              expect(find.text('0 câu có âm thanh · 1 câu có văn bản'), findsOneWidget);
+              expect(find.textContaining('1 tệp chưa phát được lúc xác nhận'), findsOneWidget);
+            }
             if (transition == 'reopen') {
               // Reopening *the same* saved path before the old resume returns
               // must not make the previous playback command current again.

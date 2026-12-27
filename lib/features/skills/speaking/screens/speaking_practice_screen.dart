@@ -68,7 +68,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Timer? _prepTimer;
   int _prepRemaining = 60;
   final _answers =
-      <int, ({String text, String? path, String? name, int seconds, bool imported})>{};
+      <int, ({String text, String? path, String? name, int seconds, bool imported, bool prepared})>{};
   final _contentReviews = <int, SpeakingContentReview>{};
   // The legacy mixed practice route can carry Part 1, 2 and 3 questions
   // together under one topic. Inspect the actual prompts, never just its tag.
@@ -197,6 +197,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   String? _userAudioPath;
   String? _userAudioFileName;
   bool _audioImported = false;
+  bool _audioPrepared = false;
   bool _isPlayingUserAudio = false;
   // Native play/pause can complete after the question or summary has changed.
   // Keep a single pending toggle, but never block saving a completed answer.
@@ -206,10 +207,21 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
   Duration _audioPosition = Duration.zero;
   bool _isPickingAudio = false;
 
+  bool get _audioAvailable {
+    final path = _userAudioPath;
+    if (!_audioPrepared || path == null) return false;
+    try {
+      return File(path).lengthSync() > 0;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
   bool get _hasAnswer =>
-      _userAudioPath != null || _inputController.text.trim().isNotEmpty;
+      _audioAvailable || _inputController.text.trim().isNotEmpty;
   bool get _canSubmit => _sessionCurrent && !_reviewing && !_audioBusy && _hasAnswer;
-  bool get _hasSessionContent => _answers.isNotEmpty || _hasAnswer || _audioBusy;
+  bool get _hasSessionContent => _answers.isNotEmpty || _hasAnswer ||
+      _userAudioPath != null || _audioBusy;
 
   @override
   void initState() {
@@ -301,6 +313,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _userAudioPath = null;
       _userAudioFileName = null;
       _audioImported = false;
+      _audioPrepared = false;
       _isRecording = false;
       _recordingError = null;
       _recordSeconds = 0;
@@ -368,6 +381,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             _userAudioPath = path;
             _userAudioFileName = 'Bản ghi âm trực tiếp (${_recordSeconds}s)';
             _audioImported = false;
+            _audioPrepared = false;
           } else {
             _recordingError = 'Chưa thu được âm thanh. Hãy thử ghi lại.';
           }
@@ -375,6 +389,9 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         if (!hasAudio) return;
         try {
           await _audioPlayer.setSource(DeviceFileSource(path!));
+          if (mounted && _sessionCurrent && _userAudioPath == path) {
+            setState(() => _audioPrepared = true);
+          }
         } catch (_) {
           if (mounted && _sessionCurrent) {
             setState(() => _recordingError =
@@ -417,6 +434,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           _userAudioPath = null;
           _userAudioFileName = null;
           _audioImported = false;
+          _audioPrepared = false;
           _audioPosition = Duration.zero;
           _audioDuration = Duration.zero;
         });
@@ -470,12 +488,16 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         _userAudioPath = imported.path;
         _userAudioFileName = picked.name;
         _audioImported = true;
+        _audioPrepared = false;
         _recordSeconds = 0;
         _audioPosition = Duration.zero;
         _audioDuration = Duration.zero;
       });
       try {
         await _audioPlayer.setSource(DeviceFileSource(imported.path));
+        if (mounted && _sessionCurrent && _userAudioPath == imported.path) {
+          setState(() => _audioPrepared = true);
+        }
       } catch (_) {
         if (mounted && _sessionCurrent) {
           setState(() => _recordingError =
@@ -517,12 +539,18 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
         await _audioPlayer.play(DeviceFileSource(path));
         // An immediate stop may race a pending platform resume. Stop again
         // once that operation returns if its question/media is no longer current.
-        if (!currentPlayback()) await _stopUserAudio();
+        if (!currentPlayback()) {
+          await _stopUserAudio();
+        } else {
+          setState(() => _audioPrepared = true);
+        }
       }
     } catch (_) {
       if (currentPlayback()) {
-        setState(
-            () => _recordingError = 'Không phát được âm thanh. Hãy thử lại.');
+        setState(() {
+          _audioPrepared = false;
+          _recordingError = 'Không phát được âm thanh. Hãy thử lại.';
+        });
       }
     } finally {
       if (mounted) setState(() => _userPlaybackTransition = false);
@@ -539,6 +567,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _userAudioPath = null;
       _userAudioFileName = null;
       _audioImported = false;
+      _audioPrepared = false;
       _isPlayingUserAudio = false;
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
@@ -554,6 +583,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       name: _userAudioFileName,
       seconds: _recordSeconds,
       imported: _audioImported,
+      prepared: _audioAvailable,
     );
     if (_currentIndex + 1 == widget.topic.questions.length) {
       _showSummary();
@@ -590,6 +620,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
       _userAudioPath = answer?.path;
       _userAudioFileName = answer?.name;
       _audioImported = answer?.imported ?? false;
+      _audioPrepared = answer?.prepared ?? false;
       _audioPosition = Duration.zero;
       _audioDuration = Duration.zero;
       _inputController.text = answer?.text ?? '';
@@ -609,7 +640,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
 
   Widget _buildSummary() {
     final total = widget.topic.questions.length - widget.initialQuestionIndex;
-    final audio = _answers.values.where((a) => a.path != null).length;
+    final audio = _answers.values.where((a) => a.path != null && a.prepared).length;
+    final unverified = _answers.values.where((a) => a.path != null && !a.prepared).length;
     final typed = _answers.values.where((a) => a.text.isNotEmpty).length;
     final text = Theme.of(context).textTheme;
     return Scaffold(
@@ -664,6 +696,11 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
               textAlign: TextAlign.center),
           const Text('Không chấm điểm IELTS · Không đồng bộ tài khoản',
               textAlign: TextAlign.center),
+          if (unverified > 0) ...[
+            const SizedBox(height: AppSpace.s8),
+            Text('$unverified tệp chưa phát được lúc xác nhận; không tính là câu có âm thanh.',
+                textAlign: TextAlign.center, style: text.bodyMedium),
+          ],
           if (_contentReviews.values.any((review) => review.isComplete)) ...[
             const SizedBox(height: AppSpace.s8),
             Text(
@@ -718,7 +755,8 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     final cue = question.part == SpeakingPart.part2;
     final partIndex = _sectionQuestionNumber(index);
     final media = [
-      if (answer.path != null) 'Âm thanh',
+      if (answer.path != null)
+        answer.prepared ? 'Âm thanh' : 'Tệp chưa phát được',
       if (answer.text.isNotEmpty) 'Văn bản',
     ].join(' + ');
     final review = _contentReviews[index];
@@ -734,7 +772,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             leading: !_isPart1
-                ? Icon(answer.path != null
+                ? Icon(answer.prepared
                     ? Icons.volume_up_rounded
                     : Icons.edit_note_rounded)
                 : null,
@@ -1180,6 +1218,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     if (_recordingError != null) return _recordingError!;
     if (_isRecording) return 'Đang ghi âm · ${_clock(_recordSeconds)}';
     if (_userAudioPath != null) {
+      if (!_audioAvailable) return 'Tệp chưa phát được. Nghe lại hoặc nhập văn bản.';
       return _audioImported
           ? 'Đã chọn tệp âm thanh · Có thể nghe lại'
           : 'Đã có bản ghi âm · Có thể nghe lại';
@@ -1221,7 +1260,7 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
             ],
             const SizedBox(height: AppSpace.s8),
             Text(
-                answer.path == null
+                answer.path == null || !answer.prepared
                     ? 'Đọc lại câu trả lời rồi tự chọn mức hoàn thành.'
                     : 'Nghe lại bản ghi hoặc đọc văn bản rồi tự chọn. Ứng dụng không phân tích bản ghi.',
                 style: text.bodySmall),
