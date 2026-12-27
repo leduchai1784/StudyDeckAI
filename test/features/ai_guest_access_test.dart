@@ -80,7 +80,8 @@ void main() {
       expect(tester.widget<TextField>(field).enabled, isFalse);
       expect(tester.widget<TextField>(field).controller!.text, 'Guest entry draft');
       expect(tester.widget<IconButton>(send).onPressed, isNull);
-      expect(tester.widget<IconButton>(find.byTooltip('Gợi ý câu hỏi')).onPressed,
+      expect(tester.widget<IconButton>(find.byWidgetPredicate(
+          (widget) => widget is IconButton && widget.tooltip == 'Gợi ý câu hỏi')).onPressed,
           isNull);
       for (final chip in tester.widgetList<ActionChip>(find.byType(ActionChip))) {
         expect(chip.onPressed, isNull);

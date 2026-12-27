@@ -93,6 +93,13 @@ void main() {
         final node = nodes.single;
         expect(node.flagsCollection.isButton, isTrue);
         expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        tester.semantics.tap(find.semantics.byLabel(RegExp(label)));
+        await tester.pumpAndSettle();
+        expect(tester.widget<AiToolDetailScreen>(
+            find.byType(AiToolDetailScreen)).tool,
+            label == 'Lộ trình học' ? AiTool.agent : AiTool.recommendation);
+        router.pop();
+        await tester.pumpAndSettle();
       }
       await tester.ensureVisible(find.text('Gợi ý bài học'));
       await tester.pumpAndSettle();

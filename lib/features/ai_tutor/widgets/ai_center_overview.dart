@@ -283,7 +283,10 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
           IconData icon, LearningArea area, AiTool tool) =>
       Semantics(
           container: true,
+          excludeSemantics: true,
+          label: '$title\n$model\n$status',
           button: true,
+          enabled: true,
           onTap: () => _open('/ai/tools/${tool.name}'),
           child: Card(
               key: ValueKey('ai-overview-${tool.name}'),
