@@ -12,6 +12,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_original_practice.dart';
 import 'package:studydeck_ai/features/profile/widgets/skill_evidence_panel.dart';
+import 'package:studydeck_ai/features/profile/widgets/retained_history_sheet.dart';
 import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_original_practice.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
@@ -295,7 +296,11 @@ void main() {
         await tester.tap(historyButton);
         await tester.pumpAndSettle();
         expect(find.text('Lịch sử · Ngữ pháp tự luyện StudyDeck'), findsOneWidget);
-        final result = find.textContaining('Đã trả lời 1/2 · Sai 0 · Bỏ trống 1');
+        final sheet = find.byType(RetainedHistorySheet);
+        final result = find.descendant(
+          of: sheet,
+          matching: find.textContaining('Đã trả lời 1/2 · Sai 0 · Bỏ trống 1'),
+        );
         final historyElapsed = Stopwatch()..start();
         while (result.evaluate().isEmpty &&
             historyElapsed.elapsed < const Duration(seconds: 6)) {
@@ -305,7 +310,8 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(result, findsOneWidget);
-        expect(find.textContaining(label), findsWidgets);
+        expect(find.descendant(of: sheet, matching: find.textContaining(label)),
+            findsOneWidget);
         await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-history');
         UserScope.instance.selectForTesting('original-b');
         await tester.pumpAndSettle();
