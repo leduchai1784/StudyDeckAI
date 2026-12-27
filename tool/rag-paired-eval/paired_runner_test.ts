@@ -148,8 +148,8 @@ Deno.test('sanitized report matches closed v1 schema; extra raw payload field re
   assert(caught);
 });
 
-Deno.test('paired identity covers the complete detached local corpus, not only fixture hits', async () => {
-  const snapshot=tutorCorpusSnapshot().sort((a,b)=>a.id.localeCompare(b.id));
+Deno.test('paired identity covers the complete frozen V1 corpus, not only fixture hits', async () => {
+  const snapshot=tutorCorpusSnapshot('v1').sort((a,b)=>a.id.localeCompare(b.id));
   assert(JSON.stringify(snapshot.map(({id,revision})=>({id,revision})))===JSON.stringify([
     {id:'sd-grammar-articles-01',revision:1},
     {id:'sd-grammar-tense-01',revision:1},
@@ -159,9 +159,10 @@ Deno.test('paired identity covers the complete detached local corpus, not only f
   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))]
     .map(v=>v.toString(16).padStart(2,'0')).join('');
   const identity=await pairedFixtureIdentity();
-  // Preserve the current approved operator's exact identity. Any added,
-  // removed, changed, or unreachable note requires a reviewed new protocol.
+  // Preserve the current approved V1 operator's exact identity. Runtime V2
+  // additions have a separate complete manifest and cannot alter this run.
   assert(identity.corpusNoteCount===snapshot.length);
+  assert(tutorCorpusSnapshot().length===7);
   assert(identity.corpusSha256===hash);
   assert(hash==='c7b3b50bd9910f7cf6cfe649d991822b67097dba00cd0726d6d29effe8858951');
   snapshot[0].sections.pop();

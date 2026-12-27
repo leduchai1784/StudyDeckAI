@@ -455,7 +455,7 @@ void main() {
         findsOneWidget);
     expect(find.text('Campus map'), findsNothing);
     expect(find.text('Education essay'), findsNothing);
-    expect(action('Luyện Task 1'), findsNWidgets(3));
+    expect(action('Luyện Task 1'), findsNWidgets(5));
     failCatalog = false;
     await tester.tap(find.text('Thử lại'));
     await waitFor(tester, find.text('Education essay'));
@@ -491,6 +491,15 @@ void main() {
         isTrue);
     expect(line.series.expand((series) => series.values).every(
         (value) => value >= 0 && value <= line.maximum), isTrue);
+    final pie = originalWritingTask1Pie.originalChart! as WritingOriginalPieChart;
+    expect(pie.rows.every((row) => row.values.length == pie.periods.length), isTrue);
+    for (var i = 0; i < pie.periods.length; i++) {
+      expect(pie.rows.fold<int>(0, (total, row) => total + row.values[i]), 100);
+    }
+    final map = originalWritingTask1Map.originalChart! as WritingOriginalMap;
+    expect(map.layouts.length, 2);
+    expect(map.layouts.every((layout) => layout.rows.length == 3 &&
+        layout.rows.every((row) => row.length == 3)), isTrue);
   });
 
   for (final width in [320.0, 390.0]) {
@@ -501,6 +510,10 @@ void main() {
               'writing-data-Car-2025', 'Car, 2025: 35 % of employees'),
           (WritingCategory.lineGraph, 'Printed and Digital Library Loans',
               'writing-data-2024-Digital', '2024, Digital: 48 thousand loans'),
+          (WritingCategory.pieChart, 'Local Arts Festival Budget',
+              'writing-data-Staff-2025', 'Staff, 2025: 35 % of total budget'),
+          (WritingCategory.map, 'Community Garden Layout',
+              'writing-map-2025-0-2', '2025, North-east: Café'),
         ]) {
           testWidgets(
               'Original ${category.name} form, values and local review at $width dark=$dark x $scale',
@@ -538,6 +551,12 @@ void main() {
                 find.byKey(const ValueKey('writing-original-line-plot'));
             expect(plot, category == WritingCategory.lineGraph
                 ? findsOneWidget : findsNothing);
+            final pie = find.byKey(const ValueKey('writing-pie-2022'));
+            expect(pie, category == WritingCategory.pieChart
+                ? findsOneWidget : findsNothing);
+            final map = find.byKey(const ValueKey('writing-map-2005'));
+            expect(map, category == WritingCategory.map
+                ? findsOneWidget : findsNothing);
             final data = find.byKey(ValueKey(keyName));
             expect(tester.widget<Semantics>(data).properties.label,
                 accessibleValue);
@@ -548,7 +567,9 @@ void main() {
             if (scale == 1) {
               await originalFrame(tester, shot, 'original-task1-visual-$suffix');
               await tester.ensureVisible(
-                  find.byKey(const ValueKey('writing-original-data-table')));
+                  category == WritingCategory.map
+                      ? find.byKey(const ValueKey('writing-map-2025'))
+                      : find.byKey(const ValueKey('writing-original-data-table')));
               await tester.pumpAndSettle();
               await originalFrame(tester, shot, 'original-task1-values-$suffix');
             }

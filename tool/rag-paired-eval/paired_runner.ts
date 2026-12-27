@@ -113,7 +113,7 @@ function observeSelection(raw: unknown, test: Case, noteSectionCount: number) {
     rawExact:matching&&sections.length===test.sections.length&&supported===sections.length};
 }
 async function trial(test:Case, provider:Provider, transport:EvaluationTransport, geminiModel:string, now:()=>number):Promise<Trial>{
-  const note=retrieveTutorNote(test.question);
+  const note=retrieveTutorNote(test.question, 'v1');
   let providerCalled=false, providerStatus:ProviderStatus='not_called', latencyMs:number|null=null;
   let selectedSections=0,supportedSections=0,rawExact=false;
   const answerable=test.kind==='answerable';
@@ -148,7 +148,7 @@ async function trial(test:Case, provider:Provider, transport:EvaluationTransport
       finally{latencyMs=round(Math.max(0,now()-start));}
     },
   }):undefined;
-  const output=result??(note?tutorExtract(note):missingTutorEvidence());
+  const output=result??(note?tutorExtract(note):missingTutorEvidence('v1'));
   let final:Trial['final']='unexpected';
   if(result&&note&&test.source===note.id&&answerable){
     const expected=test.sections.map(s=>note.sections[s-1]).join('\n\n');
@@ -156,7 +156,7 @@ async function trial(test:Case, provider:Provider, transport:EvaluationTransport
       output.citations[0].id===note.id&&output.citations[0].revision===note.revision&&
       output.citations[0].excerpt===expected&&output.text==='Trích nguyên văn từ học liệu StudyDeck:\n\n'+expected) final='exact_quote';
   }else if(!result&&note&&JSON.stringify(output)===JSON.stringify(tutorExtract(note))) final='related_only';
-  else if(!result&&!note&&JSON.stringify(output)===JSON.stringify(missingTutorEvidence())) final='missing_evidence';
+  else if(!result&&!note&&JSON.stringify(output)===JSON.stringify(missingTutorEvidence('v1'))) final='missing_evidence';
   const correctAbstention=!answerable&&!providerCalled&&
     (test.kind==='abstain_missing'?final==='missing_evidence':final==='related_only');
   return {caseId:test.id,answerable,expectedSections:test.sections.length,retrievalCorrect:(note?.id??null)===test.source,
@@ -190,7 +190,9 @@ function summarize(trials:Trial[]){
   };
 }
 export async function pairedFixtureIdentity() {
-  const corpus=tutorCorpusSnapshot().sort((a,b)=>a.id.localeCompare(b.id));
+  // Historical three-source V1 provider comparison remains frozen. The
+  // separately versioned V2 runtime manifest covers all seven notes.
+  const corpus=tutorCorpusSnapshot('v1').sort((a,b)=>a.id.localeCompare(b.id));
   return {
     fixtureSha256:await digest(fixture),corpusSha256:await digest(corpus),
     fixtureCaseCount:fixture.cases.length,corpusNoteCount:corpus.length,

@@ -203,6 +203,40 @@ class WritingOriginalLineChart extends WritingOriginalVisual {
   });
 }
 
+class WritingOriginalPieChart extends WritingOriginalVisual {
+  final List<String> periods;
+  final List<WritingTableRow> rows;
+
+  const WritingOriginalPieChart({
+    required super.title,
+    required super.unit,
+    required this.periods,
+    required this.rows,
+  });
+}
+
+class WritingMapLayout {
+  final String label;
+  final List<List<String>> rows;
+
+  const WritingMapLayout(this.label, this.rows);
+}
+
+class WritingOriginalMap extends WritingOriginalVisual {
+  final List<WritingMapLayout> layouts;
+
+  const WritingOriginalMap({
+    required super.title,
+    required super.unit,
+    required this.layouts,
+  });
+
+  @override
+  String get reviewHint =>
+      'Tự kiểm tra: mô tả các thay đổi chính, vị trí và phần không đổi; '
+      'không suy diễn nguyên nhân ngoài bản đồ.';
+}
+
 class WritingPrompt {
   final String id;
   final WritingTaskType taskType;

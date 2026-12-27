@@ -1,0 +1,72 @@
+name: Android APK emulator smoke (offline)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: Successful StudyDeck Android Debug APK run ID
+        required: true
+        type: string
+      expected_sha:
+        description: Exact 40-character main revision built into APK
+        required: true
+        type: string
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-apk-smoke.yml'
+      - 'tool/android_emulator_smoke.sh'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  validate:
+    name: Validate offline emulator script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: bash -n tool/android_emulator_smoke.sh
+  smoke:
+    name: Install exact CI APK and cold-start Android offline
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download exact successful main artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.apk_run_id }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha,headBranch,conclusion,workflowName > run.json
+          jq -e --arg sha "$EXPECTED_SHA" '.headSha == $sha and .headBranch == "main" and .conclusion == "success" and .workflowName == "StudyDeck Android Debug APK"' run.json
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "studydeck-debug-$EXPECTED_SHA" --dir verified-apk
+          test "$(cat verified-apk/source-revision.txt)" = "$EXPECTED_SHA"
+          (cd verified-apk && sha256sum -c SHA256SUMS)
+          test -s verified-apk/app-debug.apk
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify verified-apk/app-debug.apk
+          mkdir -p emulator-evidence
+          cp verified-apk/source-revision.txt emulator-evidence/
+          cp run.json emulator-evidence/
+      - name: Run offline Android emulator smoke
+        run: bash tool/android_emulator_smoke.sh verified-apk/app-debug.apk emulator-evidence
+      - name: Upload actual emulator evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-emulator-smoke-${{ inputs.expected_sha }}
+          path: emulator-evidence/
+          if-no-files-found: warn
+          retention-days: 7
