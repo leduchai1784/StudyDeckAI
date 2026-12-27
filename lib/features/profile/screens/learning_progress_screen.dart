@@ -115,8 +115,9 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
           _ProgressGroup(rows: [
             _ProgressRow('Ngữ pháp', Icons.menu_book_outlined,
                 LearningArea.grammar, data[RoadmapSection.grammar]),
-            const _ProgressRow('Chép chính tả', Icons.edit_outlined,
-                LearningArea.listening, RoadmapSectionProgress.notTracked()),
+            _ProgressRow('Chép chính tả', Icons.edit_outlined,
+                LearningArea.listening, data[RoadmapSection.dictation],
+                unitLabel: 'bài đã kiểm đủ câu trong tối đa 20 lượt còn lưu'),
             _ProgressRow('Phân biệt âm IPA', Icons.record_voice_over_outlined,
                 LearningArea.listening, data[RoadmapSection.ipa]),
             _ProgressRow('Luyện dịch câu', Icons.translate_outlined,
@@ -162,19 +163,23 @@ class _ProgressGroup extends StatelessWidget {
 }
 
 class _ProgressRow extends StatelessWidget {
-  const _ProgressRow(this.label, this.icon, this.area, this.progress);
+  const _ProgressRow(this.label, this.icon, this.area, this.progress,
+      {this.unitLabel});
 
   final String label;
   final IconData icon;
   final LearningArea area;
   final RoadmapSectionProgress progress;
+  final String? unitLabel;
 
-  String get _unit => switch (progress.unit) {
+  String get _unit => unitLabel ?? switch (progress.unit) {
         RoadmapProgressUnit.deckCards => 'thẻ đã học',
         RoadmapProgressUnit.lessons => 'bài đã hoàn thành',
         RoadmapProgressUnit.submittedTests => 'bài đã nộp',
         RoadmapProgressUnit.sentences => 'câu hoàn thành',
-        RoadmapProgressUnit.soundPairs => 'cặp âm hoàn thành',
+        RoadmapProgressUnit.soundPairs => progress.total == null
+            ? 'cặp âm từng hoàn thành trong lượt còn lưu'
+            : 'cặp âm hoàn thành',
         null => '',
       };
 

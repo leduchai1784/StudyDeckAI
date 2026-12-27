@@ -30,6 +30,7 @@ import '../../../shared/widgets/app_back_button.dart';
 
 class GrammarLessonDetailScreen extends StatefulWidget {
   final String lessonId;
+  final UserLease? launchLease;
   final int initialSubtopicIndex;
   final String? resumeSubtopicId;
   final String? startSubtopicId;
@@ -38,6 +39,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
   const GrammarLessonDetailScreen({
     super.key,
     required this.lessonId,
+    this.launchLease,
     this.initialSubtopicIndex = 0,
     this.resumeSubtopicId,
     this.startSubtopicId,
@@ -58,7 +60,7 @@ class _GrammarDraftWriteFailure implements Exception {
 class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final RoadmapProgressService _roadmapService = RoadmapProgressService();
+  late final RoadmapProgressService _roadmapService;
   final ScrollController _jumperScrollController = ScrollController();
 
   GrammarLessonModel? _lesson;
@@ -69,7 +71,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   final _theoryScroll = ScrollController(keepScrollOffset: false);
   String? _theoryEndViewedId;
   final _contentIdentities = <String, String>{};
-  final _draftStorage = UserScopedStorage();
+  late final UserLease _lease = widget.launchLease ?? UserScope.instance.capture();
+  late final UserScopedStorage _draftStorage;
   late final _checkpoint = GrammarStudyCheckpointRepository(
     storage: _draftStorage,
   );
@@ -393,9 +396,12 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     _activeSubtopicIndex = widget.initialSubtopicIndex;
     _tabController = TabController(length: 2, vsync: this);
     _theoryScroll.addListener(_observeTheoryEnd);
-    _draftStorage.lease.scope.addListener(_scopeChanged);
+    _lease.scope.addListener(_scopeChanged);
+    if (!_lease.isCurrent) return;
+    _draftStorage = UserScopedStorage(scope: _lease.scope);
+    _roadmapService = RoadmapProgressService();
     _tabController.addListener(() {
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         if (_tabController.index == 1) {
           final viewed = _finishViewedTheory();
           _theoryEndViewedId = null;
@@ -409,7 +415,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   }
 
   Future<void> _loadLesson() async {
-    if (!mounted) return;
+    if (!mounted || !_lease.isCurrent) return;
     setState(() {
       _isLoading = true;
       _loadError = false;
@@ -428,7 +434,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           .getLessonById(widget.lessonId)
           .timeout(const Duration(seconds: 20));
 
-      if (mounted) {
+      if (mounted && _lease.isCurrent) {
         setState(() {
           _contentIdentities.clear();
           _exactGeneration++;
@@ -446,13 +452,13 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           _currentQuestionIndex = 0;
         });
         await _restoreDraft();
-        if (!mounted) return;
+        if (!mounted || !_lease.isCurrent) return;
         if (fresh) {
           await _openNewSession();
         } else {
           _openResumedSession();
         }
-        if (!mounted) return;
+        if (!mounted || !_lease.isCurrent) return;
         setState(() => _isLoading = false);
         if (_tabController.index == 1) {
           unawaited(_checkExactSection(_currentSubtopic));
@@ -515,6 +521,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     }
     try {
       final rows = await CloudLearningCatalog.instance.load('grammar');
+      if (!mounted || !_lease.isCurrent) return;
       final approved = GrammarTimeboxTarget.candidates(rows).any((target) =>
           target.lessonId == widget.lessonId && target.subtopicId == targetId);
       final completed = await _roadmapService.getAllCompletedLessonIds();
@@ -703,10 +710,10 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   Future<void> _checkInitialCompletion() async {
     // Retain local history, but do not present it as server-verified completion.
-    if (CloudLearningCatalog.enabled) return;
+    if (CloudLearningCatalog.enabled || !_lease.isCurrent) return;
     try {
       final allCompleted = await _roadmapService.getAllCompletedLessonIds();
-      if (mounted && _lesson != null && allCompleted.contains(_lesson!.id)) {
+      if (mounted && _lease.isCurrent && _lesson != null && allCompleted.contains(_lesson!.id)) {
         setState(() {
           _isLessonCompleted = true;
         });
@@ -717,7 +724,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   @override
   void dispose() {
     _sessionTimer?.cancel();
-    _draftStorage.lease.scope.removeListener(_scopeChanged);
+    _lease.scope.removeListener(_scopeChanged);
     _theoryScroll.dispose();
     _tabController.dispose();
     _jumperScrollController.dispose();
@@ -940,7 +947,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   Widget build(BuildContext context) => StudyTimeRoutePhase(
         // Match the content collections this screen actually renders. Loading,
         // failed and empty lessons carry no observed learning time.
-        active: _draftStorage.lease.isCurrent && !_isLoading &&
+        active: _lease.isCurrent && !_isLoading &&
             !_loadError &&
             _lesson != null &&
             _effectiveSubtopics.any((section) =>
@@ -953,7 +960,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       );
 
   Widget _buildPage(BuildContext context) {
-    if (!_draftStorage.lease.isCurrent) {
+    if (!_lease.isCurrent) {
       return const LearningPage(
         title: 'Bài học ngữ pháp',
         showBackButton: true,
@@ -1251,7 +1258,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       sub.examTips.any((value) => value.trim().isNotEmpty);
 
   void _scopeChanged() {
-    if (!mounted || _draftStorage.lease.isCurrent) return;
+    if (!mounted || _lease.isCurrent) return;
     _theoryEndViewedId = null;
     setState(() {});
   }

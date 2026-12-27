@@ -129,6 +129,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     final ragLease = _ragLease;
     final ragAvailable = ragLease?.isCurrent == true;
     final retryLease = _scope.capture();
+    final hasOwner = retryLease.owner != null;
     return LearningPage(title: 'StudyDeck AI', showAppBar: false, children: [
       LearningPageHeader(
         title: 'StudyDeck AI',
@@ -163,7 +164,11 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     ),
                   ]),
                   const SizedBox(height: AppSpace.s16),
-                  if (!available) ...[
+                  if (!hasOwner) ...[
+                    Text('Đăng nhập để hỏi AI Tutor.',
+                        style: type.bodySmall),
+                    const SizedBox(height: AppSpace.s8),
+                  ] else if (!available) ...[
                     Text('Chưa khả dụng · Vẫn xem được lịch sử.',
                         style: type.bodySmall),
                     const SizedBox(height: AppSpace.s8),
@@ -173,7 +178,7 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: const Text('Mở hội thoại'),
                   ),
-                  if (!available) ...[
+                  if (hasOwner && !available) ...[
                     TextButton.icon(
                       onPressed: _checkingConnection ? null : _checkConnection,
                       icon: _checkingConnection
@@ -277,12 +282,18 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   Widget _personalization(String title, String model, String status,
           IconData icon, LearningArea area, AiTool tool) =>
       Semantics(
+          container: true,
+          excludeSemantics: true,
+          label: '$title\n$model\n$status',
           button: true,
+          enabled: true,
+          onTap: () => _open('/ai/tools/${tool.name}'),
           child: Card(
               key: ValueKey('ai-overview-${tool.name}'),
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
+                  excludeFromSemantics: true,
                   onTap: () => _open('/ai/tools/${tool.name}'),
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.s12),

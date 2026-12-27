@@ -29,7 +29,7 @@ void main() {
         total: 5,
       ),
     });
-    expect(snapshot.sections.length, 8);
+    expect(snapshot.sections.length, 9);
     expect(snapshot[RoadmapSection.grammar].fraction, 0);
     expect(snapshot[RoadmapSection.cefr].fraction, isNull);
     expect(

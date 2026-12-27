@@ -68,10 +68,19 @@ class StudyPlanService {
     Set<String> preferredSkills = const {},
     Set<String> completedIds = const {},
     int dueCards = 0,
+    int? effectiveBudgetMinutes,
   }) {
-    final reviewMinutes = _reviewMinutes(budgetMinutes, dueCards);
+    // A daily target is a saved preference; a measured remaining allowance
+    // may be a smaller positive number. Keep external draft validation and
+    // ordinary full-budget callers on the original supported targets.
+    final fullReview = _reviewMinutes(budgetMinutes, dueCards);
+    final budget = effectiveBudgetMinutes ?? budgetMinutes;
+    if (budget <= 0 || budget > budgetMinutes) {
+      throw ArgumentError.value(effectiveBudgetMinutes, 'effectiveBudgetMinutes');
+    }
+    final reviewMinutes = fullReview > budget ? budget : fullReview;
     final candidates = _eligible(catalog, preferredSkills, completedIds);
-    var remaining = budgetMinutes - reviewMinutes;
+    var remaining = budget - reviewMinutes;
     final selectedIds = <String>[];
     for (final lesson in candidates) {
       if (remaining < lesson.minutes) continue;
@@ -79,7 +88,7 @@ class StudyPlanService {
       remaining -= lesson.minutes;
     }
     // The existing rules and a future external planner use the same boundary.
-    return _validateIds(budgetMinutes, reviewMinutes, candidates, selectedIds);
+    return _validateIds(budget, reviewMinutes, candidates, selectedIds);
   }
 
   /// Validate a draft proposed by an external planner, not a saved plan or

@@ -38,6 +38,7 @@ import '../../features/profile/screens/favorite_words_screen.dart';
 import '../../features/profile/screens/quiz_history_screen.dart';
 import '../../features/profile/screens/study_history_screen.dart';
 import '../../features/profile/screens/audio_settings_screen.dart';
+import '../../features/notifications/screens/study_reminder_screen.dart';
 import '../../features/profile/screens/help_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/dictation_library_screen.dart';
@@ -332,6 +333,9 @@ List<RouteBase> get userRoutes => [
       GoRoute(
           path: '/settings/audio',
           builder: (_, __) => const AudioSettingsScreen()),
+      GoRoute(
+          path: '/settings/reminders',
+          builder: (_, __) => const StudyReminderScreen()),
       GoRoute(path: '/settings/help', builder: (_, __) => const HelpScreen()),
       GoRoute(
         path: '/settings',
@@ -523,6 +527,7 @@ List<RouteBase> get userRoutes => [
             key: state.pageKey,
             child: GrammarLessonDetailScreen(
               lessonId: lessonId,
+              launchLease: extra.value<UserLease>('launchLease'),
               initialSubtopicIndex: initialSubtopicIndex,
               resumeSubtopicId: extra.text('resumeSubtopicId'),
               startSubtopicId: extra.text('startSubtopicId'),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,8 @@ import 'package:studydeck_ai/services/grammar_study_checkpoint_repository.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_plan_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
+import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 
 class _PlanRepo extends MaterialProgressRepository {
   _PlanRepo({
@@ -55,6 +58,183 @@ class _LocalPlanRepo extends MaterialProgressRepository {
 }
 
 void main() {
+  for (final width in [320.0, 390.0]) {
+    for (final fixture in ['zero', 'remaining', 'reached', 'unreadable']) {
+      testWidgets('Agent uses real daily allowance $fixture at $width',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('agent-time-fixture');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        await RoadmapPreferencesService().save(minutes: 30, skills: {'grammar'});
+        final ledger = StudyTimeLedger();
+        final actual = switch (fixture) {
+          'remaining' => 28,
+          'reached' => 30,
+          _ => 0,
+        };
+        if (actual > 0) {
+          await ledger.add({
+            ledger.currentDateKey: actual * Duration.millisecondsPerMinute,
+          });
+        }
+        if (fixture == 'unreadable') {
+          final storage = UserScopedStorage();
+          await storage.run(() async => (await storage.open()).setString(
+            'studydeck_active_study_ms_v1_${ledger.currentDateKey}', 'invalid'));
+        }
+        final prefs = await SharedPreferences.getInstance();
+        final before = {for (final key in prefs.getKeys()) key: prefs.get(key)};
+        var catalogReads = 0;
+        await tester.pumpWidget(MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: MaterialRoadmapScreen(
+            agentFocused: true,
+            repository: _PlanRepo(dueCards: 2),
+            grammarCheckpointLoader: () async => null,
+            planGrammarLoader: () async {
+              catalogReads++;
+              return const [
+                StudyPlanLesson(id: 'verified-short', title: 'Bài có thời lượng',
+                    skill: 'grammar', minutes: 12),
+              ];
+            },
+          ),
+        ));
+        await tester.pumpAndSettle();
+        if (fixture == 'unreadable') {
+          expect(find.text('Chưa đọc được thời gian học hôm nay.'), findsOneWidget);
+          expect(find.text('0/30 phút'), findsNothing);
+        } else {
+          expect(find.text('$actual/30 phút'), findsOneWidget);
+        }
+        expect(catalogReads, 0);
+        final action = find.text(fixture == 'reached' ? 'Học thêm' : 'Xem gợi ý hôm nay');
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        if (fixture == 'remaining') {
+          expect(find.text('2/2 phút đề xuất'), findsOneWidget);
+          expect(find.textContaining('Dành 2 phút · 2 thẻ'), findsOneWidget);
+          expect(catalogReads, 0);
+        } else if (fixture == 'reached') {
+          expect(find.text('5/5 phút đề xuất'), findsOneWidget);
+          expect(find.textContaining('Gợi ý học thêm tự chọn'), findsOneWidget);
+          expect(catalogReads, 0);
+        } else {
+          expect(find.text('17/30 phút đề xuất'), findsOneWidget);
+          expect(find.text('Bài có thời lượng'), findsOneWidget);
+          expect(catalogReads, 1);
+          if (fixture == 'unreadable') {
+            expect(find.textContaining('Gợi ý tạm tính theo mục tiêu ngày'), findsOneWidget);
+          }
+        }
+        expect((await RoadmapPreferencesService().load()).minutes, 30);
+        expect({for (final key in prefs.getKeys()) key: prefs.get(key)}, before);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      });
+    }
+  }
+
+  testWidgets('Agent no-fit remaining time still opens the learning catalog',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('agent-no-fit-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await RoadmapPreferencesService().save(minutes: 30, skills: {'grammar'});
+    final ledger = StudyTimeLedger();
+    await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
+    final router = GoRouter(initialLocation: '/ai/tools/agent', routes: [
+      GoRoute(path: '/ai/tools/agent', builder: (_, __) => MaterialRoadmapScreen(
+        agentFocused: true,
+        repository: _PlanRepo(dueCards: 0),
+        grammarCheckpointLoader: () async => null,
+        planGrammarLoader: () async => const [
+          StudyPlanLesson(id: 'long', title: 'Bài dài hơn quỹ phút',
+            skill: 'grammar', minutes: 12),
+        ],
+      )),
+      GoRoute(path: '/learning', builder: (_, __) => const Scaffold(
+        body: Text('Học tập fixture'),
+      )),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Còn 2 phút. Bài Ngữ pháp mới'), findsOneWidget);
+    final catalog = find.text('Tự chọn học liệu');
+    await tester.ensureVisible(catalog);
+    await tester.tap(catalog);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/learning');
+    expect(find.text('Học tập fixture'), findsOneWidget);
+    expect((await ledger.today(goalMinutes: 30)).milliseconds,
+        28 * Duration.millisecondsPerMinute);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Agent retains in-flight plan for unchanged display signal',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting('agent-display-fixture');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    await RoadmapPreferencesService().save(minutes: 30, skills: {'grammar'});
+    final ledger = StudyTimeLedger();
+    final pending = Completer<List<StudyPlanLesson>>();
+    const verified = [
+      StudyPlanLesson(id: 'long', title: 'Bài có thời lượng',
+          skill: 'grammar', minutes: 12),
+    ];
+    var reads = 0;
+    await tester.pumpWidget(MaterialApp(home: MaterialRoadmapScreen(
+      agentFocused: true,
+      repository: _PlanRepo(dueCards: 0),
+      grammarCheckpointLoader: () async => null,
+      planGrammarLoader: () {
+        reads++;
+        return reads == 1 ? pending.future : Future.value(verified);
+      },
+    )));
+    await tester.pumpAndSettle();
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pump();
+    expect(reads, 1);
+    expect(find.text('Đang tìm bài…'), findsOneWidget);
+    ledger.refreshDisplay();
+    await tester.pump();
+    expect(find.text('Đang tìm bài…'), findsOneWidget);
+    expect(reads, 1);
+    pending.complete(verified);
+    await tester.pumpAndSettle();
+    expect(find.text('12/30 phút đề xuất'), findsOneWidget);
+    await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
+    await tester.pumpAndSettle();
+    expect(find.text('28/30 phút'), findsOneWidget);
+    expect(find.text('Bài có thời lượng'), findsNothing);
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Còn 2 phút. Bài Ngữ pháp mới'), findsOneWidget);
+    expect(reads, 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   for (final dueCards in [0, 2]) {
     testWidgets(
       'offline production adapter keeps only real review: due=$dueCards',
@@ -268,7 +448,10 @@ void main() {
         await tester.ensureVisible(session);
         await tester.tap(session);
         await tester.pumpAndSettle();
-        expect(opened, {
+        final payload = Map<String, Object?>.from(opened!);
+        expect(payload.remove('launchLease'),
+            isA<UserLease>().having((lease) => lease.isCurrent, 'current', isTrue));
+        expect(payload, {
           'lessonId': 'grammar-fixture',
           'resumeSubtopicId': 'topic-two',
           'sessionMinutes': remaining,

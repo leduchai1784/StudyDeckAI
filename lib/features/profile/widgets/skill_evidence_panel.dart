@@ -220,7 +220,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
                 'Lượt chọn nghĩa đầu tiên đã lưu trên máy',
                 history: RetainedSource.ielts),
             const Divider(),
-            _row(context, 'Đọc', _reading, 'Bài chấm bởi máy chủ', cloud: true),
+            _row(context, 'Đọc', _reading, 'Kho điểm máy chủ chung', cloud: true),
             const Divider(),
             _row(context, 'Đọc 40 câu', _retained[RetainedSource.reading],
                 'Cambridge 15 Test 4 · Chỉ tính kết quả máy chủ đã chấm và lưu trên máy này',
@@ -230,7 +230,7 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
                 'Điểm máy chủ lưu trên thiết bị này theo ngày nhận kết quả.',
                 history: RetainedSource.cam15Three),
             const Divider(),
-            _row(context, 'Nghe', _listening, 'Bài chấm bởi máy chủ', cloud: true),
+            _row(context, 'Nghe', _listening, 'Kho điểm máy chủ chung', cloud: true),
             const Divider(),
             _row(context, 'Nghe chép chính tả', _retained[RetainedSource.dictation],
                 'Lần kiểm tra đầu tiên của mỗi câu, lưu trên máy. Không tính vào điểm Nghe.',
@@ -266,7 +266,9 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
       String source, {bool cloud = false, RetainedSource? history}) {
     final text = Theme.of(context).textTheme;
     final String summary;
-    if (evidence?.unavailable == true) {
+    if (evidence?.schemaUnavailable == true) {
+      summary = 'Nguồn điểm máy chủ chưa khả dụng';
+    } else if (evidence?.unavailable == true) {
       summary = 'Chưa tải được kết quả';
     } else if (evidence is _DictationEvidence) {
       summary = '${evidence.correct}/${evidence.total} câu khớp hoàn toàn';

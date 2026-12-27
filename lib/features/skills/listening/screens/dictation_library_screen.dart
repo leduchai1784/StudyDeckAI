@@ -115,6 +115,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
 
   Future<void> _openExercise(DictationExercise exercise) async {
     if (_openingExercise || !mounted) return;
+    final lease = UserScope.instance.capture();
     _openingExercise = true;
     FocusManager.instance.primaryFocus?.unfocus();
     try {
@@ -122,7 +123,9 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         context,
         MaterialPageRoute(
           settings: activeStudyRouteSettings,
-          builder: (_) => ListeningDictationScreen(exercise: exercise),
+          builder: (_) => ListeningDictationScreen(
+            exercise: exercise, launchLease: lease,
+          ),
         ),
       );
     } finally {

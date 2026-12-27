@@ -1,6 +1,7 @@
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -9,11 +10,15 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/app.dart';
+import 'package:studydeck_ai/features/notifications/screens/study_reminder_screen.dart';
+import 'package:studydeck_ai/features/notifications/services/study_reminder_service.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_test_model.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_result_model.dart';
 import 'package:studydeck_ai/services/learner_setup.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../support/fake_study_reminder_platform.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -227,6 +232,61 @@ void main() {
     unawaited(profileRouter.push('/settings'));
     await pumpNavigation();
     expect(find.byType(Switch), findsNothing);
+    final reminder = find.text('Nhắc nhở học tập');
+    expect(reminder, findsOneWidget);
+    final reminderRow = find
+        .ancestor(of: reminder, matching: find.byType(InkWell))
+        .first;
+    expect(tester.widget<InkWell>(reminderRow).onTap, isNotNull);
+
+    // The replaced placeholder must open the real route. Model a stale
+    // device-local opt-in from the previous owner in the native channel
+    // fixture; reconciliation for the current owner clears it passively.
+    String ownerToken(String id) =>
+        sha256.convert(utf8.encode('StudyDeck/local-reminder/v1:$id')).toString();
+    expect(UserScope.instance.owner, 'a');
+    final reminderPlatform = FakeStudyReminderPlatform()
+      ..owner = ownerToken('b')
+      ..permission = true
+      ..minuteOfDay = 19 * 60
+      ..install();
+    addTearDown(reminderPlatform.uninstall);
+    final reminderService = StudyReminderService.instance..start();
+    addTearDown(reminderService.dispose);
+    await tester.ensureVisible(reminder);
+    await tester.tap(reminder);
+    await pumpNavigation();
+    expect(profileRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/settings/reminders');
+    expect(find.byType(StudyReminderScreen), findsOneWidget);
+    for (var frame = 0;
+        frame < 10 && find.text('Đang tắt').evaluate().isEmpty;
+        frame++) {
+      await tester.pump();
+    }
+    expect(find.text('Đang tắt'), findsOneWidget);
+    expect(find.text('Đã đặt · 19:00'), findsNothing);
+    expect(reminderPlatform.owner, ownerToken('a'));
+    expect(reminderPlatform.minuteOfDay, isNull);
+    expect(reminderPlatform.count('requestPermission'), 0);
+    expect(reminderPlatform.count('enable'), 0);
+    final reminderBack = find.descendant(
+        of: find.byType(StudyReminderScreen),
+        matching: find.byTooltip('Quay lại')).hitTestable();
+    expect(reminderBack, findsOneWidget);
+    await tester.tap(reminderBack);
+    await pumpNavigation();
+    expect(profileRouter.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/settings');
+    // The router updates its matched location before the outgoing page's
+    // reverse animation finishes. Wait for this specific retained route,
+    // not unrelated Home/Profile background spinners.
+    for (var frame = 0;
+        frame < 20 && find.byType(StudyReminderScreen).evaluate().isNotEmpty;
+        frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(StudyReminderScreen), findsNothing);
     expect(find.text('Nhắc nhở học tập'), findsOneWidget);
     await tester.ensureVisible(find.text('Trợ giúp & góp ý'));
     final help = find
@@ -234,7 +294,6 @@ void main() {
             of: find.text('Trợ giúp & góp ý'), matching: find.byType(InkWell))
         .first;
     expect(tester.widget<InkWell>(help).onTap, isNotNull);
-    expect(find.text('Chưa hỗ trợ'), findsWidgets);
     expect(find.textContaining('1900'), findsNothing);
     await tester.ensureVisible(find.text('Đăng xuất'));
     await tester.tap(find.text('Đăng xuất'));
@@ -246,6 +305,16 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(UserScope.instance.owner, isNull);
     expect(find.text('Bắt đầu ngay'), findsOneWidget);
+    // Logout also reconciles the native reminder owner, without asking for
+    // notification permission or transferring an older schedule.
+    for (var frame = 0; frame < 10 && reminderPlatform.owner != null; frame++) {
+      await tester.pump();
+    }
+    expect(reminderPlatform.owner, isNull);
+    expect(reminderPlatform.minuteOfDay, isNull);
+    expect(reminderPlatform.count('requestPermission'), 0);
+    expect(reminderPlatform.count('enable'), 0);
+    reminderService.dispose();
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     LearnerSetup.instance.dispose();

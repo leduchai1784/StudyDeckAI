@@ -109,6 +109,59 @@ void main() {
         'versionDelta': delta,
       };
 
+  test('Stop during a pending rate save cancels checked playback', () async {
+    final hold = Completer<void>();
+    store
+      ..target = _rate
+      ..hold = hold;
+    await tts.init();
+    final save = tts.setSpeechRate(.72);
+    await store.started.future;
+    final checked = expectLater(
+      tts.speakAndWait('fixture'),
+      throwsA(isA<TtsPlaybackException>()),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    await tts.stop();
+    final stoppedAt = native.length;
+    hold.complete();
+    await save;
+    await checked;
+    expect(native.skip(stoppedAt).where((c) => c.method == 'speak'), isEmpty);
+    expect(tts.isSpeaking, isFalse);
+  });
+
+  test('obsolete checked completion cannot clear newer speech', () async {
+    final started = [Completer<void>(), Completer<void>()];
+    final release = [Completer<int>(), Completer<int>()];
+    var count = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('flutter_tts'),
+            (call) async {
+      if (call.method == 'speak') {
+        final index = count++;
+        started[index].complete();
+        return release[index].future;
+      }
+      if (call.method == 'isLanguageAvailable') return true;
+      return 1;
+    });
+    final first = expectLater(
+      tts.speakAndWait('first'),
+      throwsA(isA<TtsPlaybackException>()),
+    );
+    await started.first.future;
+    final second = tts.speakAndWait('second');
+    await started.last.future;
+    release.first.complete(1);
+    await first;
+    expect(tts.isSpeaking, isTrue);
+    release.last.complete(1);
+    await second;
+    expect(tts.isSpeaking, isFalse);
+    expect(count, 2);
+  });
+
   for (final fault in [null, ..._Failure.values]) {
     test('immediate flashcard speech uses confirmed rate after $fault', () async {
       final hold = Completer<void>();

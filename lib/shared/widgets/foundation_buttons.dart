@@ -65,33 +65,37 @@ class _ActionButton extends StatelessWidget {
       spacing: AppSpacing.s8,
       children: [
         if (loading)
-          SizedBox.square(
+          Semantics(
+            liveRegion: true,
+            child: SizedBox.square(
               dimension: AppDimensions.iconSmall,
               child: CustomLoading(
-                  strokeWidth: 2,
-                  color: colors.onSurfaceVariant))
+                strokeWidth: 2,
+                color: colors.onSurfaceVariant,
+                semanticsLabel: '$label. Đang tải',
+              ),
+            ),
+          )
         else if (icon != null)
           Icon(icon, size: AppDimensions.iconSmall),
         if (!loading) Text(label, textAlign: TextAlign.center),
       ],
     );
-    return Semantics(
-      button: true,
-      enabled: !loading && onPressed != null,
-      liveRegion: loading,
-      child: outlined
-          ? OutlinedButton(
-              onPressed: loading ? null : onPressed,
-              style: destructive
-                  ? OutlinedButton.styleFrom(
-                      backgroundColor: colors.errorContainer,
-                      foregroundColor: colors.onErrorContainer,
-                      disabledBackgroundColor: colors.surfaceContainerHighest,
-                      disabledForegroundColor: colors.onSurfaceVariant)
-                  : null,
-              child: child)
-          : FilledButton(onPressed: loading ? null : onPressed, child: child),
-    );
+    // Material buttons already expose a native button container, label,
+    // enabled state and action. An outer button role creates a second inert
+    // accessibility action on Web and duplicate focus for assistive tools.
+    return outlined
+        ? OutlinedButton(
+            onPressed: loading ? null : onPressed,
+            style: destructive
+                ? OutlinedButton.styleFrom(
+                    backgroundColor: colors.errorContainer,
+                    foregroundColor: colors.onErrorContainer,
+                    disabledBackgroundColor: colors.surfaceContainerHighest,
+                    disabledForegroundColor: colors.onSurfaceVariant)
+                : null,
+            child: child)
+        : FilledButton(onPressed: loading ? null : onPressed, child: child);
   }
 }
 

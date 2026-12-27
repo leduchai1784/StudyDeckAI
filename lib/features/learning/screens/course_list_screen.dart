@@ -194,6 +194,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
       await context.push('/grammar/lesson', extra: {
         'lessonId': lesson.id,
         'initialSubtopicIndex': 0,
+        'launchLease': lease,
       });
       if (mounted && lease.isCurrent && identical(_lease, lease)) {
         await _loadData();

@@ -14,6 +14,8 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart';
+import 'package:studydeck_ai/features/learning/vocabulary_topic_launch.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
@@ -58,10 +60,26 @@ void main() {
           builder: (_, __) => AiToolDetailScreen(
               tool: AiTool.recommendation, ruleSuggestionLoader: loader),
         ),
+        GoRoute(
+          path: '/ai',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/recommendation'),
+              child: const Text('Mở lại gợi ý'),
+            ),
+          ),
+        ),
         GoRoute(path: '/', builder: (_, __) => const Text('Trang chủ fixture')),
         GoRoute(
             path: '/learning',
             builder: (_, __) => const Text('Học tập fixture')),
+        GoRoute(
+          path: '/ielts-topic',
+          builder: (_, state) {
+            onOpen?.call(state.extra);
+            return const Text('Bộ từ fixture');
+          },
+        ),
         GoRoute(
           path: '/grammar/lesson',
           builder: (_, state) {
@@ -153,7 +171,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(reads, 2); // Recheck, not stale route data.
         expect(opens, 1);
-        expect(extra, {'lessonId': 'verified', 'initialSubtopicIndex': 0});
+        final args = Map<String, dynamic>.from(extra! as Map);
+        final launchLease = args.remove('launchLease') as UserLease;
+        expect(launchLease.owner, 'ai-rule-fixture');
+        expect(launchLease.isCurrent, isTrue);
+        expect(args, {'lessonId': 'verified', 'initialSubtopicIndex': 0});
         expect(find.text('Bài học fixture'), findsOneWidget);
         router.pop();
         await tester.pumpAndSettle();
@@ -352,6 +374,151 @@ void main() {
     await tap(tester, 'Mở bài gợi ý');
     expect(reads, 4);
     expect(opens, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('expired recommendation can return and reopen for new owner at $width',
+        (tester) async {
+      final scope = UserScope.instance;
+      final owners = <String?>[];
+      var opens = 0;
+      final router = await render(tester, width: width, loader: (lease) async {
+        owners.add(lease.owner);
+        return _candidate(lease.owner!);
+      }, onOpen: (_) => opens++);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(owners, ['ai-rule-fixture']);
+      expect(find.text('Bài ai-rule-fixture'), findsOneWidget);
+      final staleCatalog = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Tự chọn học liệu')).onPressed!;
+      final staleOpen = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Mở bài gợi ý')).onPressed!;
+
+      scope.selectForTesting('different-owner');
+      staleCatalog();
+      staleOpen();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/recommendation');
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(find.text('Đăng nhập để xem gợi ý theo thiết lập của bạn.'), findsNothing);
+      expect(find.text('Tự chọn học liệu'), findsNothing);
+      expect(find.text('Bài ai-rule-fixture'), findsNothing);
+      expect(find.text('Tìm bài gợi ý'), findsNothing);
+      expect(opens, 0);
+
+      // Even A -> B -> A must not resurrect the original owner lease.
+      scope.selectForTesting('ai-rule-fixture');
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      scope.selectForTesting('different-owner');
+      final recovery = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Về không gian AI')).onPressed!;
+      recovery();
+      recovery();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/ai');
+      await tap(tester, 'Mở lại gợi ý');
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsNothing);
+      expect(find.text('Tìm bài gợi ý'), findsOneWidget);
+      expect(find.text('Bài ai-rule-fixture'), findsNothing);
+      recovery(); // Disposed callback has no effect on fresh detail.
+      await tester.pumpAndSettle();
+      expect(find.text('Tìm bài gợi ý'), findsOneWidget);
+      expect(find.text('Mở lại gợi ý'), findsNothing);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(owners, ['ai-rule-fixture', 'different-owner']);
+      expect(find.text('Bài different-owner'), findsOneWidget);
+      await tap(tester, 'Mở bài gợi ý');
+      expect(owners, ['ai-rule-fixture', 'different-owner', 'different-owner']);
+      expect(opens, 1);
+      expect(find.text('Bài học fixture'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      // Exercise the same recovery from a detail pushed by the AI tab:
+      // release the old reservation before switching to the existing tab.
+      scope.selectForTesting('third-owner');
+      await tester.pumpAndSettle();
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      await tap(tester, 'Về không gian AI');
+      expect(router.state.uri.path, '/ai');
+      expect(find.text('Mở lại gợi ý'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final collection in [VocabularyCollection.cefr, VocabularyCollection.ieltsLegacy]) {
+    testWidgets('Vocabulary rule route binds only the current source lease: ${collection.name}',
+        (tester) async {
+      final scope = UserScope.instance;
+      final pending = Completer<AiRuleSuggestion>();
+      final summary = VocabularyTopicSummary(
+        collection: collection,
+        courseId: 'fixture-course',
+        lessonId: 'fixture-vocabulary',
+        title: 'Bộ từ đã xác minh',
+        orderIndex: 0,
+        releaseDescription: 'Fixture release',
+        cefrLevel: collection.isCefr ? 'A1' : null,
+      );
+      final candidate = AiRuleSuggestion(recommendation: EntryCheckRecommendation(
+        FirstLessonSuggestion(id: summary.lessonId, title: summary.title,
+          route: '/ielts-topic', extra: summary),
+        'Gợi ý theo chủ điểm hiện có.',
+      ));
+      final owners = <String?>[];
+      final launches = <Object?>[];
+      await render(tester, loader: (lease) {
+        owners.add(lease.owner);
+        return owners.length == 2 ? pending.future : Future.value(candidate);
+      }, onOpen: launches.add);
+      await tap(tester, 'Tìm bài gợi ý');
+      final action = find.text('Mở bài gợi ý');
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+      expect(owners, ['ai-rule-fixture', 'ai-rule-fixture']);
+      scope.selectForTesting('new-vocabulary-owner');
+      pending.complete(candidate);
+      await tester.pumpAndSettle();
+      expect(launches, isEmpty);
+      expect(find.text('Bộ từ fixture'), findsNothing);
+      await tap(tester, 'Về không gian AI');
+      await tap(tester, 'Mở lại gợi ý');
+      await tap(tester, 'Tìm bài gợi ý');
+      await tap(tester, 'Mở bài gợi ý');
+      expect(owners, ['ai-rule-fixture', 'ai-rule-fixture',
+        'new-vocabulary-owner', 'new-vocabulary-owner']);
+      final launch = launches.single as VocabularyTopicLaunch;
+      expect(launch.lease.owner, 'new-vocabulary-owner');
+      expect(launch.lease.isCurrent, isTrue);
+      expect(launch.collection, summary.collection);
+      expect(launch.lessonId, summary.lessonId);
+      expect(launch.courseId, summary.courseId);
+      expect(launch.cefrLevel, summary.cefrLevel);
+      expect(launch.releaseDescription, summary.releaseDescription);
+      expect(candidate.recommendation!.lesson.extra, same(summary));
+      expect(summary, isNot(isA<VocabularyTopicLaunch>()));
+      expect(find.text('Bộ từ fixture'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('actual guest retains catalog access without private rule lookup',
+      (tester) async {
+    UserScope.instance.selectForTesting(null);
+    var reads = 0;
+    final router = await render(tester, loader: (_) async {
+      reads++;
+      return _candidate('unexpected');
+    });
+    expect(find.text('Đăng nhập để xem gợi ý theo thiết lập của bạn.'), findsOneWidget);
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsNothing);
+    expect(find.text('Về không gian AI'), findsNothing);
+    expect(find.text('Tìm bài gợi ý'), findsNothing);
+    await tap(tester, 'Tự chọn học liệu');
+    expect(router.state.uri.path, '/learning');
+    expect(reads, 0);
     expect(tester.takeException(), isNull);
   });
 
