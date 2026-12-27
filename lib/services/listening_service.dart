@@ -336,6 +336,7 @@ class ListeningService {
         .order('id', ascending: true)
         .limit(maxPairs + 1)
         .count(CountOption.exact)
+        .retry(enabled: false)
         .timeout(const Duration(seconds: 2));
     lease.validate(writing: true);
     final categories = categoriesResponse.data;
@@ -373,6 +374,7 @@ class ListeningService {
         .order('id', ascending: true)
         .limit(total + 1)
         .count(CountOption.exact)
+        .retry(enabled: false)
         .timeout(const Duration(seconds: 2));
     lease.validate(writing: true);
     final rows = questionsResponse.data;

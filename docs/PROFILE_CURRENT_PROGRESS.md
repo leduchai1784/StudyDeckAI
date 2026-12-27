@@ -13,7 +13,7 @@ current account-visible catalog identity:
 - At most 64 categories (65-row overflow sentinel), `id,total_questions`.
 - At most 800 choices (declared-total + 1 sentinel), strictly matching
   `id,category_id,word_a,word_b,target_word`.
-- 2-second timeout per request; no summaries/explanations, audio, or full
+- 2-second timeout per request, no automatic retry; no summaries/explanations, audio, or full
   practice payload and no persistent or cross-owner cache.
 - Exact positive declared count per category, unique category/question IDs,
   matching category ancestry, valid distinct choices, valid target. Require

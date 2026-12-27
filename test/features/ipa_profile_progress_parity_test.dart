@@ -70,7 +70,7 @@ void main() {
     client = SupabaseClient('https://ipa.invalid', 'fixture', httpClient:
         MockClient((request) async {
       requests++;
-      if (!catalogAvailable) return http.Response('{}', 400);
+      if (!catalogAvailable) return http.Response('{}', 503);
       final path = request.url.path;
       final query = request.url.queryParameters;
       List<Map<String, Object>> rows;
