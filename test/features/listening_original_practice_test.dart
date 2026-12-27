@@ -303,6 +303,29 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    // Seek the actual lazy question list without depending on fling physics,
+    // loaded fonts, or the timing of the rest of the full test suite. Keep all
+    // 40 answers going through visible TextField/InkWell/Dropdown controls.
+    Future<void> seekQuestion(Finder target) async {
+      if (target.evaluate().isEmpty) {
+        final list = find.byType(ListView).first;
+        final scrollable = find.descendant(
+          of: list, matching: find.byType(Scrollable),
+        ).first;
+        final position = tester.state<ScrollableState>(scrollable).position;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        for (var step=0; step<300 && target.evaluate().isEmpty; step++) {
+          final next = (position.pixels + 120).clamp(0,position.maxScrollExtent).toDouble();
+          if (next == position.pixels) break;
+          position.jumpTo(next);
+          await tester.pumpAndSettle();
+        }
+      }
+      expect(target, findsOneWidget, reason: 'Question control not present: $target');
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+    }
     for (var part = 0; part < 4; part++) {
       if (part > 0) {
         await tap(tester,find.byKey(ValueKey('reference-part-$part')),up:true);
@@ -315,15 +338,19 @@ void main() {
         final q=section.questions[i];
         if (q.type==QuestionType.gapFill) {
           final field = find.byKey(ValueKey('reference-answer-$part:$i'));
-          await show(tester,field);
+          await seekQuestion(field);
           await tester.enterText(field,q.correctAnswer);
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pumpAndSettle();
         } else if (q.type==QuestionType.matching) {
-          await tap(tester,find.byKey(ValueKey('reference-matching-$part:$i')));
+          final field = find.byKey(ValueKey('reference-matching-$part:$i'));
+          await seekQuestion(field);
+          await tap(tester,field);
           await tap(tester,find.text(ListeningOriginalPractice.answerText(q,q.correctAnswer)).last);
         } else {
-          await tap(tester,find.byKey(ValueKey('reference-option-$part:$i-${q.correctAnswer}')));
+          final option = find.byKey(ValueKey('reference-option-$part:$i-${q.correctAnswer}'));
+          await seekQuestion(option);
+          await tap(tester,option);
         }
       }
     }

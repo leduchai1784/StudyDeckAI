@@ -58,6 +58,10 @@ jobs:
               done
             done
           done
+          # Also run outside capture mode: default test-font geometry differs
+          # from the visual fixture. The 40 controls must remain reachable.
+          unset LISTENING_ORIGINAL_CAPTURE_DIR
+          flutter test --no-pub test/features/listening_original_practice_test.dart --plain-name 'submit all forty original questions through the actual input forms'
       - name: Existing reference entry and audio plugin fixture regressions
         run: |
           flutter test --no-pub test/features/listening_cloud_screens_test.dart --plain-name 'ListeningHubScreen loads Cambridge volume and test detail'
