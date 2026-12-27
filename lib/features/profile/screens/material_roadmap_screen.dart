@@ -14,6 +14,7 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/practice_review_deadline.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/original_reading_review_recommendation.dart';
+import '../../../services/original_listening_review_recommendation.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
@@ -78,6 +79,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   ({EntryCheckRecommendation recommendation, int minutes})? _readingSession;
   int? _originalReadingMinutes;
   int? _originalListeningMinutes;
+  ({EntryCheckRecommendation recommendation, int minutes})? _listeningReviewSession;
   bool _planning = false;
   bool _readingDue = false;
   bool _planCatalogUnavailable = false;
@@ -460,6 +462,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _readingSession = null;
     _originalReadingMinutes = null;
     _originalListeningMinutes = null;
+    _listeningReviewSession = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -571,6 +574,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _readingSession = null;
       _originalReadingMinutes = null;
       _originalListeningMinutes = null;
+      _listeningReviewSession = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -724,10 +728,33 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    EntryCheckRecommendation? listeningReview;
+    // Keep due/Grammar/saved vocabulary and any exact Reading review first.
+    // If Listening is explicitly selected, an exact current weak result may
+    // fill the remaining practice allocation before an unrelated starter.
+    if (reading == null && skills.contains('listening') && checkpoint == null &&
+        timebox == null && vocabulary == null && plan.remainingMinutes > 0) {
+      try {
+        final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
+        final resolver = OriginalListeningReviewRecommendation(scope: _lease.scope);
+        final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
+        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+        if (receipt != null && !deadline.expired) {
+          final candidate = await resolver.resolve(receipt, deadline);
+          final launch = candidate?.lesson.extra;
+          if (!deadline.expired && launch is OriginalListeningReviewLaunch && launch.isCurrent) {
+            listeningReview = candidate;
+          }
+        }
+      } catch (_) {
+        // Invalid or unavailable local evidence never blocks a new practice.
+      }
+    }
+    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     // An exact recent review stays first. When none is currently usable,
     // the bundled StudyDeck original six-question route is a real alternative.
     // Allocate minutes to practice, never an estimated completion duration.
-    final originalReadingMinutes = reading == null &&
+    final originalReadingMinutes = reading == null && listeningReview == null &&
             skills.contains('reading') &&
             checkpoint == null &&
             timebox == null &&
@@ -735,7 +762,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             plan.remainingMinutes > 0
         ? plan.remainingMinutes
         : null;
-    final originalListeningMinutes = reading == null &&
+    final originalListeningMinutes = reading == null && listeningReview == null &&
             originalReadingMinutes == null &&
             skills.contains('listening') &&
             checkpoint == null &&
@@ -760,6 +787,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           : (recommendation: reading, minutes: plan.remainingMinutes);
       _originalReadingMinutes = originalReadingMinutes;
       _originalListeningMinutes = originalListeningMinutes;
+      _listeningReviewSession = listeningReview == null
+          ? null
+          : (recommendation: listeningReview, minutes: plan.remainingMinutes);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -859,6 +889,38 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  Future<void> _startListeningReview(EntryCheckRecommendation recommendation) async {
+    final launch = recommendation.lesson.extra;
+    if (_opening || !_lease.isCurrent || launch is! OriginalListeningReviewLaunch ||
+        !launch.isCurrent || recommendation.lesson.id != launch.sourceId ||
+        recommendation.lesson.route != '/listening/studydeck-practice' ||
+        !identical(_listeningReviewSession?.recommendation, recommendation)) {
+      return;
+    }
+    final version = _planVersion;
+    setState(() => _opening = true);
+    try {
+      final ready = await launch.revalidate();
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !identical(_listeningReviewSession?.recommendation, recommendation)) {
+        return;
+      }
+      if (!ready || !launch.isCurrent) {
+        setState(() => _listeningReviewSession = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa mở được bài Listening. Làm mới gợi ý để kiểm tra lại.'),
+        ));
+        return;
+      }
+      // The typed destination independently revalidates the same latest
+      // submission and opens the exact source; no answers or score passed.
+      await _open(recommendation.lesson.route, extra: launch);
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
   // Plan tiles carry a rendered proposal. A minute/date refresh, new plan,
   // or changed preferences may invalidate that proposal before the callback
   // is invoked. Keep direct/self-selected learning navigation independent.
@@ -883,6 +945,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final reading = _readingSession;
     final originalReading = _originalReadingMinutes;
     final originalListening = _originalListeningMinutes;
+    final listeningReview = _listeningReviewSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
@@ -911,9 +974,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             timebox != null ||
             vocabulary != null ||
             reading != null ||
-            originalReading != null || originalListening != null)
+            originalReading != null || originalListening != null || listeningReview != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (originalReading ?? 0) + (originalListening ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (originalReading ?? 0) + (originalListening ?? 0) + (listeningReview?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -978,6 +1041,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             reading == null &&
             originalReading == null &&
             originalListening == null &&
+            listeningReview == null &&
             !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
@@ -1047,6 +1111,22 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                     )),
           ),
           _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
+              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
+        ],
+        if (listeningReview != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.headphones_outlined),
+            title: Text('Dành ${listeningReview.minutes} phút luyện nghe lại'),
+            subtitle: Text('Listening · ${listeningReview.recommendation.lesson.title}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening
+                ? null
+                : _planAction(planVersion,
+                    () => _startListeningReview(listeningReview.recommendation)),
+          ),
+          _text(listeningReview.recommendation.reason),
+          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
               'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
         ],
         if (originalListening != null) ...[
