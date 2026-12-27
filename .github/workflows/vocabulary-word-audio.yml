@@ -55,4 +55,6 @@ jobs:
           printf '#!/bin/bash\nexec "%s" --autoplay-policy=no-user-gesture-required "$@"\n' "$chrome" > "$wrapper"
           chmod +x "$wrapper"
           cp tool/vocab_word_audio_chrome_test.dart test/vocab_word_audio_chrome_test.dart
-          CHROME_EXECUTABLE="$wrapper" flutter test --no-pub --platform chrome test/vocab_word_audio_chrome_test.dart
+          encoded="$(python3 -c 'import json; print(json.load(open("assets/audio/vocab_sd_v1_shard_09.json"))["clips"]["school"])')"
+          test -n "$encoded"
+          CHROME_EXECUTABLE="$wrapper" flutter test --no-pub --platform chrome --dart-define="WORD_AUDIO_TEST_BASE64=$encoded" test/vocab_word_audio_chrome_test.dart
