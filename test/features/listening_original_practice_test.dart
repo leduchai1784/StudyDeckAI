@@ -273,6 +273,8 @@ void main() {
         await frame('result');
         final receipt = (await ListeningOriginalReceipt.loadFirst(UserScope.instance))!;
         expect([receipt.correct,receipt.wrong,receipt.blank],[2,1,37]);
+        final latest = (await ListeningOriginalReceipt.loadLatest(UserScope.instance))!;
+        expect(ListeningOriginalReceipt.same(latest, receipt), isTrue);
         await tap(tester,find.text('Ôn câu sai'));
         expect(find.byKey(const ValueKey('original-listening-review-11')),findsOneWidget);
         expect(find.text('Đáp án: B. To store fruit'),findsOneWidget);
@@ -364,6 +366,7 @@ void main() {
     await show(tester,guestText);
     expect(guestText,findsOneWidget);
     expect(await ListeningOriginalReceipt.loadFirst(UserScope.instance),isNull);
+    expect(await ListeningOriginalReceipt.loadLatestAll(UserScope.instance),isEmpty);
     expect(tester.takeException(),isNull);
   });
 }

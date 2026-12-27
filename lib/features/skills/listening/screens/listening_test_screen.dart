@@ -733,7 +733,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     setState(() => _saving = true);
     var saved = false;
     try {
-      saved = await receipt.saveFirst(_lease);
+      saved = await receipt.saveSubmission(_lease);
     } catch (_) {
       // Do not claim a receipt when the local transaction fails.
     } finally {
