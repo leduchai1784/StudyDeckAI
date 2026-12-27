@@ -114,15 +114,21 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
 
   Future<void> _onAgentTimeChanged() async {
     if (!mounted || !_lease.isCurrent || _lease.owner == null ||
-        _loading || ModalRoute.of(context)?.isCurrent != true) return;
+        _loading || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     final request = ++_agentTimeRequest;
     final ledger = StudyTimeLedger(scope: _lease.scope);
     final day = ledger.currentDateKey;
     final measured = await _readAgentTime();
     if (!mounted || !_lease.isCurrent || request != _agentTimeRequest ||
-        _loading || ModalRoute.of(context)?.isCurrent != true) return;
+        _loading || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (day == _agentMeasuredDay &&
-        measured?.milliseconds == _agentMeasuredTime?.milliseconds) return;
+        measured?.milliseconds == _agentMeasuredTime?.milliseconds) {
+      return;
+    }
     // Actual committed time or civil-date changed. A repeated display
     // refresh with identical evidence must not interrupt an in-flight plan.
     setState(() {
