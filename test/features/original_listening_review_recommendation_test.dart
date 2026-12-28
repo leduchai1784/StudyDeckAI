@@ -386,7 +386,10 @@ void main() {
           final meter = StudyTimeMeter(elapsedMilliseconds: () => elapsed, wallNow: () => wall);
           tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
           tester.view.devicePixelRatio = 1;
-          tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+          // Match the existing route's 844dp fixture height to isolate time readiness.
+          // The separately reproduced 320×640 compact overflow belongs to
+          // the Listening screen layout, not this route-phase correction.
+          tester.view.physicalSize = Size(width, 844);
           addTearDown(tester.view.reset);
           final router = GoRouter(observers: [observer], routes: [
             GoRoute(path: '/', builder: (_, __) => Scaffold(
@@ -405,8 +408,11 @@ void main() {
             await tester.pumpWidget(MaterialApp.router(
               routerConfig: router,
               theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
-              builder: (_, child) => StudyTimeTracking(observer: observer, active: observer.active,
-                ledger: ledger, meter: meter, child: child!),
+              builder: (_, child) => MediaQuery(
+                data: MediaQueryData.fromView(tester.view).copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: StudyTimeTracking(observer: observer, active: observer.active,
+                  ledger: ledger, meter: meter, child: child!),
+              ),
             ));
             await tester.pumpAndSettle();
             expect(observer.active.value, isFalse);

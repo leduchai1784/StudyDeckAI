@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../services/original_listening_review_recommendation.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
@@ -19,15 +18,18 @@ class OriginalListeningReviewEntry extends StatefulWidget {
 class _OriginalListeningReviewEntryState extends State<OriginalListeningReviewEntry> {
   late final Future<bool> _ready = widget.launch.revalidate();
 
+  // This route is deliberately unmarked until the loaded exercise publishes
+  // its active phase. An inactive loading subtree on the same route can clear
+  // that newly mounted phase when disposed after successful validation.
   Widget _state(LearningStateKind kind, String? title, String? message) =>
-      StudyTimeRoutePhase(active: false, child: Scaffold(
+      Scaffold(
         appBar: AppBar(leading: const AppBackButton(),
           title: const Text('Luyện nghe StudyDeck')),
         body: Center(child: Padding(
           padding: const EdgeInsets.all(16),
           child: LearningStatePanel(kind: kind, title: title, message: message),
         )),
-      ));
+      );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
