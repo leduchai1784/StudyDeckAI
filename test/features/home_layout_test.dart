@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
@@ -23,7 +24,8 @@ const captureDir = String.fromEnvironment(
   defaultValue: 'build/home-visual-review',
 );
 
-HomeSnapshot snapshot({bool longTitle = false}) => HomeSnapshot(
+HomeSnapshot snapshot({bool longTitle = false, UserLease? ownerLease}) => HomeSnapshot(
+      ownerLease: ownerLease,
       name: longTitle ? 'Người học với tên hiển thị rất dài' : 'Hải',
       goal: 'Luyện thi IELTS',
       streak: 3,
@@ -155,6 +157,80 @@ void main() {
       await saveCapture(tester, key, '${width.toInt()}-review');
       expect(find.text('Thử thách hôm nay'), findsNothing);
       expect(find.text('Luyện tình huống'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final order in ['entry twice', 'entry then lesson', 'lesson then entry']) {
+      testWidgets('Home activity launch is single-flight: $order at ${width.toInt()} dp',
+          (tester) async {
+        var returned = 0;
+        final router = homeRouter(snapshot(longTitle: true),
+            onReturn: () async { returned++; });
+        await pumpHome(tester, router, width, scale: 1.5);
+        final entry = tester.widget<HubTile>(
+          find.widgetWithText(HubTile, 'Kiểm tra đầu vào'),
+        ).onTap!;
+        final lesson = tester.widget<HubAction>(
+          find.widgetWithText(HubAction, 'Học bài này'),
+        ).onPressed;
+        // Simulate two retained callbacks in one frame before GoRouter can
+        // paint the new route. A tap on either Home activity must win once.
+        final firstIsEntry = order != 'lesson then entry';
+        if (firstIsEntry) {
+          entry();
+          if (order == 'entry twice') {
+            entry();
+          } else {
+            lesson();
+          }
+        } else {
+          lesson();
+          entry();
+        }
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path,
+            firstIsEntry ? '/entry-check' : '/grammar/lesson');
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+        expect(router.canPop(), isFalse);
+        expect(returned, 1);
+        // The lock releases on the real return path, allowing a fresh launch.
+        final fresh = find.text(firstIsEntry ? 'Học bài này' : 'Kiểm tra đầu vào');
+        await tester.ensureVisible(fresh);
+        await tester.tap(fresh);
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path,
+            firstIsEntry ? '/grammar/lesson' : '/entry-check');
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.canPop(), isFalse);
+        expect(returned, 2);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Home retained Entry Check callback rejects stale owner at ${width.toInt()} dp',
+        (tester) async {
+      final scope = UserScope.instance;
+      scope.selectForTesting('home-entry-owner-a');
+      addTearDown(() => scope.selectForTesting(null));
+      var returned = 0;
+      final lease = scope.capture();
+      final router = homeRouter(snapshot(ownerLease: lease),
+          onReturn: () async { returned++; });
+      await pumpHome(tester, router, width);
+      final entry = tester.widget<HubTile>(
+        find.widgetWithText(HubTile, 'Kiểm tra đầu vào'),
+      ).onTap!;
+      scope.selectForTesting('home-entry-owner-b');
+      scope.selectForTesting('home-entry-owner-a');
+      expect(lease.isCurrent, isFalse);
+      entry();
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+      expect(router.canPop(), isFalse);
+      expect(returned, 0);
       expect(tester.takeException(), isNull);
     });
 
