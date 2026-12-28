@@ -428,7 +428,8 @@ class DictationScoreRepository {
       throw const UserScopeException();
     }
     if (_storage.lease.owner == null) {
-      return (scores: const [], companions: const []);
+      return (scores: const <DictationPracticeScore>[],
+          companions: const <DictationSystemTtsReceipt>[]);
     }
     return _storage.run(() async {
       final prefs = await _storage.open();
@@ -436,8 +437,8 @@ class DictationScoreRepository {
       final retained = {for (final row in scores) row.attemptId: row};
       final companions = _pairedSystemTts(
           _decodeSystemTts(prefs.getString(systemTtsEvidenceKey)), retained);
-      return (scores: List.unmodifiable(scores),
-          companions: List.unmodifiable(companions));
+      return (scores: List<DictationPracticeScore>.unmodifiable(scores),
+          companions: List<DictationSystemTtsReceipt>.unmodifiable(companions));
     });
   }
 

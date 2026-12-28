@@ -145,7 +145,9 @@ class CurrentDictationReviewRecommendation {
     if (!_current || deadline.expired || current == null ||
         !_same(current.score, score) ||
         (fingerprint != null &&
-            current.companion.sourceFingerprint != fingerprint)) return null;
+            current.companion.sourceFingerprint != fingerprint)) {
+      return null;
+    }
     return current;
   }
 
@@ -157,10 +159,14 @@ class CurrentDictationReviewRecommendation {
       final snapshot = await deadline.run(() => _effective
           .fetchCurrentDictationTextSnapshot(candidate.exerciseId, _lease));
       if (!_current || deadline.expired ||
-          !paired.companion.matchesSource(snapshot)) return null;
+          !paired.companion.matchesSource(snapshot)) {
+        return null;
+      }
       final fingerprint = snapshot.fingerprint;
       if (await _sameCandidate(candidate, deadline,
-          fingerprint: fingerprint) == null) return null;
+          fingerprint: fingerprint) == null) {
+        return null;
+      }
       final launch = CurrentDictationReviewLaunch._(
           _lease, candidate.exerciseId, candidate.attemptId, fingerprint,
           () async {
@@ -171,13 +177,17 @@ class CurrentDictationReviewRecommendation {
         final source = await tapDeadline.run(() => _effective
             .fetchCurrentDictationTextSnapshot(candidate.exerciseId, _lease));
         if (!_current || tapDeadline.expired ||
-            !current.companion.matchesSource(source)) return null;
+            !current.companion.matchesSource(source)) {
+          return null;
+        }
         final exercise = await tapDeadline.run(() => _effective
             .fetchCurrentDictationReviewExercise(source));
         if (!_current || tapDeadline.expired ||
             !source.matchesExercise(exercise) ||
             await _sameCandidate(candidate, tapDeadline,
-                fingerprint: fingerprint) == null) return null;
+                fingerprint: fingerprint) == null) {
+          return null;
+        }
         return exercise;
       });
       return EntryCheckRecommendation(

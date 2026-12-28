@@ -678,7 +678,9 @@ List<RouteBase> get userRoutes => [
           final owner = UserScope.instance.capture();
           if (launch is! CurrentDictationReviewLaunch ||
               !launch.belongsTo(owner) || !await launch.revalidate() ||
-              !launch.belongsTo(owner)) return '/dictation';
+              !launch.belongsTo(owner)) {
+            return '/dictation';
+          }
           return null;
         },
         pageBuilder: (_, state) {
