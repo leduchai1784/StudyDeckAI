@@ -84,6 +84,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   bool _task2StatusKnown = false;
   bool _task2CompletionConfirmed = false;
   int _task2LoadRequest = 0;
+  bool _task2Loading = false;
   int get _task2PracticeWords =>
       countCloudTask2PracticeWords(_textController.text);
   bool get _canConfirmCloudTask2 => _task2Fingerprint != null &&
@@ -133,7 +134,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   Future<void> _loadTask2Completion() async {
-    if (!_isTask2 || !_lease.isCurrent) return;
+    if (!_isTask2 || !_lease.isCurrent || _task2Loading) return;
+    _task2Loading = true;
     final request = ++_task2LoadRequest;
     String? fingerprint;
     try {
@@ -156,6 +158,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         _task2StatusKnown = false;
         _task2CompletionConfirmed = false;
       });
+    } finally {
+      _task2Loading = false;
     }
   }
 
@@ -807,13 +811,13 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _isTimerRunning = false;
     });
     try {
-      // Re-read the eligible source and status before offering confirmation.
-      // Failed catalogue / storage reads must not masquerade as completed.
-      if (_isTask2) await _loadTask2Completion();
+      // Local review does not wait for asynchronous catalogue verification.
+      // Reopen to retry unknown evidence; the completion write itself always
+      // verifies the canonical prompt again before saving.
+      if (_isTask2 && !_task2StatusKnown) unawaited(_loadTask2Completion());
       if (!mounted || !_lease.isCurrent) return;
       final submittedEssay = _textController.text.trim();
-      final reviewedWords = _task2Fingerprint == null
-          ? _wordCount : _task2PracticeWords;
+      final reviewedWords = _isTask2 ? _task2PracticeWords : _wordCount;
       // The dialog may still have two queued actions from one rendered frame.
       // Resolve this dialog once; a stale action must not pop the editor.
       var responded = false;

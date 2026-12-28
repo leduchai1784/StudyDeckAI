@@ -264,9 +264,21 @@ void main() {
         prompt: WritingPrompt.fromJson(_prompt(sourceText)),
         initialDraft: essay), 390);
     await tap(t, 'Nộp bài');
+    // Local review opens even though real SDK retries are still pending.
+    expect(find.text('Xem lại bài viết'), findsOneWidget);
+    expect(find.text('Sửa bài'), findsOneWidget);
+    expect(find.text('Xác nhận hoàn thành'), findsNothing);
+    // Drain the real PostgREST retry delays against the mock 503 fixture;
+    // do not replace the failing source with an eligible fallback.
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(seconds: 4));
+    }
+    await t.pumpAndSettle();
+    expect(find.text('Xem lại bài viết'), findsOneWidget);
     expect(find.text('Xác nhận hoàn thành'), findsNothing);
     expect(await _receipts(), isEmpty);
     expect(providerRequests, 0);
+    expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
   });
 }
