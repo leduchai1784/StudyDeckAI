@@ -188,11 +188,15 @@ void main() {
           entry();
         }
         await tester.pumpAndSettle();
-        expect(router.routerDelegate.currentConfiguration.uri.path,
-            firstIsEntry ? '/entry-check' : '/grammar/lesson');
+        // Imperative GoRouter.push retains the underlying URI. Check the
+        // visible destination and stack instead of that URI.
+        expect(find.text(firstIsEntry ? 'Fixture entry route' : 'Fixture learning route'),
+            findsOneWidget);
+        expect(router.canPop(), isTrue);
         router.pop();
         await tester.pumpAndSettle();
         expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+        expect(find.byType(HomeFoundation), findsOneWidget);
         expect(router.canPop(), isFalse);
         expect(returned, 1);
         // The lock releases on the real return path, allowing a fresh launch.
@@ -200,8 +204,9 @@ void main() {
         await tester.ensureVisible(fresh);
         await tester.tap(fresh);
         await tester.pumpAndSettle();
-        expect(router.routerDelegate.currentConfiguration.uri.path,
-            firstIsEntry ? '/grammar/lesson' : '/entry-check');
+        expect(find.text(firstIsEntry ? 'Fixture learning route' : 'Fixture entry route'),
+            findsOneWidget);
+        expect(router.canPop(), isTrue);
         router.pop();
         await tester.pumpAndSettle();
         expect(router.canPop(), isFalse);
@@ -229,6 +234,7 @@ void main() {
       entry();
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+      expect(find.text('Fixture entry route'), findsNothing);
       expect(router.canPop(), isFalse);
       expect(returned, 0);
       expect(tester.takeException(), isNull);
