@@ -22,7 +22,7 @@ import 'package:studydeck_ai/services/listening_service.dart';
 const _exerciseId = 'current-dictation-source';
 const _answer = 'A current source sentence.';
 const _companionKey = 'dictation-system-tts-evidence:v1';
-final _clients = <SupabaseClient>[];
+_Fixture? _activeFixture;
 
 class _FailCompanionOnce extends InMemorySharedPreferencesStore {
   _FailCompanionOnce() : super.empty();
@@ -52,7 +52,15 @@ class _Fixture {
   var speechCalls = 0;
   var recordingCalls = 0;
   Completer<Object?>? nextSpeech;
+  final _pendingSpeech = <Completer<Object?>>[];
   bool rejectNextSpeech = false;
+
+  void releaseOutstanding() {
+    if (!metadataRelease.isCompleted) metadataRelease.complete();
+    for (final pending in [..._pendingSpeech, if (nextSpeech != null) nextSpeech!]) {
+      if (!pending.isCompleted) pending.complete(0);
+    }
+  }
 
   Map<String, Object?> get _textRow => {
     'id': 101, 'exercise_id': _exerciseId, 'sentence_number': 1,
@@ -72,41 +80,31 @@ class _Fixture {
     ],
   });
 
+  Future<http.Response> respond(http.Request request) async {
+    sourceRequests++;
+    final metadata = request.url.path.endsWith('/dictation_exercises');
+    if (metadata) {
+      expect(request.url.queryParameters['select'], 'id,total_sentences');
+      if (!metadataEntered.isCompleted) metadataEntered.complete();
+      if (blockMetadata) await metadataRelease.future;
+    } else {
+      expect(request.url.path, endsWith('/dictation_sentences'));
+      expect(request.url.queryParameters['select'],
+          'id,exercise_id,sentence_number,target_text,time_start,time_end');
+    }
+    final values = metadata
+        ? [{'id': _exerciseId, 'total_sentences': 1}]
+        : [_textRow];
+    return http.Response(jsonEncode(values), 200, request: request, headers: {
+      'content-type': 'application/json', 'content-range': '0-0/1',
+    });
+  }
+
   Future<void> mount(WidgetTester tester, double width, {
     TargetPlatform platform = TargetPlatform.android,
   }) async {
     debugDefaultTargetPlatformOverride = platform;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final client = SupabaseClient('https://dictation-fixture.invalid', 'public-fixture',
-      authOptions: const AuthClientOptions(autoRefreshToken: false),
-      httpClient: MockClient((request) async {
-        sourceRequests++;
-        final metadata = request.url.path.endsWith('/dictation_exercises');
-        if (metadata) {
-          expect(request.url.queryParameters['select'], 'id,total_sentences');
-          if (!metadataEntered.isCompleted) metadataEntered.complete();
-          if (blockMetadata) await metadataRelease.future;
-        } else {
-          expect(request.url.path, endsWith('/dictation_sentences'));
-          expect(request.url.queryParameters['select'],
-              'id,exercise_id,sentence_number,target_text,time_start,time_end');
-        }
-        final values = metadata
-            ? [{'id': _exerciseId, 'total_sentences': 1}]
-            : [_textRow];
-        return http.Response(jsonEncode(values), 200, request: request, headers: {
-          'content-type': 'application/json', 'content-range': '0-0/1',
-        });
-      }),
-    );
-    _clients.add(client);
-    ListeningService.overrideForTesting = ListeningService(client: client);
-    // Widget fake-async cleanup is synchronous; await SDK disposal from
-    // the outer real test tearDown after any blocked fixture is released.
-    addTearDown(() {
-      if (!metadataRelease.isCompleted) metadataRelease.complete();
-      ListeningService.overrideForTesting = null;
-    });
+    _activeFixture = this;
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
       if (call.method == 'awaitSpeakCompletion') {
@@ -122,6 +120,7 @@ class _Fixture {
         final pending = nextSpeech;
         if (pending != null) {
           nextSpeech = null;
+          _pendingSpeech.add(pending);
           return await pending.future;
         }
       }
@@ -203,18 +202,43 @@ class _Fixture {
       (await tester.runAsync(() => DictationScoreRepository().readSystemTtsHistory()))!;
 }
 
+// Always unmount inside the same widget fake-async zone, including on
+// intentional RED assertions. SDK setup/disposal stays in outer real zone.
+void _testWidgets(String description,
+    Future<void> Function(WidgetTester) body) {
+  testWidgets(description, (tester) async {
+    try {
+      await body(tester);
+    } finally {
+      _activeFixture?.releaseOutstanding();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      debugDefaultTargetPlatformOverride = null;
+    }
+  }, timeout: const Timeout(Duration(seconds: 45)));
+}
+
 void main() {
+  late SupabaseClient client;
+  // Match the existing Dictation widget suite: create and dispose SDK
+  // clients in the outer real test zone, never inside WidgetTester.
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('dictation-screen-source-owner');
+    _activeFixture = null;
+    client = SupabaseClient('https://dictation-fixture.invalid', 'public-fixture',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      httpClient: MockClient((request) => _activeFixture!.respond(request)),
+    );
+    ListeningService.overrideForTesting = ListeningService(client: client);
   });
   tearDown(() async {
+    final fixture = _activeFixture;
+    fixture?.releaseOutstanding();
+    _activeFixture = null;
     ListeningService.overrideForTesting = null;
     UserScope.instance.selectForTesting(null);
-    for (final client in _clients) {
-      await client.dispose();
-    }
-    _clients.clear();
+    await client.dispose();
   });
 
   test('current failure after completion revokes only uncommitted modality proof', () {
@@ -228,7 +252,7 @@ void main() {
   });
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('current system TTS completion creates one exact companion at $width',
+    _testWidgets('current system TTS completion creates one exact companion at $width',
         (tester) async {
       final f = _Fixture(failFirstSpeech: true);
       await f.mount(tester, width);
@@ -258,7 +282,7 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-    testWidgets('unsupported completion leaves ordinary practice only $platform',
+    _testWidgets('unsupported completion leaves ordinary practice only $platform',
         (tester) async {
       final f = _Fixture(ack: platform != TargetPlatform.android);
       await f.mount(tester, 390, platform: platform);
@@ -276,7 +300,7 @@ void main() {
     });
   }
 
-  testWidgets('recorded then system TTS stays ordinary mixed practice', (tester) async {
+  _testWidgets('recorded then system TTS stays ordinary mixed practice', (tester) async {
     final f = _Fixture(recorded: true);
     await f.mount(tester, 320);
     await f.waitForSource(tester);
@@ -293,7 +317,7 @@ void main() {
   });
 
   for (final sourceIds in [false, true]) {
-    testWidgets('legacy or revised source never binds companion (ids=$sourceIds)',
+    _testWidgets('legacy or revised source never binds companion (ids=$sourceIds)',
         (tester) async {
       final f = _Fixture(sourceIds: sourceIds, mismatched: true);
       await f.mount(tester, 390);
@@ -310,7 +334,7 @@ void main() {
     });
   }
 
-  testWidgets('superseded completion cannot unlock failed latest playback',
+  _testWidgets('superseded completion cannot unlock failed latest playback',
       (tester) async {
     final f = _Fixture(failFirstSpeech: true);
     await f.mount(tester, 390);
@@ -328,7 +352,7 @@ void main() {
     expect(await f.companions(tester), isEmpty);
   });
 
-  testWidgets('stale owner during current snapshot cannot create evidence', (tester) async {
+  _testWidgets('stale owner during current snapshot cannot create evidence', (tester) async {
     final f = _Fixture(blockMetadata: true);
     await f.mount(tester, 320);
     for (var i = 0; i < 40 && !f.metadataEntered.isCompleted; i++) {
@@ -344,7 +368,7 @@ void main() {
     expect(await f.companions(tester), isEmpty);
   });
 
-  testWidgets('source lookup must not block or retrofit an ordinary first check',
+  _testWidgets('source lookup must not block or retrofit an ordinary first check',
       (tester) async {
     final f = _Fixture(blockMetadata: true);
     await f.mount(tester, 390);
@@ -363,7 +387,7 @@ void main() {
     expect(await f.companions(tester), isEmpty);
   });
 
-  testWidgets('wrong review never fetches or saves companion evidence', (tester) async {
+  _testWidgets('wrong review never fetches or saves companion evidence', (tester) async {
     final f = _Fixture(wrongReview: true);
     await f.mount(tester, 390);
     expect(f.sourceRequests, 0);
@@ -373,7 +397,7 @@ void main() {
     expect(await f.companions(tester), isEmpty);
   });
 
-  testWidgets('actual companion write failure preserves saved V1 and retry', (tester) async {
+  _testWidgets('actual companion write failure preserves saved V1 and retry', (tester) async {
     final platform = SharedPreferencesStorePlatform.instance;
     final injected = _FailCompanionOnce();
     SharedPreferencesStorePlatform.instance = injected;
