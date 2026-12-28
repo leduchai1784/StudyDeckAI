@@ -133,7 +133,7 @@ void main() {
         expect(version.hitTestable(), findsOneWidget);
         expect(position.pixels, inInclusiveRange(0, position.maxScrollExtent));
         expect(tester.getBottomLeft(find.byType(AppBar)).dy, barBottom);
-        await tester.ensureVisible(header);
+        position.jumpTo(position.minScrollExtent);
         await tester.pumpAndSettle();
         expect(tester.getTopLeft(header), initial);
         final before = position.pixels;

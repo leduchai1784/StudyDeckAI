@@ -42,6 +42,7 @@ class StudyCalendarDates {
 }
 
 const _weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const _dayHeight = 38.0;
 
 class StudyWeekStrip extends StatelessWidget {
   const StudyWeekStrip({
@@ -134,31 +135,44 @@ class _StudyDay extends StatelessWidget {
     return Semantics(
       label: '${StudyCalendarDates.key(day)}: ${studied ? 'Đã học' : 'Chưa ghi nhận học'}',
       excludeSemantics: true,
-      child: Container(
-        key: ValueKey('study-day-${StudyCalendarDates.key(day)}'),
-        margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 1),
-        decoration: BoxDecoration(
-          color: studied ? studiedFill : null,
-          border: day == calendar.today
-              ? Border.all(color: AppColors.of(context).outline)
-              : null,
-          borderRadius: BorderRadius.circular(AppRadius.small),
-        ),
-        child: SizedBox(
-          height: 34,
+      child: SizedBox(
+        height: _dayHeight,
+        child: Container(
+          key: ValueKey('study-day-${StudyCalendarDates.key(day)}'),
+          margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 1),
+          decoration: BoxDecoration(
+            color: studied ? studiedFill : null,
+            border: day == calendar.today
+                ? Border.all(color: AppColors.of(context).outline)
+                : null,
+            borderRadius: BorderRadius.circular(AppRadius.small),
+          ),
           child: Stack(
             alignment: Alignment.center,
             children: [
               if (studied)
-                Icon(Icons.local_fire_department_outlined,
-                    color: studiedFlame,
-                    size: 32),
-              Text('${day.day}',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
-                  color: studied ? studiedNumber : null,
-                  fontWeight: studied ? FontWeight.bold : null,
-                )),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Icon(Icons.local_fire_department_outlined,
+                      color: studiedFlame, size: 32),
+                ),
+              if (studied)
+                SizedBox(
+                  width: 20,
+                  height: 18,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('${day.day}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontSize: 11,
+                            color: studiedNumber,
+                            fontWeight: FontWeight.bold)),
+                  ),
+                )
+              else
+                Text('${day.day}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 11)),
             ],
           ),
         ),
@@ -168,9 +182,14 @@ class _StudyDay extends StatelessWidget {
 }
 
 class StudyCalendarSheet extends StatefulWidget {
-  const StudyCalendarSheet({super.key, required this.calendar});
+  const StudyCalendarSheet({
+    super.key,
+    required this.calendar,
+    this.onOpenHistory,
+  });
 
   final StudyCalendarDates calendar;
+  final VoidCallback? onOpenHistory;
 
   @override
   State<StudyCalendarSheet> createState() => _StudyCalendarSheetState();
@@ -192,13 +211,14 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
     final currentMonth = DateTime(today.year, today.month);
     final offset = _month.weekday - 1;
     final total = DateTime(_month.year, _month.month + 1, 0).day;
-    final rows = (offset + total + 6) ~/ 7;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * .85,
         ),
         child: SingleChildScrollView(
+          primary: false,
+          physics: const ClampingScrollPhysics(),
           padding: const EdgeInsets.all(AppSpace.s16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,9 +243,14 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                   icon: const Icon(Icons.chevron_left),
                 ),
                 Expanded(
-                  child: Text('Tháng ${_month.month}/${_month.year}',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium),
+                  child: _StableCalendarLabel(
+                    text: 'Tháng ${_month.month}/${_month.year}',
+                    possibleTexts: [
+                      for (var month = 1; month <= 12; month++)
+                        'Tháng $month/9999',
+                    ],
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Tháng sau',
@@ -234,31 +259,84 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                   icon: const Icon(Icons.chevron_right),
                 ),
               ]),
-              Text('${widget.calendar.monthCount(_month)} ngày học trong tháng',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium),
+              _StableCalendarLabel(
+                text: '${widget.calendar.monthCount(_month)} ngày học trong tháng',
+                possibleTexts: [
+                  for (var count = 0; count <= 31; count++)
+                    '$count ngày học trong tháng',
+                ],
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
               const SizedBox(height: AppSpace.s12),
               Row(children: [
                 for (final label in _weekdays)
                   Expanded(child: Center(child: _Weekday(label: label))),
               ]),
-              for (var row = 0; row < rows; row++)
+              // Six fixed-height weeks keep the sheet and its controls
+              // stationary through months of any length. Blank slots are
+              // layout only, without fake adjacent-month dates or semantics.
+              for (var row = 0; row < 6; row++)
                 Row(children: [
                   for (var col = 0; col < 7; col++)
                     Expanded(
                       child: row * 7 + col < offset ||
                               row * 7 + col >= offset + total
-                          ? const SizedBox.shrink()
+                          ? const SizedBox(height: _dayHeight)
                           : _StudyDay(
                               day: DateTime(_month.year, _month.month,
                                   row * 7 + col - offset + 1),
                               calendar: widget.calendar),
                     ),
                 ]),
+              if (widget.onOpenHistory != null) ...[
+                const SizedBox(height: AppSpace.s8),
+                TextButton(
+                  onPressed: widget.onOpenHistory,
+                  child: const Text('Danh sách ngày học',
+                      textAlign: TextAlign.center),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+/// Reserve the tallest possible label at this width and text scale.
+/// Month names and one/two digit counts must never resize the sheet.
+class _StableCalendarLabel extends StatelessWidget {
+  const _StableCalendarLabel({
+    required this.text,
+    required this.possibleTexts,
+    required this.style,
+  });
+
+  final String text;
+  final List<String> possibleTexts;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      var reservedHeight = 0.0;
+      for (final label in [text, ...possibleTexts]) {
+        final painter = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textAlign: TextAlign.center,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        if (painter.height > reservedHeight) reservedHeight = painter.height;
+        painter.dispose();
+      }
+      return SizedBox(
+        height: reservedHeight,
+        child: Center(
+          child: Text(text, textAlign: TextAlign.center, style: style),
+        ),
+      );
+    });
   }
 }
