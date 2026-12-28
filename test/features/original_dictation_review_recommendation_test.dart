@@ -266,7 +266,7 @@ void main() {
       GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Published dictation catalog'))),
         ]);
         await mount(tester, router, width, brightness);
-        expect(find.textContaining('1/2 câu đã kiểm tra'), findsOneWidget);
+        expect(find.textContaining('1/2 câu đã kiểm tra'), findsNothing);
         await tester.tap(find.text('Bài cần ôn lại'));
         await tester.pumpAndSettle();
         expect(find.byType(ListeningDictationScreen), findsNothing);
