@@ -60,7 +60,11 @@ void main() {
         typed: true, recorded: false,
         confirmedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1))),
         SpeakingCompletionWrite.saved);
-    final receipts = (await store.read()).map((row) => row.toJson()).toList();
+    final storage = UserScopedStorage(scope: scope);
+    Future<String?> receiptBytes() => storage.run(() async =>
+        (await storage.open()).getString(SpeakingCompletionStore.storageKey));
+    final receipts = await receiptBytes();
+    expect(receipts, isNotNull);
     // Do not clear the already populated Learning cache: current Profile
     // must not use its former ready source when publication is withdrawn.
     sourceFault = 'unready';
@@ -69,13 +73,13 @@ void main() {
     expect(revoked.completed, 1);
     expect(revoked.total, isNull);
     expect(SpeakingForecastRepository.getAllTopics(), isNotEmpty);
-    expect((await store.read()).map((row) => row.toJson()).toList(), receipts);
+    expect(await receiptBytes(), receipts);
     sourceFault = 'changed-prompt';
     final revised = await repo.readCurrentSpeaking(refreshCatalog: true);
     expect(revised.state, RoadmapProgressState.countOnly);
     expect(revised.completed, 1);
     expect(revised.total, isNull);
-    expect((await store.read()).map((row) => row.toJson()).toList(), receipts);
+    expect(await receiptBytes(), receipts);
     sourceFault = 'none';
     SpeakingForecastRepository.clearCache();
     final current = await repo.readCurrentSpeaking(refreshCatalog: true);
