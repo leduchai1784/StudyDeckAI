@@ -207,6 +207,8 @@ void main() {
       expect(_query, findsOneWidget);
       expect(tester.widget<TextField>(_query).controller!.text, isEmpty);
       await tester.enterText(_query, 'fixture query');
+      await tester.pump();
+      expect(tester.widget<IconButton>(_submit).onPressed, isNotNull);
       await tester.tap(_submit);
       await tester.pump();
       expect(tester.widget<IconButton>(_submit).onPressed, isNull);
@@ -278,6 +280,8 @@ void main() {
       await tester.tap(_materials);
       await tester.pumpAndSettle();
       await tester.enterText(_query, 'old account question');
+      await tester.pump();
+      expect(tester.widget<IconButton>(_submit).onPressed, isNotNull);
       await tester.tap(_submit);
       await tester.pump();
       scope.selectForTesting('source-B-$width');
