@@ -66,7 +66,7 @@ void main() {
         expect(find.byType(AiToolDetailScreen), findsOneWidget);
         expect(find.text(agent ? 'Lộ trình học' : 'Gợi ý bài học'), findsOneWidget);
         expect(find.text(agent ? 'Gợi ý theo quy tắc' : 'Gợi ý theo tiến độ'),
-            findsOneWidget);
+            agent ? findsOneWidget : findsNothing);
         expect(find.textContaining('chưa khả dụng'), findsOneWidget);
         expect(find.text('Hỏi AI Tutor'), findsNothing);
         if (agent) {
