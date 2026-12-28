@@ -298,6 +298,43 @@ void main() {
     }
   }
 
+  for (final roundTrip in [false, true]) {
+    testWidgets('Calendar history launch cannot adopt replacement owner roundTrip=$roundTrip',
+        (tester) async {
+      final oldDay = _key(-1);
+      final newDay = _key(-6);
+      await tester.runAsync(() async {
+        await signIn('history-entry-b');
+        await dates([newDay]);
+        await signIn('history-entry-a');
+        await dates([oldDay]);
+      });
+      final lease = UserScope.instance.capture();
+      final router = await mount(tester, roundTrip ? 390 : 320, '/profile',
+          dark: roundTrip);
+      var switched = false;
+      void switchBeforeMount() {
+        if (switched || router.routerDelegate.currentConfiguration.uri.path !=
+            '/profile/study-history') return;
+        switched = true;
+        UserScope.instance.selectForTesting('history-entry-b');
+        if (roundTrip) UserScope.instance.selectForTesting('history-entry-a');
+      }
+      router.routerDelegate.addListener(switchBeforeMount);
+      addTearDown(() => router.routerDelegate.removeListener(switchBeforeMount));
+      await openProfileStudyDays(tester);
+      expect(switched, isTrue);
+      expect(lease.isCurrent, isFalse);
+      expect(router.state.uri.path, '/profile/study-history');
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(_row(oldDay), findsNothing);
+      expect(_row(newDay), findsNothing);
+      expect(find.byTooltip('Tải lại lịch sử ngày học'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('History distinguishes a read failure from an empty ledger',
       (tester) async {
     final day = _key(-2);
