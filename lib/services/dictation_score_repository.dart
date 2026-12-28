@@ -414,6 +414,33 @@ class DictationScoreRepository {
     });
   }
 
+  /// Read both histories from the same current owner envelope. A later
+  /// ordinary (unpaired) receipt can supersede older TTS evidence.
+  Future<({
+    List<DictationPracticeScore> scores,
+    List<DictationSystemTtsReceipt> companions,
+  })> readRecommendationHistory(UserLease lease) async {
+    _storage.lease.validate(writing: true);
+    lease.validate(writing: true);
+    if (!identical(_storage.lease.scope, lease.scope) ||
+        _storage.lease.owner != lease.owner ||
+        _storage.lease.generation != lease.generation) {
+      throw const UserScopeException();
+    }
+    if (_storage.lease.owner == null) {
+      return (scores: const [], companions: const []);
+    }
+    return _storage.run(() async {
+      final prefs = await _storage.open();
+      final scores = _decode(prefs.getString(key));
+      final retained = {for (final row in scores) row.attemptId: row};
+      final companions = _pairedSystemTts(
+          _decodeSystemTts(prefs.getString(systemTtsEvidenceKey)), retained);
+      return (scores: List.unmodifiable(scores),
+          companions: List.unmodifiable(companions));
+    });
+  }
+
   static List<DictationSystemTtsReceipt> _decodeSystemTts(String? raw) {
     if (raw == null) return [];
     final decoded = jsonDecode(raw);

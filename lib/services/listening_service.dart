@@ -301,6 +301,71 @@ class ListeningService {
     return detailed;
   }
 
+  /// Materialize only one current, already text-verified Dictation source.
+  /// The bounded response is rechecked against the supplied exact snapshot;
+  /// media URLs are ordinary lesson metadata, no recording is fetched here.
+  Future<DictationExercise> fetchCurrentDictationReviewExercise(
+      DictationTextSnapshot snapshot) async {
+    final lease = snapshot.lease;
+    lease.validate(writing: true);
+    final id = snapshot.exerciseId;
+    final count = snapshot.rowIds.length;
+    final header = await client
+        .from('dictation_exercises')
+        .select('id,title,band_level,source_topic,category,description,'
+            'duration_minutes,total_sentences,difficulty_tier')
+        .eq('id', id)
+        .limit(2)
+        .count(CountOption.exact)
+        .retry(enabled: false)
+        .timeout(const Duration(seconds: 3));
+    lease.validate(writing: true);
+    if (header.count != 1 || header.data.length != 1 ||
+        header.data.single['id'] != id ||
+        header.data.single['title'] is! String ||
+        (header.data.single['title'] as String).trim().isEmpty ||
+        header.data.single['total_sentences'] is! int ||
+        header.data.single['total_sentences'] != count) {
+      throw const FormatException('Current Dictation exercise unavailable.');
+    }
+    final rows = await client
+        .from('dictation_sentences')
+        .select('id,exercise_id,sentence_number,target_text,hint,translation_vi,'
+            'audio_url,time_start,time_end')
+        .eq('exercise_id', id)
+        .order('sentence_number', ascending: true)
+        .order('id', ascending: true)
+        .limit(count + 1)
+        .count(CountOption.exact)
+        .retry(enabled: false)
+        .timeout(const Duration(seconds: 5));
+    lease.validate(writing: true);
+    if (rows.count != count || rows.data.length != count) {
+      throw const FormatException('Changed Dictation exercise.');
+    }
+    bool validTime(Object? value) =>
+        value == null || (value is num && value.isFinite && value >= 0);
+    for (var i = 0; i < count; i++) {
+      final row = rows.data[i];
+      final start = row['time_start'], end = row['time_end'];
+      if (row['id'] is! int || row['id'] != snapshot.rowIds[i] ||
+          row['exercise_id'] != id ||
+          row['sentence_number'] is! int || row['sentence_number'] != i + 1 ||
+          row['target_text'] is! String || !validTime(start) ||
+          !validTime(end) || (start is num && end is num && end < start)) {
+        throw const FormatException('Changed Dictation exercise row.');
+      }
+    }
+    final exercise = DictationExercise.fromJson(header.data.single)
+        .copyWithSentences(List.unmodifiable(
+            rows.data.map(DictationSentence.fromJson)));
+    if (!snapshot.matchesExercise(exercise)) {
+      throw const FormatException('Changed Dictation exercise.');
+    }
+    lease.validate(writing: true);
+    return exercise;
+  }
+
   /// Re-read one exact current source for future system-TTS evidence only.
   /// This uses neither cached material nor raw route payloads, and never
   /// fetches media URLs, audio bytes, hints, translations or learner records.

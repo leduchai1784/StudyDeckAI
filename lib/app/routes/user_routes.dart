@@ -43,6 +43,8 @@ import '../../features/notifications/screens/study_reminder_screen.dart';
 import '../../features/profile/screens/help_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/dictation_library_screen.dart';
+import '../../features/skills/listening/screens/listening_dictation_screen.dart';
+import '../../services/current_dictation_review_recommendation.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
@@ -671,7 +673,26 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/dictation/practice',
-        redirect: (_, state) => '/dictation',
+        redirect: (_, state) async {
+          final launch = state.extra;
+          final owner = UserScope.instance.capture();
+          if (launch is! CurrentDictationReviewLaunch ||
+              !launch.belongsTo(owner) || !await launch.revalidate() ||
+              !launch.belongsTo(owner)) return '/dictation';
+          return null;
+        },
+        pageBuilder: (_, state) {
+          final launch = state.extra;
+          final exercise = launch is CurrentDictationReviewLaunch
+              ? launch.preparedExercise : null;
+          if (exercise == null || launch is! CurrentDictationReviewLaunch ||
+              !launch.belongsTo(UserScope.instance.capture())) {
+            return MaterialPage<void>(key: state.pageKey,
+                child: const DictationLibraryScreen());
+          }
+          return _studyPage(state, ListeningDictationScreen(
+              exercise: exercise, launchLease: launch.lease));
+        },
       ),
 
       // Speaking Module Routes
