@@ -108,6 +108,8 @@ class RoadmapPreferencesService {
     String? goal,
     required int minutes,
     required Set<String> skills,
+    // Optional scoped band write shares this commit and its notification.
+    Future<void> Function()? saveTargetBand,
   }) async {
     if ((goal != null && !goals.contains(goal)) ||
         !durations.contains(minutes) ||
@@ -121,6 +123,7 @@ class RoadmapPreferencesService {
       if (goal != null) await prefs.setString('roadmap.goal', goal);
       await prefs.setInt('roadmap.minutes', minutes);
       await prefs.setStringList('roadmap.skills', skills.toList());
+      if (saveTargetBand != null) await saveTargetBand();
     });
     _storage.lease.validate();
     _changes.value++;
