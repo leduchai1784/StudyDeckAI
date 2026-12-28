@@ -110,7 +110,9 @@ class _SettingsScreenState extends State<SettingsScreen>
     // A passive status read must not block the detail route. A pending
     // switch write still owns the controls until Android confirms it.
     if (!mounted || !_current || (_busy && _status != null) ||
-        _detailsOpen || kIsWeb) return;
+        _detailsOpen || kIsWeb) {
+      return;
+    }
     ++_request;
     _busy = false;
     _detailsOpen = true;
