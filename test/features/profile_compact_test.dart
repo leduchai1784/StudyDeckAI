@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -47,11 +48,20 @@ void main() {
         ));
         await tester.pump();
         expect(tester.takeException(), isNull);
-        expect(find.text('0'), findsNWidgets(5));
-        expect(find.text('7/12'), findsOneWidget);
+        expect(find.text('Mục tiêu học tập'), findsOneWidget);
+        expect(find.text('Band 6.5'), findsOneWidget);
+        expect(find.text('Thời gian học hôm nay'), findsOneWidget);
+        expect(find.text('Tiến độ học tập'), findsOneWidget);
+        expect(find.text('Lịch sử bài làm'), findsOneWidget);
+        expect(find.text('Bộ thẻ cá nhân'), findsOneWidget);
+        expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
+        expect(find.text('7/12'), findsNothing);
+        expect(find.text('Chuỗi ngày học'), findsNothing);
+        expect(find.text('Ngày hoạt động'), findsNothing);
         expect(find.text('Đăng xuất'), findsNothing);
-        expect(find.text('Trình độ thực tế: chưa có đánh giá được xác minh.'),
-            findsOneWidget);
+        await openProfileMore(tester);
+        expect(find.text('7/12'), findsOneWidget);
+        expect(find.text('Bộ thẻ hoàn tất'), findsOneWidget);
       });
     }
   }

@@ -12,6 +12,7 @@ import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
 import '../widgets/vocabulary_audio_feedback.dart';
+import '../widgets/personal_word_picker.dart';
 
 class DeckListScreen extends StatefulWidget {
   const DeckListScreen({super.key});
@@ -42,6 +43,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
   Map<String, Set<int>> _masteredWordsMap = {};
   Map<String, UserDeckProgress> _deckProgressMap = {};
   Set<int> _favoriteWordIds = {};
+  final Set<String> _savedSourceKeys = {};
+  bool _wordPickerOpen = false;
+
+  bool _isWordSaved(EduWord word) => word.level.toUpperCase() == 'PERSONAL' ||
+      _favoriteWordIds.contains(word.id) ||
+      _savedSourceKeys.contains(FlashcardProgressService.savedSourceWordKey(word));
 
   List<Map<String, dynamic>> get _levelDecksConfig => [
         {
@@ -114,7 +121,14 @@ class _DeckListScreenState extends State<DeckListScreen> {
   void _audioOwnerChanged() {
     if (mounted && !_audioLease.isCurrent) {
       _ttsService.stopOwned(_wordPlaybackOwner);
-      setState(() {});
+      setState(() {
+        _favoriteWordIds.clear();
+        _savedSourceKeys.clear();
+        _groupedWords.clear();
+        _deckProgressMap.clear();
+        _masteredWordsMap.clear();
+        _isLoading = false;
+      });
     }
   }
 
@@ -130,6 +144,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
     final groupedData = await _eduwordsService.fetchWordsByLevel();
     final progressMap = await _progressService.getAllDeckProgress();
     final favoriteIds = await _progressService.getFavoriteWordIds();
+    Set<String> savedKeys = {};
+    try {
+      savedKeys = await _progressService.getSavedSourceWordKeys();
+    } catch (_) {
+      // Keep source vocabulary available when private saved data cannot load.
+    }
 
     final Map<String, Set<int>> masteredMap = {};
 
@@ -138,29 +158,40 @@ class _DeckListScreenState extends State<DeckListScreen> {
       masteredMap[key] = masteredSet;
     }
 
-    if (mounted) {
+    if (mounted && _audioLease.isCurrent) {
       setState(() {
         _groupedWords = groupedData;
         _masteredWordsMap = masteredMap;
         _deckProgressMap = progressMap;
         _favoriteWordIds = favoriteIds;
+        _savedSourceKeys
+          ..clear()
+          ..addAll(savedKeys);
         _isLoading = false;
       });
     }
   }
 
-  Future<void> _toggleFavorite(int wordId) async {
-    final isStarred = await _progressService.toggleFavoriteWordId(wordId);
-    if (mounted) {
-      setState(() {
-        if (isStarred) {
-          _favoriteWordIds.add(wordId);
-        } else {
-          _favoriteWordIds.remove(wordId);
-        }
-      });
-      // Tải lại để cập nhật bộ thẻ cá nhân nếu vừa thêm/bỏ từ sao
-      _loadRealtimeData();
+  Future<void> _saveWord(EduWord word, {BuildContext? sourceContext}) async {
+    if (!mounted || !_audioLease.isCurrent || _wordPickerOpen) return;
+    _wordPickerOpen = true;
+    try {
+      final result = await showPersonalWordPicker(
+        sourceContext ?? context,
+        word: word,
+        lease: _audioLease,
+        service: _progressService,
+      );
+      if (!mounted || !_audioLease.isCurrent || result == null) return;
+      setState(() => _savedSourceKeys.add(
+          FlashcardProgressService.savedSourceWordKey(word)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(result.alreadySaved
+            ? 'Từ đã có trong bộ thẻ ${result.deckName}.'
+            : 'Đã lưu vào bộ thẻ ${result.deckName}.'),
+      ));
+    } finally {
+      _wordPickerOpen = false;
     }
   }
 
@@ -840,7 +871,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (modalContext, setModalState) {
-            final isCurrentFav = _favoriteWordIds.contains(word.id);
+            final isCurrentFav = _isWordSaved(word);
             return Container(
               decoration: BoxDecoration(
                 color: AppColors.of(context).surface,
@@ -921,9 +952,12 @@ class _DeckListScreenState extends State<DeckListScreen> {
                                 : AppColors.of(context).onSurfaceVariant,
                             size: AppDimensions.iconMedium,
                           ),
+                          tooltip: 'Lưu vào bộ thẻ',
                           onPressed: () async {
-                            await _toggleFavorite(word.id);
-                            setModalState(() {});
+                            await _saveWord(word, sourceContext: modalContext);
+                            if (modalContext.mounted && _audioLease.isCurrent) {
+                              setModalState(() {});
+                            }
                           },
                         ),
                         IconButton(
@@ -1162,7 +1196,7 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
   // --- Word Card Item Widget ---
   Widget _buildWordCard(EduWord word) {
-    final isFav = _favoriteWordIds.contains(word.id);
+    final isFav = _isWordSaved(word);
 
     return Container(
       decoration: BoxDecoration(
@@ -1260,8 +1294,8 @@ class _DeckListScreenState extends State<DeckListScreen> {
                             : AppColors.of(context).onSurfaceVariant,
                         size: AppDimensions.iconMedium,
                       ),
-                      onPressed: () => _toggleFavorite(word.id),
-                      tooltip: isFav ? 'Bỏ lưu' : 'Lưu từ này',
+                      onPressed: _audioLease.isCurrent ? () => _saveWord(word) : null,
+                      tooltip: 'Lưu từ này',
                       padding: EdgeInsets.zero,
                       constraints:
                           const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -1791,6 +1825,16 @@ class _DeckListScreenState extends State<DeckListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_audioLease.isCurrent) {
+      return const LearningPage(
+        title: 'Bộ thẻ Flashcard',
+        showBackButton: true,
+        children: [LearningStatePanel(
+          kind: LearningStateKind.error,
+          message: 'Tài khoản đã thay đổi. Hãy mở lại bộ thẻ.',
+        )],
+      );
+    }
     if (_isLoading) {
       return Scaffold(
         backgroundColor: AppColors.backgroundOf(context),

@@ -109,7 +109,7 @@ void main() {
         ),
       ),
     ));
-    final stat = find.text('Ngày hoạt động');
+    final stat = find.byTooltip('Xem lịch học');
     await tester.ensureVisible(stat);
     await tester.pumpAndSettle();
     await tester.tap(stat);

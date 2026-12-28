@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -123,6 +124,7 @@ void main() {
       expect(profile.activityDays, 3);
       expect(profile.studyDates, {day(0), day(-1), day(-2)});
 
+      await openProfileMore(tester);
       final entry = find.widgetWithText(ListTile, 'Lịch sử ngày học');
       await tester.ensureVisible(entry);
       await tester.pumpAndSettle();

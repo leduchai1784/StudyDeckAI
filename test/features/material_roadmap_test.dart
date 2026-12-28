@@ -1,4 +1,5 @@
 // Synthetic local fixtures; never production history or mock production data.
+import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -363,6 +364,7 @@ void main() {
     ]);
     await tester.pumpWidget(app(router));
     await tester.pumpAndSettle();
+    await openProfileMore(tester);
     await tester.ensureVisible(find.text('Lộ trình & học liệu'));
     await tester.tap(find.text('Lộ trình & học liệu'));
     await tester.pumpAndSettle();
@@ -432,6 +434,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await openProfileMore(tester);
       final entry = find.text('Lộ trình & học liệu');
       await tap(entry);
       expect(find.textContaining('không phải kết quả xếp trình độ'),
@@ -520,6 +523,7 @@ void main() {
       addTearDown(router.dispose);
       await tester.pumpWidget(app(router));
       await tester.pumpAndSettle();
+      await openProfileMore(tester);
       final entry = find.text('Lộ trình & học liệu');
       await tester.ensureVisible(entry);
       await tester.pumpAndSettle();

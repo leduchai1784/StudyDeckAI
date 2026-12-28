@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -12,6 +13,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/quiz_history_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/activity_history_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/study_history_screen.dart';
 import 'package:studydeck_ai/features/profile/widgets/study_calendar.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
@@ -151,6 +153,18 @@ void main() {
         });
       });
       final router = await mount(tester, width, '/profile', dark: dark);
+      expect(find.text('Mục tiêu học tập'), findsOneWidget);
+      expect(find.text('Thời gian học hôm nay'), findsOneWidget);
+      expect(find.text('Tuần này'), findsOneWidget);
+      expect(find.text('Tiến độ học tập'), findsOneWidget);
+      expect(find.text('Lịch sử bài làm'), findsOneWidget);
+      expect(find.text('Bộ thẻ cá nhân'), findsOneWidget);
+      expect(find.text('Chuỗi ngày học'), findsNothing);
+      expect(find.text('Ngày hoạt động'), findsNothing);
+      expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
+      expect(find.text('Quiz $_deck'), findsNothing);
+      expect(find.byTooltip('Xem lịch học'), findsOneWidget);
+      await openProfileMore(tester);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       final storage = UserScopedStorage();
       final prefs = await SharedPreferences.getInstance();
@@ -161,8 +175,8 @@ void main() {
       await tester.ensureVisible(entry);
       await tester.pumpAndSettle();
       final openDays = tester.widget<ListTile>(entry).onTap!;
-      final openQuiz = tester.widget<TextButton>(
-          find.widgetWithText(TextButton, 'Xem tất cả kết quả Quiz')).onPressed!;
+      final openQuiz = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, 'Xem tất cả kết quả Quiz')).onTap!;
       // Two pre-frame callbacks must reserve one history destination.
       openDays();
       if (width == 320) {
@@ -202,12 +216,13 @@ void main() {
       expect(router.state.uri.path, '/profile');
 
       // Calendar and Quiz remain separate, real destinations.
-      await tap(tester, find.text('Ngày hoạt động'));
+      await tap(tester, find.byTooltip('Xem lịch học'));
       expect(find.byType(StudyCalendarSheet), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(StudyCalendarSheet), findsNothing);
       expect(router.state.uri.path, '/profile');
+      await openProfileMore(tester);
       await tap(tester, find.text('Xem tất cả kết quả Quiz'));
       expect(router.state.uri.path, '/profile/history');
       expect(find.byType(QuizHistoryScreen), findsOneWidget);
@@ -215,10 +230,79 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/profile');
+      await openProfileMore(tester);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       expect(prefs.getString(storage.namespace!), original);
       expect(tester.takeException(), isNull);
     });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+          'Compact Profile opens consolidated history and preserved saved deck access at $width dark=$dark',
+          (tester) async {
+        final owner = 'compact-history-$width-$dark';
+        await tester.runAsync(() async {
+          await signIn(owner);
+          await FlashcardProgressService().recordQuizResult(QuizSession(
+            id: 'compact-attempt',
+            deckId: _deck,
+            totalQuestions: 5,
+            correctAnswers: 3,
+            score: 60,
+            completedAt: _day(-3),
+          ));
+        });
+        final router = await mount(tester, width, '/profile', dark: dark);
+        expect(find.text('Lịch sử bài làm'), findsOneWidget);
+        expect(find.text('Từ vựng yêu thích'), findsNothing);
+        expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
+
+        await tap(tester, find.text('Lịch sử bài làm'));
+        expect(router.state.uri.path, '/profile/activity-history');
+        final screen =
+            tester.widget<ActivityHistoryScreen>(find.byType(ActivityHistoryScreen));
+        expect(screen.launchLease?.owner, owner);
+        expect(screen.launchLease?.isCurrent, isTrue);
+        await tap(tester, find.text('Quiz $_deck'));
+        expect(router.state.uri.path,
+            '/profile/history/$_deck/compact-attempt');
+        expect(find.text('3/5 câu đúng'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/profile/activity-history');
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/profile');
+
+        await tap(tester, find.text('Bộ thẻ cá nhân'));
+        expect(router.state.uri.path, '/personal-decks');
+        await tap(tester,
+            find.byKey(const ValueKey('personal-decks-legacy-saved')));
+        expect(router.state.uri.path, '/profile/favorites');
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/personal-decks');
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, '/profile');
+
+        await tap(tester, find.text('Lịch sử bài làm'));
+        expect(find.text('Quiz $_deck'), findsOneWidget);
+        await tester.runAsync(() async {
+          await signIn('$owner-b', seedName: false);
+          await signIn(owner, seedName: false);
+        });
+        await tester.pumpAndSettle();
+        expect(find.text('Quiz $_deck'), findsNothing);
+        expect(
+            tester.widget<LearningStatePanel>(find.byType(LearningStatePanel))
+                .kind,
+            LearningStateKind.sessionExpired);
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 

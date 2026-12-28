@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -217,6 +218,7 @@ void main() {
               child: child!)));
       await tester.pumpAndSettle();
       Future<void> tap(String text) async {
+        if (text == 'Lộ trình & học liệu') await openProfileMore(tester);
         final f = find.text(text);
         await tester.ensureVisible(f);
         await tester.pumpAndSettle();

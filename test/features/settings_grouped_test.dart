@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
+import 'package:studydeck_ai/shared/widgets/studydeck_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,6 +25,10 @@ void main() {
       }),
     );
   });
+  test('Settings fallback matches the release manifest', () {
+    expect(File('pubspec.yaml').readAsLinesSync(), contains('version: 1.0.0+1'));
+  });
+
   setUp(requests.clear);
   tearDownAll(() => Supabase.instance.dispose());
 
@@ -49,15 +57,28 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(Switch), findsNothing);
         expect(find.byType(Checkbox), findsNothing);
-        expect(find.text('Tài khoản'), findsOneWidget);
-        expect(find.text('Tùy chọn học tập'), findsOneWidget);
-        expect(find.text('Ứng dụng'), findsOneWidget);
-        expect(find.text('Hỗ trợ & pháp lý'), findsOneWidget);
-        await tester
-            .ensureVisible(find.text('StudyDeck AI · Phiên bản 1.0.0+1'));
+        expect(find.text('Thông tin hồ sơ'), findsNothing);
+        expect(find.text('Mục tiêu & trình độ'), findsNothing);
+        expect(find.text('Thời gian học mỗi ngày'), findsNothing);
+        expect(find.text('Điều khoản & chính sách'), findsOneWidget);
+        expect(find.text('Điều khoản sử dụng'), findsNothing);
+        expect(find.text('Chính sách bảo mật'), findsNothing);
+        expect(find.text('Tùy chỉnh'), findsOneWidget);
+        expect(find.text('Ngôn ngữ giao diện'), findsNothing);
+        expect(find.text('Tài khoản & hỗ trợ'), findsOneWidget);
+        final version = find.byKey(const ValueKey('settings-build-version'));
+        await tester.ensureVisible(version);
         await tester.pumpAndSettle();
-        expect(find.text('StudyDeck AI · Phiên bản 1.0.0+1').hitTestable(),
-            findsOneWidget);
+        expect(version.hitTestable(), findsOneWidget);
+        const name = appBuildName;
+        const number = appBuildNumber;
+        final suffix = number == null || number.isEmpty ? '' : '+$number';
+        expect(tester.widget<Text>(version).data,
+            name == null || name.isEmpty
+                ? 'StudyDeck AI · Phiên bản 1.0.0+1'
+                : 'StudyDeck AI · Phiên bản $name$suffix');
+        expect(tester.getTopLeft(version).dy,
+            greaterThan(tester.getBottomLeft(find.text('Đăng xuất')).dy));
         expect(tester.takeException(), isNull);
         expect(requests, isEmpty);
       });
@@ -96,7 +117,8 @@ void main() {
       'privacy panel exposes unsupported data actions without actionable buttons',
       (tester) async {
     await showSettings(tester);
-    await tester.tap(find.text('Quyền riêng tư & dữ liệu'));
+    await tester.ensureVisible(find.text('Điều khoản & chính sách'));
+    await tester.tap(find.text('Điều khoản & chính sách'));
     await tester.pumpAndSettle();
     for (final title in ['Quản lý dữ liệu', 'Xóa tài khoản']) {
       final tile = find
@@ -105,7 +127,7 @@ void main() {
       expect(tester.widget<InkWell>(tile).onTap, isNull);
     }
     expect(find.text('Chưa hỗ trợ'), findsWidgets);
-    await tester.tap(find.text('Đóng'));
+    await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(requests, isEmpty);
@@ -116,12 +138,21 @@ void main() {
       'legal content opens and cancel sign-out leaves session untouched',
       (tester) async {
     await showSettings(tester);
-    await tester.ensureVisible(find.text('Điều khoản sử dụng'));
-    await tester.tap(find.text('Điều khoản sử dụng'));
+    final entry = find.text('Điều khoản & chính sách');
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
     await tester.pumpAndSettle();
-    expect(find.text('Điều Khoản Sử Dụng StudyDeck AI'), findsOneWidget);
-    await tester.ensureVisible(find.text('Đã hiểu'));
-    await tester.tap(find.text('Đã hiểu'));
+    for (final policy in StudyDeckPolicy.values) {
+      await tester.ensureVisible(find.text(policy.label));
+      await tester.tap(find.text(policy.label));
+      await tester.pumpAndSettle();
+      expect(find.text(policy.title), findsOneWidget);
+      await tester.ensureVisible(find.text('Đã hiểu'));
+      await tester.tap(find.text('Đã hiểu'));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byTooltip('Đóng'));
+    await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Đăng xuất'));
     await tester.tap(find.text('Đăng xuất'));

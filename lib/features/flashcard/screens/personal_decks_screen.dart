@@ -249,6 +249,23 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
     }
   }
 
+  Widget _legacySavedLink() => OutlinedButton.icon(
+    key: const ValueKey('personal-decks-legacy-saved'),
+    onPressed: _editing || _navigating ? null : () async {
+      if (!_authorized || _navigating) return;
+      setState(() => _navigating = true);
+      try {
+        await context.push<void>('/profile/favorites');
+      } finally {
+        if (mounted && _authorized) {
+          setState(() => _navigating = false);
+        }
+      }
+    },
+    icon: const Icon(Icons.bookmark_outline),
+    label: const Text('Đã lưu trước đây'),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -280,10 +297,22 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
               : _isLoading
               ? const Center(child: CustomLoading())
               : _loadError
-                  ? LearningStatePanel(
-                      kind: LearningStateKind.error,
-                      message: 'Không thể tải danh sách bộ thẻ trên thiết bị.',
-                      onRetry: _loadDecksAndWords,
+                  ? SafeArea(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            LearningStatePanel(
+                              kind: LearningStateKind.error,
+                              message: 'Không thể tải danh sách bộ thẻ trên thiết bị.',
+                              onRetry: _loadDecksAndWords,
+                            ),
+                            const SizedBox(height: 12),
+                            _legacySavedLink(),
+                          ],
+                        ),
+                      ),
                     )
                   : SafeArea(
                       child: SingleChildScrollView(
@@ -332,6 +361,11 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   ),
                               ],
                             ),
+                            const SizedBox(height: 12),
+                            _legacySavedLink(),
+                            const SizedBox(height: 4),
+                            Text('Các mục yêu thích cũ vẫn được giữ nguyên.',
+                                style: Theme.of(context).textTheme.bodySmall),
                             const SizedBox(height: 22),
 
                             // Section Title

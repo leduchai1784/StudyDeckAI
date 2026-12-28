@@ -44,36 +44,58 @@ class StudyCalendarDates {
 const _weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 class StudyWeekStrip extends StatelessWidget {
-  const StudyWeekStrip({super.key, required this.calendar});
+  const StudyWeekStrip({
+    super.key,
+    required this.calendar,
+    this.embedded = false,
+    this.onCalendar,
+  });
 
   final StudyCalendarDates calendar;
+  final bool embedded;
+  final VoidCallback? onCalendar;
 
   @override
   Widget build(BuildContext context) {
     final monday = calendar.monday;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (onCalendar == null)
+          Text('Tuần này', style: Theme.of(context).textTheme.titleSmall)
+        else
+          Row(children: [
+            Expanded(
+              child: Text('Tuần này', style: Theme.of(context).textTheme.titleSmall),
+            ),
+            IconButton(
+              tooltip: 'Xem lịch học',
+              onPressed: onCalendar,
+              icon: const Icon(Icons.calendar_today_outlined,
+                  size: AppDimensions.iconSmall),
+            ),
+          ]),
+        const SizedBox(height: AppSpace.s8),
+        Row(children: [
+          for (var i = 0; i < 7; i++)
+            Expanded(
+              child: Column(children: [
+                _Weekday(label: _weekdays[i]),
+                _StudyDay(
+                  day: DateTime(monday.year, monday.month, monday.day + i),
+                  calendar: calendar,
+                ),
+              ]),
+            ),
+        ]),
+      ],
+    );
+    if (embedded) return content;
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.s8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Tuần này', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: AppSpace.s8),
-            Row(children: [
-              for (var i = 0; i < 7; i++)
-                Expanded(
-                  child: Column(children: [
-                    _Weekday(label: _weekdays[i]),
-                    _StudyDay(
-                      day: DateTime(monday.year, monday.month, monday.day + i),
-                      calendar: calendar,
-                    ),
-                  ]),
-                ),
-            ]),
-          ],
-        ),
+        child: content,
       ),
     );
   }
