@@ -62,18 +62,28 @@ void main() {
 
   Future<void> mount(WidgetTester t, WritingRubricAdapter a,
       {bool granted=true, WritingPrompt question=prompt,
-        String text='', double width=390, bool dark=false, double? scale}) async {
+        String text='', double width=390, bool dark=false, double? scale,
+        bool pushEditor=false}) async {
     t.view.devicePixelRatio=1;
     t.view.physicalSize=Size(width, width==320 ? 640 : 844);
     addTearDown(t.view.reset);
+    final editor = WritingPracticeScreen(prompt:question, initialDraft:text,
+        rubricAdapter:a,rubricAccessCheck:() async=>granted);
     await t.pumpWidget(RepaintBoundary(key:boundary, child:MaterialApp(theme:dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder:(context,child)=>MediaQuery(
         data:MediaQuery.of(context).copyWith(
           textScaler:TextScaler.linear(scale ?? (width==320 ? 1.5 : 1))),
         child:child!),
-      home:WritingPracticeScreen(prompt:question, initialDraft:text,
-        rubricAdapter:a,rubricAccessCheck:() async=>granted))));
+      home:pushEditor ? Builder(builder: (context) => Scaffold(body: Center(
+        child: FilledButton(onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => editor)),
+          child: const Text('Mở bài viết fixture')),
+      ))) : editor)));
     await t.pumpAndSettle();
+    if (pushEditor) {
+      await t.tap(find.text('Mở bài viết fixture'));
+      await t.pumpAndSettle();
+    }
   }
   Future<void> tap(WidgetTester t,String label) async {
     final target=find.text(label);
@@ -195,6 +205,57 @@ void main() {
         await t.pumpWidget(const SizedBox());
       });
     }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Task2 canceled consent ignores queued accept and keeps draft at $width', (t) async {
+      var calls = 0;
+      final a = adapter((_, input) async {
+        calls++;
+        return AiGatewayReply(200, {'output': output(input)});
+      });
+      await mount(t, a, text: essay, width: width, dark: width == 390,
+          scale: 1.5, pushEditor: true);
+      await tap(t, 'Chấm bài bằng AI');
+      await t.pumpAndSettle();
+      final cancel = t.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Hủy')).onPressed!;
+      final accept = t.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Đồng ý và chấm bài')).onPressed!;
+      cancel();
+      // A second event tied to the closing dialog must not pop the editor.
+      accept();
+      await t.pumpAndSettle();
+      expect(calls, 0);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Mở bài viết fixture'), findsNothing);
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, essay);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+    testWidgets('Task2 consent is dispatched once and keeps editor on double confirm at $width', (t) async {
+      var calls = 0;
+      final a = adapter((_, input) async {
+        calls++;
+        return AiGatewayReply(200, {'output': output(input)});
+      });
+      await mount(t, a, text: essay, width: width, dark: width == 390,
+          scale: 1.5, pushEditor: true);
+      await tap(t, 'Chấm bài bằng AI');
+      await t.pumpAndSettle();
+      final accept = t.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Đồng ý và chấm bài')).onPressed!;
+      accept();
+      accept();
+      await t.pumpAndSettle();
+      expect(calls, 1);
+      expect(find.text('Ước tính 6.5/9'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Mở bài viết fixture'), findsNothing);
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, essay);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
   }
 
   testWidgets('unavailable or short text never sends AI and local review survives',(t) async {

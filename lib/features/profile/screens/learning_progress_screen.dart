@@ -10,7 +10,9 @@ import '../../../shared/widgets/material_progress_widgets.dart';
 
 /// Activity coverage, not a score report or a proficiency estimate.
 class LearningProgressScreen extends StatefulWidget {
-  const LearningProgressScreen({super.key, this.loadProgress});
+  const LearningProgressScreen({super.key, this.loadProgress, this.launchLease});
+
+  final UserLease? launchLease;
 
   final Future<RoadmapProgressSnapshot> Function()? loadProgress;
 
@@ -19,7 +21,7 @@ class LearningProgressScreen extends StatefulWidget {
 }
 
 class _LearningProgressScreenState extends State<LearningProgressScreen> {
-  final _lease = UserScope.instance.capture();
+  late final _lease = widget.launchLease ?? UserScope.instance.capture();
   RoadmapProgressSnapshot? _snapshot;
   bool _loading = false;
   bool _failed = false;
@@ -84,7 +86,10 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
       showBackButton: true,
       onRefresh: !_authorized || _loading ? null : _load,
       children: [
-        if (!_authorized)
+        if (widget.launchLease != null && !_lease.isCurrent)
+          const LearningStatePanel(kind: LearningStateKind.error,
+              title: 'Phiên đăng nhập đã thay đổi')
+        else if (!_authorized)
           const LearningStatePanel(kind: LearningStateKind.unauthorized)
         else if (_loading)
           const LearningStatePanel(kind: LearningStateKind.loading)

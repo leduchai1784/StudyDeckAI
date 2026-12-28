@@ -671,6 +671,19 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     // Consent covers only this exact draft, not attachments or future essays.
     setState(() => _confirmingRubric = true);
     bool confirmed = false;
+    // Consent is a one-shot decision. A stale callback from the closing
+    // dialog must never close the underlying editor or change the decision.
+    var responded = false;
+    void respond(BuildContext dialogContext, bool result) {
+      if (responded ||
+          !dialogContext.mounted ||
+          ModalRoute.of(dialogContext)?.isCurrent != true ||
+          (result && !_lease.isCurrent)) {
+        return;
+      }
+      responded = true;
+      Navigator.of(dialogContext).pop(result);
+    }
     try {
       confirmed = (await showDialog<bool>(
         context: context,
@@ -682,10 +695,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                 ? 'Gửi nội dung đề và bài viết đang nhập tới dịch vụ Gemini để ước tính theo 4 tiêu chí. Không gửi tệp đính kèm. Kết quả chỉ để luyện tập, không phải điểm IELTS chính thức.'
                 : 'Phiên viết đã kết thúc vì tài khoản thay đổi.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false),
+              TextButton(onPressed: () => respond(ctx, false),
                   child: const Text('Hủy')),
               if (_lease.isCurrent)
-                FilledButton(onPressed: () => Navigator.pop(ctx, true),
+                FilledButton(onPressed: () => respond(ctx, true),
                     child: const Text('Đồng ý và chấm bài')),
             ],
           ),
