@@ -17,6 +17,7 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/models/user_profile.dart';
 import 'package:studydeck_ai/features/profile/screens/favorite_words_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/quiz_history_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/activity_history_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/audio_settings_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/help_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/settings_screen.dart';
@@ -176,8 +177,8 @@ void main() {
           path: '/profile/favorites',
           builder: (_, __) => const FavoriteWordsScreen()),
       GoRoute(
-          path: '/profile/history',
-          builder: (_, __) => const QuizHistoryScreen()),
+          path: '/profile/activity-history',
+          builder: (_, __) => const ActivityHistoryScreen()),
       GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
       GoRoute(
           path: '/settings/audio',
@@ -204,11 +205,8 @@ void main() {
     expect(find.text('Mở thư viện từ vựng'), findsOneWidget);
     router.go('/');
     await tester.pumpAndSettle();
-    await openProfileMore(tester);
-    await tester.ensureVisible(find.text('Xem tất cả kết quả Quiz'));
-    await tester.tap(find.text('Xem tất cả kết quả Quiz'));
-    await tester.pumpAndSettle();
-    expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
+    await tapProfileDestination(tester, 'Lịch sử bài làm');
+    expect(find.text('Chưa có kết quả đã lưu'), findsOneWidget);
     router.go('/settings');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Âm thanh học tập'));

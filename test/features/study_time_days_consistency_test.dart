@@ -40,7 +40,7 @@ void main() {
     final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
     await Supabase.instance.client.auth.setInitialSession(jsonEncode({
       'access_token': 'e30.$payload.test',
-      'refresh_token': 'fixture-refresh',
+      'refresh_token': 'test-fixture-refresh',
       'token_type': 'bearer',
       'expires_in': 3600,
       'user': {
@@ -124,12 +124,7 @@ void main() {
       expect(profile.activityDays, 3);
       expect(profile.studyDates, {day(0), day(-1), day(-2)});
 
-      await openProfileMore(tester);
-      final entry = find.widgetWithText(ListTile, 'Lịch sử ngày học');
-      await tester.ensureVisible(entry);
-      await tester.pumpAndSettle();
-      await tester.tap(entry);
-      await tester.pumpAndSettle();
+      await openProfileStudyDays(tester);
       expect(router.state.uri.path, '/profile/study-history');
       expect(find.byType(StudyHistoryScreen), findsOneWidget);
       expect(find.text('3 ngày đã lưu'), findsOneWidget);

@@ -18,6 +18,8 @@ import 'package:studydeck_ai/features/ai_tutor/services/gemini_ai_tutor_service.
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_shadowing_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/studydeck_shadowing_audio_data.dart';
+
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_roulette_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_library_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_screen.dart';
@@ -26,6 +28,11 @@ import 'package:studydeck_ai/features/skills/speaking/services/shadowing_audio_p
 import 'package:studydeck_ai/shared/widgets/app_back_button.dart';
 
 import '../fixtures/shadowing_audio_fixture.dart';
+
+// Archived exercises are injected only into this regression fixture.
+SpeakingShadowingLibraryScreen _archivedShadowing() => const SpeakingShadowingLibraryScreen(
+  archivedFixtureExercises: [...SpeakingShadowingData.allExercises, ...StudyDeckShadowingAudioData.exercises],
+);
 
 void main() {
   setUp(() {
@@ -88,7 +95,7 @@ void main() {
           }
         }
         await tester.pumpWidget(MaterialApp(theme: theme,
-            home: const SpeakingShadowingLibraryScreen()));
+            home: _archivedShadowing()));
         await tester.pumpAndSettle();
         final selected = find.byWidgetPredicate((w) =>
             w is ChoiceChip && w.selected);
@@ -115,7 +122,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
         theme: width == 320 ? AppTheme.darkTheme : AppTheme.lightTheme,
-        home: const SpeakingShadowingLibraryScreen(),
+        home: _archivedShadowing(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: const TextScaler.linear(1.5)),
@@ -315,7 +322,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: width == 320 ? AppTheme.darkTheme : AppTheme.lightTheme,
-            home: const SpeakingHubScreen(),
+            home: SpeakingHubScreen(archivedShadowingFixture: (_) => _archivedShadowing()),
             builder: (_, child) => ValueListenableBuilder(
               valueListenable: capability,
               builder: (_, adapter, route) => ShadowingPilotFixture(

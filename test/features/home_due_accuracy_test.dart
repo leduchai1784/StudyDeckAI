@@ -386,7 +386,8 @@ void main() {
       expect(due(), isNull);
       expect(find.text('Chưa đọc được lịch ôn'), findsOneWidget);
       expect(find.text('Chưa có thẻ đến hạn'), findsNothing);
-      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+      expect(find.text('Chọn bài'), findsOneWidget);
       expect(find.text('Ôn ngay'), findsNothing);
       // Reading the saved schedule must not repair or erase corrupted data.
       await tester.runAsync(() async {
@@ -403,6 +404,7 @@ void main() {
           });
         }
       });
+      final requestsBeforeRetry = requests.length;
       await tap(find.text('Chưa đọc được lịch ôn'));
       expect(due(), expected);
       final reviewedHome = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
@@ -420,18 +422,22 @@ void main() {
       expect(find.text('Chưa đọc được lịch ôn'), findsNothing);
       if (expected == 0) {
         expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
-        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+      expect(find.text('Chọn bài'), findsOneWidget);
       } else {
         expect(find.textContaining('2 thẻ đến hạn đã lưu'), findsOneWidget);
         expect(find.textContaining('kiểm tra thẻ nào có thể ôn'), findsOneWidget);
         expect(find.text('Ôn ngay'), findsOneWidget);
       }
-      // Original Reading is bundled. Home must not fetch the preview list
-      // or eagerly download vocabulary catalogs and topic approvals.
+      // Preview Reading must never become a playable fallback. A normal
+      // published catalog lookup may occur without due cards, but a positive
+      // saved schedule must suppress that optional lookup on refresh.
       expect(requests, isNot(contains('/rest/v1/reading_tests')));
-      expect(requests.where((path) =>
-          const ['/rest/v1/courses', '/rest/v1/lessons', '/rest/v1/vocabulary',
-            '/rest/v1/rpc/get_catalog_lessons'].contains(path)), isEmpty);
+      if (expected > 0) {
+        expect(requests.skip(requestsBeforeRetry).where((path) =>
+            const ['/rest/v1/courses', '/rest/v1/lessons', '/rest/v1/vocabulary',
+              '/rest/v1/rpc/get_catalog_lessons'].contains(path)), isEmpty);
+      }
 
       if (expected > 0) {
         await tap(find.text('Ôn ngay'));

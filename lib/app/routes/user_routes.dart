@@ -19,7 +19,6 @@ import '../../features/learning/screens/learning_roadmap_screen.dart';
 import '../../features/profile/screens/material_roadmap_screen.dart';
 import '../../features/profile/screens/learning_progress_screen.dart';
 import '../../models/material_progress.dart';
-import '../../features/learning/screens/ielts_topic_screen.dart';
 import '../../features/learning/screens/course_list_screen.dart';
 import '../../features/flashcard/screens/flashcard_review_screen.dart';
 import '../../features/flashcard/screens/create_flashcard_screen.dart';
@@ -43,36 +42,22 @@ import '../../features/notifications/screens/study_reminder_screen.dart';
 import '../../features/profile/screens/help_screen.dart';
 import '../../features/documents/screens/document_list_screen.dart';
 import '../../features/skills/listening/screens/dictation_library_screen.dart';
-import '../../features/skills/listening/screens/original_dictation_review_entry.dart';
-import '../../services/original_dictation_review_recommendation.dart';
-import '../../features/skills/listening/screens/original_listening_review_entry.dart';
-import '../../services/original_listening_review_recommendation.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/skills/listening/screens/listening_ipa_screen.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
-import '../../features/skills/listening/screens/listening_test_screen.dart';
 import '../../features/skills/listening/models/listening_test_model.dart';
+import '../../services/listening_service.dart';
 import '../../features/skills/reading/screens/cloud_reading_screen.dart';
-import '../../features/skills/reading/screens/reading_original_practice_screen.dart';
-import '../../features/skills/reading/screens/original_reading_review_entry.dart';
-import '../../services/original_reading_review_recommendation.dart';
-import '../../services/original_reading_typed_review_recommendation.dart';
-import '../../features/skills/reading/screens/original_reading_typed_review_entry.dart';
 import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
-import '../../features/grammar/screens/original_grammar_review_entry.dart';
-import '../../services/original_grammar_review_recommendation.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
 import '../../features/skills/speaking/screens/speaking_forecast_screen.dart';
 import '../../features/skills/speaking/screens/speaking_part1_compulsory_screen.dart';
 import '../../features/skills/speaking/screens/speaking_part1_topics_screen.dart';
 import '../../features/skills/speaking/screens/speaking_part2_3_screen.dart';
-import '../../features/skills/speaking/screens/speaking_roulette_screen.dart';
 import '../../features/skills/speaking/screens/speaking_practice_screen.dart';
-import '../../features/skills/speaking/screens/speaking_shadowing_library_screen.dart';
-import '../../features/skills/speaking/screens/speaking_shadowing_screen.dart';
-import '../../features/skills/speaking/models/speaking_shadowing_model.dart';
 import '../../features/skills/speaking/models/speaking_model.dart';
+import '../../features/skills/speaking/data/speaking_forecast_repository.dart';
 import '../../features/skills/writing/screens/writing_hub_screen.dart';
 import '../../features/skills/writing/screens/writing_tests_list_screen.dart';
 import '../../features/skills/writing/screens/writing_practice_screen.dart';
@@ -80,6 +65,9 @@ import '../../features/skills/writing/screens/writing_translation_hub_screen.dar
 import '../../features/skills/writing/screens/writing_translation_practice_screen.dart';
 import '../../features/skills/writing/models/writing_translation_model.dart';
 import '../../features/skills/writing/models/writing_model.dart';
+import '../../features/skills/writing/data/writing_catalog_repository.dart';
+import '../../features/skills/writing/data/writing_translation_repository.dart';
+import '../../shared/widgets/learning_ui.dart';
 import '../../shared/layouts/mobile_scaffold.dart';
 import 'route_arguments.dart';
 import 'study_time_tracking.dart';
@@ -95,20 +83,8 @@ const legacyPasswordPaths = [
 bool _hasPayload<T>(GoRouterState state, String field) =>
     RouteArguments(state.extra).value<T>(field) != null;
 
-bool _hasVocabularyTopic(GoRouterState state) {
-  if (state.extra is VocabularyTopicSummary) return true;
-  final topic = state.extra;
-  if (topic is! Map<String, dynamic>) return false;
-  final args = RouteArguments(topic);
-  final words = topic['words'];
-  return args.text('id') != null &&
-      args.text('title') != null &&
-      words is List &&
-      words.every((word) =>
-          word is Map<String, dynamic> &&
-          word['id'] is int &&
-          word['title'] is String);
-}
+bool _hasVocabularyTopic(GoRouterState state) =>
+    state.extra is VocabularyTopicSummary;
 
 MaterialPage<void> _studyPage(GoRouterState state, Widget child,
         {bool requiresInput = false}) =>
@@ -373,10 +349,8 @@ List<RouteBase> get userRoutes => [
         path: '/ielts-topic',
         redirect: (context, state) =>
             _hasVocabularyTopic(state) ? null : '/learning',
-        builder: (context, state) => state.extra is VocabularyTopicSummary
-            ? VocabularyTopicLoader(
-                summary: state.extra! as VocabularyTopicSummary)
-            : IeltsTopicScreen(topic: state.extra! as Map<String, dynamic>),
+        builder: (context, state) => VocabularyTopicLoader(
+            summary: state.extra! as VocabularyTopicSummary),
       ),
       GoRoute(
         path: '/flashcard-review',
@@ -516,33 +490,32 @@ List<RouteBase> get userRoutes => [
         path: '/listening',
         builder: (context, state) => const ListeningHubScreen(),
       ),
+      // Retired local lesson URLs never start a new practice. Existing
+      // immutable receipts remain readable through Profile history.
       GoRoute(
         path: '/listening/studydeck-practice',
-        redirect: (_, state) => state.extra == null || state.extra is UserLease ||
-            state.extra is OriginalListeningReviewLaunch
-            ? null : '/listening',
-        pageBuilder: (_, state) {
-          final extra = state.extra;
-          if (extra is OriginalListeningReviewLaunch) {
-            // Loading/denial must not count as study time. The existing
-            // ListeningTestScreen announces active learning on valid entry.
-            return MaterialPage<void>(key: state.pageKey,
-                child: OriginalListeningReviewEntry(launch: extra));
-          }
-          return _studyPage(state, ListeningTestScreen.original(
-            launchLease: extra as UserLease? ?? UserScope.instance.capture(),
-          ));
-        },
+        redirect: (_, __) => '/listening',
       ),
       GoRoute(
         path: '/listening/suggested',
         redirect: (_, state) =>
             _hasPayload<ListeningTest>(state, 'test') ? null : '/listening',
         builder: (_, state) {
-          final test =
-              RouteArguments(state.extra).value<ListeningTest>('test')!;
-          return CambridgeTestsListScreen(
-              volume: test.bookSeries ?? 0, tests: [test]);
+          final args = RouteArguments(state.extra);
+          final requested = args.value<ListeningTest>('test')!;
+          final lease = args.value<UserLease>('launchLease') ??
+              UserScope.instance.capture();
+          return _CloudLessonEntry<ListeningTest>(
+            lease: lease,
+            title: 'Đề luyện nghe',
+            catalogRoute: '/listening',
+            load: () async {
+              final tests = await ListeningService.effective.fetchTests();
+              return tests.where((test) => test.id == requested.id).singleOrNull;
+            },
+            open: (test) => CambridgeTestsListScreen(
+                volume: test.bookSeries ?? 0, tests: [test]),
+          );
         },
       ),
 
@@ -553,14 +526,7 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/grammar/studydeck-practice',
-        redirect: (_, state) => state.extra is OriginalGrammarReviewLaunch
-            ? null : '/learning',
-        pageBuilder: (_, state) => MaterialPage<void>(
-          key: state.pageKey,
-          child: OriginalGrammarReviewEntry(
-            launch: state.extra! as OriginalGrammarReviewLaunch,
-          ),
-        ),
+        redirect: (_, __) => '/learning/grammar',
       ),
       GoRoute(
         path: '/grammar/lesson',
@@ -627,44 +593,11 @@ List<RouteBase> get userRoutes => [
         builder: (context, state) => CloudReadingScreen(
             initialTestId: state.uri.queryParameters['test']),
       ),
-      // Local, original practice only. A recommendation carries its
-      // captured owner lease through the route; a public deep link may start
-      // the independent practice with the current account (or as guest).
-      GoRoute(
-        path: '/reading/studydeck-practice',
-        redirect: (_, state) => state.extra == null || state.extra is UserLease ||
-                state.extra is OriginalReadingReviewLaunch
-            ? null : '/reading',
-        pageBuilder: (_, state) {
-          final launch = state.extra;
-          // The actual practice reports its readiness after any receipt
-          // revalidation. The loading/error route itself is not study.
-          if (launch is OriginalReadingReviewLaunch) {
-            return MaterialPage<void>(
-              key: state.pageKey,
-              child: OriginalReadingReviewEntry(launch: launch),
-            );
-          }
-          return MaterialPage<void>(
-            key: state.pageKey,
-            child: ReadingOriginalPracticeScreen(
-              returnLabel: 'Quay lại',
-              ownerLease: launch as UserLease? ?? UserScope.instance.capture(),
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: '/reading/studydeck-typed-practice',
-        redirect: (_, state) => state.extra is OriginalReadingTypedReviewLaunch
-            ? null : '/reading',
-        pageBuilder: (_, state) => MaterialPage<void>(
-          key: state.pageKey,
-          child: OriginalReadingTypedReviewEntry(
-            launch: state.extra as OriginalReadingTypedReviewLaunch,
-          ),
-        ),
-      ),
+      for (final path in [
+        '/reading/studydeck-practice',
+        '/reading/studydeck-typed-practice',
+      ])
+        GoRoute(path: path, redirect: (_, __) => '/reading'),
       GoRoute(
         path: '/reading/practice',
         redirect: (_, state) => '/reading',
@@ -681,10 +614,7 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/dictation/studydeck-practice',
-        redirect: (_, state) => state.extra is OriginalDictationReviewLaunch
-            ? null : '/dictation',
-        pageBuilder: (_, state) => MaterialPage<void>(key: state.pageKey,
-          child: OriginalDictationReviewEntry(launch: state.extra as OriginalDictationReviewLaunch)),
+        redirect: (_, __) => '/dictation',
       ),
       GoRoute(
         path: '/dictation/practice',
@@ -712,38 +642,43 @@ List<RouteBase> get userRoutes => [
         path: '/speaking/part2-3',
         builder: (context, state) => const SpeakingPart23Screen(),
       ),
-      GoRoute(
-        path: '/speaking/roulette',
-        builder: (context, state) => const SpeakingRouletteScreen(),
-      ),
+      for (final path in [
+        '/speaking/roulette',
+        '/speaking/shadowing',
+        '/speaking/shadowing/practice',
+      ])
+        GoRoute(path: path, redirect: (_, __) => '/speaking'),
       GoRoute(
         path: '/speaking/practice',
-        redirect: (_, state) =>
-            _hasPayload<SpeakingTopic>(state, 'topic') ? null : '/speaking',
-        pageBuilder: (context, state) {
-          final extra = RouteArguments(state.extra);
-          final topic = extra.value<SpeakingTopic>('topic')!;
-          final initialIndex = extra.index('initialIndex');
-          return _studyPage(state, SpeakingPracticeScreen(
-            topic: topic,
-            initialQuestionIndex: initialIndex,
-          ));
+        redirect: (_, state) {
+          final args = RouteArguments(state.extra);
+          final requested = args.value<SpeakingTopic>('topic');
+          final lease = args.value<UserLease>('launchLease');
+          if (requested == null || lease?.isCurrent == false ||
+              SpeakingForecastRepository.getTopicById(requested.id) == null) {
+            return '/speaking';
+          }
+          return null;
         },
-      ),
-      GoRoute(
-        path: '/speaking/shadowing',
-        builder: (context, state) => const SpeakingShadowingLibraryScreen(),
-      ),
-      GoRoute(
-        path: '/speaking/shadowing/practice',
-        redirect: (_, state) =>
-            _hasPayload<ShadowingExercise>(state, 'exercise')
-                ? null
-                : '/speaking/shadowing',
-        pageBuilder: (context, state) {
-          final extra = RouteArguments(state.extra);
-          final exercise = extra.value<ShadowingExercise>('exercise')!;
-          return _studyPage(state, SpeakingShadowingScreen(exercise: exercise));
+        pageBuilder: (_, state) {
+          final args = RouteArguments(state.extra);
+          final requested = args.value<SpeakingTopic>('topic')!;
+          final canonical =
+              SpeakingForecastRepository.getTopicById(requested.id);
+          final lease = args.value<UserLease>('launchLease') ??
+              UserScope.instance.capture();
+          if (canonical == null || !lease.isCurrent) {
+            return MaterialPage<void>(
+                key: state.pageKey, child: const SpeakingHubScreen());
+          }
+          return MaterialPage<void>(
+            key: state.pageKey,
+            child: SpeakingPracticeScreen(
+              topic: canonical,
+              launchLease: lease,
+              initialQuestionIndex: args.index('initialIndex'),
+            ),
+          );
         },
       ),
 
@@ -758,12 +693,30 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/writing/practice',
-        redirect: (_, state) =>
-            _hasPayload<WritingPrompt>(state, 'prompt') ? null : '/writing',
-        builder: (context, state) {
-          final extra = RouteArguments(state.extra);
-          final prompt = extra.value<WritingPrompt>('prompt')!;
-          return WritingPracticeScreen(prompt: prompt);
+        redirect: (_, state) {
+          final args = RouteArguments(state.extra);
+          final prompt = args.value<WritingPrompt>('prompt');
+          return prompt == null || prompt.originalChart != null ||
+                  args.value<UserLease>('launchLease')?.isCurrent == false
+              ? '/writing' : null;
+        },
+        builder: (_, state) {
+          final args = RouteArguments(state.extra);
+          final id = args.value<WritingPrompt>('prompt')!.id;
+          final lease = args.value<UserLease>('launchLease') ??
+              UserScope.instance.capture();
+          return _CloudLessonEntry<WritingPrompt>(
+            lease: lease,
+            title: 'Đề luyện viết',
+            catalogRoute: '/writing/tests',
+            load: () async {
+              final prompts = await WritingCatalogRepository.instance.getPrompts();
+              return prompts.where((prompt) =>
+                  prompt.id == id && prompt.originalChart == null).singleOrNull;
+            },
+            open: (prompt) => WritingPracticeScreen(
+              prompt: prompt, launchLease: lease),
+          );
         },
       ),
       GoRoute(
@@ -772,18 +725,102 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/writing/translation/practice',
-        redirect: (_, state) =>
-            _hasPayload<WritingTranslationExercise>(state, 'exercise')
-                ? null
-                : '/writing/translation',
-        pageBuilder: (context, state) {
-          final extra = RouteArguments(state.extra);
-          final exercise = extra.value<WritingTranslationExercise>('exercise')!;
-          final index = extra.index('initialIndex');
-          return _studyPage(state, WritingTranslationPracticeScreen(
-            exercise: exercise,
-            initialSentenceIndex: index,
-          ));
+        redirect: (_, state) {
+          final args = RouteArguments(state.extra);
+          return args.value<WritingTranslationExercise>('exercise') == null ||
+                  args.value<UserLease>('launchLease')?.isCurrent == false
+              ? '/writing/translation' : null;
+        },
+        builder: (_, state) {
+          final args = RouteArguments(state.extra);
+          final requested = args.value<WritingTranslationExercise>('exercise')!;
+          final lease = args.value<UserLease>('launchLease') ??
+              UserScope.instance.capture();
+          final repository = WritingTranslationRepository(useCloud: true);
+          return _CloudLessonEntry<WritingTranslationExercise>(
+            lease: lease,
+            title: 'Luyện dịch câu',
+            catalogRoute: '/writing/translation',
+            load: () => repository.getExerciseById(requested.exerciseId),
+            // Translation's valid screen has no dynamic phase of its own
+            // (only an inactive phase for invalid/empty material). Mark the
+            // route active here, after canonical content and owner validation.
+            open: (exercise) => StudyTimeRoutePhase(
+              active: lease.isCurrent && exercise.sentences.isNotEmpty,
+              child: WritingTranslationPracticeScreen(
+                exercise: exercise,
+                repository: repository,
+                launchLease: lease,
+                initialSentenceIndex: args.index('initialIndex'),
+              ),
+            ),
+          );
         },
       ),
     ];
+
+/// A route payload is only an identifier. Re-read the canonical published
+/// lesson before mounting a practice screen or granting active study time.
+class _CloudLessonEntry<T> extends StatefulWidget {
+  const _CloudLessonEntry({
+    required this.lease,
+    required this.title,
+    required this.catalogRoute,
+    required this.load,
+    required this.open,
+  });
+  final UserLease lease;
+  final String title, catalogRoute;
+  final Future<T?> Function() load;
+  final Widget Function(T value) open;
+
+  @override
+  State<_CloudLessonEntry<T>> createState() => _CloudLessonEntryState<T>();
+}
+
+class _CloudLessonEntryState<T> extends State<_CloudLessonEntry<T>> {
+  late Future<T?> _lesson = _read();
+
+  Future<T?> _read() => widget.lease.isCurrent
+      ? Future<T?>.sync(widget.load).timeout(const Duration(seconds: 20))
+      : Future<T?>.value(null);
+
+  Widget _panel(LearningStateKind kind, {VoidCallback? retry}) => LearningPage(
+    title: widget.title,
+    showBackButton: true,
+    children: [
+      LearningStatePanel(kind: kind, onRetry: retry),
+      OutlinedButton(
+        onPressed: () => context.go(widget.catalogRoute),
+        child: const Text('Mở danh sách học liệu'),
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.lease.scope,
+    builder: (context, _) {
+      if (!widget.lease.isCurrent) {
+        return _panel(LearningStateKind.sessionExpired);
+      }
+      return FutureBuilder<T?>(
+        future: _lesson,
+        builder: (context, snapshot) {
+          if (!widget.lease.isCurrent) {
+            return _panel(LearningStateKind.sessionExpired);
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return _panel(LearningStateKind.loading);
+          }
+          final lesson = snapshot.data;
+          if (snapshot.hasError || lesson == null) {
+            return _panel(LearningStateKind.error,
+                retry: () => setState(() => _lesson = _read()));
+          }
+          return widget.open(lesson);
+        },
+      );
+    },
+  );
+}

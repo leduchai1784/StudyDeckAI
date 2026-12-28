@@ -11,6 +11,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/reading_original_practice_screen.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/original_reading_review_entry.dart';
 import 'package:studydeck_ai/services/original_reading_review_recommendation.dart';
 import 'package:studydeck_ai/services/practice_review_deadline.dart';
 import 'package:studydeck_ai/services/reading_original_receipts.dart';
@@ -90,8 +91,46 @@ class _Harness {
       (await tester.runAsync(() => ledger.today()))!.milliseconds;
 }
 
-GoRoute _readingRoute() => userRoutes.whereType<GoRoute>().singleWhere(
-    (route) => route.path == '/reading/studydeck-practice');
+// Archived component regression only. The production URL is retired and
+// never instantiates these screens; keep old receipt/timing mechanics tested
+// without a runtime flag to enable authored lessons.
+GoRoute _archivedReadingFixtureRoute() => GoRoute(
+  path: '/reading/studydeck-practice',
+  pageBuilder: (_, state) {
+    final launch = state.extra;
+    return MaterialPage<void>(key: state.pageKey,
+      child: launch is OriginalReadingReviewLaunch
+          ? OriginalReadingReviewEntry(launch: launch)
+          : ReadingOriginalPracticeScreen(
+              returnLabel: 'Quay lại',
+              ownerLease: launch as UserLease? ?? UserScope.instance.capture(),
+            ),
+    );
+  },
+);
+
+Widget _archivedCatalogFixture(BuildContext context) => Scaffold(
+  body: Column(children: [
+    TextButton(
+      key: const ValueKey('reading-original-entry'),
+      onPressed: () => Navigator.of(context).push<void>(MaterialPageRoute(
+        builder: (_) => const ReadingOriginalPracticeScreen(),
+      )),
+      child: const Text('Archived six-question fixture'),
+    ),
+    TextButton(
+      key: const ValueKey('reading-original-extended-entry'),
+      onPressed: () {
+        final lease = UserScope.instance.capture();
+        Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => ReadingOriginalPracticeScreen(
+            extended: true, ownerLease: lease),
+        ));
+      },
+      child: const Text('Archived forty-question fixture'),
+    ),
+  ]),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -102,7 +141,39 @@ void main() {
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
 
-  testWidgets('actual original Reading route excludes revalidation and blocked receipt save',
+  testWidgets('production retired Reading URL never counts learning or writes a receipt',
+      (tester) async {
+    final clock = _Clock();
+    final harness = _Harness(clock);
+    final route = userRoutes.whereType<GoRoute>().singleWhere(
+        (route) => route.path == '/reading/studydeck-practice');
+    await harness.mount(tester, 390, [
+      GoRoute(path: '/', builder: (context, _) => Scaffold(
+        body: TextButton(
+          onPressed: () => context.push('/reading/studydeck-practice'),
+          child: const Text('Retired reading URL'),
+        ),
+      )),
+      route,
+      GoRoute(path: '/reading', builder: (_, __) =>
+          CloudReadingScreen(service: FixtureReadingService())),
+    ]);
+    await harness.tap(tester, find.text('Retired reading URL'));
+    expect(find.byType(CloudReadingScreen), findsOneWidget);
+    expect(find.byType(ReadingOriginalPracticeScreen), findsNothing);
+    expect(harness.observer.active.value, isFalse);
+    await clock.advance(tester, 20);
+    expect(await harness.today(tester), 0);
+    expect(await ReadingOriginalReceipts().read(), isEmpty);
+    UserScope.instance.selectForTesting('reading-other');
+    await tester.pumpAndSettle();
+    await clock.advance(tester, 20);
+    expect((await StudyTimeLedger(now: () => clock.now).today()).milliseconds, 0);
+    expect(await ReadingOriginalReceipts().read(), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('archived Reading fixture excludes revalidation and blocked receipt save',
       (tester) async {
     final clock = _Clock();
     final harness = _Harness(clock);
@@ -118,7 +189,7 @@ void main() {
     );
     final target = (await recommendation.resolve(observed,
         PracticeReviewDeadline(const Duration(seconds: 3))))!;
-    final route = _readingRoute();
+    final route = _archivedReadingFixtureRoute();
     await harness.mount(tester, 390, [
       GoRoute(path: '/', builder: (context, _) => Scaffold(
         body: TextButton(
@@ -240,7 +311,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('direct and catalog original Reading count only current account',
+  testWidgets('archived Reading components count only current account',
       (tester) async {
     final clock = _Clock();
     final harness = _Harness(clock);
@@ -257,9 +328,9 @@ void main() {
           ),
         ]),
       )),
-      _readingRoute(),
-      GoRoute(path: '/reading', builder: (_, __) =>
-          CloudReadingScreen(service: FixtureReadingService())),
+      _archivedReadingFixtureRoute(),
+      GoRoute(path: '/reading', builder: (context, _) =>
+          _archivedCatalogFixture(context)),
     ]);
 
     await harness.tap(tester, find.text('Open direct reading'));
@@ -318,13 +389,13 @@ void main() {
     expect((await ReadingOriginalReceipts().read()), isEmpty);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('catalog short practice expires its retained unscored route',
+  testWidgets('archived short practice expires its retained unscored route',
       (tester) async {
     final clock = _Clock();
     final harness = _Harness(clock);
     await harness.mount(tester, 390, [
-      GoRoute(path: '/', builder: (_, __) =>
-          CloudReadingScreen(service: FixtureReadingService())),
+      GoRoute(path: '/', builder: (context, _) =>
+          _archivedCatalogFixture(context)),
     ]);
     await harness.tap(tester,
         find.byKey(const ValueKey('reading-original-entry')));

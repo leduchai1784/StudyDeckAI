@@ -47,6 +47,9 @@ void main() {
       } catch (_) {}
     });
     await tester.pumpAndSettle();
+    expect(find.text('StudyDeck · Khởi động nói'), findsNothing);
+    expect(find.text('Vòng quay chủ đề'), findsNothing);
+    expect(find.text('Luyện Shadowing'), findsNothing);
     expect(find.text('2 chủ đề · 21 câu'), findsNothing);
     expect(find.text('44 chủ đề · 196 câu'), findsNothing);
     // Start the Navigator future in the widget test zone. Catalog transport
@@ -75,6 +78,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SpeakingPart1TopicsScreen), findsNothing);
     expect(find.byType(SpeakingHubScreen), findsOneWidget);
+    expect(find.text('StudyDeck · Khởi động nói'), findsNothing);
+    expect(find.text('Vòng quay chủ đề'), findsNothing);
+    expect(find.text('Luyện Shadowing'), findsNothing);
     expect(find.text('2 chủ đề · 21 câu'), findsOneWidget);
     expect(find.text('44 chủ đề · 196 câu'), findsOneWidget);
     expect(tester.takeException(), isNull);

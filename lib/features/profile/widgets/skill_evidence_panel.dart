@@ -225,10 +225,10 @@ class _SkillEvidencePanelState extends State<SkillEvidencePanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Kết quả luyện tập gần nhất',
+            Text('Điểm luyện tập theo kỹ năng',
                 style: text.titleMedium),
             const SizedBox(height: AppSpace.s4),
-            Text('Số câu đúng trong bài đã chấm, không quy đổi thành Band IELTS hay trình độ CEFR.',
+            Text('Số câu đúng, không quy đổi thành Band IELTS hay CEFR.',
                 style: text.bodySmall),
             if (_loading) ...[
               const SizedBox(height: AppSpace.s8),

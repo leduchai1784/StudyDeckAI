@@ -166,7 +166,10 @@ void main() {
       }
 
       final cards = find.byType(CircleAvatar);
-      expect(cards, findsNWidgets(7));
+      expect(cards, findsNWidgets(4));
+      expect(find.text('StudyDeck · Khởi động nói'), findsNothing);
+      expect(find.text('Vòng quay chủ đề'), findsNothing);
+      expect(find.text('Luyện Shadowing'), findsNothing);
       for (final avatar in tester.widgetList<CircleAvatar>(cards)) {
         final icon = avatar.child! as Icon;
         expectReadable(icon.color!, avatar.backgroundColor!, 3,

@@ -20,8 +20,6 @@ import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_plan_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
-import 'package:studydeck_ai/services/original_reading_review_recommendation.dart';
-import 'package:studydeck_ai/services/original_listening_review_recommendation.dart';
 import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
 import 'package:studydeck_ai/services/reading_original_receipts.dart';
 
@@ -65,7 +63,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final brightness in [Brightness.light, Brightness.dark]) {
     for (final mode in ['reading', 'listening', 'review', 'stale-review', 'listening-review', 'stale-listening-review']) {
-    testWidgets('Agent offers original $mode practice within measured timebox at $width/$brightness',
+    testWidgets('Agent excludes retired $mode practice from measured timebox at $width/$brightness',
         (tester) async {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
@@ -127,20 +125,17 @@ void main() {
       await tester.ensureVisible(propose);
       await tester.tap(propose);
       await tester.pumpAndSettle();
-      expect(find.text('2/2 phút đề xuất'), findsOneWidget);
-      final action = find.text(isListeningReview ? 'Dành 2 phút luyện nghe lại' : isListening ? 'Dành 2 phút luyện nghe' : isReview ? 'Dành 2 phút đọc/luyện lại' : 'Dành 2 phút luyện đọc');
-      expect(action, findsOneWidget);
-      final oldTap = tester.widget<ListTile>(find.ancestor(of: action, matching: find.byType(ListTile))).onTap!;
-      if (isListeningReview) {
-        expect(find.text('Listening · Luyện nghe StudyDeck 2'), findsOneWidget);
-        expect(find.textContaining('1 câu sai'), findsOneWidget);
-        expect(find.textContaining('39 câu bỏ trống'), findsOneWidget);
-      } else if (isReview) {
-        expect(find.textContaining('sai ${receipt.wrong} câu'), findsOneWidget);
-      } else {
-        expect(find.text(isListening ? 'Luyện nghe StudyDeck · 4 Part · 40 câu' : 'Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
-        expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
+      expect(find.text('2/2 phút đề xuất'), findsNothing);
+      expect(find.textContaining('Luyện đọc StudyDeck'), findsNothing);
+      expect(find.textContaining('Luyện nghe StudyDeck'), findsNothing);
+      for (final label in [
+        'Dành 2 phút luyện nghe lại', 'Dành 2 phút luyện nghe',
+        'Dành 2 phút đọc/luyện lại', 'Dành 2 phút luyện đọc',
+      ]) {
+        expect(find.text(label), findsNothing);
       }
+      expect(opened, isNull);
+      expect(find.text('Original practice route fixture'), findsNothing);
       if (mode == 'stale-review') {
         await ReadingOriginalReceipts().record(ReadingOriginalReceipt.fromAnswers(
           attemptId: ReadingOriginalReceipt.newAttemptId(),
@@ -154,38 +149,15 @@ void main() {
         );
         expect(await latest.saveSubmission(UserScope.instance.capture()), isTrue);
       }
-      await tester.ensureVisible(action);
-      await tester.tap(action);
+      final refresh = find.text('Làm mới gợi ý');
+      await tester.ensureVisible(refresh);
+      await tester.tap(refresh);
       await tester.pumpAndSettle();
-      if (mode == 'stale-review' || mode == 'stale-listening-review') {
-        expect(opened, isNull);
-        expect(find.textContaining(isListening ? 'Chưa mở được bài Listening' : 'Chưa mở được đề Reading'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        return;
-      }
-      expect(find.text('Original practice route fixture'), findsOneWidget);
-      if (isListeningReview) {
-        expect(opened, isA<OriginalListeningReviewLaunch>()
-          .having((launch) => launch.isCurrent, 'current', isTrue)
-          .having((launch) => launch.sourceId, 'source', listeningSource));
-      } else if (isReview) {
-        expect(opened, isA<OriginalReadingReviewLaunch>().having(
-          (launch) => launch.isCurrent, 'current', isTrue,
-        ));
-      } else {
-        expect(opened, isA<UserLease>().having(
-          (lease) => lease.isCurrent, 'current', isTrue,
-        ));
-      }
-      expect((await RoadmapPreferencesService().load()).minutes, 30);
-      router.pop();
-      await tester.pumpAndSettle();
-      opened = null;
-      UserScope.instance.selectForTesting('different-plan-owner');
-      oldTap();
-      await tester.pumpAndSettle();
+      expect(find.text('2/2 phút đề xuất'), findsNothing);
       expect(opened, isNull);
-      expect(find.text('Original practice route fixture'), findsNothing);
+      expect((await RoadmapPreferencesService().load()).minutes, 30);
+      expect((await RoadmapPreferencesService().load()).savedSkills,
+          {isListening ? 'listening' : 'reading'});
       expect(tester.takeException(), isNull);
     });
     }
@@ -932,13 +904,11 @@ void main() {
           find.text('Bài có thời lượng đã xác minh'),
           fixture.allowGrammar ? findsOneWidget : findsNothing,
         );
-        // A selected Reading skill now uses the remaining five-minute
-        // timebox for the playable original exercise, not Grammar.
-        final wantsReading = fixture.skills?.contains('reading') == true;
-        expect(find.text('Dành 5 phút luyện đọc'),
-            wantsReading ? findsOneWidget : findsNothing);
+        // A selected Reading skill cannot allocate time to a retired local
+        // source without a current server-verified review target.
+        expect(find.text('Dành 5 phút luyện đọc'), findsNothing);
         expect(
-          find.text(fixture.allowGrammar || wantsReading
+          find.text(fixture.allowGrammar
               ? '10/10 phút đề xuất'
               : '5/10 phút đề xuất'),
           findsOneWidget,

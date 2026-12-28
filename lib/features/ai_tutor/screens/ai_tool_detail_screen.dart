@@ -154,10 +154,8 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
               children: [
                 Icon(AiTool.recommendation.icon, size: 28, color: colors.primary),
                 const SizedBox(height: AppSpace.s12),
-                Text('Gợi ý theo tiến độ', style: type.titleLarge),
-                const SizedBox(height: AppSpace.s8),
                 Text(
-                    'Tìm một bài phù hợp theo thiết lập, bài đầu vào và tiến độ hiện có. Ưu tiên học tiếp hoặc ôn đến hạn trước.',
+                    'Ưu tiên học tiếp hoặc ôn đến hạn; sau đó chọn bài theo thiết lập, bài đầu vào và tiến độ.',
                     style: type.bodyMedium),
                 const SizedBox(height: AppSpace.s8),
                 Text(

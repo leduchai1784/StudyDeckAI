@@ -4,7 +4,6 @@ import '../features/onboarding/domain/practice_priority.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/vocabulary_completeness.dart';
 import '../features/skills/speaking/data/speaking_forecast_repository.dart';
-import '../features/skills/listening/data/listening_original_practice.dart';
 import '../features/skills/writing/data/writing_catalog_repository.dart';
 import '../features/skills/writing/models/writing_model.dart';
 import 'cloud_learning_catalog.dart';
@@ -16,6 +15,16 @@ class FirstLessonSuggestion {
   final String id, title, route;
   final Object? extra;
 }
+
+/// Retired app-authored lesson routes cannot be recommended from history,
+/// stale callbacks or an injected first-lesson adapter. Receipts remain intact.
+bool isBundledPracticeRoute(String route) => const {
+      '/reading/studydeck-practice',
+      '/reading/studydeck-typed-practice',
+      '/listening/studydeck-practice',
+      '/grammar/studydeck-practice',
+      '/dictation/studydeck-practice',
+    }.contains(Uri.tryParse(route)?.path);
 
 /// One deterministic first-content suggestion. Never ranks history or calls AI.
 class FirstLessonService {
@@ -65,7 +74,8 @@ class FirstLessonService {
               lesson.id.trim().isNotEmpty &&
               lesson.title.trim().isNotEmpty &&
               lesson.route.startsWith('/') &&
-              !lesson.route.startsWith('//')
+              !lesson.route.startsWith('//') &&
+              !isBundledPracticeRoute(lesson.route)
           ? lesson
           : null;
     } catch (_) {
@@ -107,25 +117,11 @@ class FirstLessonService {
         }
         return null;
       case PracticePriority.reading:
-        // The imported Cambridge list is a preview directory, not proof that
-        // its first item can actually be graded. This independently authored
-        // six-question practice has exact in-app keys and no Cloud dependency.
-        // Its question count is factual; no duration or proficiency is inferred.
-        return FirstLessonSuggestion(
-            id: 'studydeck-reading-quick-v1',
-            title: 'Luyện đọc StudyDeck · 6 câu',
-            route: '/reading/studydeck-practice',
-            extra: UserScope.instance.capture());
       case PracticePriority.listening:
-        // The independently authored script practice has an exact score route
-        // and a clearly labelled machine voice. Never present preview catalog
-        // ordering as evidence of playable audio, keys, or time-to-completion.
-        return FirstLessonSuggestion(
-            id: ListeningOriginalPractice.id,
-            title: '${ListeningOriginalPractice.test.title} · '
-                '${ListeningOriginalPractice.total} câu · Bản đọc máy',
-            route: '/listening/studydeck-practice',
-            extra: UserScope.instance.capture());
+        // A bundled exercise is not a Supabase lesson. Neither preview-only
+        // imported catalog can establish a fresh playable starter here.
+        // Keep the learner's preference; the catalog is a separate action.
+        return null;
       case PracticePriority.speaking:
         await SpeakingForecastRepository.ensureLoaded();
         final rows = SpeakingForecastRepository.getAllTopics()

@@ -203,28 +203,17 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       });
 
-      testWidgets('Speaking Roulette cannot launch new owner after old action $width dark=$dark',
+      testWidgets('Retired Speaking Roulette redirects without starting a session $width dark=$dark',
           (tester) async {
         final media = <String>[];
-        await mount(tester, '/speaking/roulette', width, dark, media);
-        final launch = find.byKey(const ValueKey('roulette-practice'));
-        media.clear();
-        await readyTap(tester, launch);
+        final router = await mount(tester, '/speaking/roulette', width, dark, media);
+        expect(router.state.uri.path, '/speaking');
+        expect(practice, findsNothing);
+        expect(find.byKey(const ValueKey('roulette-practice')), findsNothing);
         UserScope.instance.selectForTesting('speaking-entry-b');
         await tester.pumpAndSettle();
-        // The async audio stop can either finish before owner switch (stale
-        // route) or after (cancelled launch); neither may open a new editor.
-        if (practice.evaluate().isNotEmpty) {
-          expectExpired();
-          await back(tester);
-        }
         expect(practice, findsNothing);
         expect(media, isEmpty);
-        expect(launch, findsOneWidget);
-        await readyTap(tester, launch);
-        await tester.pumpAndSettle();
-        expect(practice, findsOneWidget);
-        expect(find.text(_expired), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       });

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/data/dictation_original_practice.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_dictation_screen.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,9 +54,9 @@ void main() {
     UserScope.instance.selectForTesting(null);
   });
 
-  test('all original exact texts and immutable bundled MP3 bytes match manifest', () async {
-    final manifest = jsonDecode(await rootBundle.loadString(
-      'assets/audio/dictation_sd_v1_manifest.json')) as Map<String, dynamic>;
+  test('all original exact texts and archived MP3 bytes match manifest', () async {
+    final manifest = jsonDecode(await File(
+      'assets/audio/dictation_sd_v1_manifest.json').readAsString()) as Map<String, dynamic>;
     expect(manifest['schema'], 1);
     final clips = (manifest['clips'] as List).cast<Map<String, dynamic>>();
     expect(clips, hasLength(15));
@@ -71,9 +72,8 @@ void main() {
         expect(ids.add(row['sentence_id'] as String), isTrue);
         expect(texts.add(sentence.targetText), isTrue);
         expect(row['text_sha256'], sha256.convert(utf8.encode(sentence.targetText)).toString());
-        final loaded = await rootBundle.load('assets/$asset');
-        expect(loaded.lengthInBytes, row['bytes']);
-        final bytes = loaded.buffer.asUint8List(loaded.offsetInBytes, loaded.lengthInBytes);
+        final bytes = await File('assets/$asset').readAsBytes();
+        expect(bytes.length, row['bytes']);
         final hash = sha256.convert(bytes).toString();
         expect(row['audio_sha256'], hash);
         expect(hashes.add(hash), isTrue);
@@ -141,7 +141,7 @@ void main() {
         await viewport(tester, width);
         final key = GlobalKey();
         final router = GoRouter(initialLocation: '/dictation', routes: [
-          userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/dictation'),
+          GoRoute(path: '/dictation', builder: (_, __) => DictationLibraryScreen(archivedFixtureExercises: DictationOriginalPractice.exercises)),
         ]);
         addTearDown(router.dispose);
         await tester.pumpWidget(MaterialApp.router(
@@ -264,7 +264,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('actual Dictation route retains three local originals when Cloud fails',
+  testWidgets('actual Dictation route does not substitute local originals when Cloud fails',
       (tester) async {
     final router = GoRouter(initialLocation: '/dictation', routes: [
       userRoutes.whereType<GoRoute>().singleWhere((route) => route.path == '/dictation'),
@@ -276,7 +276,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Không thể tải danh sách chép chính tả từ máy chủ.'), findsOneWidget);
     for (final theme in ['station', 'campus', 'market']) {
-      expect(find.byKey(ValueKey('dictation-original-$theme')), findsOneWidget);
+      expect(find.byKey(ValueKey('dictation-original-$theme')), findsNothing);
     }
     expect(tester.takeException(), isNull);
   });

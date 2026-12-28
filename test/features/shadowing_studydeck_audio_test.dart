@@ -16,6 +16,8 @@ import 'package:studydeck_ai/features/skills/speaking/models/speaking_shadowing_
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_screen.dart';
 import 'package:studydeck_ai/features/skills/speaking/services/shadowing_reference_audio.dart';
 
+import '../fixtures/archived_speaking_asset_bundle.dart';
+
 class _ReferenceFixture implements ShadowingReferenceAudio {
   final ends = StreamController<void>.broadcast(sync: true);
   final sources = <String>[];
@@ -46,12 +48,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const exercises = StudyDeckShadowingAudioData.exercises;
   setUp(() {
+    installArchivedSpeakingAssetFixture();
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('shadowing-audio-fixture');
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
 
-  test('all six exact authored US package clips match reviewed text and audio hashes', () async {
+  test('all six archived US clips match reviewed text and audio hashes', () async {
     final manifest = jsonDecode(File('assets/audio/shadowing_sd_v1_manifest.json')
         .readAsStringSync()) as Map<String, dynamic>;
     expect(manifest['schema'], 1);
@@ -70,8 +73,8 @@ void main() {
         expect(clip['audio_sha256'], StudyDeckShadowingAudioData.audioSha256[sentence.id]);
         expect(clip['duration_seconds'], greaterThan(1));
         expect(clip['voice'], 'slt');
-        final bytes = await rootBundle.load('assets/$asset');
-        expect(bytes.lengthInBytes, clip['bytes']);
+        final bytes = await File('assets/$asset').readAsBytes();
+        expect(bytes.length, clip['bytes']);
         await verifyShadowingReferenceAsset(sentence.id, asset);
       }
     }

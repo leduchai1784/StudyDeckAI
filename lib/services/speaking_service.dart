@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/network/supabase_service.dart';
 
@@ -8,7 +9,7 @@ class SpeakingService {
   final SupabaseClient? _client;
   SupabaseClient get client => _client ?? SupabaseService.instance.client;
   static const enabled =
-      bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true);
+      kReleaseMode || bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true);
   static const topic = 'studydeck.catalog.v1.speaking_forecast';
   static const inventories = {
     'speaking_forecast_part1_compulsory.json': 2,

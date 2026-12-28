@@ -213,12 +213,12 @@ void main() {
     expect(await ListeningOriginalReceipt.loadLatestAll(scope), isEmpty);
   });
 
-  test('shared selector accepts exact Listening owner only and rechecks latest', () async {
+  test('shared selector excludes original Listening owner and foreign scope', () async {
     await submit(receipt(second, yesterday));
     final shared = VocabularyReviewRecommendation(decks: {}, now: () => now);
     expect(await shared.suggest({}), isNull);
     final suggest = await shared.suggest({}, listening: resolver());
-    expect(suggest?.lesson.id, second);
+    expect(suggest, isNull);
     final other = UserScope.forTesting()..selectForTesting('foreign-scope');
     addTearDown(other.dispose);
     final foreign = OriginalListeningReviewRecommendation(scope: other,
@@ -226,7 +226,7 @@ void main() {
     expect(await shared.suggest({}, listening: foreign), isNull);
   });
 
-  test('shared selector compares exact Listening and Dictation dates; not their scores', () async {
+  test('shared selector ignores both retired Listening and Dictation sources', () async {
     await submit(receipt(second, yesterday));
     final exercise = DictationOriginalPractice.exercises.first;
     var dictationDate = newer;
@@ -240,10 +240,10 @@ void main() {
       ]);
     final shared = VocabularyReviewRecommendation(decks: {}, now: () => now);
     final dictationFirst = await shared.suggest({}, listening: resolver(), dictation: dictation);
-    expect(dictationFirst?.lesson.route, '/dictation/studydeck-practice');
+    expect(dictationFirst, isNull);
     dictationDate = yesterday.subtract(const Duration(hours: 1));
     final listeningFirst = await shared.suggest({}, listening: resolver(), dictation: dictation);
-    expect(listeningFirst?.lesson.route, '/listening/studydeck-practice');
+    expect(listeningFirst, isNull);
   });
 
   test('pending read cannot cross account changes or exceed shared deadline', () async {
@@ -272,29 +272,31 @@ void main() {
       FirstLessonSuggestion(id: second, title: 'Listening fixture',
         route: '/listening/studydeck-practice'), 'Fixture');
     final service = RecommendationService(
+      recommender: EntryCheckRecommender(catalog: (_) async => [], firstLesson: FirstLessonService(load: (_) async => null)),
       practiceReviewWithListening: (_, grammar, reading, dictation, listening) async {
         calls.add((dictation, listening));
         return selected;
       },
     );
-    expect(await service.suggest(roadmapSkills: {'listening'}), same(selected));
-    expect(await service.suggest(priority: PracticePriority.listening), same(selected));
-    expect(await service.suggest(roadmapSkills: {'dictation'}), same(selected));
-    expect(await service.suggest(priority: PracticePriority.reading), same(selected));
-    expect(await service.suggest(), same(selected));
+    expect(await service.suggest(roadmapSkills: {'listening'}), isNull);
+    expect(await service.suggest(priority: PracticePriority.listening), isNull);
+    expect(await service.suggest(roadmapSkills: {'dictation'}), isNull);
+    expect(await service.suggest(priority: PracticePriority.reading), isNull);
+    expect(await service.suggest(), isNull);
     expect(await service.suggest(roadmapSkills: {'listening'}, hasContinuing: true), isNull);
     expect(await service.suggest(roadmapSkills: {'listening'}, dueCount: 2), isNull);
     expect(calls, [(false,true),(false,true),(true,false),(false,false),(true,true)]);
 
     var legacyCalls = 0;
     final old = RecommendationService(
+      recommender: EntryCheckRecommender(catalog: (_) async => [], firstLesson: FirstLessonService(load: (_) async => null)),
       practiceReviewWithDictation: (_, __, ___, ____) async {
         legacyCalls++;
         return selected;
       });
     final fallback = await old.suggest(roadmapSkills: {'listening'});
     expect(legacyCalls, 0);
-    expect(fallback?.lesson.id, first);
+    expect(fallback, isNull);
   });
 
   GoRoute reviewRoute() => userRoutes.whereType<GoRoute>().singleWhere(
@@ -324,22 +326,23 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
-      testWidgets('Home review opens exact set two but not a score $width $brightness', (tester) async {
+      testWidgets('Home hides original Listening review and score $width $brightness', (tester) async {
         final suggest = await realSuggestion(tester);
         final router = GoRouter(routes: [
           GoRoute(path: '/', builder: (_, __) => Scaffold(
             body: HomeNeedsReviewCard(state: HomeReviewState.available,
               ownerLease: scope.capture(), recommendation: suggest))),
           reviewRoute(),
+      GoRoute(path: '/listening', builder: (_, __) => const Scaffold(body: Text('Published listening catalog'))),
           GoRoute(path: '/learning', builder: (_, __) => const Text('Learning')),
         ]);
         await mount(tester, router, width, brightness);
-        expect(find.textContaining('1 câu sai'), findsOneWidget);
+        expect(find.textContaining('1 câu sai'), findsNothing);
         await tester.tap(find.text('Bài cần ôn lại'));
         await tester.pumpAndSettle();
-        expect(find.byType(ListeningTestScreen), findsOneWidget);
-        expect(find.text('Luyện nghe StudyDeck 2'), findsOneWidget);
-        expect(find.text('Đã làm: 0/40'), findsOneWidget);
+        expect(router.canPop(), isFalse);
+        expect(find.byType(ListeningTestScreen), findsNothing);
+        expect(find.text('Luyện nghe StudyDeck 2'), findsNothing);
         expect(find.byKey(const ValueKey('original-listening-score')), findsNothing);
         expect(tester.takeException(), isNull);
       });
@@ -352,13 +355,14 @@ void main() {
             TextButton(onPressed: () => context.push(suggest.lesson.route, extra: suggest.lesson.extra),
                 child: const Text('Open old')))),
           reviewRoute(),
+      GoRoute(path: '/listening', builder: (_, __) => const Scaffold(body: Text('Published listening catalog'))),
           GoRoute(path: '/learning', builder: (_, __) => const Text('Learning')),
         ]);
         await mount(tester, router, width, brightness);
         await tester.tap(find.text('Open old'));
         await tester.pumpAndSettle();
         expect(find.byType(ListeningTestScreen), findsNothing);
-        expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
+        expect(find.text('Published listening catalog'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -368,7 +372,7 @@ void main() {
   for (final source in [first, second]) {
     for (final state in ['valid', 'denied', 'stale']) {
       for (final width in [320.0, 390.0]) {
-        testWidgets('exact Listening review $source credits only validated active practice at $width: $state',
+        testWidgets('retired Listening review $source never credits practice at $width: $state',
             (tester) async {
           var wall = now;
           final wrong = receipt(source, wall.subtract(const Duration(minutes: 4)));
@@ -397,6 +401,7 @@ void main() {
                 ownerLease: scope.capture(), recommendation: suggestion),
             )),
             reviewRoute(),
+      GoRoute(path: '/listening', builder: (_, __) => const Scaffold(body: Text('Published listening catalog'))),
           ]);
           Future<void> advance(int seconds) async {
             elapsed += seconds * 1000;
@@ -420,6 +425,9 @@ void main() {
             final release = Completer<List<ListeningOriginalReceipt>>();
             held = release;
             await tester.tap(find.text('Bài cần ôn lại'));
+            await tester.pumpAndSettle();
+            expect(router.canPop(), isFalse);
+            router.push<void>(suggestion.lesson.route, extra: suggestion.lesson.extra);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 400));
             expect(observer.active.value, isFalse, reason: 'Held review validation is not learning');
@@ -429,13 +437,9 @@ void main() {
             held = null;
             release.complete(rows);
             await tester.pumpAndSettle();
-            expect(observer.active.value, state == 'valid');
-            if (state == 'valid') {
-              final screen = tester.widget<ListeningTestScreen>(find.byType(ListeningTestScreen));
-              expect(screen.test.id, source);
-            } else {
-              expect(find.byType(ListeningTestScreen), findsNothing);
-            }
+            expect(observer.active.value, isFalse);
+            expect(find.byType(ListeningTestScreen), findsNothing);
+            expect(find.text('Published listening catalog'), findsOneWidget);
             await advance(10);
             router.pop();
             await tester.pumpAndSettle();
@@ -443,7 +447,7 @@ void main() {
             await advance(10);
             final checked = state == 'stale' ? StudyTimeLedger(scope: scope, now: () => wall) : ledger;
             final actual = await tester.runAsync(() => checked.today());
-            expect(actual?.milliseconds ?? 0, state == 'valid' ? 10000 : 0);
+            expect(actual?.milliseconds ?? 0, 0);
             expect(tester.takeException(), isNull);
           } finally {
             await tester.pumpWidget(const SizedBox.shrink());
@@ -465,16 +469,17 @@ void main() {
         TextButton(onPressed: () => context.push(suggest.lesson.route, extra: suggest.lesson.extra),
           child: const Text('Open stale')))),
       reviewRoute(),
+      GoRoute(path: '/listening', builder: (_, __) => const Scaffold(body: Text('Published listening catalog'))),
       GoRoute(path: '/learning', builder: (_, __) => const Text('Learning')),
     ]);
     await mount(tester, router, 320, Brightness.dark);
     await tester.tap(find.text('Open stale'));
     await tester.pumpAndSettle();
     expect(find.byType(ListeningTestScreen), findsNothing);
-    expect(find.text('Tài khoản đã thay đổi.'), findsOneWidget);
+    expect(find.text('Published listening catalog'), findsOneWidget);
   });
 
-  testWidgets('Home primary opens exact set; stale callback cannot outrank due cards', (tester) async {
+  testWidgets('Home fallback cannot outrank due cards or expose retired listening', (tester) async {
     final suggest = await realSuggestion(tester);
     final lease = scope.capture();
     HomeSnapshot snapshot(int due) => HomeSnapshot(
@@ -491,13 +496,14 @@ void main() {
         child: ValueListenableBuilder<HomeSnapshot>(valueListenable: current,
           builder: (_, data, __) => HomeFoundation(data: data))))),
       reviewRoute(),
+      GoRoute(path: '/listening', builder: (_, __) => const Scaffold(body: Text('Published listening catalog'))),
       GoRoute(path: '/learning', builder: (_, __) => const Text('Learning')),
       GoRoute(path: '/flashcard-review', builder: (_, __) => const Text('Due cards')),
     ]);
     await mount(tester, router, 390, Brightness.light);
-    expect(find.text('Luyện lại bài nghe'), findsOneWidget);
+    expect(find.text('Chọn bài'), findsOneWidget);
     final action = tester.widget<HubAction>(find.byWidgetPredicate(
-      (w) => w is HubAction && w.label == 'Luyện lại bài nghe'));
+      (w) => w is HubAction && w.label == 'Chọn bài'));
     current.value = snapshot(3);
     await tester.pumpAndSettle();
     action.onPressed();
@@ -506,11 +512,11 @@ void main() {
     expect(find.text('Ôn ngay'), findsOneWidget);
     current.value = snapshot(0);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Luyện lại bài nghe'));
-    await tester.tap(find.text('Luyện lại bài nghe'));
+    await tester.ensureVisible(find.text('Chọn bài'));
+    await tester.tap(find.text('Chọn bài'));
     await tester.pumpAndSettle();
-    expect(find.text('Luyện nghe StudyDeck 2'), findsOneWidget);
-    expect(find.byType(ListeningTestScreen), findsOneWidget);
+    expect(find.text('Learning'), findsOneWidget);
+    expect(find.byType(ListeningTestScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

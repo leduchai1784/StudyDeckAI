@@ -64,7 +64,7 @@ function fixture(opts: Options = {}) {
   const envValues: Record<string,string> = {
     WRITING_RUBRIC_PILOT_UNTIL:opts.expiry ?? '2026-12-24T05:00:00Z',
     SUPABASE_URL:'https://fixture.invalid',SUPABASE_ANON_KEY:'fixture-anon',
-    GEMINI_API_KEY:'fixture-gemini',GEMINI_MODEL:'gemini-fixture',
+    GEMINI_API_KEY:'test-fixture-gemini',GEMINI_MODEL:'gemini-fixture',
   };
   const handler = createWritingRubricHandler({fetcher,now:opts.clock ?? (()=>now),env:name=>name === 'WRITING_RUBRIC_PILOT_UNTIL' && opts.currentExpiry
     ? opts.currentExpiry() : envValues[name]});

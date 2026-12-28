@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../../services/entry_check_recommendation.dart';
+import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../learning/vocabulary_topic_launch.dart';
@@ -103,7 +104,12 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     });
     try {
       final result = await _load();
-      if (_owns(request)) setState(() => _result = result);
+      if (_owns(request)) {
+        final target = result.recommendation?.lesson.route;
+        setState(() => _result = target != null && isBundledPracticeRoute(target)
+            ? const AiRuleSuggestion()
+            : result);
+      }
     } on TimeoutException {
       if (_owns(request)) {
         setState(() => _message = 'Kiểm tra gợi ý quá lâu. Hãy thử lại.');
@@ -140,7 +146,8 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
 
   Future<void> _open(EntryCheckRecommendation shown) async {
     if (!_visible || _busy || _lease.owner == null ||
-        !identical(_result?.recommendation, shown)) {
+        !identical(_result?.recommendation, shown) ||
+        isBundledPracticeRoute(shown.lesson.route)) {
       return;
     }
     final request = ++_request;
@@ -154,6 +161,13 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       final result = await _load();
       if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
       final fresh = result.recommendation;
+      if (fresh != null && isBundledPracticeRoute(fresh.lesson.route)) {
+        setState(() {
+          _result = const AiRuleSuggestion();
+          _message = 'Bài học hiện không khả dụng. Hãy kiểm tra lại.';
+        });
+        return;
+      }
       setState(() => _result = result);
       if (fresh == null || !_same(shown, fresh)) {
         setState(() => _message =
@@ -183,7 +197,13 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         // Bind the original owner only to the transient route payload.
         // The recommendation itself retains its raw catalog identity so
         // eligibility/identity rechecks never compare or persist a lease.
-        final extra = lesson.route == '/grammar/lesson' &&
+        final extra = const {
+                  '/grammar/lesson',
+                  '/writing/practice',
+                  '/writing/translation/practice',
+                  '/listening/suggested',
+                  '/speaking/practice',
+                }.contains(lesson.route) &&
                 launch is Map<String, dynamic>
             ? {...launch, 'launchLease': _lease}
             : lesson.route == '/ielts-topic' && launch is VocabularyTopicSummary
@@ -264,9 +284,6 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
                 children: [
                   Text('Ưu tiên học tiếp hoặc ôn đến hạn',
                       style: type.titleMedium),
-                  const SizedBox(height: AppSpace.s8),
-                  Text('Trang chủ có hành động phù hợp với tiến độ hiện tại.',
-                      style: type.bodyMedium),
                   TextButton.icon(
                     onPressed: widget.onHome,
                     icon: const Icon(Icons.home_outlined),
@@ -284,8 +301,6 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Bài gợi ý theo quy tắc', style: type.labelMedium),
-                  const SizedBox(height: AppSpace.s8),
                   Text(suggestion.lesson.title, style: type.titleLarge),
                   const SizedBox(height: AppSpace.s8),
                   Text(suggestion.reason, style: type.bodyMedium),

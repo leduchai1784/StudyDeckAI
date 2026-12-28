@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -90,7 +89,7 @@ void main() {
     UserScope.instance.selectForTesting(null);
   });
 
-  test('eight actual bundled MP3 assets match original script and audio hashes', () async {
+  test('eight archived MP3 files match exact script and audio hashes', () async {
     final manifest=jsonDecode(File('assets/audio/listening_original/manifest.json').readAsStringSync());
     final map=manifest as Map<String,dynamic>;
     expect(map['schema'],1);
@@ -114,10 +113,8 @@ void main() {
       expect(clip['duration_seconds'],greaterThan(40));
       expect(sha256.convert(utf8.encode(section.fullTranscript)).toString(),
           clip['transcript_sha256']);
-      // rootBundle validates the actual app package asset paths, not just
-      // the repository files. Digest and byte count must match the render.
-      final data=await rootBundle.load(file);
-      final bytes=data.buffer.asUint8List(data.offsetInBytes,data.lengthInBytes);
+      // Archive files remain available only to offline source audits.
+      final bytes=await File(file).readAsBytes();
       expect(bytes.length,clip['bytes']);
       expect(sha256.convert(bytes).toString(),clip['audio_sha256']);
     }
@@ -147,7 +144,7 @@ void main() {
             data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
             child:child!,
           ),
-          home:ListeningHubScreen(
+          home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalAudioFactory:(){
               final audio=_AssetAudio();
               if (assets.isEmpty) audio.failPrepare=true;
@@ -295,7 +292,7 @@ void main() {
             data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
             child:child!,
           ),
-          home:ListeningHubScreen(
+          home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalAudioFactory:(){
               final audio=_AssetAudio();
               players.add(audio);
@@ -381,7 +378,7 @@ void main() {
               data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),
               child:child!,
             ),
-            home:ListeningHubScreen(
+            home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
               originalAudioFactory:(){
                 final audio=_AssetAudio();
                 players.add(audio);

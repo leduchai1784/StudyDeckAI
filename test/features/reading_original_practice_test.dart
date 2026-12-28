@@ -9,6 +9,29 @@ import 'package:studydeck_ai/features/skills/reading/screens/reading_original_pr
 import 'cloud_reading_screen_test.dart' show FixtureReadingService;
 
 void main() {
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Default Reading never substitutes an archived exercise $width $dark', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      for (final service in [FixtureReadingService()..fail = true,
+          FixtureReadingService()..empty = true, FixtureReadingService()]) {
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          home: CloudReadingScreen(key: UniqueKey(), service: service),
+        ));
+        await tester.pumpAndSettle();
+        for (final key in ['reading-original-entry','reading-original-extended-entry','reading-original-typed-entry']) {
+          expect(find.byKey(ValueKey(key)), findsNothing);
+        }
+        if (!service.fail && !service.empty) {
+          expect(find.byKey(const ValueKey('reading-book-10')), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
   void expectContrast(LinearProgressIndicator bar) {
     expect(bar.color, isNotNull);
     expect(bar.backgroundColor, isNotNull);
@@ -29,7 +52,7 @@ void main() {
       final service = FixtureReadingService()..fail = width == 320;
       await tester.pumpWidget(MaterialApp(
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-        home: CloudReadingScreen(service: service),
+        home: CloudReadingScreen(archivedFixtureSizes: const {6, 15, 40}, service: service),
         builder: (_, child) => MediaQuery(
           data: MediaQueryData.fromView(tester.view).copyWith(
             textScaler: const TextScaler.linear(1.5),

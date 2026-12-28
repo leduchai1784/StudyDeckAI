@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,11 +15,19 @@ import 'package:studydeck_ai/features/ai_tutor/services/tutor_local_lookup.dart'
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/tutor_local_lookup_sheet.dart';
 
+// Historical corpus remains available to offline tests only. These files
+// are not declared as Flutter assets and cannot be opened in release UI.
+Future<TutorLocalLookup> loadArchive() async => TutorLocalLookup.fromAssetText(
+      await File(TutorLocalLookup.assetPath).readAsString(),
+    ).withLocalExtension(
+      await File(TutorLocalLookup.extensionAssetPath).readAsString(),
+    );
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('exact bundled source and all 92 TS/Dart lexical lookup cases', () async {
-    final lookup = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
+  test('exact archived source and all 92 TS/Dart lexical lookup cases', () async {
+    final lookup = TutorLocalLookup.fromAssetText(await File(TutorLocalLookup.assetPath).readAsString());
     expect(lookup.sources.length, 7);
     expect(lookup.sources.map((source) => source.id).toSet().length, 7);
     final file = File('test/fixtures/tutor_local_lookup_cases.json');
@@ -42,7 +49,7 @@ void main() {
   });
 
   test('extension has 19 exact authored notes and abstains on conflicts', () async {
-    final lookup = await TutorLocalLookup.load();
+    final lookup = await loadArchive();
     expect(lookup.sources.length, 19);
     expect(lookup.sources.map((source) => source.id).toSet().length, 19);
     final original = jsonDecode(await File('test/fixtures/tutor_local_lookup_cases.json').readAsString()) as Map<String, dynamic>;
@@ -120,7 +127,7 @@ void main() {
   });
 
   test('exact candidates preserve ambiguity, identity and boundaries', () async {
-    final lookup = await TutorLocalLookup.load();
+    final lookup = await loadArchive();
     final ambiguous = lookup.candidates('Compare passive voice and reported speech');
     expect(ambiguous.map((source) => source.id), [
       'sd-grammar-passive-01',
@@ -137,7 +144,7 @@ void main() {
   });
 
   test('predeclared local synonym anchor fixtures preserve exact sources and abstentions', () async {
-    final lookup = await TutorLocalLookup.load();
+    final lookup = await loadArchive();
     final raw = jsonDecode(await File('test/fixtures/tutor_local_related_cases.json')
         .readAsString()) as Map<String, dynamic>;
     expect(raw['schemaVersion'], 'local-related-anchor-fixtures.v1');
@@ -170,13 +177,13 @@ void main() {
     expect(() => lookup.relatedCandidates('Dùng many vs much').clear(),
         throwsUnsupportedError);
     final base = TutorLocalLookup.fromAssetText(
-        await rootBundle.loadString(TutorLocalLookup.assetPath));
+        await File(TutorLocalLookup.assetPath).readAsString());
     expect(base.relatedCandidates('Why use be + V3?'), isEmpty);
   });
 
 
   test('contextual local recovery uses exact archived notes and abstains otherwise', () async {
-    final lookup = await TutorLocalLookup.load();
+    final lookup = await loadArchive();
     final raw = jsonDecode(await File('test/fixtures/tutor_local_contextual_cases.json')
         .readAsString()) as Map<String, dynamic>;
     expect(raw['schemaVersion'], 'local-contextual-recovery.v1');
@@ -211,8 +218,8 @@ void main() {
   });
 
   test('extension is pinned and cannot overwrite base or be appended twice', () async {
-    final base = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
-    final text = await rootBundle.loadString(TutorLocalLookup.extensionAssetPath);
+    final base = TutorLocalLookup.fromAssetText(await File(TutorLocalLookup.assetPath).readAsString());
+    final text = await File(TutorLocalLookup.extensionAssetPath).readAsString();
     for (final corrupt in [
       '$text ',
       text.replaceFirst('studydeck-tutor-local-extension-v3', 'obsolete'),
@@ -228,7 +235,7 @@ void main() {
   });
 
   test('local lookup fails closed on byte, version, or source substitution', () async {
-    final text = await rootBundle.loadString(TutorLocalLookup.assetPath);
+    final text = await File(TutorLocalLookup.assetPath).readAsString();
     for (final corrupt in [
       '$text ',
       text.replaceFirst('studydeck-tutor-local-v2', 'obsolete'),
@@ -252,7 +259,7 @@ void main() {
           (tester) async {
         // Validate the REAL bundle outside the fake animation clock, then
         // supply that immutable source object to the actual modal route.
-        final local = await tester.runAsync(() => TutorLocalLookup.load());
+        final local = await tester.runAsync(() => loadArchive());
         expect(local, isNotNull);
         SharedPreferences.setMockInitialValues({});
         UserScope.instance.selectForTesting('local-fixture-$width-$dark');
@@ -498,7 +505,7 @@ void main() {
 
   testWidgets('guest can open local lookup in existing Tutor hero and scope change clears query',
       (tester) async {
-    final local = await tester.runAsync(() => TutorLocalLookup.load());
+    final local = await tester.runAsync(() => loadArchive());
     expect(local, isNotNull);
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting(null);

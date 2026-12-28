@@ -50,7 +50,7 @@ void main() {
     final payload = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
     await Supabase.instance.client.auth.setInitialSession(jsonEncode({
       'access_token': 'e30.$payload.test',
-      'refresh_token': 'fixture-refresh',
+      'refresh_token': 'test-fixture-refresh',
       'token_type': 'bearer',
       'expires_in': 3600,
       'user': {

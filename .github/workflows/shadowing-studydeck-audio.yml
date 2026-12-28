@@ -55,12 +55,19 @@ jobs:
           path: ${{ runner.temp }}/shadowing-studydeck/*.png
           if-no-files-found: error
           retention-days: 7
-      - name: Build real standalone Web media check (no deployment)
-        run: flutter build web --release --no-pub -t test/fixtures/shadowing_studydeck_browser_fixture.dart
+      - name: Build standalone archive-only Web media fixture (no deployment)
+        run: |
+          set -euo pipefail
+          flutter build web --release --no-pub -t test/fixtures/shadowing_studydeck_browser_fixture.dart --output "$RUNNER_TEMP/shadowing-archive-fixture-web"
+          # Stage exact archived clips into this disposable test output only.
+          # The release build uses neither this entry point nor this directory.
+          mkdir -p "$RUNNER_TEMP/shadowing-archive-fixture-web/assets/assets/audio"
+          cp assets/audio/shd_sd_*.mp3 "$RUNNER_TEMP/shadowing-archive-fixture-web/assets/assets/audio/"
+          test "$(find "$RUNNER_TEMP/shadowing-archive-fixture-web/assets/assets/audio" -maxdepth 1 -name 'shd_sd_*.mp3' | wc -l)" -eq 6
       - name: Actual Chrome bundled MP3 playback completion (no fake player)
         run: |
           set -euo pipefail
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory build/web > "$RUNNER_TEMP/shadowing-http.log" 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/shadowing-archive-fixture-web" > "$RUNNER_TEMP/shadowing-http.log" 2>&1 &
           server=$!
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8765/ >/dev/null 2>&1; then break; fi

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter/material.dart';
 
 import '../../../../app/routes/study_time_tracking.dart';
@@ -8,8 +8,6 @@ import '../../../../app/theme.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learn_hub.dart';
-import '../data/speaking_shadowing_data.dart';
-import '../data/studydeck_shadowing_audio_data.dart';
 import '../models/speaking_shadowing_model.dart';
 import '../services/shadowing_completion_store.dart';
 import '../services/speaking_mode_progress_controller.dart';
@@ -17,7 +15,9 @@ import '../widgets/speaking_mode_progress_bar.dart';
 import 'speaking_shadowing_screen.dart';
 
 class SpeakingShadowingLibraryScreen extends StatefulWidget {
-  const SpeakingShadowingLibraryScreen({super.key});
+  const SpeakingShadowingLibraryScreen({super.key, this.archivedFixtureExercises = const []});
+  @visibleForTesting
+  final List<ShadowingExercise> archivedFixtureExercises;
 
   @override
   State<SpeakingShadowingLibraryScreen> createState() =>
@@ -76,11 +76,7 @@ class _SpeakingShadowingLibraryScreenState
 
   @override
   Widget build(BuildContext context) {
-    final all = [
-      if (kIsWeb) ...StudyDeckShadowingAudioData.exercises,
-      ...SpeakingShadowingData.allExercises,
-      if (!kIsWeb) ...StudyDeckShadowingAudioData.exercises,
-    ];
+    final all = kDebugMode ? widget.archivedFixtureExercises : const <ShadowingExercise>[];
     final selectedKey = _filters[_filter].key;
     final displayed = selectedKey == 'all'
         ? all

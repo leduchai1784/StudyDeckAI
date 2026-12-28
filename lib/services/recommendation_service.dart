@@ -3,6 +3,7 @@ import 'dart:async';
 import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
 import 'entry_check_recommendation.dart';
+import 'first_lesson_service.dart';
 import 'ielts_starter_resolver.dart';
 import 'practice_review_deadline.dart';
 import 'vocabulary_practice_score_repository.dart';
@@ -131,7 +132,9 @@ class RecommendationService {
                       : review!(allowed);
           final suggestion = await optional
               .timeout(VocabularyReviewRecommendation.defaultMaxWait);
-          if (suggestion != null) return suggestion;
+          if (suggestion != null && !isBundledPracticeRoute(suggestion.lesson.route)) {
+            return suggestion;
+          }
         } catch (_) {
           // Optional local evidence must never break the existing rule fallback.
         }

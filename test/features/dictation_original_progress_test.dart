@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/data/dictation_original_practice.dart';
@@ -50,7 +50,7 @@ void main() {
     tester.view.physicalSize = Size(width, 844);
     addTearDown(tester.view.reset);
     final router = GoRouter(initialLocation: '/dictation', routes: [
-      userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/dictation'),
+      GoRoute(path: '/dictation', builder: (_, __) => DictationLibraryScreen(archivedFixtureExercises: DictationOriginalPractice.exercises)),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(

@@ -9,9 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
-import 'package:studydeck_ai/features/home/widgets/home_situation_card.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
-import 'package:studydeck_ai/features/home/widgets/home_daily_challenge_card.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
@@ -42,7 +40,8 @@ HomeSnapshot snapshot({bool longTitle = false}) => HomeSnapshot(
           ? const FirstLessonSuggestion(
               id: 'fixture-lesson',
               title: 'Bài học luyện tập với tiêu đề rất dài để kiểm tra giao diện',
-              route: '/learning',
+              route: '/grammar/lesson',
+              extra: {'lessonId': 'fixture-lesson'},
             )
           : null,
     );
@@ -62,6 +61,10 @@ GoRouter homeRouter(HomeSnapshot data, {Future<void> Function()? onReturn}) =>
       GoRoute(
         path: '/entry-check',
         builder: (_, __) => const Scaffold(body: Text('Fixture entry route')),
+      ),
+      GoRoute(
+        path: '/grammar/lesson',
+        builder: (_, __) => const Scaffold(body: Text('Fixture learning route')),
       ),
       GoRoute(
         path: '/learning',
@@ -147,15 +150,11 @@ void main() {
       await tester.ensureVisible(find.byType(EntryCheckShortcut));
       await tester.pumpAndSettle();
       await saveCapture(tester, key, '${width.toInt()}-shortcuts');
-      await tester.ensureVisible(find.byType(HomeSituationCard));
-      await tester.pumpAndSettle();
-      await saveCapture(tester, key, '${width.toInt()}-situation');
       await tester.ensureVisible(find.byType(HomeNeedsReviewCard));
       await tester.pumpAndSettle();
       await saveCapture(tester, key, '${width.toInt()}-review');
-      await tester.ensureVisible(find.byType(HomeDailyChallengeCard));
-      await tester.pumpAndSettle();
-      await saveCapture(tester, key, '${width.toInt()}-challenge');
+      expect(find.text('Thử thách hôm nay'), findsNothing);
+      expect(find.text('Luyện tình huống'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -170,6 +169,9 @@ void main() {
         await pumpHome(tester, router, width, scale: scale);
         expect(find.text('7/30 phút'), findsOneWidget);
         expect(find.text('Khám phá học liệu'), findsNothing);
+        expect(find.text('Khám phá học liệu và chọn nội dung bạn muốn học.'), findsNothing);
+        expect(find.text('Bắt đầu với một bài học trong thư viện.'), findsNothing);
+        expect(find.text('Tự chọn bài trong Học tập'), findsNothing);
         expect(find.text('Không gian AI'), findsNothing);
         expect(find.textContaining('30 phút/ngày'), findsOneWidget);
         final due = find.widgetWithText(HubTile, 'Chưa có thẻ đến hạn');

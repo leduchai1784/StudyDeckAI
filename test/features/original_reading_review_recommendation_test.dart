@@ -75,7 +75,7 @@ void main() {
     }
   });
 
-  test('reading-only optional shared policy admits original receipt without Cloud',
+  test('reading-only shared policy excludes original receipt without Cloud',
       () async {
     await missed();
     final reading = ReadingReviewRecommendation(
@@ -88,9 +88,9 @@ void main() {
     // Other chosen skills may not disclose or use a Reading score.
     expect(await reviews.suggest({}), isNull);
     final suggestion = await reviews.suggest({}, reading: reading);
-    expect(suggestion?.lesson.id, ReadingOriginalReceipt.testId);
-    expect(suggestion?.lesson.extra, isA<OriginalReadingReviewLaunch>());
-    final launch = suggestion!.lesson.extra as OriginalReadingReviewLaunch;
+    expect(suggestion, isNull);
+    final historical = (await local().resolve((await local().readCandidate(deadline(), now))!, deadline()))!;
+    final launch = historical.lesson.extra as OriginalReadingReviewLaunch;
     scope.selectForTesting('reading-b');
     expect(await launch.revalidate(), isFalse);
     expect(await local().readCandidate(deadline(), now), isNull);
@@ -99,7 +99,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       for (final changed in ['none','newer','owner']) {
-    testWidgets('original 40-question review route validates exact latest receipt: $changed $width dark=$dark',
+    testWidgets('retired 40-question route opens catalog without an attempt: $changed $width dark=$dark',
         (tester) async {
       await missed();
       final service = local();
@@ -110,6 +110,7 @@ void main() {
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Home fixture'))),
         route,
+        GoRoute(path: '/reading', builder: (_, __) => const Scaffold(body: Text('Published reading catalog'))),
       ]);
       addTearDown(router.dispose);
       tester.view.devicePixelRatio = 1;
@@ -130,23 +131,14 @@ void main() {
       router.push<void>(recommendation.lesson.route, extra: recommendation.lesson.extra);
       if (changed == 'owner') scope.selectForTesting('reading-b');
       await tester.pumpAndSettle();
-      if (changed == 'none') {
-        expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
-        expect(find.text('A repair market for small appliances'), findsOneWidget);
-        expect(find.text('Đã trả lời 0/40'), findsOneWidget);
-      } else if (changed == 'newer') {
-        expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
-        expect(find.byType(ReadingOriginalPracticeScreen), findsNothing);
-      } else {
-        expect(find.text('Tài khoản đã thay đổi.'), findsOneWidget);
-        expect(find.byType(ReadingOriginalPracticeScreen), findsNothing);
-      }
+      expect(find.text('Published reading catalog'), findsOneWidget);
+      expect(find.byType(ReadingOriginalPracticeScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
       }
     }
   }
-  testWidgets('Home exact original review is recognized and duplicate is not reopened', (tester) async {
+  testWidgets('Home suppresses historical original review', (tester) async {
     await missed();
     final service = local();
     final candidate = (await service.readCandidate(deadline(), now))!;
@@ -160,8 +152,8 @@ void main() {
       )),
     ));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Bài này đã được gợi ý ở trên.'), findsOneWidget);
-    expect(find.textContaining('Chưa kiểm tra được bài cần ôn'), findsNothing);
+    expect(find.textContaining('Bài này đã được gợi ý ở trên.'), findsNothing);
+    expect(find.textContaining('Chưa kiểm tra được bài cần ôn'), findsOneWidget);
   });
 
 }

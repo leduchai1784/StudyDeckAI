@@ -104,6 +104,20 @@ class SecretGuardTests(unittest.TestCase):
                 findings = scan_secrets.working_tree()
             self.assertEqual([item['path'] for item in findings], ['server.log'])
 
+    def test_node_module_sources_are_scanned_without_printing_secret(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            secret = 'sk-' + 'x' * 40
+            (root / 'database.mjs').write_text(secret, encoding='utf8')
+            (root / 'legacy.cjs').write_text(secret, encoding='utf8')
+            with patch.object(scan_secrets, 'ROOT', root), patch.object(
+                    scan_secrets.subprocess, 'check_output', return_value='database.mjs\nlegacy.cjs\n'):
+                findings = scan_secrets.working_tree()
+            self.assertEqual(
+                {item['path'] for item in findings},
+                {'database.mjs', 'legacy.cjs'})
+            self.assertNotIn(secret, json.dumps(findings))
+
     def test_artifact_literal_scan_includes_binary_secrets_but_allows_public_key(self):
         secret = ('sk-' + 'x' * 40).encode()
         findings = scan_secrets.artifact_patterns('lib/arm64-v8a/libapp.so', b'\0' + secret + b'\0')

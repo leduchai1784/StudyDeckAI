@@ -232,7 +232,8 @@ void main() {
             theme: AppTheme.lightTheme,
             routerConfig: router,
           )));
-      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+      expect(find.text('Chọn bài'), findsOneWidget);
       expect(find.text('Reading fixture'), findsNothing);
       expect(readingPreviewReads, 0);
       await tap(find.byIcon(Icons.menu_book_outlined));
@@ -259,7 +260,7 @@ void main() {
           .map((key, value) => MapEntry(key, value.toJson()));
       await tap(find.byIcon(Icons.home_outlined));
       expect(find.text('Học tiếp'), findsOneWidget);
-      expect(find.textContaining('Deck B · Tiếp nối'), findsOneWidget);
+      expect(find.text('Deck B'), findsOneWidget);
       await tap(find.text('Học tiếp'));
       final screen = tester.widget<FlashcardReviewScreen>(
           find.byType(FlashcardReviewScreen));

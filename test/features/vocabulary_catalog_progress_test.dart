@@ -176,6 +176,7 @@ void main() {
             catalog: catalog,
           ),
         ),
+        GoRoute(path: '/flashcard-review', builder: (_, __) => const Scaffold(body: Text('Phiên bộ thẻ'))),
       ]);
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(
@@ -224,15 +225,16 @@ void main() {
       expect(scroll.offset, 80);
       expect(find.text('Học bộ thẻ'), findsNothing);
 
-      // Only one catalog entry action: open the existing detail route.
+      // Only one catalogue entry: open the existing deck directly.
       await tester.ensureVisible(firstTitle);
       await tester.pumpAndSettle();
       final offsetAtOpen = scroll.offset;
       final beforeReturn = tester.getRect(lowerCard);
       await tester.tap(firstTitle);
       await tester.pumpAndSettle();
-      expect(find.text('delayed word 100'), findsOneWidget);
-      expect(find.text('Học bộ thẻ'), findsOneWidget);
+      expect(find.text('Phiên bộ thẻ'), findsOneWidget);
+      expect(find.text('delayed word 100'), findsNothing);
+      expect(find.text('Học bộ thẻ'), findsNothing);
 
       final failedRefresh = Completer<Map<String, dynamic>>();
       catalog.holdFirst = failedRefresh;

@@ -5,6 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/speaking/screens/speaking_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/studydeck_shadowing_audio_data.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/speaking_shadowing_data.dart';
+import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing_library_screen.dart';
+
+
+// Archived exercises are injected only into this regression fixture.
+SpeakingShadowingLibraryScreen _archivedShadowing() => const SpeakingShadowingLibraryScreen(
+  archivedFixtureExercises: [...SpeakingShadowingData.allExercises, ...StudyDeckShadowingAudioData.exercises],
+);
 
 void main() {
   setUp(() {
@@ -51,7 +60,7 @@ void main() {
             theme: brightness == Brightness.dark
                 ? AppTheme.darkTheme
                 : AppTheme.lightTheme,
-            home: const SpeakingHubScreen(),
+            home: SpeakingHubScreen(archivedShadowingFixture: (_) => _archivedShadowing()),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
                   .copyWith(textScaler: const TextScaler.linear(1.5)),

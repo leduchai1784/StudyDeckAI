@@ -35,11 +35,11 @@ function fixture({
       return ({
         SUPABASE_URL: 'https://example.invalid',
         SUPABASE_ANON_KEY: 'synthetic-public',
-        API_TUTOR: 'synthetic-fixture',
+        API_TUTOR: 'test-synthetic-fixture',
         // Simulate production having other settings; the isolated adapter ignores them.
         ENABLE_TUTOR_RAG: 'true',
         TUTOR_RAG_TEST_USER_IDS: learner,
-        GEMINI_API_KEY: 'synthetic-fixture',
+        GEMINI_API_KEY: 'test-synthetic-fixture',
         ...env,
       })[name];
     },

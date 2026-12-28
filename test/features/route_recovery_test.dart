@@ -57,7 +57,7 @@ void main() {
     '/grammar/lesson': '/learning/grammar',
     '/listening/suggested': '/listening',
     '/speaking/practice': '/speaking',
-    '/speaking/shadowing/practice': '/speaking/shadowing',
+    '/speaking/shadowing/practice': '/speaking',
     '/writing/practice': '/writing',
     '/writing/translation/practice': '/writing/translation',
   };
