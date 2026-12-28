@@ -247,9 +247,9 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
       return const Text('Nhập từ hoặc câu hỏi để tra cứu học liệu.');
     }
     if (!result.hasEvidence) {
-      return const Semantics(
+      return Semantics(
         liveRegion: true,
-        child: Text('Chưa tìm thấy học liệu phù hợp.'),
+        child: const Text('Chưa tìm thấy học liệu phù hợp.'),
       );
     }
     return Column(
