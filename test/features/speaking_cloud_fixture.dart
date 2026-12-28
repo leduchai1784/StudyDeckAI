@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,9 +13,11 @@ import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_rep
 http.Client speakingFixture(
     {String Function()? fault, List<http.Request>? requests}) {
   final rows = <Map<String, dynamic>>[];
+  final sourceHashes = <String, String>{};
   for (final name in SpeakingService.inventories.keys) {
-    final data =
-        jsonDecode(File('assets/data/$name').readAsStringSync()) as List;
+    final source = File('assets/data/$name');
+    sourceHashes[name] = sha256.convert(source.readAsBytesSync()).toString();
+    final data = jsonDecode(source.readAsStringSync()) as List;
     final prefix = name.contains('compulsory')
         ? 'speaking_p1_compulsory_'
         : name.contains('part2_3')
@@ -33,6 +36,7 @@ http.Client speakingFixture(
       });
     }
   }
+  var courseReads = 0;
   return MockClient((request) async {
     requests?.add(request);
     final mode = fault?.call();
@@ -42,6 +46,7 @@ http.Client speakingFixture(
           request: request, headers: {'content-type': 'application/json'});
     }
     if (request.url.path.endsWith('/courses')) {
+      courseReads++;
       body = [
         {
           'id': 'fixture',
@@ -50,6 +55,19 @@ http.Client speakingFixture(
             'state': mode == 'unready' ? 'loading' : 'ready',
             'lesson_count': 112,
             'question_count': 576,
+            'scope': mode == 'wrong-scope'
+                ? 'assessment_unreviewed'
+                : 'reference_topics_no_scores_or_forecast_guarantee',
+            'authorization': mode == 'wrong-authorization'
+                ? 'unknown'
+                : 'owner_requested_speaking_continuation_after_content_ownership_confirmation_20261215',
+            'review_status': 'pending',
+            'expert_approved': false,
+            'source_hashes': mode == 'invalid-source-hashes'
+                ? <String, String>{}
+                : sourceHashes,
+            if (mode == 'changed-release' && courseReads.isEven)
+              'revision': 'changed during read',
           })
         }
       ];
@@ -78,14 +96,14 @@ http.Client speakingFixture(
   });
 }
 
-void useSpeakingFixture({String Function()? fault}) {
+void useSpeakingFixture({String Function()? fault, List<http.Request>? requests}) {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
         url: 'https://speaking-fixture.invalid',
         publishableKey: 'public-test-fixture',
-        httpClient: speakingFixture(fault: fault),
+        httpClient: speakingFixture(fault: fault, requests: requests),
         authOptions: const FlutterAuthClientOptions(
             autoRefreshToken: false, detectSessionInUri: false));
     SpeakingForecastRepository.clearCache();

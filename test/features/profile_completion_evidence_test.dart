@@ -441,6 +441,9 @@ void main() {
           final store = SpeakingCompletionStore(expectedLease: UserScope.instance.capture());
           expect(await store.record(topic: topic, question: topic.questions.first,
             typed: true, recorded: false, confirmedAt: date), SpeakingCompletionWrite.saved);
+          // Reopen progress as on a cold app without visiting Speaking first.
+          SpeakingForecastRepository.clearCache();
+          expect(SpeakingForecastRepository.getAllTopics(), isEmpty);
         });
         final before = await tester.runAsync(completionBytes);
         tester.view.devicePixelRatio = 1;
