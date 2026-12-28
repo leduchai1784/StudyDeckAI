@@ -28,6 +28,9 @@ class ReadingOriginalPracticeScreen extends StatefulWidget {
 
 class _ReadingOriginalPracticeScreenState
     extends State<ReadingOriginalPracticeScreen> {
+  // Even the catalog's short practice is owned by the session that opened it.
+  // Guests may still practise; the account ledger itself excludes guests.
+  late final _lease = widget.ownerLease ?? UserScope.instance.capture();
   final _answers = <int, int>{};
   int _question = 0;
   bool _questionsOpen = false;
@@ -38,8 +41,8 @@ class _ReadingOriginalPracticeScreenState
       ? ReadingOriginalExtended.questions : ReadingOriginalPractice.questions;
   int get _part => _items[_question].part;
   late final ReadingOriginalReceipts? _receipts =
-      widget.extended && widget.ownerLease?.owner != null
-          ? ReadingOriginalReceipts(scope: widget.ownerLease!.scope) : null;
+      widget.extended && _lease.owner != null
+          ? ReadingOriginalReceipts(scope: _lease.scope) : null;
   String get _viewIdentity => _questionsOpen
       ? 'question-$_question' : 'passage-$_part';
 
@@ -50,7 +53,8 @@ class _ReadingOriginalPracticeScreenState
   }
 
   void _switchView({required bool questions, required int index}) {
-    if (_submitting || (_questionsOpen == questions && _question == index)) return;
+    if (_submitting || !_lease.isCurrent ||
+        (_questionsOpen == questions && _question == index)) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final previous = _scroll;
     if (previous.hasClients) _viewOffsets[_viewIdentity] = previous.offset;
@@ -71,8 +75,7 @@ class _ReadingOriginalPracticeScreenState
 
   Widget _guardOverlay(BuildContext context, WidgetBuilder current,
       WidgetBuilder expired) {
-    final lease = widget.ownerLease;
-    if (lease == null) return current(context);
+    final lease = _lease;
     return ListenableBuilder(
       listenable: lease.scope,
       builder: (context, _) =>
@@ -89,8 +92,8 @@ class _ReadingOriginalPracticeScreenState
   );
 
   Future<void> _submit() async {
-    if (_submitting || widget.ownerLease?.isCurrent == false) return;
-    _submitting = true;
+    if (_submitting || !_lease.isCurrent) return;
+    setState(() => _submitting = true);
     var openedSummary = false;
     try {
       final blank = _items.length - _answers.length;
@@ -114,10 +117,10 @@ class _ReadingOriginalPracticeScreenState
         );
         if (confirmed != true) return;
       }
-      if (!mounted || widget.ownerLease?.isCurrent == false) return;
+      if (!mounted || !_lease.isCurrent) return;
       final answers = Map<int, int>.unmodifiable(_answers);
       final returnLabel = widget.returnLabel;
-      final ownerLease = widget.ownerLease;
+      final ownerLease = _lease;
       final extended = widget.extended;
       final receipts = _receipts;
       ReadingOriginalReceipt? receipt;
@@ -135,7 +138,7 @@ class _ReadingOriginalPracticeScreenState
           // The exact answers stay frozen; retry this same receipt from summary.
         }
       }
-      if (!mounted || ownerLease?.isCurrent == false) return;
+      if (!mounted || !ownerLease.isCurrent) return;
       Navigator.of(context).pushReplacement<void, void>(
         MaterialPageRoute(
           // The score overview is not an activity. The summary screen
@@ -153,13 +156,16 @@ class _ReadingOriginalPracticeScreenState
       );
       openedSummary = true;
     } finally {
-      if (!openedSummary) _submitting = false;
+      if (!openedSummary && mounted && _lease.isCurrent) {
+        setState(() => _submitting = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) => _PracticeLeaseBoundary(
-        lease: widget.ownerLease,
+        lease: _lease,
+        active: !_submitting,
         builder: _buildPractice,
         title: widget.extended ? 'Luyện đọc 40 câu' : 'Thử thách hôm nay',
       );
@@ -298,7 +304,7 @@ class _ReadingOriginalPracticeScreenState
                       ? const TextStyle(color: LearnHub.ink)
                       : null,
                   onSelected: (selected) {
-                    if (_submitting || widget.ownerLease?.isCurrent == false) return;
+                    if (_submitting || !_lease.isCurrent) return;
                     setState(() {
                       if (selected) {
                         _answers[index] = i;
@@ -316,7 +322,7 @@ class _ReadingOriginalPracticeScreenState
   }
 
   Future<void> _jump() async {
-    if (_submitting || widget.ownerLease?.isCurrent == false) return;
+    if (_submitting || !_lease.isCurrent) return;
     final index = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
@@ -374,7 +380,7 @@ class _ReadingOriginalPracticeScreenState
       )),
     );
     if (index != null && mounted && !_submitting &&
-        widget.ownerLease?.isCurrent != false) {
+        _lease.isCurrent) {
       _selectQuestion(index);
     }
   }
@@ -480,7 +486,8 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
 
   @override
   Widget build(BuildContext context) => _PracticeLeaseBoundary(
-      lease: widget.ownerLease, builder: _buildSummary,
+      lease: widget.ownerLease, active: _reviewIndex != null && !_saving,
+      builder: _buildSummary,
       title: widget.extended ? 'Luyện đọc 40 câu' : 'Thử thách hôm nay');
 
   void _openReview(int index, {_OriginalReviewFilter? filter}) {
@@ -520,7 +527,6 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
     if (!_current) return;
     Navigator.of(context).pushReplacement<void, void>(
       MaterialPageRoute(
-        settings: activeStudyRouteSettings,
         builder: (_) => ReadingOriginalPracticeScreen(
           returnLabel: widget.returnLabel,
           ownerLease: widget.ownerLease,
@@ -535,9 +541,7 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
     final displayedFilter = _filter;
     final detail = displayedIndex != null;
     final question = detail ? _filtered[_reviewIndex!] : null;
-    return StudyTimeRoutePhase(
-      active: detail,
-      child: PopScope(
+    return PopScope(
         canPop: !detail,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && detail) _back();
@@ -565,7 +569,6 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
                 _showPassage ? _passage(context, question) : _reviewPage(context, question),
           ),
         ),
-      ),
     );
   }
 
@@ -760,28 +763,26 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
   }
 }
 
-/// Direct Home entry is an ephemeral exercise belonging to the lease that
-/// opened it. Keep the guard through route replacement and retries. Existing
-/// standalone catalog entry is unchanged when no lease is supplied.
+/// Exactly one phase owns the route, both before and after account change.
 class _PracticeLeaseBoundary extends StatelessWidget {
-  const _PracticeLeaseBoundary({required this.lease, required this.builder,
-      required this.title});
+  const _PracticeLeaseBoundary({required this.lease, required this.active,
+      required this.builder, required this.title});
 
   final UserLease? lease;
+  final bool active;
   final WidgetBuilder builder;
   final String title;
 
   @override
   Widget build(BuildContext context) {
     final captured = lease;
-    if (captured == null) return builder(context);
-    return ListenableBuilder(
-      listenable: captured.scope,
-      builder: (context, _) => captured.isCurrent
-          ? builder(context)
-          : StudyTimeRoutePhase(
-              active: false,
-              child: Scaffold(
+    Widget phase(BuildContext context) {
+      final current = captured?.isCurrent != false;
+      return StudyTimeRoutePhase(
+        active: current && active,
+        child: current
+            ? builder(context)
+            : Scaffold(
                 appBar: AppBar(
                   leading: const AppBackButton(),
                   title: Text(title),
@@ -793,7 +794,13 @@ class _PracticeLeaseBoundary extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
+      );
+    }
+
+    if (captured == null) return phase(context);
+    return ListenableBuilder(
+      listenable: captured.scope,
+      builder: (context, _) => phase(context),
     );
   }
 }
