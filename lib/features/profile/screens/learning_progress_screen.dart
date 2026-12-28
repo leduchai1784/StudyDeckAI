@@ -53,7 +53,7 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
     try {
       final load = widget.loadProgress ??
           MaterialProgressRepository(
-                  currentIpaCoverage: true, includeOriginalPractice: true)
+                  currentIpaCoverage: true, currentCatalogOnly: true)
               .loadRoadmapProgress;
       final result = await load();
       if (!mounted || !_authorized) return;
@@ -104,23 +104,13 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                 LearningArea.listening, data[RoadmapSection.listening]),
             _ProgressRow('Reading', Icons.chrome_reader_mode_outlined,
                 LearningArea.reading, data[RoadmapSection.reading]),
-            if (data.completion case final completion?) ...[
+            if (data.completion case final completion?)
               _ProgressRow.original('Speaking', Icons.mic_none_outlined,
                   LearningArea.speaking, completion.speaking,
-                  unitLabel: 'câu trả lời gốc đã xác nhận trên thiết bị'),
-              if (completion.forecast case final forecast?)
-                _ProgressRow.original('Speaking Forecast', Icons.mic_none_outlined,
-                    LearningArea.speaking, forecast,
-                    unitLabel: forecast.state == RoadmapProgressState.countOnly
-                        ? 'câu Forecast đã xác nhận trong lịch sử còn lưu'
-                        : 'câu Forecast hiện hành đã xác nhận'),
-              if (completion.roulette case final roulette?)
-                _ProgressRow.original('Speaking Roulette', Icons.shuffle,
-                    LearningArea.speaking, roulette,
-                    unitLabel: roulette.state == RoadmapProgressState.countOnly
-                        ? 'câu Roulette đã xác nhận trong lịch sử còn lưu'
-                        : 'câu Roulette hiện hành đã xác nhận'),
-            ] else
+                  unitLabel: completion.speaking.state == RoadmapProgressState.countOnly
+                      ? 'câu Forecast đã xác nhận trong lịch sử còn lưu'
+                      : 'câu Forecast hiện hành đã xác nhận')
+            else
               _ProgressRow('Speaking', Icons.mic_none_outlined,
                   LearningArea.speaking, data[RoadmapSection.speaking]),
             // The existing Writing counter is for translation sentences, not
@@ -139,58 +129,10 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
                 LearningArea.listening, data[RoadmapSection.ipa]),
             _ProgressRow('Luyện dịch câu', Icons.translate_outlined,
                 LearningArea.writing, data[RoadmapSection.writing]),
-            if (data.completion case final completion?)
-              _ProgressRow.original('Shadowing', Icons.record_voice_over_outlined,
-                  LearningArea.speaking, completion.shadowing,
-                  unitLabel: 'câu Shadowing đã xác nhận trên thiết bị'),
           ]),
-          if (data.originalPractice.isNotEmpty ||
-              data.authoredDictation != null) ...[
-            const LearningSection('Bài tự luyện StudyDeck'),
-            _ProgressGroup(rows: [
-              _ProgressRow.original('Reading 40 câu', Icons.chrome_reader_mode_outlined,
-                  LearningArea.reading,
-                  data.originalPractice[OriginalPracticeSection.reading] ??
-                      const ProfileCoverageEvidence.notTracked(),
-                  unitLabel: 'câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
-              _ProgressRow.original('Reading 15 câu', Icons.chrome_reader_mode_outlined,
-                  LearningArea.reading,
-                  data.originalPractice[OriginalPracticeSection.readingTyped] ??
-                      const ProfileCoverageEvidence.notTracked(),
-                  unitLabel: 'câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
-              _ProgressRow.original('Listening tự luyện', Icons.headphones_outlined,
-                  LearningArea.listening,
-                  data.originalPractice[OriginalPracticeSection.listening] ??
-                      const ProfileCoverageEvidence.notTracked(),
-                  unitLabel: 'câu đã trả lời ở lượt đầu mỗi đề'),
-              _ProgressRow.original('Ngữ pháp tự luyện', Icons.menu_book_outlined,
-                  LearningArea.grammar,
-                  data.originalPractice[OriginalPracticeSection.grammar] ??
-                      const ProfileCoverageEvidence.notTracked(),
-                  unitLabel: 'phần đã làm đủ câu'),
-              if (data.authoredDictation case final authored?)
-                _ProgressRow.original('Chép chính tả tự luyện', Icons.edit_outlined,
-                    LearningArea.listening, authored,
-                    unitLabel: 'câu đã kiểm tra ở lượt gần nhất còn lưu mỗi chủ đề',
-                    unknownLabel: 'Chưa đủ dữ liệu lượt còn lưu để tính tiến độ',
-                    countOnlySuffix: 'Chưa đủ dữ liệu để tính tiến độ'),
-              if (data.completion case final completion?) ...[
-                _ProgressRow.original('Speaking tự luyện', Icons.mic_none_outlined,
-                    LearningArea.speaking, completion.starter,
-                    unitLabel: 'câu trả lời StudyDeck đã xác nhận trên thiết bị'),
-                _ProgressRow.original('Writing tự luyện', Icons.edit_note_outlined,
-                    LearningArea.writing, completion.writing,
-                    unitLabel: 'đề đã xác nhận hoàn thành trên thiết bị'),
-              ],
-            ]),
-          ],
           if (data.sections.values.any((progress) =>
                   progress.state == RoadmapProgressState.readFailed) ||
-              data.originalPractice.values.any((progress) =>
-                  progress.state == RoadmapProgressState.readFailed) ||
-              data.authoredDictation?.state == RoadmapProgressState.readFailed ||
-              (data.completion?.all.any((progress) =>
-                  progress.state == RoadmapProgressState.readFailed) ?? false))
+              data.completion?.speaking.state == RoadmapProgressState.readFailed)
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
@@ -233,11 +175,10 @@ class _ProgressGroup extends StatelessWidget {
 
 class _ProgressRow extends StatelessWidget {
   const _ProgressRow(this.label, this.icon, this.area, this.progress,
-      {this.unitLabel}) : assert(progress != null), original = null,
-          unknownLabel = null, countOnlySuffix = null;
+      {this.unitLabel}) : assert(progress != null), original = null;
 
   const _ProgressRow.original(this.label, this.icon, this.area, this.original,
-      {required this.unitLabel, this.unknownLabel, this.countOnlySuffix})
+      {required this.unitLabel})
       : assert(original != null), progress = null;
 
   final String label;
@@ -245,7 +186,7 @@ class _ProgressRow extends StatelessWidget {
   final LearningArea area;
   final RoadmapSectionProgress? progress;
   final ProfileCoverageEvidence? original;
-  final String? unitLabel, unknownLabel, countOnlySuffix;
+  final String? unitLabel;
 
   RoadmapProgressState get _state => progress?.state ?? original!.state;
   int? get _completed => progress?.completed ?? original?.completed;
@@ -266,8 +207,8 @@ class _ProgressRow extends StatelessWidget {
         RoadmapProgressState.measured =>
           '$_completed/$_total $_unit',
         RoadmapProgressState.countOnly =>
-          '$_completed $_unit · ${countOnlySuffix ?? 'Chưa xác định tổng'}',
-        RoadmapProgressState.notTracked => unknownLabel ?? 'Chưa theo dõi tiến độ tổng',
+          '$_completed $_unit · Chưa xác định tổng',
+        RoadmapProgressState.notTracked => 'Chưa theo dõi tiến độ tổng',
         RoadmapProgressState.readFailed => 'Chưa đọc được dữ liệu',
       };
 

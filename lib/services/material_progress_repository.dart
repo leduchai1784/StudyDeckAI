@@ -27,7 +27,8 @@ class MaterialProgressRepository {
       CloudLearningCatalog? catalog,
       this.loadIpa = true,
       this.currentIpaCoverage = false,
-      this.includeOriginalPractice = false})
+      this.includeOriginalPractice = false,
+      this.currentCatalogOnly = false})
       : flashcards = flashcards ?? FlashcardProgressService(),
         catalog = catalog ?? CloudLearningCatalog.instance;
   final FlashcardProgressService flashcards;
@@ -35,6 +36,7 @@ class MaterialProgressRepository {
   final bool loadIpa;
   final bool currentIpaCoverage;
   final bool includeOriginalPractice;
+  final bool currentCatalogOnly;
   final lease = UserScope.instance.capture();
 
   /// The same local strict historical-ID scan used by Home. Do not hydrate
@@ -384,6 +386,7 @@ class MaterialProgressRepository {
       } catch (_) {
         // Keep the verified local historical count if catalog is unavailable.
       }
+      if (currentCatalogOnly) return const RoadmapSectionProgress.notTracked();
       return RoadmapSectionProgress.count(
         RoadmapProgressUnit.lessons,
         done.length,
@@ -395,6 +398,11 @@ class MaterialProgressRepository {
           .where(
             (result) =>
                 result.testId.trim().isNotEmpty &&
+                (!currentCatalogOnly || !const {
+                  'studydeck-reading-quick-v1',
+                  'studydeck-reading-extended-v1',
+                  'studydeck-reading-typed-v1',
+                }.contains(result.testId)) &&
                 result.totalQuestions > 0 &&
                 result.userAnswers.values.any(
                   (answer) => answer.trim().isNotEmpty,
@@ -424,7 +432,11 @@ class MaterialProgressRepository {
       final retained = await DictationScoreRepository().readHistory();
       lease.validate();
       final fullyChecked = <String>{};
+      final retiredIds = currentCatalogOnly
+          ? DictationOriginalPractice.exercises.map((exercise) => exercise.id).toSet()
+          : const <String>{};
       for (final receipt in retained) {
+        if (retiredIds.contains(receipt.exerciseId)) continue;
         if (receipt.exerciseId != receipt.exerciseId.trim()) {
           throw const FormatException('Invalid Dictation exercise identity');
         }
@@ -505,9 +517,17 @@ class MaterialProgressRepository {
     final originals = includeOriginalPractice
         ? await OriginalPracticeProfileRepository(lease: lease).readCoverage()
         : const <OriginalPracticeSection, ProfileCoverageEvidence>{};
-    final completion = includeOriginalPractice
-        ? await CompletionProfileRepository(lease: lease).read()
-        : null;
+    final completionRepository = CompletionProfileRepository(lease: lease);
+    final CompletionProfileSnapshot? completion;
+    if (currentCatalogOnly) {
+      completion = CompletionProfileSnapshot(
+        speaking: await completionRepository.readCurrentSpeaking(),
+        shadowing: const ProfileCoverageEvidence.notTracked(),
+        writing: const ProfileCoverageEvidence.notTracked(),
+      );
+    } else {
+      completion = includeOriginalPractice ? await completionRepository.read() : null;
+    }
     lease.validate();
     return RoadmapProgressSnapshot(sections,
         originalPractice: originals, completion: completion,

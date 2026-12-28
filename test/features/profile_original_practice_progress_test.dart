@@ -332,7 +332,7 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
-      testWidgets('Profile future Reading coverage stays unavailable at $width dark=$dark',
+      testWidgets('Retired future Reading coverage remains separate from Profile at $width dark=$dark',
           (tester) async {
         await tester.runAsync(() async {
           await seed();
@@ -353,7 +353,7 @@ void main() {
             child: child!,
           ),
         ));
-        final row = find.byKey(const ValueKey('learning-progress-Reading 40 câu'));
+        final row = find.byKey(const ValueKey('learning-progress-Reading'));
         final elapsed = Stopwatch()..start();
         while (row.evaluate().isEmpty &&
             elapsed.elapsed < const Duration(seconds: 6)) {
@@ -362,23 +362,19 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         await tester.pumpAndSettle();
-        await tester.ensureVisible(row);
-        await tester.pumpAndSettle();
-        expect(find.descendant(of: row,
-            matching: find.text('Chưa đọc được dữ liệu')), findsOneWidget);
-        expect(find.descendant(of: row,
-            matching: find.byType(LinearProgressIndicator)), findsNothing);
-        final grammarRow = find.byKey(
-            const ValueKey('learning-progress-Ngữ pháp tự luyện'));
-        expect(find.descendant(of: grammarRow,
-            matching: find.text('1/162 phần đã làm đủ câu')), findsOneWidget);
+        expect(row, findsOneWidget);
+        expect(find.text('Bài tự luyện StudyDeck'), findsNothing);
+        final historical = await tester.runAsync(() => OriginalPracticeProfileRepository().readCoverage());
+        expect(historical?[OriginalPracticeSection.reading]?.state, RoadmapProgressState.readFailed);
+        expect(historical?[OriginalPracticeSection.grammar]?.completed, 1);
+        expect(historical?[OriginalPracticeSection.grammar]?.total, 162);
         expect(tester.takeException(), isNull);
       });
     }
   }
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
-      testWidgets('Profile opens actual original progress at $width dark=$dark',
+      testWidgets('Profile hides retired practice coverage at $width dark=$dark',
           (tester) async {
         await tester.runAsync(seed);
         tester.view.devicePixelRatio = 1;
@@ -397,7 +393,7 @@ void main() {
             child: RepaintBoundary(key: captureKey, child: child!),
           ),
         ));
-        final last = find.byKey(const ValueKey('learning-progress-Ngữ pháp tự luyện'));
+        final last = find.byKey(const ValueKey('learning-progress-Reading'));
         final elapsed = Stopwatch()..start();
         while (last.evaluate().isEmpty &&
             elapsed.elapsed < const Duration(seconds: 6)) {
@@ -406,17 +402,16 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         await tester.pumpAndSettle();
-        expect(find.text('Bài tự luyện StudyDeck'), findsOneWidget);
-        for (final (label, expected) in [
-          ('Reading 40 câu', '2/40 câu đã trả lời ở lượt đầy đủ nhất còn lưu'),
-          ('Listening tự luyện', '3/80 câu đã trả lời ở lượt đầu mỗi đề'),
-          ('Ngữ pháp tự luyện', '1/162 phần đã làm đủ câu'),
+        expect(last, findsOneWidget);
+        expect(find.text('Bài tự luyện StudyDeck'), findsNothing);
+        final historical = await tester.runAsync(() => OriginalPracticeProfileRepository().readCoverage());
+        for (final (section, done, total) in [
+          (OriginalPracticeSection.reading, 2, 40),
+          (OriginalPracticeSection.listening, 3, 80),
+          (OriginalPracticeSection.grammar, 1, 162),
         ]) {
-          final row = find.byKey(ValueKey('learning-progress-$label'));
-          await tester.ensureVisible(row);
-          await tester.pumpAndSettle();
-          expect(find.descendant(of: row, matching: find.text(expected)),
-              findsOneWidget);
+          expect(historical?[section]?.completed, done);
+          expect(historical?[section]?.total, total);
         }
         await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-progress');
         expect(tester.takeException(), isNull);
