@@ -727,6 +727,15 @@ void main() {
         totalCards: 10,
         status: DeckStatus.inProgress,
       ));
+      // A retired sample can coexist with real current due/resume evidence.
+      await progress.saveDeckProgress(UserDeckProgress(
+        deckId: 'SAMPLE_LIBRARY', totalCards: 10,
+        status: DeckStatus.inProgress,
+      ));
+      await progress.saveCardStats('SAMPLE_LIBRARY', {
+        900: CardLearningStat(
+            wordId: 900, deckId: 'SAMPLE_LIBRARY', incorrectCount: 1),
+      });
       if (genuineDue) {
         await progress.saveCardStats('A1', {
           101: CardLearningStat(
