@@ -36,6 +36,7 @@ import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/edit_profile_screen.dart';
 import '../../features/profile/screens/favorite_words_screen.dart';
 import '../../features/profile/screens/quiz_history_screen.dart';
+import '../../features/profile/screens/activity_history_screen.dart';
 import '../../features/profile/screens/study_history_screen.dart';
 import '../../features/profile/screens/audio_settings_screen.dart';
 import '../../features/notifications/screens/study_reminder_screen.dart';
@@ -331,6 +332,11 @@ List<RouteBase> get userRoutes => [
       GoRoute(
           path: '/profile/favorites',
           builder: (_, __) => const FavoriteWordsScreen()),
+      GoRoute(
+          path: '/profile/activity-history',
+          builder: (_, state) => ActivityHistoryScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/study-history',
           builder: (_, __) => const StudyHistoryScreen()),

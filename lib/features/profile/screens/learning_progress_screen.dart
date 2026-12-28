@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
@@ -90,9 +91,6 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
         else if (_failed || data == null)
           LearningStatePanel(kind: LearningStateKind.error, onRetry: _load)
         else ...[
-          const Text(
-            'Theo dõi nội dung đã học được ghi nhận. Không phải điểm IELTS hay trình độ CEFR.',
-          ),
           const LearningSection('Từ vựng'),
           _ProgressGroup(rows: [
             _ProgressRow('CEFR', Icons.style_outlined,
@@ -149,9 +147,6 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
           if (data.originalPractice.isNotEmpty ||
               data.authoredDictation != null) ...[
             const LearningSection('Bài tự luyện StudyDeck'),
-            const Text(
-              'Bài luyện do StudyDeck biên soạn, tách khỏi kết quả IELTS và học liệu nguồn.',
-            ),
             _ProgressGroup(rows: [
               _ProgressRow.original('Reading 40 câu', Icons.chrome_reader_mode_outlined,
                   LearningArea.reading,
@@ -200,9 +195,12 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
               padding: const EdgeInsets.only(top: 16),
               child: OutlinedButton(onPressed: _load, child: const Text('Thử lại')),
             ),
-          const SizedBox(height: 24),
-          const Text(
-            'Chỉ hiện phần trăm khi xác định được tổng học liệu tương ứng. Dữ liệu theo dõi trên thiết bị này có thể chưa đầy đủ.',
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () {
+              if (_authorized) context.push('/profile/roadmap');
+            },
+            child: const Text('Lộ trình & học liệu'),
           ),
         ],
       ],
@@ -219,12 +217,12 @@ class _ProgressGroup extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var index = 0; index < rows.length; index++) ...[
-                if (index > 0) const Divider(height: 24),
+                if (index > 0) const Divider(height: 20),
                 rows[index],
               ],
             ],
@@ -292,7 +290,7 @@ class _ProgressRow extends StatelessWidget {
               ),
               child: Icon(icon, color: area.foregroundFor(context)),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -305,8 +303,21 @@ class _ProgressRow extends StatelessWidget {
             ),
           ],
         ),
-        if (fraction != null) ...[
-          const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        if (fraction == null)
+          // An empty neutral track is deliberately not a zero-valued progress
+          // indicator: the current denominator is unknown or unavailable.
+          ExcludeSemantics(
+            child: Container(
+              key: ValueKey('learning-progress-track-$label'),
+              height: 6,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          )
+        else ...[
           LearningProgressBar(
             value: fraction,
             color: area.foregroundFor(context),

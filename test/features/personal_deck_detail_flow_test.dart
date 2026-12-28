@@ -187,6 +187,55 @@ void main() {
     expect(await service.getQuizSessions(deck.id), isEmpty);
   });
 
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      final label = '${width.toInt()}-${dark ? 'dark' : 'light'}';
+      testWidgets('Empty deck, cancel and save from filtered detail $label',
+          (tester) async {
+        final service = FlashcardProgressService();
+        final deck = await service.createCustomDeck(name: 'Practice');
+        final surface = await _mount(tester, width, dark);
+        await _tap(tester, find.byKey(ValueKey('personal-open-${deck.id}')));
+        expect(find.text('Học bộ này'), findsNothing);
+        await _capture(tester, surface, 'empty-$label');
+        await _tap(tester, find.text('Thêm từ đầu tiên'));
+
+        Future<void> save(String title) async {
+          await tester.enterText(find.byType(TextField).first, title);
+          await tester.ensureVisible(find.byType(TextField).at(1));
+          await tester.enterText(find.byType(TextField).at(1), 'Nghĩa $title');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await _tap(tester, find.byKey(const ValueKey('personal-word-save')));
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pumpAndSettle();
+        }
+
+        await save('Alpha');
+        await tester.enterText(find.byType(TextField), 'alpha');
+        await tester.pumpAndSettle();
+        await _tap(tester, find.byTooltip('Thêm từ'));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('alpha'), findsOneWidget);
+        await _tap(tester, find.byTooltip('Thêm từ'));
+        await save('Beta');
+        expect(find.byTooltip('Xóa tìm kiếm'), findsNothing);
+        expect(find.text('Beta'), findsOneWidget);
+        final words = await service.getWordsForCustomDeck(deck.id);
+        expect(words, hasLength(2));
+        // Inventory can change after the detail screen enables the quiz.
+        await service.removeCustomWordFromDeck(deck.id, words.last);
+        await _tap(tester, find.text('Kiểm tra'));
+        expect(find.text('1 thẻ từ vựng'), findsOneWidget);
+        expect(find.text('Kiểm tra cần ít nhất hai từ có nghĩa khác nhau.'),
+            findsOneWidget);
+        expect(await service.getQuizSessions(deck.id), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('private detail, edit, real quiz receipt, wrong review and retirement', (tester) async {
     final deck = await _seed();
     final service = FlashcardProgressService();

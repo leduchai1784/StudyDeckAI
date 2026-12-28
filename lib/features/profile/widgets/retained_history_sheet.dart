@@ -12,7 +12,7 @@ import '../../../services/reading_full_score_repository.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
 import '../../../shared/widgets/learn_hub.dart';
 
-typedef _Entry = ({DateTime date, String result});
+typedef RetainedHistoryEntry = ({DateTime date, String result});
 
 // Answer coverage comes only from the frozen server-scored receipt. Older
 // receipts have no count; a low score alone cannot distinguish wrong from blank.
@@ -36,7 +36,7 @@ enum RetainedSource {
   listeningOriginal,
   grammarOriginal;
 
-  Future<List<_Entry>> _read(UserLease lease) async {
+  Future<List<RetainedHistoryEntry>> readHistory(UserLease lease) async {
     lease.validate(writing: true);
     switch (this) {
       case cefr:
@@ -151,7 +151,7 @@ class RetainedHistorySheet extends StatefulWidget {
 }
 
 class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
-  late Future<List<_Entry>> _history = widget.source._read(widget.lease);
+  late Future<List<RetainedHistoryEntry>> _history = widget.source.readHistory(widget.lease);
   int _visible = 30;
 
   String _date(DateTime date) {
@@ -203,7 +203,7 @@ class _RetainedHistorySheetState extends State<RetainedHistorySheet> {
                           HubAction('Thử lại', onPressed: () {
                             if (widget.lease.isCurrent) {
                               setState(() {
-                                _history = widget.source._read(widget.lease);
+                                _history = widget.source.readHistory(widget.lease);
                                 _visible = 30;
                               });
                             }
