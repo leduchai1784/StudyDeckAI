@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/shared/widgets/app_back_button.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/writing_rubric_adapter.dart';
@@ -281,7 +282,7 @@ void main() {
       await tap(t, 'Sửa bài');
       await t.pumpAndSettle();
       expect(t.widget<TextField>(find.byType(TextField)).controller!.text, draft);
-      await t.pageBack();
+      await t.tap(find.byType(AppBackButton));
       await t.pumpAndSettle();
       expect(find.text('Rời bài viết?'), findsOneWidget);
       await tap(t, 'Viết tiếp');
