@@ -62,6 +62,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var sourceText = 'Discuss education in cities.';
   var offline = false;
+  var releaseReady = true;
   var providerRequests = 0;
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
@@ -86,7 +87,7 @@ void main() {
             'id': 'course-fixture',
             'description': jsonEncode({
               'format': 'studydeck.catalog.release.v1',
-              'state': 'ready',
+              'state': releaseReady ? 'ready' : 'revoked',
               'usage': 'reference_study',
               'lesson_count': 1,
             }),
@@ -115,6 +116,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting(_owner);
     offline = false;
+    releaseReady = true;
     sourceText = 'Discuss education in cities.';
     providerRequests = 0;
     WritingCatalogRepository.instance.clearCache();
@@ -219,6 +221,34 @@ void main() {
       await t.pumpAndSettle();
       expect(await _receipts(), isEmpty);
       expect(providerRequests, 0);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final change in ['prompt', 'release']) {
+    testWidgets('Task 2 cannot confirm a $change changed after review was opened', (t) async {
+      await mount(t, const WritingTestsListScreen(), 390);
+      await tap(t, 'Vào viết bài');
+      await enter(t, essay);
+      await tap(t, 'Nộp bài');
+      expect(find.text('Xác nhận hoàn thành'), findsOneWidget);
+      // The screen's initial catalog cache still holds the old source. A fresh
+      // confirmation-time lookup must detect the authoritative change.
+      if (change == 'prompt') {
+        sourceText = 'A revised published prompt.';
+      } else {
+        releaseReady = false;
+      }
+      await tap(t, 'Xác nhận hoàn thành');
+      expect(await _receipts(), isEmpty);
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, essay);
+      expect(find.byType(WritingPracticeScreen), findsOneWidget);
+      expect(providerRequests, 0);
+      await t.pump(const Duration(seconds: 5));
+      await tap(t, 'Nộp bài');
+      expect(find.text('Xem lại bài viết'), findsOneWidget);
+      expect(find.text('Xác nhận hoàn thành'), findsNothing);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
