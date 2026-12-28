@@ -565,7 +565,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
         final extra = firstLesson.extra;
         await context.push(
           firstLesson.route,
-          extra: firstLesson.route == '/grammar/lesson' && extra is Map
+          extra: const {'/grammar/lesson', '/speaking/practice', '/writing/practice'}
+                      .contains(firstLesson.route) && extra is Map
               ? {...extra, 'launchLease': lessonOwner}
               : firstLesson.route == '/ielts-topic' &&
                       extra is VocabularyTopicSummary

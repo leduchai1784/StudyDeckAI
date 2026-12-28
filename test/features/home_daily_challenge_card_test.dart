@@ -6,6 +6,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
+import 'package:studydeck_ai/features/skills/speaking/models/speaking_model.dart';
+import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
@@ -96,6 +98,70 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Published catalog destination'), findsOneWidget);
         expect(openedLocal, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final speaking in [false, true]) {
+    for (final stale in [false, true]) {
+      testWidgets('Home sends exact cloud practice owner speaking=$speaking stale=$stale',
+          (tester) async {
+        final scope = UserScope.forTesting()..selectForTesting('home-cloud-owner');
+        addTearDown(scope.dispose);
+        final lease = scope.capture();
+        final route = speaking ? '/speaking/practice' : '/writing/practice';
+        const topic = SpeakingTopic(id: 'cloud-topic', quarter: 'fixture',
+            title: 'Published topic', titleVi: '', categoryTag: 'daily_life',
+            bandTarget: '', questions: []);
+        const prompt = WritingPrompt(id: 'cloud-prompt', taskType: WritingTaskType.task2,
+            category: WritingCategory.opinion, categoryLabel: '',
+            title: 'Published prompt', promptText: 'Fixture source text',
+            sampleEssayBand8: '');
+        final lesson = FirstLessonSuggestion(
+          id: speaking ? topic.id : prompt.id,
+          title: speaking ? topic.title : prompt.title,
+          route: route,
+          extra: speaking ? {'topic': topic} : {'prompt': prompt},
+        );
+        Map? received;
+        final router = GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => LearningPage(
+            title: 'Trang chủ', showAppBar: false,
+            children: [
+              HomeFoundation(data: HomeSnapshot(
+                ownerLease: lease, streak: 0, dueCount: 0, firstLesson: lesson,
+                roadmap: const RoadmapDailyGoalSummary(
+                  studyTime: DailyStudyTime(), completedLessons: 0,
+                  subtitle: '', nextLessonId: '', nextLessonTitle: '',
+                  nextLessonRoute: '/learning',
+                ),
+              )),
+            ],
+          )),
+          GoRoute(path: route, builder: (_, state) {
+            received = state.extra as Map;
+            return const Scaffold(body: Text('Canonical practice entry'));
+          }),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+        final action = tester.widget<HubAction>(find.widgetWithText(HubAction, 'Học bài này'));
+        if (stale) {
+          scope.selectForTesting('other-owner');
+        }
+        action.onPressed();
+        await tester.pumpAndSettle();
+        if (stale) {
+          expect(received, isNull);
+          expect(router.canPop(), isFalse);
+        } else {
+          expect(find.text('Canonical practice entry'), findsOneWidget);
+          expect(received?['launchLease'], same(lease));
+          expect(received?[speaking ? 'topic' : 'prompt'],
+              same(speaking ? topic : prompt));
+        }
         expect(tester.takeException(), isNull);
       });
     }
