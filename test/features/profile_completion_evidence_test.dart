@@ -22,6 +22,18 @@ import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/completion_profile_repository.dart';
 
+class _SingleReadShadowingStore extends ShadowingCompletionStore {
+  _SingleReadShadowingStore(UserLease lease) : super(expectedLease: lease);
+  int reads = 0;
+
+  @override
+  Future<List<ShadowingCompletionReceipt>> read() {
+    reads++;
+    if (reads > 1) throw StateError('Unexpected second snapshot');
+    return super.read();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const captureKey = ValueKey('profile-completion-capture');
@@ -303,6 +315,11 @@ void main() {
     expect(snapshot.shadowing.completed, 1);
     expect(snapshot.shadowing.total, isNull);
     expect(snapshot.writing.completed, 1);
+    final store = _SingleReadShadowingStore(UserScope.instance.capture());
+    final sameSnapshot = await store.readProfileCoverage();
+    expect(store.reads, 1);
+    expect(sameSnapshot.retainedCount, 1);
+    expect(sameSnapshot.current, isNull);
     expect(await completionBytes(), before);
   });
 
@@ -433,6 +450,9 @@ void main() {
             findsOneWidget);
         expect(await tester.runAsync(completionBytes), before);
         UserScope.instance.selectForTesting('completion-b');
+        await tester.pumpAndSettle();
+        expect(writing, findsNothing);
+        UserScope.instance.selectForTesting('completion-a');
         await tester.pumpAndSettle();
         expect(writing, findsNothing);
         expect(tester.takeException(), isNull);

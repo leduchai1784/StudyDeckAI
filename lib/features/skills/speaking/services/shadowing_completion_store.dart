@@ -193,6 +193,13 @@ class ShadowingCompletionStore {
     _validate();
     if (kIsWeb || _storage.lease.owner == null) return null;
     final receipts = await read();
+    final projection = _verifiedProjectionFor(receipts);
+    _validate();
+    return projection;
+  }
+
+  ({String release, Map<String, ShadowingCompletionCoverage> exercises})?
+      _verifiedProjectionFor(List<ShadowingCompletionReceipt> receipts) {
     const groups = [
       SpeakingShadowingData.allExercises,
       StudyDeckShadowingAudioData.exercises,
@@ -230,23 +237,55 @@ class ShadowingCompletionStore {
         );
       }
     }
-    _validate();
     // Only this read projection uses the combined identity. Persisted receipts
     // always retain the individual, immutable source-release identity.
     final combined = '$_currentSource@${sha256.convert(utf8.encode(jsonEncode(releases)))}';
     return (release: combined, exercises: Map<String, ShadowingCompletionCoverage>.unmodifiable(result));
   }
 
-  Future<ShadowingCompletionCoverage?> readVerifiedCurrentCoverage() async {
-    final projection = await _verifiedProjection();
-    if (projection == null) return null;
+  static ShadowingCompletionCoverage _combinedCoverage(
+      ({String release, Map<String, ShadowingCompletionCoverage> exercises})
+          projection) {
     final items = projection.exercises.values;
-    _validate();
     return ShadowingCompletionCoverage(
       projection.release,
       items.fold(0, (sum, item) => sum + item.completed),
       items.fold(0, (sum, item) => sum + item.total),
     );
+  }
+
+  Future<ShadowingCompletionCoverage?> readVerifiedCurrentCoverage() async {
+    final projection = await _verifiedProjection();
+    _validate();
+    return projection == null ? null : _combinedCoverage(projection);
+  }
+
+  /// Profile needs current coverage and historical fallback from a single
+  /// owner-scoped read. A future confirmation cannot support either count.
+  /// Learning's per-exercise reads and persisted receipt format stay unchanged.
+  Future<({
+    int? retainedCount,
+    ShadowingCompletionCoverage? current,
+  })> readProfileCoverage() async {
+    _validate(writing: true);
+    final receipts = await read();
+    _validate(writing: true);
+    final cutoff = DateTime.now().toUtc();
+    if (receipts.any((receipt) => receipt.confirmedAtUtc.isAfter(cutoff))) {
+      return (retainedCount: null, current: null);
+    }
+    ShadowingCompletionCoverage? current;
+    if (!kIsWeb) {
+      try {
+        final projection = _verifiedProjectionFor(receipts);
+        if (projection != null) current = _combinedCoverage(projection);
+      } catch (_) {
+        // A manifest mismatch/failure cannot grant a denominator. Historical
+        // fallback uses only the already read, strict receipt snapshot.
+      }
+    }
+    _validate(writing: true);
+    return (retainedCount: receipts.length, current: current);
   }
 
   Future<Map<String, ShadowingCompletionCoverage>?> readVerifiedExerciseCoverage() async {
