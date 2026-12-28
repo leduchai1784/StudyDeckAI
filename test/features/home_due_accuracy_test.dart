@@ -332,6 +332,114 @@ void main() {
     });
   }
 
+
+  for (final (width, mixed) in [(320.0, false), (390.0, true)]) {
+    testWidgets('retired sample-only due records cannot trigger Home review at ${width.toInt()} dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const archivedId = 2100000001;
+      const ambiguousId = 2100000002;
+      late Map<int, Map<String, dynamic>> archivedBefore;
+      var rawCount = 0;
+      await tester.runAsync(() async {
+        await signIn('archive-due-${width.toInt()}');
+        final progress = FlashcardProgressService();
+        await progress.saveDeckProgress(UserDeckProgress(
+          deckId: 'SAMPLE_LIBRARY',
+          totalCards: 4,
+          completedCards: 4,
+          status: DeckStatus.completed,
+        ));
+        await progress.saveCardStats('SAMPLE_LIBRARY', {
+          for (final id in [archivedId, ambiguousId])
+            id: CardLearningStat(wordId: id, deckId: 'SAMPLE_LIBRARY',
+                incorrectCount: 1),
+        });
+        if (mixed) {
+          await progress.saveCardStats('A1', {
+            for (final id in [11, ambiguousId])
+              id: CardLearningStat(wordId: id, deckId: 'A1',
+                  incorrectCount: 1),
+          });
+          await progress.addCustomWord(title: 'Fixture private word',
+              viword: 'Từ riêng trong kiểm thử');
+          final personalId = (await progress.getCustomWords()).single.id;
+          await progress.saveCardStats('PERSONAL', {
+            personalId: CardLearningStat(wordId: personalId,
+                deckId: 'PERSONAL', incorrectCount: 1),
+          });
+        }
+        archivedBefore = (await progress.getCardStats('SAMPLE_LIBRARY'))
+            .map((id, stat) => MapEntry(id, stat.toJson()));
+        rawCount = (await progress.getGlobalDueFlashcardsSummary(strict: true))
+            .totalDueCount;
+      });
+      expect(rawCount, mixed ? 4 : 2);
+
+      Object? launch;
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/learning', builder: (_, __) =>
+            const Scaffold(body: Text('Learning catalog'))),
+        GoRoute(path: '/flashcard-review', builder: (_, state) {
+          launch = state.extra;
+          return const Scaffold(body: Text('Fixture current review'));
+        }),
+      ]);
+      addTearDown(router.dispose);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(MaterialApp.router(
+            theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: child!,
+            )));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(home.data.dueCount, mixed ? 3 : 0);
+      expect(find.text('Ôn ngay'), mixed ? findsOneWidget : findsNothing);
+      final button = mixed
+          ? find.text('Ôn ngay')
+          : find.text(home.data.firstLesson == null ? 'Chọn bài' : 'Tự chọn bài');
+      await tester.runAsync(() async {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      if (mixed) {
+        expect(find.text('Fixture current review'), findsOneWidget);
+        expect((launch as Map)['level'], 'SM2_REVIEW');
+      } else {
+        expect(find.text('Learning catalog'), findsOneWidget);
+        expect(launch, isNull);
+      }
+      await tester.runAsync(() async {
+        final progress = FlashcardProgressService();
+        expect((await progress.getCardStats('SAMPLE_LIBRARY'))
+            .map((id, stat) => MapEntry(id, stat.toJson())), archivedBefore);
+        expect((await progress.getGlobalDueFlashcardsSummary(strict: true))
+            .totalDueCount, rawCount);
+      });
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   for (final (width, expected) in [(320.0, 0), (390.0, 2)]) {
     testWidgets('Home strict local schedule retry at ${width.toInt()} dp',
         (tester) async {

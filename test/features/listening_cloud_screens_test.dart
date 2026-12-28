@@ -19,6 +19,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_hub_screen.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/listening_test_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/cambridge_tests_list_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_ipa_screen.dart';
@@ -77,7 +78,8 @@ void main() {
       List<Map<String, dynamic>>? catalogRows,
       List<Map<String, dynamic>>? catalogParts,
       void Function()? onCatalogParts,
-      void Function(String)? onDetail}) {
+      void Function(String)? onDetail,
+      String? listeningAudioUrl}) {
     final client = SupabaseClient(
       'https://listening-ui-fixture.invalid',
       'public-fixture-key',
@@ -113,7 +115,7 @@ void main() {
               'part_number': 1,
               'section_title': 'Part 1: Booking',
               'section_instruction': 'Write ONE WORD',
-              'audio_url': null,
+              'audio_url': listeningAudioUrl,
               'full_transcript': 'Customer name is Miller.',
             },
           ];
@@ -901,4 +903,91 @@ void main() {
     expect(find.text('1 cặp âm'), findsOneWidget);
     expect(find.text('sheep / ship'), findsOneWidget);
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final repeatLaunch in [false, true]) {
+        testWidgets(
+            'ListeningHubScreen loads Cambridge volume and test detail - bounded settings callback $width dark=$dark launch=$repeatLaunch',
+            (tester) async {
+          ListeningService.overrideForTesting = buildFixtureService(
+              listeningAudioUrl: 'https://fixture.invalid/reference.mp3');
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 844);
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(MaterialApp(
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+            home: const ListeningHubScreen(),
+          ));
+          await tester.pumpAndSettle();
+
+          Future<void> tap(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          await tap(find.text('Cambridge IELTS 10'));
+          await tap(find.byKey(
+              const ValueKey('listening-practice-cam10_test1')));
+          expect(find.byType(ListeningTestScreen), findsOneWidget);
+          final field = find.byType(TextField).first;
+          await tester.ensureVisible(field);
+          await tester.enterText(field, 'Reference draft');
+          await tester.pumpAndSettle();
+          final settings = find.byWidgetPredicate((widget) =>
+              widget is IconButton && widget.tooltip == 'Cài đặt âm thanh');
+          await tester.ensureVisible(settings);
+          await tester.pumpAndSettle();
+          if (repeatLaunch) {
+            final open = tester.widget<IconButton>(settings).onPressed!;
+            open();
+            open();
+            await tester.pumpAndSettle();
+          } else {
+            await tap(settings);
+          }
+          expect(find.text('Cài đặt âm thanh'), findsOneWidget);
+          expect(find.text('Giọng đọc máy'), findsNothing,
+              reason: 'an original recording does not offer machine accent');
+          final speed = find.widgetWithText(ChoiceChip, '1.25x');
+          await tap(speed);
+          expect(tester.widget<ChoiceChip>(speed).selected, isTrue);
+          final close = find.byWidgetPredicate((widget) =>
+              widget is IconButton && widget.tooltip == 'Đóng cài đặt');
+          if (repeatLaunch) {
+            await tap(close);
+          } else {
+            final dismiss = tester.widget<IconButton>(close).onPressed!;
+            dismiss();
+            dismiss();
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Cài đặt âm thanh'), findsNothing);
+          expect(find.byType(ListeningTestScreen), findsOneWidget,
+              reason: 'closing settings must not pop the reference exercise');
+          expect(tester.widget<TextField>(field).controller!.text,
+              'Reference draft');
+          expect(find.text('Đã làm: 1/2'), findsOneWidget);
+          expect(find.text('Chỉ xem'), findsOneWidget);
+          expect(find.text('Nộp bài & Xem điểm'), findsNothing);
+          await tap(settings);
+          expect(tester.widget<ChoiceChip>(speed).selected, isTrue);
+          await tap(close);
+          expect(find.byType(ListeningTestScreen), findsOneWidget);
+          await tap(find.byTooltip('Đóng'));
+          expect(find.byType(CambridgeTestsListScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+      }
+    }
+  }
 }

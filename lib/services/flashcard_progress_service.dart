@@ -1022,6 +1022,9 @@ class FlashcardProgressService {
   Future<FlashcardDueSummary> getGlobalDueFlashcardsSummary({
     Map<String, List<EduWord>>? groupedWords,
     bool strict = false,
+    // Current Home should not launch a retired bundled sample. Historical
+    // and explicit archive callers keep their original saved schedule.
+    bool excludeRetiredSampleDeck = false,
   }) async {
     return _storage.run(() async {
       final prefs = await _storage.open();
@@ -1040,7 +1043,11 @@ class FlashcardProgressService {
       for (final deckId in allDeckIds) {
         // SM2_REVIEW is a virtual queue, not an answer destination. Legacy
         // queue records cannot establish due cards in a canonical deck.
-        if (deckId.toUpperCase() == 'SM2_REVIEW') continue;
+        final key = deckId.toUpperCase();
+        if (key == 'SM2_REVIEW' ||
+            (excludeRetiredSampleDeck && key == 'SAMPLE_LIBRARY')) {
+          continue;
+        }
         final stats = await getCardStats(deckId, strict: strict);
         for (final stat in stats.values) {
           final bool isDuePeriodically = stat.lastReviewedAt != null &&

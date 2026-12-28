@@ -294,6 +294,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   String _accent = 'en-GB';
   int _accentRevision = 0;
   bool _rateBusy = false, _accentBusy = false;
+  bool _settingsOpen = false;
   int _mediaGeneration = 0;
   ListeningReferenceAudio? _audio;
   ListeningReferenceSpeech? _speech;
@@ -712,11 +713,31 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   String _speedLabel(double speed) => speed == 1 ? '1x' : '${speed}x';
 
   Future<void> _settings() async {
-    if (!_current || _source == _Source.unavailable || _starting) return;
+    if (_settingsOpen || !_current || _source == _Source.unavailable || _starting) return;
+    _settingsOpen = true;
+    try {
+      await _settingsSheet();
+    } finally {
+      _settingsOpen = false;
+    }
+  }
+
+  Future<void> _settingsSheet() async {
     final mode = _source;
     final part = _part;
     FocusManager.instance.primaryFocus?.unfocus();
-    bool valid() => _current && _part == part && _source == mode;
+    var dismissed = false;
+    bool valid(BuildContext sheetContext) => mounted && _current && !dismissed &&
+        _settingsOpen && _part == part && _source == mode &&
+        sheetContext.mounted && ModalRoute.of(sheetContext)?.isCurrent == true;
+    void close(BuildContext sheetContext) {
+      if (dismissed || !sheetContext.mounted ||
+          ModalRoute.of(sheetContext)?.isCurrent != true) {
+        return;
+      }
+      dismissed = true;
+      Navigator.pop(sheetContext);
+    }
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -730,7 +751,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               children: [
                 Row(children: [
                   Expanded(child: Text('Cài đặt âm thanh', style: Theme.of(context).textTheme.titleLarge)),
-                  IconButton(tooltip: 'Đóng cài đặt', onPressed: () => Navigator.pop(sheetContext),
+                  IconButton(tooltip: 'Đóng cài đặt', onPressed: () => close(sheetContext),
                     icon: const Icon(Icons.close_rounded)),
                 ]),
                 if (mode == _Source.bundled) ...[
@@ -745,9 +766,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                         label: Text(entry.value),
                         selected: _accent == entry.key,
                         onSelected: (_) async {
-                          if (!valid()) return;
+                          if (!valid(sheetContext)) return;
                           await _changeAccent(entry.key);
-                          if (context.mounted) refresh(() {});
+                          if (context.mounted && valid(sheetContext)) refresh(() {});
                         },
                       ),
                   ]),
@@ -760,9 +781,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                       label: Text(_speedLabel(rate)),
                       selected: _speed == rate,
                       onSelected: (_) async {
-                        if (!valid()) return;
+                        if (!valid(sheetContext)) return;
                         await _changeSpeed(rate);
-                        if (context.mounted) refresh(() {});
+                        if (context.mounted && valid(sheetContext)) refresh(() {});
                       },
                     ),
                 ]),
