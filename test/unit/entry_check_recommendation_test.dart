@@ -237,4 +237,55 @@ void main() {
             priority: PracticePriority.vocabulary),
         isNull);
   });
+
+  test('matched grammar subsection must be currently visible and have exact stable ID',
+      () async {
+    final recommender = EntryCheckRecommender(
+      catalog: (_) async => [
+        {
+          'id': 'tense-lesson',
+          'title': 'Các thì',
+          'subtopics': [
+            {'id': 'pending', 'title': 'Past simple', 'review_status': 'pending'},
+            {'id': 'preview', 'title': 'Past simple preview', 'catalog_preview': true},
+            {'title': 'Past simple without stable identity'},
+            {'id': 'duplicate', 'title': 'Past simple duplicate'},
+            {'id': 'duplicate', 'title': 'Future tense'},
+            {'id': 'approved', 'title': 'Past simple current', 'review_status': 'approved'},
+          ],
+        },
+      ],
+      firstLesson: FirstLessonService(load: (_) async => null),
+    );
+    final result = await recommender.suggest(completed(wrong: {'q6'}));
+    expect(result?.lesson.title, 'Past simple current');
+    expect(result?.lesson.extra, {
+      'lessonId': 'tense-lesson',
+      'initialSubtopicIndex': 5,
+      'initialSubtopicId': 'approved',
+    });
+    expect(result?.reason, contains('câu 6'));
+  });
+
+  test('only inaccessible or unknown-state matching grammar topics do not claim a diagnosis',
+      () async {
+    final recommender = EntryCheckRecommender(
+      catalog: (_) async => [
+        {
+          'id': 'tense-lesson',
+          'title': 'Các thì',
+          'subtopics': [
+            {'id': 'withdrawn', 'title': 'Past simple', 'review_status': 'withdrawn'},
+            {'id': 'rejected', 'title': 'Past simple 2', 'review_status': 'rejected'},
+          ],
+        },
+      ],
+      firstLesson: FirstLessonService(load: (_) async => fallback),
+    );
+    final result = await recommender.suggest(completed(wrong: {'q6'}),
+        priority: PracticePriority.reading);
+    expect(result?.lesson, same(fallback));
+    expect(result?.reason, isNot(contains('câu 6')));
+  });
+
 }
