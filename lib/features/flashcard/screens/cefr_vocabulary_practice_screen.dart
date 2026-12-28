@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/cefr_exercise_controls.dart';
 import '../../../app/theme.dart';
+import '../../../app/routes/study_time_tracking.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
@@ -272,7 +273,14 @@ class _CefrVocabularyPracticeScreenState
   }
 
   @override
-  Widget build(BuildContext context) => PopScope<void>(
+  Widget build(BuildContext context) => StudyTimeRoutePhase(
+        // Questions (including explicit retry) and a displayed missed-word
+        // review are learning material. Empty, stale, saving-only and a
+        // score-only overview are not. A retry need not wait for its earlier
+        // receipt write if actual questions are already visible.
+        active: _current && _questions.isNotEmpty &&
+            (!_finished || (!_savingScore && _missed.isNotEmpty)),
+        child: PopScope<void>(
         canPop: !_receiptPending && !_finishingReceipt,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
@@ -285,6 +293,7 @@ class _CefrVocabularyPracticeScreenState
           }
         },
         child: _buildPage(context),
+        ),
       );
 
   Widget _buildPage(BuildContext context) {
