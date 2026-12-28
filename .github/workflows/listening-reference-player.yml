@@ -46,7 +46,7 @@ jobs:
           vm_result=0
           flutter test --no-pub test/features/listening_device_speech_contract_test.dart || vm_result=$?
           web_result=0
-          flutter test --no-pub --platform chrome test/features/listening_device_speech_contract_test.dart || web_result=$?
+          flutter test --no-pub --platform chrome --reporter expanded test/features/listening_device_speech_contract_test.dart || web_result=$?
           echo "VM=$vm_result Chrome=$web_result"
           test "$vm_result" -eq 0 && test "$web_result" -eq 0
       - name: Exercise typed reference forms and injected media (no external media)

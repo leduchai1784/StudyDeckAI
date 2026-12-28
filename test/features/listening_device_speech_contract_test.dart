@@ -28,7 +28,7 @@ class _SpeechChannel {
   final calls = <MethodCall>[];
   bool awaitCompletion = false;
   Object? availability = true, localeAck = 1, modeAck = 1;
-  Completer<Object?>? awaitedSpeech;
+  Completer<Object?>? awaitedSpeech, dispatchHold, modeHold;
 
   _SpeechChannel() {
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -39,8 +39,10 @@ class _SpeechChannel {
             awaitCompletion = true;
             return 1;
           }
-          if (modeAck == 1) awaitCompletion = false;
-          return modeAck;
+          final acknowledgement = modeHold == null
+              ? modeAck : await modeHold!.future;
+          if (acknowledgement == 1) awaitCompletion = false;
+          return acknowledgement;
         case 'isLanguageAvailable':
           return availability;
         case 'setLanguage':
@@ -52,11 +54,14 @@ class _SpeechChannel {
             final pending = awaitedSpeech = Completer<Object?>();
             return pending.future;
           }
+          if (dispatchHold != null) return dispatchHold!.future;
           return kIsWeb ? null : 1;
         case 'stop':
           final pending = awaitedSpeech;
           if (pending != null && !pending.isCompleted) pending.complete(0);
           awaitedSpeech = null;
+          final dispatch = dispatchHold;
+          if (dispatch != null && !dispatch.isCompleted) dispatch.complete(0);
           return 1;
         default:
           return 1;
@@ -77,6 +82,9 @@ class _SpeechChannel {
   void close() {
     final pending = awaitedSpeech;
     if (pending != null && !pending.isCompleted) pending.complete(0);
+    for (final hold in [dispatchHold,modeHold]) {
+      if (hold != null && !hold.isCompleted) hold.complete(0);
+    }
     messenger.setMockMethodCallHandler(channel, null);
   }
 }
@@ -223,8 +231,22 @@ void main() {
           await tester.pumpAndSettle();
           await _heard(tester,2);
           expect(find.text('Không phát được bản đọc máy.'),findsOneWidget);
+          // Even true start/end before a rejected dispatch ACK cannot count.
+          fixture.dispatchHold=Completer<Object?>();
           await _tap(tester,find.text('Thử lại'),up:true);
           expect(fixture.speakCount,4);
+          await fixture.emit('speak.onStart');
+          await fixture.emit('speak.onComplete');
+          await tester.pumpAndSettle();
+          await _heard(tester,2);
+          fixture.dispatchHold!.complete(0);
+          fixture.dispatchHold=null;
+          await tester.pumpAndSettle();
+          await _heard(tester,2);
+          expect(find.text('Không phát được bản đọc máy.'),findsOneWidget);
+
+          await _tap(tester,find.text('Thử lại'),up:true);
+          expect(fixture.speakCount,5);
           await fixture.emit('speak.onStart');
           await tester.pumpAndSettle();
           await fixture.emit('speak.onComplete');
@@ -232,11 +254,17 @@ void main() {
           await _heard(tester,3);
 
           await _tap(tester,find.byKey(const ValueKey('reference-part-3')),up:true);
+          fixture.dispatchHold=Completer<Object?>();
           await _tap(tester,play,up:true);
-          expect(fixture.speakCount,5);
+          expect(fixture.speakCount,6);
+          // A valid start/end while dispatch's result is still pending must
+          // be buffered, then counted only after the supported result.
           await fixture.emit('speak.onStart');
-          await tester.pumpAndSettle();
           await fixture.emit('speak.onComplete');
+          await tester.pumpAndSettle();
+          await _heard(tester,3);
+          fixture.dispatchHold!.complete(kIsWeb ? null : 1);
+          fixture.dispatchHold=null;
           await tester.pumpAndSettle();
           await _heard(tester,4);
           final submit=find.byKey(const ValueKey('original-listening-submit'));
@@ -304,4 +332,25 @@ void main() {
       await _leave(tester,fixture);
     }
   },skip:kIsWeb);
+  testWidgets('owner retirement during pending mode ACK cannot dispatch late',
+      (tester) async {
+    final fixture=_SpeechChannel()..modeHold=Completer<Object?>();
+    try {
+      await _openOriginal(tester);
+      await _tap(tester,find.byTooltip('Nghe bản đọc máy'),up:true);
+      expect(fixture.speakCount,0);
+      UserScope.instance.selectForTesting('different-device-speech-owner');
+      await tester.pumpAndSettle();
+      fixture.modeHold!.complete(1);
+      fixture.modeHold=null;
+      await tester.pumpAndSettle();
+      expect(fixture.speakCount,0);
+      expect(find.text('Phiên đã đổi. Hãy quay lại danh sách đề.'),findsOneWidget);
+      expect(await ListeningOriginalReceipt.loadFirst(UserScope.instance),isNull);
+      expect(tester.takeException(),isNull);
+    } finally {
+      await _leave(tester,fixture);
+    }
+  });
+
 }
