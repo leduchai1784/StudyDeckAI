@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../learning/vocabulary_topic_launch.dart';
+import '../../skills/speaking/models/speaking_model.dart';
+import '../../skills/writing/models/writing_model.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
@@ -14,9 +16,25 @@ bool isHomeCloudLesson(FirstLessonSuggestion? lesson) {
   if (lesson == null || lesson.id.trim().isEmpty ||
       lesson.title.trim().isEmpty) return false;
   final route = lesson.route;
-  if (const {
-    '/ielts-topic', '/grammar/lesson', '/speaking/practice', '/writing/practice',
-  }.contains(route)) return true;
+  final extra = lesson.extra;
+  if (route == '/ielts-topic') {
+    return extra is VocabularyTopicSummary && extra.lessonId.trim().isNotEmpty;
+  }
+  if (route == '/grammar/lesson') {
+    return extra is Map && extra['lessonId'] == lesson.id &&
+        (extra.length == 1 || (extra.length == 2 &&
+            extra['initialSubtopicIndex'] is int &&
+            (extra['initialSubtopicIndex'] as int) >= 0));
+  }
+  if (route == '/speaking/practice') {
+    final topic = extra is Map && extra.length == 1 ? extra['topic'] : null;
+    return topic is SpeakingTopic && topic.id == lesson.id;
+  }
+  if (route == '/writing/practice') {
+    final prompt = extra is Map && extra.length == 1 ? extra['prompt'] : null;
+    return prompt is WritingPrompt && prompt.id == lesson.id &&
+        prompt.taskType == WritingTaskType.task2 && prompt.originalChart == null;
+  }
   final uri = Uri.tryParse(route);
   return uri != null &&
       !uri.hasScheme && !uri.hasAuthority && !uri.hasFragment &&

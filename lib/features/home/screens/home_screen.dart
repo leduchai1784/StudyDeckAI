@@ -648,37 +648,35 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   ],
                 ),
                 const SizedBox(height: AppSpace.s16),
-                Text(
-                  hasContinuing
-                      ? 'Tiếp tục bộ thẻ đang học'
-                      : hasReview
-                          ? 'Kiểm tra thẻ đến hạn'
-                          : personalChoice
-                              ? 'Tiếp tục một bộ thẻ cá nhân'
-                              : firstLesson != null && data.warmup &&
-                                      readingReview == null
-                                  ? 'Thử một bài khởi động'
-                                  : firstLesson?.title ??
-                                      'Tự chọn bài trong Học tập',
-                  style: type.headlineSmall!.copyWith(color: colors.onSurface),
-                ),
-                const SizedBox(height: AppSpace.s8),
-                Text(
-                  hasContinuing
-                      ? '${data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'} · Tiếp nối từ vị trí đã lưu.'
-                      : hasReview
-                          ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
-                          : personalChoice
-                              ? 'Chọn đúng bộ thẻ để tiếp tục.'
-                              : data.suggestionLoading
-                                  ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
-                                  : firstLesson != null
-                                      ? data.entryCheckReason ?? 'Bắt đầu với một bài học trong thư viện.'
-                                      : 'Khám phá học liệu và chọn nội dung bạn muốn học.',
-                  style: type.bodyMedium!.copyWith(
-                    color: colors.onSurfaceVariant,
+                if (hasContinuing || hasReview || personalChoice || firstLesson != null)
+                  Text(
+                    hasContinuing
+                        ? 'Tiếp tục bộ thẻ đang học'
+                        : hasReview
+                            ? 'Kiểm tra thẻ đến hạn'
+                            : personalChoice
+                                ? 'Tiếp tục một bộ thẻ cá nhân'
+                                : data.warmup && readingReview == null
+                                    ? 'Thử một bài khởi động'
+                                    : firstLesson!.title,
+                    style: type.headlineSmall!.copyWith(color: colors.onSurface),
                   ),
-                ),
+                if (hasContinuing || hasReview || data.suggestionLoading ||
+                    (firstLesson != null && data.entryCheckReason?.trim().isNotEmpty == true)) ...[
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
+                    hasContinuing
+                        ? data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'
+                        : hasReview
+                            ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
+                            : data.suggestionLoading
+                                ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
+                                : data.entryCheckReason!,
+                    style: type.bodyMedium!.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 if (data.goal?.trim().isNotEmpty == true ||
                     r.studyTime.goalMinutes != null) ...[
                   const SizedBox(height: AppSpace.s16),

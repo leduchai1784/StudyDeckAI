@@ -117,7 +117,7 @@ void main() {
     expect(await launch.revalidate(), isFalse);
   });
 
-  testWidgets('actual Home must expose typed original Dictation review route',
+  testWidgets('actual Home hides historical original Dictation review route',
       (tester) async {
     final source = resolver(() => [receipt('valid', exerciseId: campus.id)]);
     final recommendation = (await tester.runAsync(() async {
@@ -132,17 +132,18 @@ void main() {
       ...userRoutes.whereType<GoRoute>().where(
         (route) => route.path == '/dictation/studydeck-practice'),
       GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+      GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Published dictation catalog'))),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
       theme: AppTheme.lightTheme, routerConfig: router,
     ));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1/2 câu đã kiểm tra'), findsOneWidget);
+    expect(find.textContaining('1/2 câu đã kiểm tra'), findsNothing);
     await tester.tap(find.text('Bài cần ôn lại'));
     await tester.pumpAndSettle();
-    expect(find.byType(ListeningDictationScreen), findsOneWidget);
-    expect(find.text('Câu 1/5'), findsOneWidget);
+    expect(find.byType(ListeningDictationScreen), findsNothing);
+    expect(router.canPop(), isFalse);
   });
 
   test('same shared review deadline and source-specific optional gate', () async {
@@ -150,8 +151,7 @@ void main() {
     final service = VocabularyReviewRecommendation(decks: {}, now: () => now);
     expect(await service.suggest({}), isNull);
     final suggestion = await service.suggest({}, dictation: dictation);
-    expect(suggestion?.lesson.route, '/dictation/studydeck-practice');
-    expect(suggestion?.lesson.id, station.id);
+    expect(suggestion, isNull);
     final other = UserScope.forTesting()..selectForTesting('other-scope');
     try {
       final foreign = OriginalDictationReviewRecommendation(scope: other,
@@ -208,7 +208,7 @@ void main() {
         return (await service.resolve(candidate, deadline()))!;
       }))!;
 
-  testWidgets('same primary Dictation review has no duplicate CTA', (tester) async {
+  testWidgets('historical Dictation has no Home CTA', (tester) async {
     final recommendation = await actualSuggestion(tester, resolver(() => [receipt('same')]));
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => Scaffold(
@@ -218,16 +218,17 @@ void main() {
       )),
       getRoute(),
       GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+      GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Published dictation catalog'))),
     ]);
     await mount(tester, router, 390, Brightness.light);
-    expect(find.textContaining('Bài này đã được gợi ý ở trên'), findsOneWidget);
+    expect(find.textContaining('Bài này đã được gợi ý ở trên'), findsNothing);
     expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
     await tester.tap(find.text('Bài cần ôn lại'));
     await tester.pumpAndSettle();
     expect(find.byType(ListeningDictationScreen), findsNothing);
   });
 
-  testWidgets('same account A-B-A generation cannot use retained original launch',
+  testWidgets('same account A-B-A retired launch opens published catalog only',
       (tester) async {
     final recommendation = await actualSuggestion(tester, resolver(() => [receipt('stale-owner')]));
     UserScope.instance.selectForTesting('original-dictation-review-other');
@@ -239,18 +240,19 @@ void main() {
       )),
       getRoute(),
       GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+      GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Published dictation catalog'))),
     ]);
     await mount(tester, router, 320, Brightness.dark);
     await tester.tap(find.text('Open stale'));
     await tester.pumpAndSettle();
     expect(find.byType(ListeningDictationScreen), findsNothing);
-    expect(find.text('Tài khoản đã thay đổi.'), findsOneWidget);
+    expect(find.text('Published dictation catalog'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
-      testWidgets('actual typed Home route reopens exact original theme $width $brightness',
+      testWidgets('Home hides exact original theme $width $brightness',
           (tester) async {
         final service = resolver(() => [receipt('valid', exerciseId: campus.id)]);
         final recommendation = await actualSuggestion(tester, service);
@@ -261,16 +263,15 @@ void main() {
           )),
           getRoute(),
           GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+      GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Published dictation catalog'))),
         ]);
         await mount(tester, router, width, brightness);
         expect(find.textContaining('1/2 câu đã kiểm tra'), findsOneWidget);
         await tester.tap(find.text('Bài cần ôn lại'));
         await tester.pumpAndSettle();
-        expect(find.byType(ListeningDictationScreen), findsOneWidget);
-        expect(find.text('StudyDeck · Trường học'), findsOneWidget);
-        expect(find.text('Câu 1/5'), findsOneWidget);
-        expect(tester.widget<ElevatedButton>(
-          find.widgetWithText(ElevatedButton, 'Kiểm tra câu trả lời')).onPressed, isNull);
+        expect(find.byType(ListeningDictationScreen), findsNothing);
+        expect(find.text('StudyDeck · Trường học'), findsNothing);
+        expect(router.canPop(), isFalse);
         expect(tester.takeException(), isNull);
       });
 
@@ -287,12 +288,13 @@ void main() {
           )),
           getRoute(),
           GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Learning'))),
+      GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Published dictation catalog'))),
         ]);
         await mount(tester, router, width, brightness);
         await tester.tap(find.text('Open old'));
         await tester.pumpAndSettle();
         expect(find.byType(ListeningDictationScreen), findsNothing);
-        expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
+        expect(find.text('Published dictation catalog'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

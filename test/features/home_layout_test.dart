@@ -169,6 +169,9 @@ void main() {
         await pumpHome(tester, router, width, scale: scale);
         expect(find.text('7/30 phút'), findsOneWidget);
         expect(find.text('Khám phá học liệu'), findsNothing);
+        expect(find.text('Khám phá học liệu và chọn nội dung bạn muốn học.'), findsNothing);
+        expect(find.text('Bắt đầu với một bài học trong thư viện.'), findsNothing);
+        expect(find.text('Tự chọn bài trong Học tập'), findsNothing);
         expect(find.text('Không gian AI'), findsNothing);
         expect(find.textContaining('30 phút/ngày'), findsOneWidget);
         final due = find.widgetWithText(HubTile, 'Chưa có thẻ đến hạn');

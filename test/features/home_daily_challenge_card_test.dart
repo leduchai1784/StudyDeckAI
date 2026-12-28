@@ -23,6 +23,10 @@ void main() {
     '/dictation/studydeck-practice',
     '/listening/studydeck-practice',
     '/writing/studydeck-practice',
+    '/grammar/lesson',
+    '/ielts-topic',
+    '/speaking/practice',
+    '/writing/practice',
   ]) {
     for (final width in [320.0, 390.0]) {
       testWidgets('Home retires local suggestion $route at $width',
