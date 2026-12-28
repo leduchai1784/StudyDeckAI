@@ -142,7 +142,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // read is unknown; do not turn a corrupt schedule into a zero count.
       int? dueCount;
       try {
-        dueCount = (await _progress.getGlobalDueFlashcardsSummary(strict: true))
+        dueCount = (await _progress.getGlobalDueFlashcardsSummary(
+          strict: true,
+          excludeRetiredSampleDeck: true,
+        ))
             .totalDueCount;
       } on UserScopeException {
         rethrow;
@@ -774,6 +777,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
             homeStyle: true,
             stacked: stacked,
             onReturned: onActivityReturned,
+            onOpen: _runActivity,
           ),
         ),
         const SizedBox(height: AppSpace.s16),
