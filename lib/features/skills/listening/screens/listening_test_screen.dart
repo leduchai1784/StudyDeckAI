@@ -499,6 +499,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         bool current() => _validMedia(generation, mode) && identical(_speech, speech);
         var completed = false;
         var accepted = false;
+        var speechIssued = false;
         final part = _part;
         void recordCompleted() {
           if (_isOriginal && accepted && completed && current()) {
@@ -507,13 +508,16 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         }
         _subscriptions.addAll([
           speech.completed.listen((_) {
+            // A completion emitted during voice setup belongs to no
+            // utterance that we have requested. Never buffer it for the
+            // next dispatch. A real end during an issued speak still
+            // waits for acceptance before earning heard-Part evidence.
+            if (!speechIssued || !current()) return;
             completed = true;
-            if (current()) {
-              setState(() {
-                _playing = false;
-                recordCompleted();
-              });
-            }
+            setState(() {
+              _playing = false;
+              recordCompleted();
+            });
           }),
           speech.failed.listen((_) {
             if (current()) _mediaFailure(generation, mode);
@@ -522,6 +526,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
         await speech.prepare(_accent, _speed).timeout(const Duration(seconds: 5));
         if (!current()) return;
         // Speech is only invoked after an explicit machine-reading play action.
+        speechIssued = true;
         await speech.speak(text).timeout(const Duration(seconds: 8));
         if (!current()) return;
         accepted = true;
