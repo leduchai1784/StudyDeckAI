@@ -327,7 +327,7 @@ void main() {
     description: List.filled(24, 'Synthetic test explanation.').join(' '),
     videscription: List.filled(24, 'Giải nghĩa dùng cho kiểm thử.').join(' '),
     transcription: '/sprɪŋ/',
-    example: 'Flowers bloom in spring. ${List.filled(12, 'Synthetic test example.').join(' ')}',
+    example: 'Flowers bloom in spring. ${List.filled(48, 'Synthetic test example.').join(' ')}',
     exampleVi: 'Ví dụ dùng cho kiểm thử.',
     level: 'A1',
     partOfSpeech: 'n.',
