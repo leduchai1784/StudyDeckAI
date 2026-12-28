@@ -146,23 +146,22 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       final suffix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
-      testWidgets('Actual Profile typed Reading and Starter progress $suffix', (tester) async {
+      testWidgets('Current Profile excludes retired typed Reading and Starter $suffix', (tester) async {
         await tester.runAsync(seed);
         await mount(tester, width, dark,
             GoRouter(initialLocation: '/profile/progress', routes: userRoutes));
-        final typed = find.byKey(const ValueKey('learning-progress-Reading 15 câu'));
-        await waitFor(tester, typed);
-        await tester.ensureVisible(typed);
-        await tester.pumpAndSettle();
-        expect(find.descendant(of: typed, matching: find.text(
-            '4/15 câu đã trả lời ở lượt đầy đủ nhất còn lưu')), findsOneWidget);
-        await capture(tester, '$suffix-typed-reading');
-        final starter = find.byKey(const ValueKey('learning-progress-Speaking tự luyện'));
-        await tester.ensureVisible(starter);
-        await tester.pumpAndSettle();
-        expect(find.descendant(of: starter, matching: find.text(
-            '1/${StudyDeckSpeakingStarterData.topic.questions.length} câu trả lời StudyDeck đã xác nhận trên thiết bị')), findsOneWidget);
-        await capture(tester, '$suffix-speaking-starter');
+        final current = find.byKey(const ValueKey('learning-progress-Speaking'));
+        await waitFor(tester, current);
+        expect(current, findsOneWidget);
+        expect(find.byKey(const ValueKey('learning-progress-Reading 15 câu')), findsNothing);
+        expect(find.byKey(const ValueKey('learning-progress-Speaking tự luyện')), findsNothing);
+        final legacy = await tester.runAsync(() => OriginalPracticeProfileRepository().readCoverage());
+        expect(legacy?[OriginalPracticeSection.readingTyped]?.completed, 4);
+        expect(legacy?[OriginalPracticeSection.readingTyped]?.total, 15);
+        final completion = await tester.runAsync(() => CompletionProfileRepository(
+          lease: UserScope.instance.capture()).read());
+        expect(completion?.starter.completed, 1);
+        expect(completion?.starter.total, StudyDeckSpeakingStarterData.topic.questions.length);
         expect(tester.takeException(), isNull);
       });
       testWidgets('Typed Reading has its own retained score history $suffix', (tester) async {

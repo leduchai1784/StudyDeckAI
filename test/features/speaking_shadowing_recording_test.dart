@@ -30,7 +30,7 @@ import 'package:studydeck_ai/shared/widgets/app_back_button.dart';
 import '../fixtures/shadowing_audio_fixture.dart';
 
 // Archived exercises are injected only into this regression fixture.
-SpeakingShadowingLibraryScreen _archivedShadowing() => SpeakingShadowingLibraryScreen(
+SpeakingShadowingLibraryScreen _archivedShadowing() => const SpeakingShadowingLibraryScreen(
   archivedFixtureExercises: [...SpeakingShadowingData.allExercises, ...StudyDeckShadowingAudioData.exercises],
 );
 

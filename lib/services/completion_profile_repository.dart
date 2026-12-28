@@ -27,6 +27,16 @@ class CompletionProfileRepository {
     );
   }
 
+  Future<ProfileCoverageEvidence> readCurrentSpeaking() => _safe(() async {
+        final snapshot = await SpeakingCompletionStore(expectedLease: lease)
+            .readProfileCoverage();
+        final forecast = snapshot.forecast;
+        if (forecast.current == null && forecast.retainedCount == 0) {
+          return const ProfileCoverageEvidence.notTracked();
+        }
+        return _cohort(forecast);
+      });
+
   Future<ProfileCoverageEvidence> readWriting() => _safe(() async {
         final receipts = await WritingOriginalCompletionRepository(lease: lease)
             .read();

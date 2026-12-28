@@ -12,6 +12,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_mock_data.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
+import 'speaking_cloud_fixture.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_shadowing_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/studydeck_speaking_starter_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_model.dart';
@@ -35,7 +37,7 @@ class _SingleReadShadowingStore extends ShadowingCompletionStore {
 }
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  useSpeakingFixture();
   const captureKey = ValueKey('profile-completion-capture');
   Future<void> capture(WidgetTester tester, String name) async {
     if (!const bool.fromEnvironment('AUDIT_CAPTURE')) return;
@@ -49,7 +51,18 @@ void main() {
     });
   }
 
+  Future<void> waitForSpeaking(WidgetTester tester, Finder row) async {
+    final elapsed = Stopwatch()..start();
+    while (row.evaluate().isEmpty && elapsed.elapsed < const Duration(seconds: 6)) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
+  }
+
   setUp(() {
+    SpeakingForecastRepository.clearCache();
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('completion-a');
   });
@@ -338,7 +351,7 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
-      testWidgets('Future Speaking completion remains unavailable on actual Profile $width dark=$dark',
+      testWidgets('Retired future Speaking receipt does not affect current Profile $width dark=$dark',
           (tester) async {
         await tester.runAsync(() async {
           await seed();
@@ -358,32 +371,19 @@ void main() {
             child: child!,
           ),
         ));
-        final starter = find.byKey(const ValueKey('learning-progress-Speaking tự luyện'));
-        final elapsed = Stopwatch()..start();
-        while (starter.evaluate().isEmpty && elapsed.elapsed < const Duration(seconds: 6)) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-        await tester.pumpAndSettle();
-        for (final name in ['Speaking', 'Speaking Roulette']) {
-          final row = find.byKey(ValueKey('learning-progress-$name'));
-          await tester.ensureVisible(row);
-          await tester.pumpAndSettle();
-          expect(find.descendant(of: row, matching: find.text('Chưa đọc được dữ liệu')),
-              findsOneWidget);
-          expect(find.descendant(of: row, matching: find.byType(LinearProgressIndicator)),
-              findsNothing);
-        }
-        await tester.ensureVisible(starter);
-        await tester.pumpAndSettle();
-        expect(find.descendant(of: starter, matching: find.text(
-          '1/${StudyDeckSpeakingStarterData.topic.questions.length} câu trả lời StudyDeck đã xác nhận trên thiết bị',
-        )), findsOneWidget);
-        expect(find.descendant(of: starter,
-            matching: find.byType(LinearProgressIndicator)), findsOneWidget);
+        final speaking = find.byKey(const ValueKey('learning-progress-Speaking'));
+        await waitForSpeaking(tester, speaking);
+        expect(find.descendant(of: speaking, matching: find.text('Chưa theo dõi tiến độ tổng')), findsOneWidget);
+        expect(find.descendant(of: speaking, matching: find.byType(LinearProgressIndicator)), findsNothing);
+        expect(find.byKey(const ValueKey('learning-progress-Speaking Roulette')), findsNothing);
+        expect(find.byKey(const ValueKey('learning-progress-Speaking tự luyện')), findsNothing);
+        final retained = await tester.runAsync(() => CompletionProfileRepository(
+          lease: UserScope.instance.capture()).read());
+        expect(retained?.roulette?.state, RoadmapProgressState.readFailed);
+        expect(retained?.starter.completed, 1);
         UserScope.instance.selectForTesting('completion-b');
         await tester.pumpAndSettle();
-        expect(starter, findsNothing);
+        expect(speaking, findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -392,7 +392,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       testWidgets(
-          'Future Writing and Shadowing remain unavailable on Profile $width dark=$dark',
+          'Retired Writing and Shadowing stay out of current Profile $width dark=$dark',
           (tester) async {
         await tester.runAsync(() async {
           await seed();
@@ -415,46 +415,16 @@ void main() {
             child: child!,
           ),
         ));
-        final writing =
-            find.byKey(const ValueKey('learning-progress-Writing tự luyện'));
-        final elapsed = Stopwatch()..start();
-        while (writing.evaluate().isEmpty &&
-            elapsed.elapsed < const Duration(seconds: 6)) {
-          await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 25)));
-          await tester.pump(const Duration(milliseconds: 100));
+        await waitForSpeaking(tester, find.byKey(const ValueKey('learning-progress-Speaking')));
+        for (final name in ['Shadowing', 'Writing tự luyện', 'Speaking Roulette']) {
+          expect(find.byKey(ValueKey('learning-progress-$name')), findsNothing);
         }
-        await tester.pumpAndSettle();
-        for (final name in ['Shadowing', 'Writing tự luyện']) {
-          final row = find.byKey(ValueKey('learning-progress-$name'));
-          await tester.ensureVisible(row);
-          await tester.pumpAndSettle();
-          expect(
-              find.descendant(
-                  of: row, matching: find.text('Chưa đọc được dữ liệu')),
-              findsOneWidget);
-          expect(
-              find.descendant(
-                  of: row, matching: find.byType(LinearProgressIndicator)),
-              findsNothing);
-        }
-        final roulette =
-            find.byKey(const ValueKey('learning-progress-Speaking Roulette'));
-        await tester.ensureVisible(roulette);
-        await tester.pumpAndSettle();
-        expect(
-            find.descendant(
-                of: roulette,
-                matching: find.text(
-                    '1/${SpeakingMockData.rouletteCards.length} câu Roulette hiện hành đã xác nhận')),
-            findsOneWidget);
+        final historical = await tester.runAsync(() => CompletionProfileRepository(
+          lease: UserScope.instance.capture()).read());
+        expect(historical?.shadowing.state, RoadmapProgressState.readFailed);
+        expect(historical?.writing.state, RoadmapProgressState.readFailed);
+        expect(historical?.roulette?.completed, 1);
         expect(await tester.runAsync(completionBytes), before);
-        UserScope.instance.selectForTesting('completion-b');
-        await tester.pumpAndSettle();
-        expect(writing, findsNothing);
-        UserScope.instance.selectForTesting('completion-a');
-        await tester.pumpAndSettle();
-        expect(writing, findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -462,11 +432,17 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
-      testWidgets('Completion-only rows on actual Profile at $width dark=$dark',
+      testWidgets('Forecast current coverage excludes retired receipts on Profile at $width dark=$dark',
           (tester) async {
-        await tester.runAsync(seed);
-        final shadowingTotal = await tester.runAsync(currentShadowingTotal);
-        expect(shadowingTotal, isNotNull);
+        await tester.runAsync(() async {
+          await seed();
+          await SpeakingForecastRepository.ensureLoaded();
+          final topic = SpeakingForecastRepository.getAllTopics().first;
+          final store = SpeakingCompletionStore(expectedLease: UserScope.instance.capture());
+          expect(await store.record(topic: topic, question: topic.questions.first,
+            typed: true, recorded: false, confirmedAt: date), SpeakingCompletionWrite.saved);
+        });
+        final before = await tester.runAsync(completionBytes);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 844);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -481,33 +457,24 @@ void main() {
             child: RepaintBoundary(key: captureKey, child: child!),
           ),
         ));
-        final writing = find.byKey(const ValueKey('learning-progress-Writing tự luyện'));
-        final elapsed = Stopwatch()..start();
-        while (writing.evaluate().isEmpty && elapsed.elapsed < const Duration(seconds: 6)) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
-          await tester.pump(const Duration(milliseconds: 100));
-        }
+        final speaking = find.byKey(const ValueKey('learning-progress-Speaking'));
+        await waitForSpeaking(tester, speaking);
+        await tester.ensureVisible(speaking);
         await tester.pumpAndSettle();
-        for (final (label, expected) in [
-          ('Speaking', '1 câu trả lời gốc đã xác nhận trên thiết bị · Chưa xác định tổng'),
-          ('Speaking Roulette', '1/${SpeakingMockData.rouletteCards.length} câu Roulette hiện hành đã xác nhận'),
-          ('Shadowing', '1/$shadowingTotal câu Shadowing đã xác nhận trên thiết bị'),
-          ('Writing tự luyện', '1/${currentOriginalWritingPromptFingerprints.length} đề đã xác nhận hoàn thành trên thiết bị'),
-        ]) {
-          final row = find.byKey(ValueKey('learning-progress-$label'));
-          await tester.ensureVisible(row);
-          await tester.pumpAndSettle();
-          expect(find.descendant(of: row, matching: find.text(expected)), findsOneWidget);
-          if (label == 'Speaking Roulette') {
-            await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-speaking');
-          }
-          if (label == 'Shadowing') {
-            await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-shadowing');
-          }
-          if (label == 'Writing tự luyện') {
-            await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-writing');
-          }
+        expect(find.descendant(of: speaking, matching: find.text(
+          '1/576 câu Forecast hiện hành đã xác nhận')), findsOneWidget);
+        expect(find.descendant(of: speaking, matching: find.text('<1%')), findsOneWidget);
+        for (final name in ['Speaking Roulette', 'Shadowing', 'Writing tự luyện']) {
+          expect(find.byKey(ValueKey('learning-progress-$name')), findsNothing);
         }
+        expect(find.text('Bài tự luyện StudyDeck'), findsNothing);
+        await capture(tester, '${width.toInt()}-${dark ? 'dark' : 'light'}-speaking');
+        final historical = await tester.runAsync(() => CompletionProfileRepository(
+          lease: UserScope.instance.capture()).read());
+        expect(historical?.speaking.completed, 2);
+        expect(historical?.shadowing.completed, 1);
+        expect(historical?.writing.completed, 1);
+        expect(await tester.runAsync(completionBytes), before);
         expect(tester.takeException(), isNull);
       });
     }

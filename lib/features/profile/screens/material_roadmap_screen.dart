@@ -45,7 +45,7 @@ class MaterialRoadmapScreen extends StatefulWidget {
 }
 
 class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
-  late final _repo = widget.repository ?? MaterialProgressRepository();
+  late final _repo = widget.repository ?? MaterialProgressRepository(currentCatalogOnly: true);
   final _lease = UserScope.instance.capture();
   MaterialProgressSnapshot? _data;
   MaterialActivity? _detailActivity;

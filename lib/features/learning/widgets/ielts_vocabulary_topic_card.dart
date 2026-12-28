@@ -84,6 +84,7 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   bool _openingDetails = false;
   bool _needsReturnRefresh = false;
   bool? _routeCurrent;
+  int _entryGeneration = 0;
 
   @override
   void initState() {
@@ -123,6 +124,12 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
     if (!mounted) return;
     final future = _load();
     setState(() {
+      // A route launched by a previous account cannot reserve this card
+      // after the stale route is dismissed. This listener runs on account
+      // generation changes; normal return still owns its refresh.
+      ++_entryGeneration;
+      _openingDetails = false;
+      _needsReturnRefresh = false;
       _state = future;
     });
   }
@@ -171,15 +178,18 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
     if (_openingDetails || _needsReturnRefresh) return;
     _openingDetails = true;
     _needsReturnRefresh = true;
+    final entryGeneration = _entryGeneration;
     final summary = widget.summary;
     final catalog = widget.catalog;
     var opened = false;
     try {
       opened = await widget.onOpenDetails(summary);
     } finally {
-      _openingDetails = false;
-      if (!opened || !mounted || !identical(summary, widget.summary) || catalog != widget.catalog) {
-        _needsReturnRefresh = false;
+      if (entryGeneration == _entryGeneration) {
+        _openingDetails = false;
+        if (!opened || !mounted || !identical(summary, widget.summary) || catalog != widget.catalog) {
+          _needsReturnRefresh = false;
+        }
       }
       // A successful launch refreshes only when this actual card route
       // becomes current again, not when pushReplacement completes.

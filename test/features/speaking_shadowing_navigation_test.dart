@@ -11,7 +11,7 @@ import 'package:studydeck_ai/features/skills/speaking/screens/speaking_shadowing
 
 
 // Archived exercises are injected only into this regression fixture.
-SpeakingShadowingLibraryScreen _archivedShadowing() => SpeakingShadowingLibraryScreen(
+SpeakingShadowingLibraryScreen _archivedShadowing() => const SpeakingShadowingLibraryScreen(
   archivedFixtureExercises: [...SpeakingShadowingData.allExercises, ...StudyDeckShadowingAudioData.exercises],
 );
 

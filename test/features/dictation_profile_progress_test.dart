@@ -267,7 +267,7 @@ void main() {
   });
 
   for (final hasKnown in [false, true]) {
-    testWidgets('Profile authored uncertain coverage stays without bar known=$hasKnown',
+    testWidgets('Profile excludes retired Dictation coverage known=$hasKnown',
         (tester) async {
       profileEntry = true;
       final exercises = DictationOriginalPractice.exercises;
@@ -290,30 +290,24 @@ void main() {
         routerConfig: router,
       ));
       await tester.pumpAndSettle();
-      final authored = find.byKey(const ValueKey('learning-progress-Chép chính tả tự luyện'));
-      await tester.ensureVisible(authored);
-      await tester.pumpAndSettle();
-      expect(find.descendant(of: authored, matching: find.text(
-        hasKnown
-            ? '2 câu đã kiểm tra ở lượt gần nhất còn lưu mỗi chủ đề · Chưa đủ dữ liệu để tính tiến độ'
-            : 'Chưa đủ dữ liệu lượt còn lưu để tính tiến độ',
-      )), findsOneWidget);
-      expect(find.descendant(of: authored,
-          matching: find.byType(LinearProgressIndicator)), findsNothing);
+      expect(find.byKey(const ValueKey('learning-progress-Chép chính tả tự luyện')), findsNothing);
+      final historical = await tester.runAsync(() => _authored(_authoredRepository()));
+      expect(historical?.completed, hasKnown ? 2 : null);
+      expect(historical?.fraction, isNull);
       expect(tester.takeException(), isNull);
     });
   }
 
   for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
-    testWidgets('Profile retained and authored Dictation progress at $width $brightness',
+    testWidgets('Profile separates current and historical Dictation progress at $width $brightness',
         (tester) async {
       profileEntry = true;
       await tester.runAsync(() async {
         final ledger = DictationScoreRepository();
         await ledger.record(_score('one', 'exercise', 1));
         await ledger.record(_originalScore('current',
-            DictationOriginalPractice.exercises.first, 2, checked: 2));
+            DictationOriginalPractice.exercises.first, 2, checked: 5));
       });
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 844);
@@ -342,14 +336,10 @@ void main() {
       expect(find.descendant(of: row,
           matching: find.byType(LinearProgressIndicator)), findsNothing);
       final authored = find.byKey(const ValueKey('learning-progress-Chép chính tả tự luyện'));
-      await tester.ensureVisible(authored);
-      await tester.pumpAndSettle();
-      expect(find.descendant(of: authored, matching: find.text(
-        '2/15 câu đã kiểm tra ở lượt gần nhất còn lưu mỗi chủ đề',
-      )), findsOneWidget);
-      final bar = find.descendant(of: authored,
-          matching: find.byType(LinearProgressIndicator));
-      expect(tester.widget<LinearProgressIndicator>(bar).value, 2 / 15);
+      expect(authored, findsNothing);
+      final historical = await tester.runAsync(() => _authored(_authoredRepository()));
+      expect(historical?.completed, 5);
+      expect(historical?.total, 15);
       UserScope.instance.selectForTesting('dictation-progress-b');
       await tester.pumpAndSettle();
       expect(authored, findsNothing);
