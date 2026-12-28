@@ -93,26 +93,32 @@ void main() {
         return result(request, current);
       }));
       final lease = owner().capture();
-      final dynamic api = service;
-      final dynamic first = await api.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      final first = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
       expect(first.exerciseId, exerciseId);
       expect(first.rowIds, [101, 102]);
       expect(first.fingerprint, matches(RegExp(r'^[a-f0-9]{64}$')));
       expect(identical(first.lease, lease), isTrue);
       expect(first.matchesExercise(detail(rows)), isTrue);
+      final noSourceId = <Map<String, Object?>>[
+        {...rows.first}..remove('id'), rows.last,
+      ];
+      expect(first.matchesExercise(detail(noSourceId)), isFalse);
+      expect(detail(noSourceId).sentences.first.sourceRowId, isNull);
       expect(() => first.rowIds.add(103), throwsUnsupportedError);
+      final repeated = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      expect(repeated.fingerprint, first.fingerprint);
 
       current = [{...rows.first, 'id': 201}, rows.last];
-      final dynamic changedId = await api.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      final changedId = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
       expect(changedId.fingerprint, isNot(first.fingerprint));
       expect(changedId.matchesExercise(detail(rows)), isFalse);
       expect(changedId.matchesExercise(detail(current)), isTrue);
       current = [rows.first, {...rows.last, 'target_text': 'Changed source sentence.'}];
-      final dynamic changedText = await api.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      final changedText = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
       expect(changedText.fingerprint, isNot(first.fingerprint));
       expect(changedText.matchesExercise(detail(rows)), isFalse);
-      expect(metadataCalls, 3);
-      expect(textCalls, 3);
+      expect(metadataCalls, 4);
+      expect(textCalls, 4);
       // A stale owner cannot use the prior binding, even after re-login.
       lease.scope.selectForTesting('other');
       lease.scope.selectForTesting('dictation-owner');
@@ -135,9 +141,8 @@ void main() {
           expect(request.url.path, endsWith('/dictation_exercises'));
           return result(request, response);
         }));
-        final dynamic api = service;
-        await expectLater(
-          api.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
+          await expectLater(
+          service.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
           throwsA(isA<FormatException>()),
         );
         expect(requests, 1);
@@ -159,13 +164,13 @@ void main() {
         [rows.first, {...rows.last, 'time_start': -1}],
         [rows.first, {...rows.last, 'time_start': 4}],
         [rows.first, {...rows.last, 'audio_url': 'not requested'}],
+        [rows.first, {...rows.last}..remove('time_start')..['unexpected'] = null],
       ]) {
         final service = ListeningService(client: buildMockClient((request) async =>
             request.url.path.endsWith('/dictation_exercises')
                 ? result(request, [summary]) : result(request, response)));
-        final dynamic api = service;
-        await expectLater(
-          api.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
+          await expectLater(
+          service.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
           throwsA(isA<FormatException>()),
         );
       }
@@ -176,9 +181,8 @@ void main() {
       final service = ListeningService(client: buildMockClient((request) async =>
           request.url.path.endsWith('/dictation_exercises')
               ? result(request, [summary]) : result(request, rows, count: 3)));
-      final dynamic api = service;
       await expectLater(
-        api.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
+        service.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
         throwsA(isA<FormatException>()),
       );
     });
@@ -200,8 +204,7 @@ void main() {
           }
           return result(request, metadata ? [summary] : rows);
         }));
-        final dynamic api = service;
-        final pending = api.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+          final pending = service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
         final failure = expectLater(pending, throwsA(isA<UserScopeException>()));
         await entered.future;
         scope.selectForTesting('other');
@@ -219,14 +222,13 @@ void main() {
         return result(request, [summary]);
       }));
       final scope = owner();
-      final dynamic api = service;
       await expectLater(
-        api.fetchCurrentDictationTextSnapshot(' ', scope.capture()),
+        service.fetchCurrentDictationTextSnapshot(' ', scope.capture()),
         throwsA(isA<FormatException>()),
       );
       scope.selectForTesting(null);
       await expectLater(
-        api.fetchCurrentDictationTextSnapshot(exerciseId, scope.capture()),
+        service.fetchCurrentDictationTextSnapshot(exerciseId, scope.capture()),
         throwsA(isA<UserScopeException>()),
       );
       expect(requests, 0);

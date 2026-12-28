@@ -6,6 +6,10 @@ class DictationSentence {
   final String? audioUrl;
   final double? timeStart;
   final double? timeEnd;
+  // Optional server row identity. Legacy/archive payloads retain nulls;
+  // these fields alone never authorize a current source-bound receipt.
+  final int? sourceRowId;
+  final String? sourceExerciseId;
 
   const DictationSentence({
     required this.sentenceNumber,
@@ -15,6 +19,8 @@ class DictationSentence {
     this.audioUrl,
     this.timeStart,
     this.timeEnd,
+    this.sourceRowId,
+    this.sourceExerciseId,
   });
 
   /// Gợi ý câu: Nếu hint rỗng, tự động tạo chữ cái đầu kèm gạch dưới (VD: "Good morning" -> "G___ m______")
@@ -42,6 +48,9 @@ class DictationSentence {
           (json['num'] as num?)?.toInt() ??
           1,
       targetText: text,
+      sourceRowId: json['id'] is int ? json['id'] as int : null,
+      sourceExerciseId: json['exercise_id'] is String
+          ? json['exercise_id'] as String : null,
       hint: (hintVal != null && hintVal.isNotEmpty)
           ? hintVal
           : generateHint(text),
