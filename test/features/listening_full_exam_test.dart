@@ -782,7 +782,7 @@ void main() {
             await tester.scrollUntilVisible(field, 150,
                 scrollable: find.byType(Scrollable).first);
           }
-          expect(tester.widget<TextField>(field).controller!.text,
+          expect(tester.state<FormFieldState<String>>(field).value,
               'Scored draft');
           expect(server.submissions, isEmpty);
           final calls = List.of(server.calls);
