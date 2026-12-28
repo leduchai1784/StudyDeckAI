@@ -629,7 +629,7 @@ class ProfileFoundation extends StatelessWidget {
           _libraryItem(context, Icons.insights_outlined, 'Tiến độ học tập',
               onTap: () async {
             if (lease?.isCurrent != true || lease?.owner == null) return;
-            await context.push('/profile/progress');
+            await context.push('/profile/progress', extra: {'launchLease': lease});
             if (context.mounted && lease?.isCurrent == true) {
               await onActivityReturned?.call();
             }
@@ -648,7 +648,7 @@ class ProfileFoundation extends StatelessWidget {
           _libraryItem(context, Icons.style_outlined, 'Bộ thẻ cá nhân',
               onTap: () async {
             if (lease?.isCurrent == false) return;
-            await context.push('/personal-decks');
+            await context.push('/personal-decks', extra: {'launchLease': lease});
             if (context.mounted && lease?.isCurrent != false) {
               await onActivityReturned?.call();
             }

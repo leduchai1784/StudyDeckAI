@@ -6,6 +6,8 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/models/user_custom_deck.dart';
+import 'package:studydeck_ai/models/user_profile.dart';
+import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 
 Future<void> _seed(String name) async {
@@ -51,6 +53,76 @@ void main() {
     UserScope.instance.selectForTesting('deck-owner-a');
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
+
+
+  for (final roundTrip in [false, true]) {
+    for (final (path, label) in [
+      ('/profile/progress', 'Tiến độ học tập'),
+      ('/personal-decks', 'Bộ thẻ cá nhân'),
+      ('/profile/favorites', 'Đã lưu trước đây'),
+    ]) {
+      testWidgets('Profile entry retains launch owner $path roundTrip=$roundTrip',
+          (tester) async {
+        UserScope.instance.selectForTesting('deck-owner-b');
+        await _seed('Replacement owner deck');
+        UserScope.instance.selectForTesting('deck-owner-a');
+        await _seed('Original owner deck');
+        final launch = UserScope.instance.capture();
+        tester.view.physicalSize = Size(roundTrip ? 390 : 320, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final router = GoRouter(
+          initialLocation: path == '/profile/favorites'
+              ? '/personal-decks' : '/profile-entry-fixture',
+          routes: [
+            GoRoute(path: '/profile-entry-fixture', builder: (_, __) =>
+              Scaffold(body: SingleChildScrollView(child: ProfileFoundation(
+                lease: launch,
+                data: ProfileSnapshot(
+                  user: UserProfileModel(name: 'Fixture learner'),
+                  targetBand: null,
+                  streak: 0,
+                  favoriteCount: 0,
+                  activityDays: 0,
+                  completedDecks: 0,
+                  history: const [],
+                ),
+              )))),
+            ...userRoutes,
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          routerConfig: router,
+          theme: roundTrip ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final tile = find.text(label);
+        expect(tile, findsOneWidget);
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        // Same race as history launch: switch after tap but before mount.
+        await tester.tap(tile);
+        UserScope.instance.selectForTesting('deck-owner-b');
+        if (roundTrip) UserScope.instance.selectForTesting('deck-owner-a');
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, path);
+        expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+        expect(find.text('Original owner deck'), findsNothing);
+        expect(find.text('Replacement owner deck'), findsNothing);
+        expect(find.byKey(const ValueKey('learning-progress-CEFR')), findsNothing);
+        expect(find.text('Chưa có từ yêu thích để hiển thị'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
 
   for (final width in [320.0, 390.0]) {
     testWidgets('Personal decks hides retained list and edit sheet at $width',

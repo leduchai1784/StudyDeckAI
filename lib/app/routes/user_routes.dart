@@ -288,7 +288,9 @@ List<RouteBase> get userRoutes => [
       // Profile extensions
       GoRoute(
           path: '/profile/progress',
-          builder: (_, __) => const LearningProgressScreen()),
+          builder: (_, state) => LearningProgressScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/roadmap',
           builder: (_, __) => const MaterialRoadmapScreen()),
@@ -307,7 +309,9 @@ List<RouteBase> get userRoutes => [
               activityId: state.pathParameters['activityId'])),
       GoRoute(
           path: '/profile/favorites',
-          builder: (_, __) => const FavoriteWordsScreen()),
+          builder: (_, state) => FavoriteWordsScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/activity-history',
           builder: (_, state) => ActivityHistoryScreen(
@@ -438,7 +442,9 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/personal-decks',
-        builder: (context, state) => const PersonalDecksScreen(),
+        builder: (context, state) => PersonalDecksScreen(
+            launchLease: RouteArguments(state.extra)
+                .value<UserLease>('launchLease')),
       ),
       GoRoute(
         path: '/personal-decks/detail',

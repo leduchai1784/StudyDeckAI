@@ -12,15 +12,16 @@ import '../../../shared/widgets/app_back_button.dart';
 import '../widgets/personal_deck_palette.dart';
 
 class PersonalDecksScreen extends StatefulWidget {
-  const PersonalDecksScreen({super.key});
+  const PersonalDecksScreen({super.key, this.launchLease});
+  final UserLease? launchLease;
 
   @override
   State<PersonalDecksScreen> createState() => _PersonalDecksScreenState();
 }
 
 class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
-  final _lease = UserScope.instance.capture();
-  final FlashcardProgressService _progressService = FlashcardProgressService();
+  late final _lease = widget.launchLease ?? UserScope.instance.capture();
+  late final FlashcardProgressService _progressService = FlashcardProgressService();
   bool get _authorized => _lease.owner != null && _lease.isCurrent;
   int _readVersion = 0;
 
@@ -255,7 +256,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
       if (!_authorized || _navigating) return;
       setState(() => _navigating = true);
       try {
-        await context.push<void>('/profile/favorites');
+        await context.push<void>('/profile/favorites', extra: {'launchLease': _lease});
       } finally {
         if (mounted && _authorized) {
           setState(() => _navigating = false);
@@ -292,7 +293,10 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
         centerTitle: false,
       ),
       body: ResponsiveContent(
-          child: !_authorized
+          child: widget.launchLease != null && !_lease.isCurrent
+              ? const LearningStatePanel(kind: LearningStateKind.error,
+                  title: 'Phiên đăng nhập đã thay đổi')
+              : !_authorized
               ? const LearningStatePanel(kind: LearningStateKind.unauthorized)
               : _isLoading
               ? const Center(child: CustomLoading())
