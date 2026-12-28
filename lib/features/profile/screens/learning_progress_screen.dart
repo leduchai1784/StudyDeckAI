@@ -118,10 +118,15 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
             else
               _ProgressRow('Speaking', Icons.mic_none_outlined,
                   LearningArea.speaking, data[RoadmapSection.speaking]),
-            // The existing Writing counter is for translation sentences, not
-            // an IELTS test. Display it separately in supplementary practice.
-            const _ProgressRow('Writing', Icons.edit_note_outlined,
-                LearningArea.writing, RoadmapSectionProgress.notTracked()),
+            // Task 2 completion is explicit practice evidence, not a grade.
+            // Translation and retired original Writing remain separate.
+            if (data.completion?.currentTask2 case final task2?)
+              _ProgressRow.original('Writing', Icons.edit_note_outlined,
+                  LearningArea.writing, task2,
+                  unitLabel: 'đề Task 2 đã xác nhận hoàn thành')
+            else
+              const _ProgressRow('Writing', Icons.edit_note_outlined,
+                  LearningArea.writing, RoadmapSectionProgress.notTracked()),
           ]),
           const LearningSection('Bài bổ trợ'),
           _ProgressGroup(rows: [
@@ -137,7 +142,8 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
           ]),
           if (data.sections.values.any((progress) =>
                   progress.state == RoadmapProgressState.readFailed) ||
-              data.completion?.speaking.state == RoadmapProgressState.readFailed)
+              data.completion?.speaking.state == RoadmapProgressState.readFailed ||
+              data.completion?.currentTask2?.state == RoadmapProgressState.readFailed)
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: OutlinedButton(onPressed: _load, child: const Text('Thử lại')),

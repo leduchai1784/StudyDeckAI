@@ -3,6 +3,7 @@ import '../models/roadmap_section_progress.dart';
 import '../features/skills/speaking/services/speaking_completion_store.dart';
 import '../features/skills/speaking/services/shadowing_completion_store.dart';
 import '../features/skills/writing/data/writing_original_completion.dart';
+import '../features/skills/writing/data/writing_task2_completion.dart';
 
 /// Learner-confirmed completion metadata only. Does not expose a score,
 /// voice recording, essay, inferred band, or current denominator without
@@ -36,6 +37,44 @@ class CompletionProfileRepository {
         }
         return _cohort(forecast);
       });
+
+
+  /// Current, explicitly confirmed reference Task 2 prompts only. Older
+  /// revisions remain in local history, not in the live source numerator.
+  Future<ProfileCoverageEvidence> readCurrentWritingTask2({
+    WritingTask2CompletionRepository? repository,
+  }) => _safe(() async {
+    final source = repository ?? WritingTask2CompletionRepository(lease: lease);
+    if (!identical(source.lease.scope, lease.scope) ||
+        source.lease.owner != lease.owner ||
+        source.lease.generation != lease.generation) {
+      throw const UserScopeException();
+    }
+    final current = await source.currentCatalogueFingerprints(refresh: true)
+        .timeout(const Duration(seconds: 20));
+    lease.validate(writing: true);
+    if (current.isEmpty) return const ProfileCoverageEvidence.notTracked();
+    final digest = RegExp(r'^[a-f0-9]{64}$');
+    if (current.entries.any((row) =>
+        row.key.isEmpty || row.key != row.key.trim() ||
+        !digest.hasMatch(row.value))) {
+      throw const FormatException('Invalid current Task 2 coverage');
+    }
+    final receipts = await source.read();
+    lease.validate(writing: true);
+    final cutoff = DateTime.now().toUtc();
+    final completed = <String>{};
+    for (final receipt in receipts) {
+      if (current[receipt.promptId] != receipt.contentFingerprint) {
+        continue;
+      }
+      if (receipt.confirmedAt.isAfter(cutoff)) {
+        return const ProfileCoverageEvidence.readFailed();
+      }
+      completed.add(receipt.promptId);
+    }
+    return ProfileCoverageEvidence.count(completed.length, total: current.length);
+  });
 
   Future<ProfileCoverageEvidence> readWriting() => _safe(() async {
         final receipts = await WritingOriginalCompletionRepository(lease: lease)
