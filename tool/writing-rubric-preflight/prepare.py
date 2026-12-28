@@ -17,6 +17,8 @@ SHA256 = re.compile(r"[a-f0-9]{64}")
 SHA = re.compile(r"[a-f0-9]{40}")
 # ECMAScript whitespace, matching the Deno handler's split(/\s+/u).
 WHITE = r"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+# Match the audited Dart/Deno practice preflight, not the wire word_count.
+PRACTICE_LETTER = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿĀ-žẠ-ỹ]")
 
 
 def fail():
@@ -52,6 +54,12 @@ def bounded(value, size):
 
 def word_count(text):
     return len(re.split(WHITE + r"+", text)) if text else 0
+
+
+def practice_word_count(text):
+    """Count only whitespace-delimited tokens containing a supported letter."""
+    return sum(PRACTICE_LETTER.search(token) is not None
+               for token in re.split(WHITE + r"+", text)) if text else 0
 
 
 def unique_pairs(pairs):
@@ -126,6 +134,7 @@ def prepare(batch, catalog, revision, as_of, account_remaining=None,
         ids.add(row["case_id"])
         essay = canonical(row["essay"])
         count = word_count(essay)
+        practice_count = practice_word_count(essay)
         essay_hash = hash_text(essay)
         prompt_hash = hash_text(row["prompt_text"])
         wire = {"operation": "writing_rubric_v1", "consent": "writing_essay_to_provider_v1",
@@ -141,7 +150,7 @@ def prepare(batch, catalog, revision, as_of, account_remaining=None,
             state = "prompt_unavailable"
         elif units(essay) > 16000 or request_bytes > 65536:
             state = "oversize"
-        elif count < minimum:
+        elif practice_count < minimum:
             state = "short"
         else:
             state = "eligible"
@@ -151,7 +160,8 @@ def prepare(batch, catalog, revision, as_of, account_remaining=None,
             eligible_digests.add(key)
         rows.append({"case_id": row["case_id"], "prompt_id": row["prompt_id"],
                      "prompt_sha256": prompt_hash, "essay_sha256": essay_hash,
-                     "normalized_word_count": count, "estimated_request_bytes": request_bytes, "minimum": minimum,
+                     "normalized_word_count": count, "practice_word_count": practice_count,
+                     "estimated_request_bytes": request_bytes, "minimum": minimum,
                      "state": state, "expectation_matches": state == row["expected"]})
     match = all(row["expectation_matches"] for row in rows)
     eligible = [row["case_id"] for row in rows if row["state"] == "eligible"]

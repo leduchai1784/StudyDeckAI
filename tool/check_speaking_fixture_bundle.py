@@ -1,7 +1,8 @@
-"""Check built asset inventories, without reading archived content."""
+"""Check release asset inventories and retired Reading vocabulary sentinels."""
 import argparse
 import base64
 import json
+import re
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -25,7 +26,9 @@ RETIRED_AUDIO_PREFIXES = (
     'speaking_sd_starter_v1_',
 )
 RETIRED_PATH_PREFIX = 'assets/audio/listening_original/'
-AUDIO_ROOT = Path(__file__).resolve().parent.parent / 'assets' / 'audio'
+ROOT = Path(__file__).resolve().parent.parent
+AUDIO_ROOT = ROOT / 'assets' / 'audio'
+RETIRED_READING_WORDS = ROOT / 'lib/features/skills/reading/data/reading_sample_words.dart'
 
 
 def _required_audio_names():
@@ -70,6 +73,32 @@ def check_manifest(data):
             raise ValueError(f'Missing active audio manifest entry: {name}')
 
 
+def _retired_reading_examples():
+    # Derive these four ASCII sentinels directly from the archived Dart source,
+    # so the gate detects newly bundled content without embedding its text in
+    # release. IDs remain allowed: they are required for old collision history.
+    text = RETIRED_READING_WORDS.read_text(encoding='utf-8')
+    examples = re.findall(r"example:\s*'([^'\\]+)'", text)
+    if len(examples) != 4 or len(set(examples)) != 4:
+        raise ValueError('Unexpected retired Reading vocabulary fixture shape')
+    return [example.encode('ascii') for example in examples]
+
+
+def check_retired_reading_vocabulary_web(root):
+    if not (root / 'main.dart.js').is_file():
+        raise ValueError('Missing compiled Web main.dart.js')
+    sentinels = _retired_reading_examples()
+    # Check all compiled script chunks, including any deferred split scripts.
+    # Report an index/path only, not archived lesson text.
+    for path in root.rglob('*.js'):
+        data = path.read_bytes()
+        for index, sentinel in enumerate(sentinels, start=1):
+            if sentinel in data:
+                raise ValueError(
+                    f'Retired Reading vocabulary text {index} bundled in '
+                    f'{path.relative_to(root)}')
+
+
 def check_web(root):
     assets = root / 'assets'
     check_names(path.relative_to(root).as_posix() for path in root.rglob('*') if path.is_file())
@@ -87,6 +116,7 @@ def check_web(root):
         raise ValueError('Missing Web asset manifest')
     for manifest in manifests:
         check_manifest(manifest)
+    check_retired_reading_vocabulary_web(root)
 
 
 def check_apk(path):
@@ -106,6 +136,8 @@ def main():
     else:
         check_apk(args.apk)
     print('PASS: retired lesson archives/audio absent; active assessment and source audio retained')
+    if args.web is not None:
+        print('PASS: retired Reading vocabulary text absent from compiled Web scripts')
 
 
 if __name__ == '__main__':

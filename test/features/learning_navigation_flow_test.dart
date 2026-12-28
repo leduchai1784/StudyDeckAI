@@ -1397,14 +1397,20 @@ void main() {
   test('SM2 historical reading sample is retained but never reopened', () async {
     final service = FlashcardProgressService();
     final lease = UserScope.instance.capture();
-    final sampleId = ReadingSampleWords.words.first.id;
-    await service.updateCardAnswerGlobal(sampleId, false, targetDeckId: 'A1');
-    final before = (await service.getCardStats('A1'))[sampleId]!.toJson();
+    final sampleIds = ReadingSampleWords.words.map((word) => word.id).toSet();
+    for (final id in sampleIds) {
+      await service.updateCardAnswerGlobal(id, false, targetDeckId: 'A1');
+    }
+    final before = await service.getCardStats('A1');
     await expectLater(smartReviewQueue(service, lease), throwsFormatException);
     await service.updateCardAnswerGlobal(1000, false, targetDeckId: 'A1');
     expect((await smartReviewQueue(service, lease)).single.id, 1000);
-    expect((await service.getCardStats('A1'))[sampleId]!.toJson(), before);
-    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+    final after = await service.getCardStats('A1');
+    for (final id in sampleIds) {
+      expect(after[id]!.toJson(), before[id]!.toJson());
+    }
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount,
+        sampleIds.length + 1);
   });
 
   test('SM2 revalidates Open on each entry and keeps the old due ID', () async {
@@ -1494,7 +1500,8 @@ void main() {
 
   for (final (source, id, titles) in [
     ('CEFR', 1000, ['private']),
-    ('sample', ReadingSampleWords.words.first.id, ['private']),
+    for (final word in ReadingSampleWords.words)
+      ('sample ${word.id}', word.id, ['private']),
     ('private', 99112233, ['first', 'second']),
   ]) {
     test('SM2 rejects private ID shared with $source and preserves stats', () async {
