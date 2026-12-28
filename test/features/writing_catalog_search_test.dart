@@ -1069,4 +1069,83 @@ void main() {
       }
     }
   }
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final staleConfirm in [false, true]) {
+        testWidgets(
+          'Original Task 1 review stays on editor after queued dialog action $width $dark confirm=$staleConfirm',
+          (tester) async {
+            UserScope.instance.selectForTesting(
+              'writing-review-dialog-$width-$dark-$staleConfirm',
+            );
+            await mountEntry(tester, width, dark, scale: 1.5);
+            final repo = WritingOriginalCompletionRepository(
+              lease: UserScope.instance.capture(),
+            );
+            await tester.enterText(find.byType(TextField), 'Community Centre');
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            final start = action('Luyện Task 1');
+            await tester.ensureVisible(start);
+            await tester.tap(start);
+            await tester.pumpAndSettle();
+            final field = find.byType(TextField);
+            final essay = List.filled(150, 'word').join(' ');
+            await tester.ensureVisible(field);
+            await tester.enterText(field, essay);
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            final submit = find.byKey(const ValueKey('writing-submit-essay'));
+            await tester.tap(submit);
+            await tester.pumpAndSettle();
+            expect(find.text('Xem lại bài viết'), findsOneWidget);
+            final edit = tester
+                .widget<TextButton>(find.widgetWithText(TextButton, 'Sửa bài'))
+                .onPressed!;
+            final stale = staleConfirm
+                ? tester
+                      .widget<FilledButton>(
+                        find.widgetWithText(
+                          FilledButton,
+                          'Xác nhận hoàn thành',
+                        ),
+                      )
+                      .onPressed!
+                : edit;
+            // Two already-queued actions from the same dialog paint: only first wins.
+            edit();
+            stale();
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(
+              find.byType(WritingPracticeScreen),
+              findsOneWidget,
+              reason: 'Sửa bài must not pop the editor',
+            );
+            expect(find.text('Xem lại bài viết'), findsNothing);
+            expect(tester.widget<TextField>(field).controller!.text, essay);
+            expect(await tester.runAsync(repo.read), isEmpty);
+            // A deliberate new review may still confirm once; no draft loss.
+            await tester.tap(submit);
+            await tester.pumpAndSettle();
+            final confirm = find.text('Xác nhận hoàn thành');
+            await tester.ensureVisible(confirm);
+            await tester.tap(confirm);
+            await tester.pumpAndSettle();
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              (await tester.runAsync(repo.read))!.single.promptId,
+              originalWritingTask1.id,
+            );
+            expect(tester.widget<TextField>(field).controller!.text, essay);
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox.shrink());
+          },
+        );
+      }
+    }
+  }
 }
