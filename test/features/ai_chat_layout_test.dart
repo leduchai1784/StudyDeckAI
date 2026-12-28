@@ -52,6 +52,110 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+
+  // Diagnostic: ordinary pointer events only, through GoRouter and the real
+  // suggestion bottom sheet. No retained callback or model calls.
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Suggestion sheet rapid gestures keep Tutor route at ${width}dp',
+        (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var calls = 0;
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (_, __) async {
+          calls++;
+          return const AiGatewayReply(200, {
+            'output': {'text': 'Unexpected diagnostic transport'}
+          });
+        },
+      );
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => context.push('/tutor'),
+                child: const Text('Open Tutor'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/tutor',
+          builder: (_, __) => AiTutorChatScreen(testGateway: gateway),
+        ),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Tutor'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(FractionallySizedBox);
+      final chip = find.descendant(
+        of: sheet,
+        matching: find.widgetWithText(ActionChip, 'Giải thích ngữ pháp'),
+      );
+      Future<void> openSheet() async {
+        await tester.tap(find.byTooltip('Gợi ý câu hỏi'));
+        await tester.pumpAndSettle();
+        expect(chip, findsOneWidget);
+        await tester.ensureVisible(chip);
+      }
+      void expectTutor() {
+        expect(find.byType(AiTutorChatScreen), findsOneWidget);
+        final tutorContext = tester.element(find.byType(AiTutorChatScreen));
+        expect(ModalRoute.of(tutorContext)?.isCurrent, isTrue);
+        expect(Navigator.of(tutorContext).canPop(), isTrue);
+        expect(tester.takeException(), isNull);
+        expect(calls, 0);
+      }
+      for (final gap in [0, 30, 100]) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await openSheet();
+        final point = tester.getCenter(chip);
+        await tester.tapAt(point);
+        // Second real pointer tap while the bottom sheet is exiting.
+        await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(point);
+        await tester.pumpAndSettle();
+        expectTutor();
+        expect(chip, findsNothing);
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          'Phân biệt Present Perfect và Past Simple giúp tôi.',
+        );
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await openSheet();
+      final point = tester.getCenter(chip);
+      // Dismiss by a real barrier tap, then tap the exiting sheet's former
+      // location. Do not invoke any retained callback.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+      expectTutor();
+      expect(chip, findsNothing);
+
+      // Tutor remains usable after the rapid/dismiss sequence.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await openSheet();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expectTutor();
+      expect(chip, findsNothing);
+    });
+  }
+
   const historyKey = 'studydeck_ai_tutor_chat_history_v1';
   final invalidRows = jsonEncode([
     {
