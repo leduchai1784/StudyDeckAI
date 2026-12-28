@@ -144,11 +144,13 @@ class ReadingReviewRecommendation {
   }
 
   Future<({ReadingFullExam exam, String viewFingerprint})> _check(
-      ReadingCatalogItem item, PracticeReviewDeadline deadline) async {
+      ReadingCatalogItem item, PracticeReviewDeadline deadline,
+      {Map<String, dynamic>? currentCapability}) async {
     _lease.validate(writing: true);
     final passages = await deadline.run(() => _catalog.loadTest(item));
     _lease.validate(writing: true);
-    final payload = await deadline.run(() => _readReady(item.id));
+    final payload = currentCapability ??
+        await deadline.run(() => _readReady(item.id));
     _lease.validate(writing: true);
     if (deadline.expired || !_publicDto(payload)) {
       throw const FormatException('Reading review unavailable');
@@ -186,6 +188,22 @@ class ReadingReviewRecommendation {
     return item;
   }
 
+  Future<Map<String, dynamic>> _starterCapability(
+      PracticeReviewDeadline deadline) async {
+    _lease.validate(writing: true);
+    final payload = await deadline.run(
+        () => _readReady(ReadingFullPracticeScore.testId));
+    _lease.validate(writing: true);
+    if (deadline.expired || !_publicDto(payload) ||
+        payload['kind'] != 'reading' ||
+        payload['resource_id'] != ReadingFullPracticeScore.testId ||
+        (payload['sections'] as List).length != 3 ||
+        (payload['questions'] as List).length != ReadingFullPracticeScore.total) {
+      throw const FormatException('Reading starter unavailable');
+    }
+    return payload;
+  }
+
   /// An exact currently scoreable public Reading starter, independent of any
   /// retained receipt. Read-only and scoped to the initiating owner; the same
   /// capability check is repeated at tap time. No duration, score or band
@@ -194,16 +212,23 @@ class ReadingReviewRecommendation {
     if (_lease.owner == null || !_lease.isCurrent) return null;
     final deadline = PracticeReviewDeadline(const Duration(seconds: 6));
     try {
+      // A preview catalog row alone conveys no scoring permission. First
+      // check the exact authenticated capability; a denied/invalid response
+      // must not cause any extra preview catalog reads.
+      final initialCapability = await _starterCapability(deadline);
       final item = await _target(deadline);
       if (item == null) return null;
-      final initial = await _check(item, deadline);
+      final initial = await _check(item, deadline,
+          currentCapability: initialCapability);
       _lease.validate(writing: true);
       if (deadline.expired) return null;
       final launch = ReadingReviewLaunch._(_lease, () async {
         final tap = PracticeReviewDeadline(tapMaxWait);
+        final capability = await _starterCapability(tap);
         final target = await _target(tap);
         if (target == null || target.title != item.title) return false;
-        final current = await _check(target, tap);
+        final current = await _check(target, tap,
+            currentCapability: capability);
         _lease.validate(writing: true);
         return !tap.expired &&
             current.viewFingerprint == initial.viewFingerprint;
