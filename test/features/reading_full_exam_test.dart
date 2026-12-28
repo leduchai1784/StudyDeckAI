@@ -620,7 +620,7 @@ void main() {
           await tester.tap(find.text('Sang câu hỏi'));
           await tester.pumpAndSettle();
 
-          final answer = find.byKey(const ValueKey('reading-full-answer-1-TRUE'));
+          final answer = find.byKey(const ValueKey('reading-full-answer-1-FALSE'));
           await tester.ensureVisible(answer);
           await tester.pumpAndSettle();
           await tester.tap(answer.hitTestable());
@@ -675,7 +675,7 @@ void main() {
             'submit_reading_full_exam',
             'get_reading_full_exam_review',
           ]);
-          expect(server.answers, {_id(1): 'TRUE'});
+          expect(server.answers, {_id(1): 'FALSE'});
           final receipts = await tester.runAsync(
               () => ReadingFullScoreRepository().readReceipts());
           expect(receipts, hasLength(1));
