@@ -423,6 +423,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final readingReview = launch is ReadingReviewLaunch ? launch : null;
     final listeningReview = launch is OriginalListeningReviewLaunch ? launch : null;
     final typedReadingReview = launch is OriginalReadingTypedReviewLaunch ? launch : null;
+    final dictationReview = launch is OriginalDictationReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
@@ -433,6 +434,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ? (_openingReadingReview ? 'Đang kiểm tra…' : 'Luyện lại đề')
                     : typedReadingReview != null
                         ? 'Luyện lại bài đọc'
+                    : dictationReview != null
+                        ? 'Chép chính tả lại'
                     : listeningReview != null
                         ? 'Luyện lại bài nghe'
                         : firstLesson != null
@@ -582,6 +585,23 @@ class _HomeFoundationState extends State<HomeFoundation> {
         if (context.mounted && lessonOwner.isCurrent) {
           await onActivityReturned?.call();
         }
+      } else if (firstLesson != null && dictationReview != null) {
+        if (!lessonOwner.isCurrent || !dictationReview.isCurrent ||
+            !identical(lessonOwner.scope, dictationReview.lease.scope) ||
+            lessonOwner.owner != dictationReview.lease.owner ||
+            lessonOwner.generation != dictationReview.lease.generation ||
+            firstLesson.id != dictationReview.exerciseId ||
+            firstLesson.route != '/dictation/studydeck-practice' ||
+            !identical(data.firstLesson, firstLesson) ||
+            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
+            data.personalChoiceRequired ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
+          return;
+        }
+        await context.push(firstLesson.route, extra: dictationReview);
+        if (context.mounted && lessonOwner.isCurrent) {
+          await onActivityReturned?.call();
+        }
       } else if (firstLesson != null && listeningReview != null) {
         // Retained CTA callbacks may outlive a newer Home recommendation or
         // newly due/resumable cards. Revalidate the displayed owner and state;
@@ -695,7 +715,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           : personalChoice
                               ? 'Tiếp tục một bộ thẻ cá nhân'
                               : firstLesson != null && data.warmup &&
-                                      readingReview == null && typedReadingReview == null
+                                      readingReview == null && typedReadingReview == null &&
+                                      dictationReview == null
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',

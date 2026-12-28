@@ -60,6 +60,7 @@ class RoadmapPreferencesService {
     'writing': 'Viết',
     'ielts': 'Từ vựng IELTS',
     'ipa': 'Luyện âm IPA',
+    'dictation': 'Chép chính tả',
   };
 
   // Home lives in a persistent IndexedStack. Notify after the account-scoped

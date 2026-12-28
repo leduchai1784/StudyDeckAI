@@ -10,7 +10,11 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/features/home/widgets/home_needs_review_card.dart';
+import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/features/skills/listening/data/dictation_original_practice.dart';
+import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_dictation_screen.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
@@ -153,6 +157,78 @@ void main() {
       await mountPlan(tester, 390, false);
       await tap(tester, find.text('Xem gợi ý hôm nay'));
       expect(find.textContaining('phút chép chính tả lại'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+
+
+  testWidgets('Existing exact Listening review remains ahead of explicitly selected Dictation',
+      (tester) async {
+    await RoadmapPreferencesService().save(minutes: 30, skills: {'listening', 'dictation'});
+    final now = DateTime.now().toUtc();
+    await DictationScoreRepository().record(result('weak', now));
+    const source = ListeningOriginalPractice.secondId;
+    final listening = ListeningOriginalReceipt.fromItems(
+      ListeningOriginalPractice.grade({'0:0':'deliberatelyincorrect'}, sourceId: source),
+      sourceId: source, now: () => now.subtract(const Duration(minutes: 4)),
+    );
+    expect(await listening.saveSubmission(UserScope.instance.capture()), isTrue);
+    await mountPlan(tester, 390, false);
+    await tap(tester, find.text('Xem gợi ý hôm nay'));
+    expect(find.textContaining('phút luyện nghe lại'), findsOneWidget);
+    expect(find.textContaining('phút chép chính tả lại'), findsNothing);
+  });
+
+  testWidgets('Due cards consuming the entire allowance precede Dictation', (tester) async {
+    await RoadmapPreferencesService().save(minutes: 5, skills: {'dictation'});
+    await DictationScoreRepository().record(
+      result('weak', DateTime.now().toUtc().subtract(const Duration(minutes: 4))));
+    await mountPlan(tester, 390, false, due: 1);
+    await tap(tester, find.text('Xem gợi ý hôm nay'));
+    expect(find.textContaining('thẻ đến hạn đã lưu'), findsWidgets);
+    expect(find.textContaining('phút chép chính tả lại'), findsNothing);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Home exact primary Dictation review opens, preserving warmup title at $width', (tester) async {
+      final repo = DictationScoreRepository();
+      await repo.record(result('weak', DateTime.now().toUtc().subtract(const Duration(minutes: 4))));
+      final service = OriginalDictationReviewRecommendation();
+      final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
+      final candidate = (await service.readCandidate(deadline, DateTime.now().toUtc()))!;
+      final suggestion = (await service.resolve(candidate, deadline))!;
+      final owner = UserScope.instance.capture();
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SingleChildScrollView(child: HomeFoundation(data: HomeSnapshot(
+            streak: 0, dueCount: 0, warmup: true, ownerLease: owner,
+            firstLesson: suggestion.lesson, entryCheckReason: suggestion.reason,
+            reviewRecommendation: suggestion, reviewState: HomeReviewState.available,
+            roadmap: const RoadmapDailyGoalSummary(
+              studyTime: DailyStudyTime(), completedLessons: 0, subtitle: '',
+              nextLessonId: '', nextLessonTitle: '', nextLessonRoute: '/learning',
+            ),
+          ))),
+        )),
+        exactRoute(),
+      ]);
+      addTearDown(router.dispose);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router,
+        theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+        builder: (_, child) => MediaQuery(
+          data: MediaQueryData.fromView(tester.view).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text(suggestion.lesson.title), findsOneWidget);
+      expect(find.text('Thử một bài khởi động'), findsNothing);
+      await tap(tester, find.text('Chép chính tả lại'));
+      expect(tester.widget<ListeningDictationScreen>(find.byType(ListeningDictationScreen)).exercise?.id, exercise.id);
       expect(tester.takeException(), isNull);
     });
   }
