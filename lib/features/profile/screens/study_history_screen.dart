@@ -8,15 +8,17 @@ import '../../../shared/widgets/learning_ui.dart';
 /// Read-only list of the same local activity-day evidence as the calendar.
 /// A day does not establish which lesson was completed or a score.
 class StudyHistoryScreen extends StatefulWidget {
-  const StudyHistoryScreen({super.key});
+  const StudyHistoryScreen({super.key, this.launchLease});
+
+  final UserLease? launchLease;
 
   @override
   State<StudyHistoryScreen> createState() => _StudyHistoryScreenState();
 }
 
 class _StudyHistoryScreenState extends State<StudyHistoryScreen> {
-  final _lease = UserScope.instance.capture();
-  final _activityDays = StudyActivityDaysService();
+  late final _lease = widget.launchLease ?? UserScope.instance.capture();
+  late final _activityDays = StudyActivityDaysService();
   List<String> _dates = const [];
   bool _loading = true, _error = false, _fetching = false;
   int _version = 0, _limit = 30;

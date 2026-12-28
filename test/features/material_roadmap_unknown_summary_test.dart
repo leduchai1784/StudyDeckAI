@@ -147,7 +147,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.textContaining('1/1 câu'), findsNothing);
         expect(find.text('Mở cặp âm'), findsNothing);
-        expect(find.text('Đăng nhập để truy cập dữ liệu của bạn.'), findsOneWidget);
+        // This retained nested route must show session expiry, not a
+        // generic guest/login prompt after adopting the changed owner.
+        expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

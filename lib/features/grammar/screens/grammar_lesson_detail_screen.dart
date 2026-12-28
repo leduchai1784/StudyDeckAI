@@ -18,6 +18,7 @@ import '../../../services/grammar_score_repository.dart';
 import '../../../services/grammar_nouns_assessment_service.dart';
 import '../../../services/grammar_remaining_assessment_service.dart';
 import '../../../services/grammar_timebox_service.dart';
+import '../../../services/grammar_recommendation_source.dart';
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
 import '../../../core/storage/user_scope.dart';
@@ -32,6 +33,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
   final String lessonId;
   final UserLease? launchLease;
   final int initialSubtopicIndex;
+  final String? initialSubtopicId;
   final String? resumeSubtopicId;
   final String? startSubtopicId;
   final int? sessionMinutes;
@@ -41,6 +43,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
     required this.lessonId,
     this.launchLease,
     this.initialSubtopicIndex = 0,
+    this.initialSubtopicId,
     this.resumeSubtopicId,
     this.startSubtopicId,
     this.sessionMinutes,
@@ -430,9 +433,36 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         // public release before opening the requested exercise section.
         GrammarLessonsRepository.instance.clearCache();
       }
-      final repoLesson = await GrammarLessonsRepository.instance
-          .getLessonById(widget.lessonId)
-          .timeout(const Duration(seconds: 20));
+      GrammarLessonModel? repoLesson;
+      int? recommendedIndex;
+      final recommendationId = widget.initialSubtopicId;
+      if (recommendationId != null) {
+        if (!CloudLearningCatalog.enabled ||
+            widget.startSubtopicId != null || widget.resumeSubtopicId != null) {
+          throw const FormatException('Invalid recommended Grammar section');
+        }
+        // The recommendation's old order and title are not an access grant.
+        // Resolve current visible source and stable ID before restoring data.
+        final rows = await CloudLearningCatalog().load('grammar')
+            .timeout(const Duration(seconds: 20));
+        if (!mounted || !_lease.isCurrent) return;
+        final target = resolveGrammarRecommendationTarget(
+            rows, widget.lessonId, recommendationId);
+        if (target == null) {
+          throw const FormatException('Recommended Grammar section unavailable');
+        }
+        final parsed = GrammarLessonModel.fromJson(target.lesson);
+        if (target.index >= parsed.subtopics.length ||
+            parsed.subtopics[target.index].id != recommendationId) {
+          throw const FormatException('Recommended Grammar section identity changed');
+        }
+        repoLesson = parsed;
+        recommendedIndex = target.index;
+      } else {
+        repoLesson = await GrammarLessonsRepository.instance
+            .getLessonById(widget.lessonId)
+            .timeout(const Duration(seconds: 20));
+      }
 
       if (mounted && _lease.isCurrent) {
         setState(() {
@@ -441,7 +471,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
           _exactState.clear();
           _exactChecking.clear();
           _lesson = repoLesson;
-          _activeSubtopicIndex = widget.initialSubtopicIndex
+          _activeSubtopicIndex = (recommendedIndex ?? widget.initialSubtopicIndex)
               .clamp(
                 0,
                 _effectiveSubtopics.isEmpty

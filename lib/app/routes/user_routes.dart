@@ -312,16 +312,22 @@ List<RouteBase> get userRoutes => [
                   .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/roadmap',
-          builder: (_, __) => const MaterialRoadmapScreen()),
+          builder: (_, state) => MaterialRoadmapScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/roadmap/:module',
           builder: (_, state) => MaterialRoadmapScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'),
               module: MaterialModule.values
                   .where((m) => m.name == state.pathParameters['module'])
                   .firstOrNull)),
       GoRoute(
           path: '/profile/roadmap/:module/:activityId',
           builder: (_, state) => MaterialRoadmapScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'),
               module: MaterialModule.values
                   .where((m) => m.name == state.pathParameters['module'])
                   .firstOrNull,
@@ -338,7 +344,9 @@ List<RouteBase> get userRoutes => [
                   .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/study-history',
-          builder: (_, __) => const StudyHistoryScreen()),
+          builder: (_, state) => StudyHistoryScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/history',
           builder: (_, state) => QuizHistoryScreen(
@@ -590,6 +598,7 @@ List<RouteBase> get userRoutes => [
               lessonId: lessonId,
               launchLease: extra.value<UserLease>('launchLease'),
               initialSubtopicIndex: initialSubtopicIndex,
+              initialSubtopicId: extra.text('initialSubtopicId'),
               resumeSubtopicId: extra.text('resumeSubtopicId'),
               startSubtopicId: extra.text('startSubtopicId'),
               sessionMinutes:

@@ -42,7 +42,10 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   lease.validate();
   int? dueCount;
   try {
-    dueCount = (await progress.getGlobalDueFlashcardsSummary(strict: true))
+    dueCount = (await progress.getGlobalDueFlashcardsSummary(
+      strict: true,
+      excludeRetiredSampleDeck: true,
+    ))
         .totalDueCount;
   } on UserScopeException {
     rethrow;
@@ -57,9 +60,11 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   lease.validate();
   // Match Home's resume policy: PERSONAL is resolved from its own current
   // membership, while SM2_REVIEW is a virtual queue, never a real deck.
-  // A legacy virtual checkpoint must not reserve a nonexistent Home action.
+  // Retired SAMPLE_LIBRARY progress remains historical, not a current Home
+  // action; the same due filter above preserves the archived stats.
   final regular = decks.values.any((deck) =>
-      !const {'PERSONAL', 'SM2_REVIEW'}.contains(deck.deckId.toUpperCase()) &&
+      !const {'PERSONAL', 'SM2_REVIEW', 'SAMPLE_LIBRARY'}
+          .contains(deck.deckId.toUpperCase()) &&
       deck.status == DeckStatus.inProgress);
   if (regular || personal.latest != null ||
       personal.needsSelection || (dueCount ?? 0) > 0) {
