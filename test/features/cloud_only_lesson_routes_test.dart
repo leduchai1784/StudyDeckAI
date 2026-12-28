@@ -12,6 +12,7 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/studydeck_speaking_starter_data.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
@@ -56,6 +57,18 @@ Map<String, dynamic> _translation(String sentence) => {
     {'vi': sentence, 'hint': 'study', 'answer': 'I study.'},
   ],
 };
+
+class _Clock {
+  DateTime now = DateTime(2026, 12, 28, 10);
+  int elapsed = 0;
+
+  Future<void> advance(WidgetTester tester, int seconds) async {
+    elapsed += seconds * 1000;
+    now = now.add(Duration(seconds: seconds));
+    await tester.pump(Duration(seconds: seconds));
+    await tester.pump();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -124,11 +137,15 @@ void main() {
 
   Future<(GoRouter, StudyTimeNavigatorObserver)> mount(
       WidgetTester tester, List<RouteBase> routes,
-      {double width = 390, bool dark = false}) async {
+      {double width = 390, bool dark = false, _Clock? clock}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 844);
     addTearDown(tester.view.reset);
     final observer = StudyTimeNavigatorObserver();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final time = clock ?? _Clock();
+    final ledger = StudyTimeLedger(now: () => time.now);
+    final meter = StudyTimeMeter(elapsedMilliseconds: () => time.elapsed, wallNow: () => time.now);
     final router = GoRouter(observers: [observer], routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Start fixture'))),
       ...routes,
@@ -144,7 +161,10 @@ void main() {
       theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
-        child: child!,
+        child: StudyTimeTracking(
+          active: observer.active, observer: observer,
+          ledger: ledger, meter: meter, child: child!,
+        ),
       ),
     ));
     await tester.pumpAndSettle();
@@ -202,13 +222,14 @@ void main() {
 
     testWidgets('writing and translation use canonical server payload $width',
         (tester) async {
-      final (router, _) = await mount(tester, [
+      final clock = _Clock();
+      final (router, observer) = await mount(tester, [
         production('/writing/practice'),
         production('/writing/translation/practice'),
         GoRoute(path: '/writing', builder: (_, __) => const Text('Writing catalog')),
         GoRoute(path: '/writing/translation', builder: (_, __) => const Text('Translation catalog')),
         GoRoute(path: '/writing/tests', builder: (_, __) => const Text('Writing tests')),
-      ], width: width, dark: dark);
+      ], width: width, dark: dark, clock: clock);
       final lease = UserScope.instance.capture();
       router.push('/writing/practice', extra: {
         'prompt': WritingPrompt.fromJson(_prompt('Untrusted old payload.')),
@@ -219,6 +240,8 @@ void main() {
           find.byType(WritingPracticeScreen));
       expect(writing.prompt.promptText, 'Cloud canonical prompt.');
       expect(writing.launchLease?.isCurrent, isTrue);
+      expect(observer.active.value, isTrue);
+      await clock.advance(tester, 5);
       router.pop();
       await tester.pumpAndSettle();
       router.push('/writing/translation/practice', extra: {
@@ -230,6 +253,13 @@ void main() {
           find.byType(WritingTranslationPracticeScreen));
       expect(translation.exercise.sentences.single.vi, 'Câu từ Supabase.');
       expect(translation.launchLease?.isCurrent, isTrue);
+      expect(observer.active.value, isTrue);
+      await clock.advance(tester, 5);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(observer.active.value, isFalse);
+      final ledger = StudyTimeLedger(now: () => clock.now);
+      expect((await tester.runAsync(() => ledger.today()))!.milliseconds, 10000);
       expect(requests, greaterThanOrEqualTo(4));
       expect(tester.takeException(), isNull);
     });

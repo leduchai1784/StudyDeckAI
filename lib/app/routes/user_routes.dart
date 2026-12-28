@@ -742,11 +742,17 @@ List<RouteBase> get userRoutes => [
             title: 'Luyện dịch câu',
             catalogRoute: '/writing/translation',
             load: () => repository.getExerciseById(requested.exerciseId),
-            open: (exercise) => WritingTranslationPracticeScreen(
-              exercise: exercise,
-              repository: repository,
-              launchLease: lease,
-              initialSentenceIndex: args.index('initialIndex'),
+            // Translation's valid screen has no dynamic phase of its own
+            // (only an inactive phase for invalid/empty material). Mark the
+            // route active here, after canonical content and owner validation.
+            open: (exercise) => StudyTimeRoutePhase(
+              active: lease.isCurrent && exercise.sentences.isNotEmpty,
+              child: WritingTranslationPracticeScreen(
+                exercise: exercise,
+                repository: repository,
+                launchLease: lease,
+                initialSentenceIndex: args.index('initialIndex'),
+              ),
             ),
           );
         },
@@ -776,7 +782,7 @@ class _CloudLessonEntryState<T> extends State<_CloudLessonEntry<T>> {
   late Future<T?> _lesson = _read();
 
   Future<T?> _read() => widget.lease.isCurrent
-      ? Future<T?>.sync(widget.load)
+      ? Future<T?>.sync(widget.load).timeout(const Duration(seconds: 20))
       : Future<T?>.value(null);
 
   Widget _panel(LearningStateKind kind, {VoidCallback? retry}) => LearningPage(
