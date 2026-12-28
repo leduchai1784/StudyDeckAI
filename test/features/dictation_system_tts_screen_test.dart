@@ -22,6 +22,7 @@ import 'package:studydeck_ai/services/listening_service.dart';
 const _exerciseId = 'current-dictation-source';
 const _answer = 'A current source sentence.';
 const _companionKey = 'dictation-system-tts-evidence:v1';
+final _clients = <SupabaseClient>[];
 
 class _FailCompanionOnce extends InMemorySharedPreferencesStore {
   _FailCompanionOnce() : super.empty();
@@ -98,11 +99,13 @@ class _Fixture {
         });
       }),
     );
+    _clients.add(client);
     ListeningService.overrideForTesting = ListeningService(client: client);
-    addTearDown(() async {
+    // Widget fake-async cleanup is synchronous; await SDK disposal from
+    // the outer real test tearDown after any blocked fixture is released.
+    addTearDown(() {
       if (!metadataRelease.isCompleted) metadataRelease.complete();
       ListeningService.overrideForTesting = null;
-      await client.dispose();
     });
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
@@ -205,7 +208,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('dictation-screen-source-owner');
   });
-  tearDown(() => UserScope.instance.selectForTesting(null));
+  tearDown(() async {
+    ListeningService.overrideForTesting = null;
+    UserScope.instance.selectForTesting(null);
+    for (final client in _clients) {
+      await client.dispose();
+    }
+    _clients.clear();
+  });
 
   test('current failure after completion revokes only uncommitted modality proof', () {
     final evidence = DictationPracticeEvidence();
