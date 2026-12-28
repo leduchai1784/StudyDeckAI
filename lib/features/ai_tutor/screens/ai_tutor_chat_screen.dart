@@ -98,12 +98,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final probe = ++_ragProbeId;
     setState(() {
       _ragLease = null;
-      _ragChecking = lease.owner != null;
+      _ragChecking = lease.owner != null && widget.ragAccessCheck != null;
     });
-    if (lease.owner == null) return;
+    // A legacy compile flag would expose the fixed original-note corpus.
+    // No production materials mode until a verified Supabase source exists.
+    final check = widget.ragAccessCheck;
+    if (lease.owner == null || check == null) return;
     var granted = false;
     try {
-      granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
+      granted = await check();
     } catch (_) {
       // A failed access probe is not permission to use the ordinary provider.
     }
@@ -472,7 +475,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               Divider(height: 1, color: AppColors.of(context).outlineVariant),
         ),
         actions: [
-          IconButton(
+          if (widget.localLookupLoader != null)
+            IconButton(
               tooltip: 'Tra cứu học liệu (không gọi AI)',
               onPressed: _openLocalLookup,
               icon: const Icon(Icons.library_books_outlined)),
@@ -687,7 +691,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     ),
                   ),
                 ),
-                if (!_ragAvailable && !_ragChecking && _hasOwner && !_isLoading)
+                if (widget.ragAccessCheck != null && !_ragAvailable &&
+                    !_ragChecking && _hasOwner && !_isLoading)
                   IconButton(
                     tooltip: 'Kiểm tra quyền',
                     onPressed: _refreshRagAccess,

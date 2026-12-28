@@ -9,9 +9,6 @@ import 'cloud_learning_catalog.dart';
 import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
-import 'original_reading_review_recommendation.dart';
-import 'original_reading_typed_review_recommendation.dart';
-import 'original_grammar_review_recommendation.dart';
 import 'original_dictation_review_recommendation.dart';
 import 'original_listening_review_recommendation.dart';
 import 'practice_review_deadline.dart';
@@ -79,17 +76,11 @@ class VocabularyReviewRecommendation {
       OriginalListeningReviewRecommendation? listening,
   }) async {
     if (_lease.owner == null || !_lease.isCurrent ||
-        (allowed.isEmpty && grammar == null && reading == null && dictation == null && listening == null)) {
+        (allowed.isEmpty && grammar == null && reading == null)) {
       return null;
     }
-    // A local original Reading review is considered only under the same
-    // Reading skill filter as its separate server-exact counterpart.
-    final originalReading = reading == null ? null :
-        OriginalReadingReviewRecommendation(scope: _lease.scope, now: _now);
-    final typedReading = reading == null ? null :
-        OriginalReadingTypedReviewRecommendation(scope: _lease.scope, now: _now);
-    final originalGrammar = grammar == null ? null :
-        OriginalGrammarReviewRecommendation(scope: _lease.scope, now: _now);
+    // Historical original practice receipts are retained, but their bundled
+    // lesson routes no longer form an eligible recommendation candidate.
     final now = _now().toUtc();
     final deadline = PracticeReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
     final candidates = <({
@@ -143,87 +134,6 @@ class VocabularyReviewRecommendation {
             timestamp: candidate.receivedAt,
             priority: VocabularyPracticeKind.values.length + 1,
             resolve: () => readingReview.resolve(candidate, deadline),
-          ));
-        }
-      } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
-      }
-    }
-    if (originalReading != null) {
-      try {
-        final candidate = await originalReading.readCandidate(deadline, now);
-        _lease.validate(writing: true);
-        if (deadline.expired) return null;
-        if (candidate != null) {
-          candidates.add((
-            timestamp: candidate.receivedAt,
-            priority: VocabularyPracticeKind.values.length + 2,
-            resolve: () => originalReading.resolve(candidate, deadline),
-          ));
-        }
-      } catch (_) {
-        // Corrupt, stale or unavailable original history is not a zero score.
-        if (!_lease.isCurrent || deadline.expired) return null;
-      }
-    }
-    if (typedReading != null) {
-      try {
-        final candidate = await typedReading.readCandidate(deadline, now);
-        _lease.validate(writing: true);
-        if (deadline.expired) return null;
-        if (candidate != null) {
-          candidates.add((
-            timestamp: candidate.receivedAt,
-            priority: VocabularyPracticeKind.values.length + 6,
-            resolve: () => typedReading.resolve(candidate, deadline),
-          ));
-        }
-      } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
-      }
-    }
-    if (originalGrammar != null) {
-      try {
-        final candidate = await originalGrammar.readCandidate(deadline, now);
-        _lease.validate(writing: true);
-        if (deadline.expired) return null;
-        if (candidate != null) {
-          candidates.add((
-            timestamp: candidate.receivedAt,
-            priority: VocabularyPracticeKind.values.length + 3,
-            resolve: () => originalGrammar.resolve(candidate, deadline),
-          ));
-        }
-      } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
-      }
-    }
-    if (dictation != null && dictation.owns(_lease)) {
-      try {
-        final candidate = await dictation.readCandidate(deadline, now);
-        _lease.validate(writing: true);
-        if (deadline.expired) return null;
-        if (candidate != null) {
-          candidates.add((
-            timestamp: candidate.completedAt,
-            priority: VocabularyPracticeKind.values.length + 4,
-            resolve: () => dictation.resolve(candidate, deadline),
-          ));
-        }
-      } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
-      }
-    }
-    if (listening != null && listening.owns(_lease)) {
-      try {
-        final candidate = await listening.readCandidate(deadline, now);
-        _lease.validate(writing: true);
-        if (deadline.expired) return null;
-        if (candidate != null) {
-          candidates.add((
-            timestamp: candidate.submittedAt,
-            priority: VocabularyPracticeKind.values.length + 5,
-            resolve: () => listening.resolve(candidate, deadline),
           ));
         }
       } catch (_) {

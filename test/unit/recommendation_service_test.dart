@@ -34,15 +34,39 @@ Map<String, Object?> grammar(String id, Object? minutes) => {
     };
 
 void main() {
-  test('explicit Reading starter opens a playable local StudyDeck practice without a Cloud preview', () async {
-    final result = await RecommendationService().suggest(
-      roadmapSkills: {'reading'},
-      studyMinutes: 5,
-    );
-    expect(result?.lesson.id, 'studydeck-reading-quick-v1');
-    expect(result?.lesson.route, '/reading/studydeck-practice');
-    expect(result?.lesson.title, contains('StudyDeck'));
-    expect(result?.reason, isNot(contains('5 phút')));
+  test('Reading and Listening have no bundled automatic starter', () async {
+    for (final skill in ['reading', 'listening']) {
+      final result = await RecommendationService().suggest(
+        roadmapSkills: {skill},
+        studyMinutes: 5,
+      );
+      expect(result, isNull);
+    }
+  });
+
+  test('retired lesson callbacks never override a current eligible catalog result', () async {
+    const removed = [
+      '/reading/studydeck-practice',
+      '/reading/studydeck-typed-practice',
+      '/listening/studydeck-practice',
+      '/grammar/studydeck-practice',
+      '/dictation/studydeck-practice',
+    ];
+    for (final route in removed) {
+      final stale = EntryCheckRecommendation(
+        FirstLessonSuggestion(id: 'old-source', title: 'Old source', route: route),
+        'Old receipt',
+      );
+      final service = RecommendationService(
+        recommender: EntryCheckRecommender(
+          firstLesson: FirstLessonService(load: (priority) async => reading),
+        ),
+        practiceReviewWithListening: (_, __, ___, ____, _____) async => stale,
+      );
+      final result = await service.suggest(roadmapSkills: {'reading'});
+      expect(result?.lesson, same(reading));
+      expect(isBundledPracticeRoute(route), isTrue);
+    }
   });
 
   _testIpaReviewEvidence();
