@@ -74,6 +74,15 @@ void main() {
         expect(_inside('Phân biệt âm IPA', 'Chưa đọc được dữ liệu'), findsOneWidget);
         expect(_inside('Ngữ pháp', '3/12 bài đã hoàn thành'), findsOneWidget);
         expect(_inside('Ngữ pháp', '25%'), findsOneWidget);
+        // Unknown tracks are visible but have no determinate progress value.
+        for (final label in ['CEFR', 'IELTS theo chủ đề', 'Listening',
+          'Reading', 'Speaking', 'Writing', 'Chép chính tả',
+          'Phân biệt âm IPA', 'Luyện dịch câu']) {
+          expect(find.byKey(ValueKey('learning-progress-track-$label')),
+              findsOneWidget);
+        }
+        expect(find.byKey(const ValueKey('learning-progress-track-Ngữ pháp')),
+            findsNothing);
         expect(find.byType(LinearProgressIndicator), findsOneWidget);
         expect(tester.widget<LinearProgressIndicator>(
             find.byType(LinearProgressIndicator)).value, 0.25);

@@ -127,12 +127,16 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
     if (!_authorized || _busy || _loading || _error) return;
     setState(() => _busy = true);
     try {
-      await context.push<bool>('/create-flashcard', extra: {
+      FocusScope.of(context).unfocus();
+      final saved = await context.push<bool>('/create-flashcard', extra: {
         'preselectedDeckId': widget.deckId,
         'personalLease': widget.lease,
         if (word != null) 'editWord': word,
       });
-      if (mounted && _authorized) await _load();
+      if (!mounted || !_authorized) return;
+      // A renamed or newly added word may no longer match the old query.
+      if (saved == true) _search.clear();
+      await _load();
     } finally {
       if (mounted && _authorized) setState(() => _busy = false);
     }
@@ -151,7 +155,7 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
       if (!mounted || !_authorized || ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      if (deck == null || words.isEmpty) {
+      if (deck == null || words.length < (quiz ? 2 : 1)) {
         await _load();
         _message('Bộ thẻ đã thay đổi. Hãy kiểm tra lại.');
         return;
@@ -203,6 +207,7 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
                   ],
                 )
               : AlertDialog(
+                  scrollable: true,
                   title: const Text('Bỏ từ khỏi bộ thẻ?'),
                   content: Text(
                     '"${word.title}" sẽ không còn trong bộ này. Từ đã lưu và kết quả học cũ vẫn được giữ trên thiết bị.',
@@ -492,6 +497,12 @@ class _PersonalDeckWordsScreenState extends State<PersonalDeckWordsScreen> {
                                 kind: LearningStateKind.empty,
                                 title: 'Chưa có từ trong bộ thẻ',
                                 message: 'Thêm từ đầu tiên để bắt đầu học.',
+                              ),
+                              const SizedBox(height: AppSpace.s12),
+                              FilledButton.icon(
+                                onPressed: _busy ? null : () => _openForm(),
+                                icon: const Icon(Icons.add),
+                                label: const Text('Thêm từ đầu tiên'),
                               ),
                             ],
                           ],
