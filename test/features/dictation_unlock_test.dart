@@ -411,6 +411,8 @@ void main() {
         expect(spoken, isEmpty);
         Future<void> tap(Finder target) async {
           await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          expect(target.hitTestable(), findsOneWidget);
           await tester.tap(target);
           await tester.pumpAndSettle();
         }

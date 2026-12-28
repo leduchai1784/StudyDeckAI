@@ -576,11 +576,19 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           : hasRecorded && !_ttsOverrides.contains(sentence)
               ? 'recording'
               : _selectedAccent;
+      // Three source choices plus the sheet header must remain reachable
+      // at 320dp and enlarged text. Keep natural height, cap the sheet and
+      // scroll its content rather than expanding the practice layout.
+      _unfocus();
       final next = await showModalBottomSheet<String>(
         context: context,
         showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .8),
         builder: (ctx) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpace.s16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
