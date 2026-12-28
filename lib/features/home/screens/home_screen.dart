@@ -22,19 +22,13 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
-import '../../../services/original_dictation_review_recommendation.dart';
-import '../../../services/original_grammar_review_recommendation.dart';
-import '../../../services/original_listening_review_recommendation.dart';
-import '../../../services/original_reading_typed_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../learning/vocabulary_topic_launch.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
-import '../widgets/home_situation_card.dart';
 import '../widgets/home_needs_review_card.dart';
-import '../widgets/home_daily_challenge_card.dart';
 import '../../release_pilot/screens/release_pilot_hub.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -240,19 +234,19 @@ class _HomeScreenState extends State<HomeScreen> {
       EntryCheckRecommendation? practiceCandidate;
       try {
         suggestion = await RecommendationService(
-          practiceReviewWithListening: (allowed, allowGrammar, allowReading, allowDictation, allowListening) async {
+          practiceReview: (allowed, allowGrammar, allowReading) async {
             final candidate = await VocabularyReviewRecommendation(decks: decks)
                 .suggest(
               allowed,
               grammar: allowGrammar ? GrammarReviewRecommendation() : null,
               reading: allowReading ? ReadingReviewRecommendation() : null,
-              dictation: allowDictation ? OriginalDictationReviewRecommendation() : null,
-              listening: allowListening ? OriginalListeningReviewRecommendation() : null,
             );
+            final cloudCandidate = isHomeCloudLesson(candidate?.lesson)
+                ? candidate : null;
             if (mounted && _lease.isCurrent && version == _version) {
-              practiceCandidate = candidate;
+              practiceCandidate = cloudCandidate;
             }
-            return candidate;
+            return cloudCandidate;
           },
         ).suggest(
           entryCheck: entryCheck,
@@ -273,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // deadline. Only publish the exact candidate the resolver accepted.
       // A null result can also mean timeout, drift or an unreadable history;
       // never turn it into a verified empty history.
+      if (!isHomeCloudLesson(suggestion?.lesson)) suggestion = null;
       final review = identical(suggestion, practiceCandidate)
           ? practiceCandidate
           : null;
@@ -417,15 +412,13 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final personalChoice =
         !hasContinuing && !hasReview && data.personalChoiceRequired;
     final firstLesson =
-        !hasContinuing && !hasReview && !personalChoice ? data.firstLesson : null;
+        !hasContinuing && !hasReview && !personalChoice &&
+                isHomeCloudLesson(data.firstLesson)
+            ? data.firstLesson : null;
     final launch = firstLesson?.extra;
     // Bind a displayed lesson to the same owner generation as its Home data.
     final lessonOwner = data.ownerLease ?? UserScope.instance.capture();
     final readingReview = launch is ReadingReviewLaunch ? launch : null;
-    final listeningReview = launch is OriginalListeningReviewLaunch ? launch : null;
-    final typedReadingReview = launch is OriginalReadingTypedReviewLaunch ? launch : null;
-    final dictationReview = launch is OriginalDictationReviewLaunch ? launch : null;
-    final grammarReview = launch is OriginalGrammarReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
@@ -434,15 +427,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                 ? 'Chọn bộ thẻ'
                 : readingReview != null
                     ? (_openingReadingReview ? 'Đang kiểm tra…' : 'Luyện lại đề')
-                    : typedReadingReview != null
-                        ? 'Luyện lại bài đọc'
-                    : grammarReview != null
-                        ? 'Luyện lại ngữ pháp'
-                    : dictationReview != null
-                        ? 'Chép chính tả lại'
-                    : listeningReview != null
-                        ? 'Luyện lại bài nghe'
-                        : firstLesson != null
+                    : firstLesson != null
                             ? 'Học bài này'
                             : 'Chọn bài';
     final showReviewShortcut = hasContinuing || !hasReview;
@@ -572,77 +557,6 @@ class _HomeFoundationState extends State<HomeFoundation> {
         await openPersonal();
       } else if (firstLesson != null && readingReview != null) {
         await openReadingReview(readingReview, firstLesson);
-      } else if (firstLesson != null && typedReadingReview != null) {
-        if (!lessonOwner.isCurrent || !typedReadingReview.isCurrent ||
-            !identical(lessonOwner.scope, typedReadingReview.lease.scope) ||
-            lessonOwner.owner != typedReadingReview.lease.owner ||
-            lessonOwner.generation != typedReadingReview.lease.generation ||
-            firstLesson.id != OriginalReadingTypedReviewLaunch.resourceId ||
-            firstLesson.route != '/reading/studydeck-typed-practice' ||
-            !identical(data.firstLesson, firstLesson) ||
-            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
-            data.personalChoiceRequired ||
-            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
-          return;
-        }
-        await context.push(firstLesson.route, extra: typedReadingReview);
-        if (context.mounted && lessonOwner.isCurrent) {
-          await onActivityReturned?.call();
-        }
-      } else if (firstLesson != null && grammarReview != null) {
-        if (!lessonOwner.isCurrent || !grammarReview.isCurrent ||
-            !identical(lessonOwner.scope, grammarReview.lease.scope) ||
-            lessonOwner.owner != grammarReview.lease.owner ||
-            lessonOwner.generation != grammarReview.lease.generation ||
-            firstLesson.id != grammarReview.sectionId ||
-            firstLesson.route != '/grammar/studydeck-practice' ||
-            !identical(data.firstLesson, firstLesson) ||
-            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
-            data.personalChoiceRequired ||
-            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
-          return;
-        }
-        await context.push(firstLesson.route, extra: grammarReview);
-        if (context.mounted && lessonOwner.isCurrent) {
-          await onActivityReturned?.call();
-        }
-      } else if (firstLesson != null && dictationReview != null) {
-        if (!lessonOwner.isCurrent || !dictationReview.isCurrent ||
-            !identical(lessonOwner.scope, dictationReview.lease.scope) ||
-            lessonOwner.owner != dictationReview.lease.owner ||
-            lessonOwner.generation != dictationReview.lease.generation ||
-            firstLesson.id != dictationReview.exerciseId ||
-            firstLesson.route != '/dictation/studydeck-practice' ||
-            !identical(data.firstLesson, firstLesson) ||
-            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
-            data.personalChoiceRequired ||
-            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
-          return;
-        }
-        await context.push(firstLesson.route, extra: dictationReview);
-        if (context.mounted && lessonOwner.isCurrent) {
-          await onActivityReturned?.call();
-        }
-      } else if (firstLesson != null && listeningReview != null) {
-        // Retained CTA callbacks may outlive a newer Home recommendation or
-        // newly due/resumable cards. Revalidate the displayed owner and state;
-        // the destination then rechecks the exact latest Listening receipt.
-        if (!lessonOwner.isCurrent || !listeningReview.isCurrent ||
-            !identical(lessonOwner.scope, listeningReview.lease.scope) ||
-            lessonOwner.owner != listeningReview.lease.owner ||
-            lessonOwner.generation != listeningReview.lease.generation ||
-            firstLesson.id != listeningReview.sourceId ||
-            firstLesson.route != '/listening/studydeck-practice' ||
-            !identical(data.firstLesson, firstLesson) ||
-            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
-            data.personalChoiceRequired ||
-            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
-          return;
-        }
-        await context.push(firstLesson.route, extra: listeningReview);
-        if (context.mounted && lessonOwner.isCurrent) {
-          await onActivityReturned?.call();
-        }
       } else if (firstLesson != null) {
         if (!lessonOwner.isCurrent ||
             !identical(data.firstLesson, firstLesson)) {
@@ -662,6 +576,12 @@ class _HomeFoundationState extends State<HomeFoundation> {
           await onActivityReturned?.call();
         }
       } else {
+        // A retained fallback action cannot override a newly due/resumable
+        // item, or a newer published recommendation on the same Home.
+        if (data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
+            data.personalChoiceRequired || isHomeCloudLesson(data.firstLesson)) {
+          return;
+        }
         context.go('/learning');
       }
     }
@@ -736,8 +656,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           : personalChoice
                               ? 'Tiếp tục một bộ thẻ cá nhân'
                               : firstLesson != null && data.warmup &&
-                                      readingReview == null && typedReadingReview == null &&
-                                      dictationReview == null && grammarReview == null
+                                      readingReview == null
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',
@@ -753,10 +672,9 @@ class _HomeFoundationState extends State<HomeFoundation> {
                               ? 'Chọn đúng bộ thẻ để tiếp tục.'
                               : data.suggestionLoading
                                   ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
-                                  : data.entryCheckReason ??
-                                  (firstLesson != null
-                                      ? 'Bắt đầu với một bài học trong thư viện.'
-                                      : 'Khám phá học liệu và chọn nội dung bạn muốn học.'),
+                                  : firstLesson != null
+                                      ? data.entryCheckReason ?? 'Bắt đầu với một bài học trong thư viện.'
+                                      : 'Khám phá học liệu và chọn nội dung bạn muốn học.',
                   style: type.bodyMedium!.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -858,8 +776,6 @@ class _HomeFoundationState extends State<HomeFoundation> {
           ),
         ),
         const SizedBox(height: AppSpace.s16),
-        HomeSituationCard(onOpen: _runActivity),
-        const SizedBox(height: AppSpace.s16),
         HomeNeedsReviewCard(
           state: data.reviewState,
           ownerLease: data.ownerLease,
@@ -867,11 +783,6 @@ class _HomeFoundationState extends State<HomeFoundation> {
           primaryLesson: firstLesson,
           onOpen: _runActivity,
           onReturned: onActivityReturned,
-        ),
-        const SizedBox(height: AppSpace.s16),
-        HomeDailyChallengeCard(
-          ownerLease: lessonOwner,
-          onOpen: _runActivity,
         ),
       ],
     );
