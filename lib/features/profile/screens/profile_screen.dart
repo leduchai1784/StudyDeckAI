@@ -805,7 +805,9 @@ class ProfileFoundation extends StatelessWidget {
             calendar: calendar,
             onOpenHistory: onStudyHistory == null ? null : () {
               if (openHistoryRequested || lease?.isCurrent == false ||
-                  ModalRoute.of(sheetContext)?.isCurrent != true) return;
+                  ModalRoute.of(sheetContext)?.isCurrent != true) {
+                return;
+              }
               openHistoryRequested = true;
               Navigator.of(sheetContext).pop(true);
             },

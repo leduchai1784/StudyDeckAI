@@ -251,7 +251,6 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
             ],
           ),
           if (_bySkill) ...[
-            const LearningSection('Điểm luyện tập theo kỹ năng'),
             SkillEvidencePanel(history: _quizzes, historyUnavailable: _quizUnavailable),
           ] else ...[
           if (_entries.isNotEmpty)
