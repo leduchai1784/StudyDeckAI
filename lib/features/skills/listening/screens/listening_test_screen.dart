@@ -101,7 +101,9 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
     });
     _tts.setErrorHandler((_) {
       if (_disposed || _failed.isClosed ||
-          (_checkedDispatch && !_issued)) return;
+          (_checkedDispatch && !_issued)) {
+        return;
+      }
       if (_checkedDispatch) _retireDispatch();
       _failed.add(null);
     });
