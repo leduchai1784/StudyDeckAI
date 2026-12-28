@@ -10,6 +10,7 @@ import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
 import 'original_reading_review_recommendation.dart';
+import 'original_reading_typed_review_recommendation.dart';
 import 'original_grammar_review_recommendation.dart';
 import 'original_dictation_review_recommendation.dart';
 import 'original_listening_review_recommendation.dart';
@@ -85,6 +86,8 @@ class VocabularyReviewRecommendation {
     // Reading skill filter as its separate server-exact counterpart.
     final originalReading = reading == null ? null :
         OriginalReadingReviewRecommendation(scope: _lease.scope, now: _now);
+    final typedReading = reading == null ? null :
+        OriginalReadingTypedReviewRecommendation(scope: _lease.scope, now: _now);
     final originalGrammar = grammar == null ? null :
         OriginalGrammarReviewRecommendation(scope: _lease.scope, now: _now);
     final now = _now().toUtc();
@@ -160,6 +163,22 @@ class VocabularyReviewRecommendation {
         }
       } catch (_) {
         // Corrupt, stale or unavailable original history is not a zero score.
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    if (typedReading != null) {
+      try {
+        final candidate = await typedReading.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.receivedAt,
+            priority: VocabularyPracticeKind.values.length + 6,
+            resolve: () => typedReading.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
         if (!_lease.isCurrent || deadline.expired) return null;
       }
     }
