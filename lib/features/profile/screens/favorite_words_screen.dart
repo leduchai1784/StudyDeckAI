@@ -9,7 +9,9 @@ import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
 class FavoriteWordsScreen extends StatefulWidget {
-  const FavoriteWordsScreen({super.key, this.loadCatalog, this.catalogFactory});
+  const FavoriteWordsScreen({super.key, this.loadCatalog, this.catalogFactory,
+    this.launchLease});
+  final UserLease? launchLease;
   final Future<List<Map<String, dynamic>>> Function()? loadCatalog;
   final CloudLearningCatalog Function()? catalogFactory;
   @override
@@ -17,8 +19,8 @@ class FavoriteWordsScreen extends StatefulWidget {
 }
 
 class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
-  final _lease = UserScope.instance.capture();
-  final _progress = FlashcardProgressService();
+  late final _lease = widget.launchLease ?? UserScope.instance.capture();
+  late final _progress = FlashcardProgressService();
   final _saving = <int>{};
   List<FavoriteWordMatch> _words = const [];
   Set<int> _ids = {};
@@ -329,7 +331,10 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
           ? _load
           : null,
       children: [
-        if (!_authorized)
+        if (widget.launchLease != null && !_lease.isCurrent)
+          const LearningStatePanel(kind: LearningStateKind.error,
+              title: 'Phiên đăng nhập đã thay đổi')
+        else if (!_authorized)
           const LearningStatePanel(kind: LearningStateKind.unauthorized)
         else ...[
           if (!_loading && !_error) ...[
