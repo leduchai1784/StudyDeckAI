@@ -14,6 +14,7 @@ import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../app/theme.dart';
 import '../models/writing_model.dart';
 import '../data/writing_original_completion.dart';
+import '../data/writing_task2_completion.dart';
 import '../widgets/writing_original_chart.dart';
 import '../widgets/writing_original_local_review.dart';
 import '../../../ai_tutor/services/gemini_ai_tutor_service.dart';
@@ -78,6 +79,17 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   bool _isEvaluating = false;
   bool _reviewingLocally = false;
   bool _originalCompletionConfirmed = false;
+  late final _task2Completion = WritingTask2CompletionRepository(lease: _lease);
+  String? _task2Fingerprint;
+  bool _task2StatusKnown = false;
+  bool _task2CompletionConfirmed = false;
+  int _task2LoadRequest = 0;
+  int get _task2PracticeWords =>
+      countCloudTask2PracticeWords(_textController.text);
+  bool get _canConfirmCloudTask2 => _task2Fingerprint != null &&
+      _task2StatusKnown && !_task2CompletionConfirmed &&
+      _lease.isCurrent && _lease.owner != null &&
+      _task2PracticeWords >= widget.prompt.minWords;
   late final bool _isCurrentOriginal =
       isCurrentOriginalWritingPrompt(widget.prompt);
   bool get _canConfirmOriginal => _isCurrentOriginal && _lease.isCurrent &&
@@ -106,6 +118,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     }
     unawaited(_checkRubricAccess());
     unawaited(_loadOriginalCompletion());
+    unawaited(_loadTask2Completion());
   }
 
   Future<void> _checkRubricAccess() async {
@@ -116,6 +129,51 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       if (mounted && _lease.isCurrent) setState(() => _rubricGranted = allowed);
     } catch (_) {
       // No pilot access is the safe fallback.
+    }
+  }
+
+  Future<void> _loadTask2Completion() async {
+    if (!_isTask2 || !_lease.isCurrent) return;
+    final request = ++_task2LoadRequest;
+    String? fingerprint;
+    try {
+      fingerprint = await _task2Completion.verifiedFingerprint(widget.prompt);
+      final receipts = fingerprint == null || _lease.owner == null
+          ? const <WritingTask2CompletionReceipt>[]
+          : await _task2Completion.read();
+      if (!mounted || !_lease.isCurrent || request != _task2LoadRequest) return;
+      setState(() {
+        _task2Fingerprint = fingerprint;
+        _task2StatusKnown = fingerprint != null;
+        _task2CompletionConfirmed = receipts.any((receipt) =>
+            receipt.promptId == widget.prompt.id &&
+            receipt.contentFingerprint == fingerprint);
+      });
+    } catch (_) {
+      if (!mounted || !_lease.isCurrent || request != _task2LoadRequest) return;
+      setState(() {
+        _task2Fingerprint = fingerprint;
+        _task2StatusKnown = false;
+        _task2CompletionConfirmed = false;
+      });
+    }
+  }
+
+  Future<void> _confirmCloudTask2Completion(String essay) async {
+    if (!_canConfirmCloudTask2 || _textController.text.trim() != essay) return;
+    try {
+      await _task2Completion.confirm(widget.prompt, essay: essay);
+      if (!mounted || !_lease.isCurrent) return;
+      _task2LoadRequest++;
+      setState(() => _task2CompletionConfirmed = true);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Đã lưu xác nhận hoàn thành trên thiết bị này. '
+              'Không chấm điểm.')));
+    } catch (_) {
+      if (!mounted || !_lease.isCurrent) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa lưu được xác nhận hoàn thành. '
+              'Bản nháp vẫn còn; mở Nộp bài để thử lại.')));
     }
   }
 
@@ -174,6 +232,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     setState(() {
       _wordCount = 0;
       _originalCompletionConfirmed = false;
+      _task2LoadRequest++;
+      _task2Fingerprint = null;
+      _task2StatusKnown = false;
+      _task2CompletionConfirmed = false;
       _evaluationResult = null;
       _rubricError = null;
       _rubricGranted = false;
@@ -745,6 +807,13 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _isTimerRunning = false;
     });
     try {
+      // Re-read the eligible source and status before offering confirmation.
+      // Failed catalogue / storage reads must not masquerade as completed.
+      if (_isTask2) await _loadTask2Completion();
+      if (!mounted || !_lease.isCurrent) return;
+      final submittedEssay = _textController.text.trim();
+      final reviewedWords = _task2Fingerprint == null
+          ? _wordCount : _task2PracticeWords;
       // The dialog may still have two queued actions from one rendered frame.
       // Resolve this dialog once; a stale action must not pop the editor.
       var responded = false;
@@ -771,11 +840,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$_wordCount từ · Mục tiêu ${widget.prompt.minWords} từ'),
+                        Text('$reviewedWords từ · Mục tiêu ${widget.prompt.minWords} từ'),
                         const SizedBox(height: 4),
-                        Text(_wordCount >= widget.prompt.minWords
+                        Text(reviewedWords >= widget.prompt.minWords
                             ? 'Đạt mục tiêu số từ'
-                            : 'Còn ${widget.prompt.minWords - _wordCount} từ để đạt mục tiêu'),
+                            : 'Còn ${widget.prompt.minWords - reviewedWords} từ để đạt mục tiêu'),
                         const SizedBox(height: 12),
                         Text(_evaluationResult == null
                             ? 'Chưa có chấm điểm hay nhận xét AI.'
@@ -800,6 +869,18 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                                       ? 'Đạt mục tiêu số từ để xác nhận hoàn thành.'
                                       : 'Xác nhận sẽ lưu tiến độ trên thiết bị này, không lưu bài viết hoặc điểm.'),
                         ],
+                        if (_task2Fingerprint != null) ...[
+                          const SizedBox(height: 12),
+                          Text(!_task2StatusKnown
+                              ? 'Chưa đọc được tiến độ trên thiết bị. Mở Nộp bài để thử lại.'
+                              : _task2CompletionConfirmed
+                                  ? 'Đề này đã có xác nhận hoàn thành trên thiết bị này. Bản nháp hiện tại không được chấm điểm.'
+                                  : _lease.owner == null
+                                      ? 'Đăng nhập để lưu xác nhận hoàn thành.'
+                                      : reviewedWords < widget.prompt.minWords
+                                          ? 'Đạt mục tiêu số từ để xác nhận hoàn thành.'
+                                          : 'Xác nhận sẽ lưu tiến độ trên thiết bị này, không lưu bài viết hoặc điểm.'),
+                        ],
                         const Divider(height: 24),
                         SelectableText(_textController.text.trim()),
                       ],
@@ -810,7 +891,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   onPressed: () => respond(ctx, null),
                   child: Text(current ? 'Sửa bài' : 'Đóng'),
                 ),
-                if (current && _canConfirmOriginal)
+                if (current && (_canConfirmOriginal || _canConfirmCloudTask2))
                   FilledButton(
                     onPressed: () => respond(ctx, true),
                     child: const Text('Xác nhận hoàn thành'),
@@ -821,7 +902,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         ),
       );
       if (confirmed == true && mounted && _lease.isCurrent) {
-        await _confirmOriginalCompletion();
+        if (_isCurrentOriginal) {
+          await _confirmOriginalCompletion();
+        } else {
+          await _confirmCloudTask2Completion(submittedEssay);
+        }
       }
     } finally {
       if (mounted) {

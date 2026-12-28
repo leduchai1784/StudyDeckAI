@@ -75,8 +75,10 @@ void main() {
           providerRequests++;
           return http.Response('{}', 503, request: request);
         }
-        if (offline) return http.Response('{"message":"offline"}', 503,
-            request: request, headers: {'content-type': 'application/json'});
+        if (offline) {
+          return http.Response('{"message":"offline"}', 503,
+              request: request, headers: {'content-type': 'application/json'});
+        }
         final payload = _prompt(sourceText);
         final Object body;
         if (request.url.path.endsWith('/courses')) {
