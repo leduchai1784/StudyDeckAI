@@ -86,9 +86,9 @@ class FavoriteWordsResolver {
         }
       }
     } else {
-      // A fresh catalog rechecks current release and review rows. Open and
-      // expansion sources participate only in ambiguity detection, as before
-      // this screen may not activate study from their raw index.
+      // All current namespaces participate in collision detection. A raw
+      // index never permits study: hydrate each uniquely wanted source and
+      // recheck its current review rows and exact topic identity below.
       final catalog = catalogFactory?.call() ?? CloudLearningCatalog();
       final collections = [
         VocabularyCollection.cefr,
@@ -111,14 +111,11 @@ class FavoriteWordsResolver {
           for (final row in (topic['words'] as List).cast<Map<String, dynamic>>()) {
             final id = row['id'] as int;
             if (!unique(id)) continue;
-            if (collection == VocabularyCollection.cefr ||
-                collection == VocabularyCollection.ieltsLegacy) {
-              topics[id] = (
-                collection: collection,
-                offset: offset,
-                externalId: externalId,
-              );
-            }
+            topics[id] = (
+              collection: collection,
+              offset: offset,
+              externalId: externalId,
+            );
           }
         }
       }
