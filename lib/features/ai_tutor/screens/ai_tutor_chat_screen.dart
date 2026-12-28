@@ -65,6 +65,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   int _requestId = 0;
   bool _localLookupOpening = false;
+  bool _suggestionsSheetOpen = false;
   GeminiAiTutorService? _sendingService;
   ChatMessageModel? _pendingMessage;
   bool get _isLoading => _sendingService != null;
@@ -763,28 +764,63 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     );
   }
 
-  void _showSuggestions() {
-    if (!_canCompose || _historyLoading || _historyLoadFailed || _isLoading) {
+  Future<void> _showSuggestions() async {
+    if (_suggestionsSheetOpen ||
+        !_canCompose ||
+        _historyLoading ||
+        _historyLoadFailed ||
+        _isLoading) {
       return;
     }
     _focusNode.unfocus();
     final lease = _draftLease;
     final materials = _selectedMode == 'studydeck_materials';
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => FractionallySizedBox(
-        heightFactor: .8,
-        child: _buildEmptyState(
-            fromSheet: true, sheetLease: lease, sheetMaterials: materials),
-      ),
-    );
+    ModalRoute<void>? route;
+    var closing = false;
+    bool closeSheet() {
+      final current = route;
+      // Only this still-current sheet can be dismissed, once.
+      if (closing ||
+          current == null ||
+          !current.isCurrent ||
+          current.navigator == null) {
+        return false;
+      }
+      closing = true;
+      current.navigator!.pop();
+      return true;
+    }
+
+    setState(() => _suggestionsSheetOpen = true);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (sheetContext) {
+          route = ModalRoute.of<void>(sheetContext);
+          return FractionallySizedBox(
+            heightFactor: .8,
+            child: _buildEmptyState(
+              closeSheet: closeSheet,
+              sheetLease: lease,
+              sheetMaterials: materials,
+            ),
+          );
+        },
+      );
+      // The pop future resolves at the start of the exit animation. Keep
+      // parent suggestion taps blocked until the overlay is actually gone.
+      final dismissed = route;
+      if (dismissed != null) await dismissed.completed;
+    } finally {
+      if (mounted) setState(() => _suggestionsSheetOpen = false);
+    }
   }
 
   Widget _buildEmptyState({
-    bool fromSheet = false,
+    bool Function()? closeSheet,
     UserLease? sheetLease,
     bool? sheetMaterials,
   }) {
@@ -792,6 +828,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final materials =
         sheetMaterials ?? (_selectedMode == 'studydeck_materials');
     bool canPick() =>
+        mounted &&
+        (closeSheet != null || !_suggestionsSheetOpen) &&
         lease.isCurrent &&
         lease.owner != null &&
         _canCompose &&
@@ -872,7 +910,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                           // A sheet opened for another account/provider may
                           // still have a live tap callback; never apply it.
                           final allowed = canPick();
-                          if (fromSheet) Navigator.of(context).pop();
+                          if (closeSheet != null && !closeSheet()) return;
                           if (!allowed) return;
                           _selectMode(
                               materials ? 'studydeck_materials' : prompt.$3,
@@ -1058,7 +1096,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     : 'Viết câu hỏi của bạn…',
                 prefixIcon: IconButton(
                   tooltip: 'Gợi ý câu hỏi',
-                  onPressed: ready && !_isLoading ? _showSuggestions : null,
+                  onPressed: ready && !_isLoading && !_suggestionsSheetOpen
+                      ? _showSuggestions
+                      : null,
                   icon: const Icon(Icons.lightbulb_outline_rounded),
                 ),
                 contentPadding: const EdgeInsets.all(AppSpace.s12),
