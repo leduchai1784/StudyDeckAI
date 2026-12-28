@@ -119,10 +119,16 @@ class WritingLiteralReview {
   static Set<int> _integerTokens(String essay) {
     final result = <int>{};
     final pattern = RegExp(r'\d+(?:[.,]\d+)*');
-    final wordChar = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ0-9]');
+    final wordChar = RegExp(r'[\p{L}\p{M}\p{N}\p{Pc}]', unicode: true);
     for (final token in pattern.allMatches(essay)) {
-      final before = token.start == 0 ? '' : essay[token.start - 1];
-      final after = token.end == essay.length ? '' : essay[token.end];
+      // Inspect full Unicode scalar values, not UTF-16 code units. A chart
+      // value embedded in a non-Latin word or identifier is not standalone.
+      final before = token.start == 0
+          ? ''
+          : String.fromCharCode(essay.substring(0, token.start).runes.last);
+      final after = token.end == essay.length
+          ? ''
+          : String.fromCharCode(essay.substring(token.end).runes.first);
       // Do not match digits inside identifiers, signed negatives, decimals,
       // or an unrelated grouped quantity. A leading currency symbol is OK.
       if (wordChar.hasMatch(before) ||
@@ -150,9 +156,10 @@ class WritingLiteralReview {
     bool caseSensitive = false,
   }) =>
       RegExp(
-        '(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])${RegExp.escape(phrase)}'
-        '(?=\$|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])',
+        r'(^|[^\p{L}\p{M}\p{N}\p{Pc}])' '${RegExp.escape(phrase)}'
+        r'(?=$|[^\p{L}\p{M}\p{N}\p{Pc}])',
         caseSensitive: caseSensitive,
+        unicode: true,
       ).hasMatch(essay);
 
   static Iterable<String> _unitMatches(String essay, String unit) sync* {
