@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 
 import '../core/storage/user_scoped_storage.dart';
+import '../core/storage/user_scope.dart';
 import '../features/skills/listening/models/dictation_model.dart';
 import '../features/skills/listening/models/dictation_practice_evidence.dart';
+import 'listening_service.dart';
 
 /// Identifies the exact ordered scoring content, not a server release or an
 /// audio recording. Only TTS text and explicitly public, unsigned Supabase
@@ -186,6 +188,92 @@ class DictationPracticeScore {
   }
 }
 
+/// A local, modality-specific companion to an already saved first-check
+/// score. It retains exact current text source and checked row identities,
+/// not a recording, acoustic result, band, source text or learner response.
+class DictationSystemTtsReceipt {
+  DictationSystemTtsReceipt._({
+    required this.attemptId,
+    required this.exerciseId,
+    required this.sourceFingerprint,
+    required List<int> checkedRowIds,
+    required this.totalCount,
+    required DateTime completedAt,
+  })  : checkedRowIds = List.unmodifiable(checkedRowIds),
+        completedAt = completedAt.toUtc() {
+    if (attemptId.isEmpty || attemptId != attemptId.trim() ||
+        exerciseId.isEmpty || exerciseId != exerciseId.trim() ||
+        !DictationPracticeScore._validFingerprint(sourceFingerprint) ||
+        checkedRowIds.isEmpty || checkedRowIds.length > totalCount ||
+        totalCount > 500 || checkedRowIds.toSet().length != checkedRowIds.length ||
+        checkedRowIds.any((id) => id < 1 || id > 9007199254740991)) {
+      throw const FormatException('Invalid Dictation system TTS companion');
+    }
+  }
+
+  final String attemptId, exerciseId, sourceFingerprint;
+  final List<int> checkedRowIds;
+  final int totalCount;
+  final DateTime completedAt;
+
+  bool matchesSource(DictationTextSnapshot snapshot) {
+    if (!snapshot.lease.isCurrent || snapshot.lease.owner == null ||
+        snapshot.exerciseId != exerciseId ||
+        snapshot.fingerprint != sourceFingerprint ||
+        snapshot.rowIds.length != totalCount) {
+      return false;
+    }
+    var previous = -1;
+    for (final id in checkedRowIds) {
+      final position = snapshot.rowIds.indexOf(id);
+      if (position <= previous) return false;
+      previous = position;
+    }
+    return true;
+  }
+
+  bool _matchesScore(DictationPracticeScore score) =>
+      attemptId == score.attemptId &&
+      exerciseId == score.exerciseId &&
+      checkedRowIds.length == score.checkedCount &&
+      totalCount == score.totalCount &&
+      completedAt == score.completedAt;
+
+  Map<String, Object> _toJson() => {
+        'origin': 'local_system_tts_first_check_v1',
+        'attemptId': attemptId,
+        'exerciseId': exerciseId,
+        'sourceFingerprint': sourceFingerprint,
+        'checkedRowIds': checkedRowIds,
+        'totalCount': totalCount,
+        'completedAt': completedAt.toIso8601String(),
+      };
+
+  factory DictationSystemTtsReceipt._fromJson(Object? raw) {
+    if (raw is! Map ||
+        raw.length != 7 ||
+        raw['origin'] != 'local_system_tts_first_check_v1' ||
+        raw['attemptId'] is! String ||
+        raw['exerciseId'] is! String ||
+        raw['sourceFingerprint'] is! String ||
+        raw['checkedRowIds'] is! List ||
+        (raw['checkedRowIds'] as List).any((id) => id is! int) ||
+        raw['totalCount'] is! int ||
+        raw['completedAt'] is! String ||
+        DateTime.tryParse(raw['completedAt'] as String) == null) {
+      throw const FormatException('Invalid Dictation system TTS companion');
+    }
+    return DictationSystemTtsReceipt._(
+      attemptId: raw['attemptId'] as String,
+      exerciseId: raw['exerciseId'] as String,
+      sourceFingerprint: raw['sourceFingerprint'] as String,
+      checkedRowIds: List<int>.from(raw['checkedRowIds'] as List),
+      totalCount: raw['totalCount'] as int,
+      completedAt: DateTime.parse(raw['completedAt'] as String),
+    );
+  }
+}
+
 /// Device-local bounded history, scoped to the account and lease generation.
 /// No listening test result, band, learner response text or audio is saved.
 class DictationScoreRepository {
@@ -194,6 +282,7 @@ class DictationScoreRepository {
 
   final UserScopedStorage _storage;
   static const key = 'dictation-first-check-score-receipts:v1';
+  static const systemTtsEvidenceKey = 'dictation-system-tts-evidence:v1';
   static const historyLimit = 20;
 
   Future<void> record(DictationPracticeScore score) {
@@ -232,6 +321,133 @@ class DictationScoreRepository {
       final prefs = await _storage.open();
       return List.unmodifiable(_decode(prefs.getString(key)));
     });
+  }
+
+  /// Optional companion, recorded only after the independent ordinary score
+  /// has been saved. The two preferences writes are intentionally not claimed
+  /// to be atomic: failure leaves V1 intact, and retry uses the identical ID.
+  /// Ineligible/mixed/legacy evidence returns false and never creates a row.
+  Future<bool> recordSystemTtsEvidence(
+      DictationPracticeScore score,
+      DictationExercise exercise,
+      DictationPracticeEvidence evidence,
+      DictationTextSnapshot snapshot) async {
+    final lease = _storage.lease;
+    lease.validate(writing: true);
+    snapshot.lease.validate(writing: true);
+    if (!identical(lease.scope, snapshot.lease.scope) ||
+        lease.owner != snapshot.lease.owner ||
+        lease.generation != snapshot.lease.generation) {
+      throw const UserScopeException();
+    }
+    final verified = evidence.verifiedSystemTtsFirstCheckIndices;
+    if (verified == null ||
+        !snapshot.matchesExercise(exercise) ||
+        exercise.id != score.exerciseId ||
+        score.totalCount != exercise.sentences.length ||
+        score.checkedCount != evidence.checkedCount ||
+        score.checkedCount != verified.length ||
+        verified.any((index) => index < 0 || index >= snapshot.rowIds.length) ||
+        score.exactCount != evidence.exactCount(exercise.sentences) ||
+        score.wordMatchRatio != evidence.average(exercise.sentences) ||
+        score.contentFingerprint != dictationExerciseFingerprint(exercise)) {
+      return false;
+    }
+    final indices = verified.toList()..sort();
+    final companion = DictationSystemTtsReceipt._(
+      attemptId: score.attemptId,
+      exerciseId: score.exerciseId,
+      sourceFingerprint: snapshot.fingerprint,
+      checkedRowIds: [for (final index in indices) snapshot.rowIds[index]],
+      totalCount: score.totalCount,
+      completedAt: score.completedAt,
+    );
+    return _storage.run(() async {
+      snapshot.lease.validate(writing: true);
+      final prefs = await _storage.open();
+      final scores = _decode(prefs.getString(key));
+      final retained = {for (final row in scores) row.attemptId: row};
+      final base = retained[score.attemptId];
+      if (base == null ||
+          jsonEncode(base.toJson()) != jsonEncode(score.toJson())) {
+        throw const FormatException('Original Dictation score not saved.');
+      }
+      final companions = _pairedSystemTts(
+          _decodeSystemTts(prefs.getString(systemTtsEvidenceKey)), retained);
+      final previous = companions.where((row) => row.attemptId == companion.attemptId);
+      if (previous.isNotEmpty) {
+        if (jsonEncode(previous.single._toJson()) != jsonEncode(companion._toJson())) {
+          throw const FormatException('Conflicting Dictation system TTS companion');
+        }
+        return true;
+      }
+      final byAttempt = {
+        for (final row in companions) row.attemptId: row,
+        companion.attemptId: companion,
+      };
+      // Keep the same bounded V1 retention/order. Old orphan companions are
+      // omitted only when writing a new valid companion, never alter V1.
+      final ordered = [
+        for (final row in scores)
+          if (byAttempt.containsKey(row.attemptId)) byAttempt[row.attemptId]!,
+      ];
+      snapshot.lease.validate(writing: true);
+      await prefs.setString(systemTtsEvidenceKey,
+          jsonEncode(ordered.map((row) => row._toJson()).toList()));
+      return true;
+    });
+  }
+
+  /// Local historical companion rows, paired to retained V1 scores only.
+  /// A caller must separately obtain a fresh source and matchesSource before
+  /// treating any row as exact current text evidence. No recommendation gate
+  /// or real-device/audio claim is provided here.
+  Future<List<DictationSystemTtsReceipt>> readSystemTtsHistory() async {
+    _storage.lease.validate();
+    if (_storage.lease.owner == null) return const [];
+    return _storage.run(() async {
+      final prefs = await _storage.open();
+      final scores = _decode(prefs.getString(key));
+      final retained = {for (final row in scores) row.attemptId: row};
+      return List.unmodifiable(_pairedSystemTts(
+          _decodeSystemTts(prefs.getString(systemTtsEvidenceKey)), retained));
+    });
+  }
+
+  static List<DictationSystemTtsReceipt> _decodeSystemTts(String? raw) {
+    if (raw == null) return [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List || decoded.length > historyLimit) {
+      throw const FormatException('Invalid Dictation system TTS history');
+    }
+    final seen = <String>{};
+    final rows = <DictationSystemTtsReceipt>[];
+    for (final item in decoded) {
+      final row = DictationSystemTtsReceipt._fromJson(item);
+      if (!seen.add(row.attemptId)) {
+        throw const FormatException('Duplicate Dictation system TTS companion');
+      }
+      rows.add(row);
+    }
+    return rows;
+  }
+
+  static List<DictationSystemTtsReceipt> _pairedSystemTts(
+      List<DictationSystemTtsReceipt> rows,
+      Map<String, DictationPracticeScore> retained) {
+    final byAttempt = <String, DictationSystemTtsReceipt>{};
+    for (final row in rows) {
+      final base = retained[row.attemptId];
+      if (base == null) continue; // An evicted V1 score cannot supply evidence.
+      if (!row._matchesScore(base)) {
+        throw const FormatException('Mismatched Dictation companion score');
+      }
+      byAttempt[row.attemptId] = row;
+    }
+    return [
+      for (final id in retained.keys)
+        if (byAttempt.containsKey(id)) byAttempt[id]!,
+    ];
   }
 
   static List<DictationPracticeScore> _decode(String? raw) {

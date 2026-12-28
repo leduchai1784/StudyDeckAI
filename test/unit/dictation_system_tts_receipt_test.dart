@@ -64,32 +64,26 @@ Future<DictationTextSnapshot> _snapshot({List<Map<String, Object?>>? rows,
 
 void _begin(DictationPracticeEvidence evidence, int index, int generation,
     {bool systemTts = true}) {
-  final dynamic api = evidence;
-  api.beginPlayback(index, generation, systemTts: systemTts);
+  evidence.beginPlayback(index, generation, systemTts: systemTts);
 }
 
 void _complete(DictationPracticeEvidence evidence, int index, int generation,
     {bool acknowledged = true}) {
-  final dynamic api = evidence;
-  api.confirmSystemTtsCompletion(index, generation,
+  evidence.confirmSystemTtsCompletion(index, generation,
       confirmedByPlugin: acknowledged);
 }
 
 bool _check(DictationPracticeEvidence evidence, int index, String answer,
     {bool selectedSystemTts = true}) {
-  final dynamic api = evidence;
-  return api.checked(index, answer, selectedSystemTts: selectedSystemTts) as bool;
+  return evidence.checked(index, answer, selectedSystemTts: selectedSystemTts);
 }
 
 void _cancel(DictationPracticeEvidence evidence, int generation) {
-  final dynamic api = evidence;
-  api.cancelPlayback(generation);
+  evidence.cancelPlayback(generation);
 }
 
-Object? _qualified(DictationPracticeEvidence evidence) {
-  final dynamic api = evidence;
-  return api.verifiedSystemTtsFirstCheckIndices;
-}
+Set<int>? _qualified(DictationPracticeEvidence evidence) =>
+    evidence.verifiedSystemTtsFirstCheckIndices;
 
 DictationPracticeEvidence _qualifiedEvidence() {
   final evidence = DictationPracticeEvidence();
@@ -104,16 +98,11 @@ DictationPracticeEvidence _qualifiedEvidence() {
 
 Future<bool> _record(DictationScoreRepository repo, DictationPracticeScore score,
     DictationExercise exercise, DictationPracticeEvidence evidence,
-    DictationTextSnapshot snapshot) async {
-  final dynamic api = repo;
-  return await api.recordSystemTtsEvidence(
-      score, exercise, evidence, snapshot) as bool;
-}
+    DictationTextSnapshot snapshot) =>
+    repo.recordSystemTtsEvidence(score, exercise, evidence, snapshot);
 
-Future<dynamic> _read(DictationScoreRepository repo) async {
-  final dynamic api = repo;
-  return api.readSystemTtsHistory();
-}
+Future<List<DictationSystemTtsReceipt>> _read(DictationScoreRepository repo) =>
+    repo.readSystemTtsHistory();
 
 class _FailCompanionOnce extends InMemorySharedPreferencesStore {
   _FailCompanionOnce() : super.empty();
