@@ -245,8 +245,11 @@ void main() {
                         history: const []))))));
     expect(find.text('280'), findsNothing);
     expect(find.textContaining('68%'), findsNothing);
-    expect(find.text('0'), findsNWidgets(5));
-    expect(find.textContaining('Trình độ thực tế:'), findsOneWidget);
+    expect(find.text('Mục tiêu học tập'), findsOneWidget);
+    expect(find.text('Band 6.5'), findsOneWidget);
+    expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
+    expect(find.text('Chuỗi ngày học'), findsNothing);
+    expect(find.text('Ngày hoạt động'), findsNothing);
   });
 
   testWidgets(
@@ -289,7 +292,7 @@ void main() {
                         completedDecks: 0,
                         history: const [],
                         studyDates: {key(10), key(12)}))))));
-    final stat = find.text('Ngày hoạt động');
+    final stat = find.byTooltip('Xem lịch học');
     await tester.ensureVisible(stat);
     await tester.pumpAndSettle();
     await tester.tap(stat);

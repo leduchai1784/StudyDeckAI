@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -205,6 +206,7 @@ void main() {
           });
         }
         await tester.pumpAndSettle();
+        await openProfileMore(tester);
         return router;
       }
 
