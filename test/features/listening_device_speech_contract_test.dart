@@ -231,10 +231,21 @@ void main() {
           await tester.pumpAndSettle();
           await _heard(tester,2);
           expect(find.text('Không phát được bản đọc máy.'),findsOneWidget);
+          // Unexpected native cancellation must become retryable, not
+          // leave an indefinitely playing or falsely completed transcript.
+          await _tap(tester,find.text('Thử lại'),up:true);
+          expect(fixture.speakCount,4);
+          await fixture.emit('speak.onStart');
+          await tester.pumpAndSettle();
+          await fixture.emit('speak.onCancel');
+          await tester.pumpAndSettle();
+          await _heard(tester,2);
+          expect(find.text('Không phát được bản đọc máy.'),findsOneWidget);
+
           // Even true start/end before a rejected dispatch ACK cannot count.
           fixture.dispatchHold=Completer<Object?>();
           await _tap(tester,find.text('Thử lại'),up:true);
-          expect(fixture.speakCount,4);
+          expect(fixture.speakCount,5);
           await fixture.emit('speak.onStart');
           await fixture.emit('speak.onComplete');
           await tester.pumpAndSettle();
@@ -246,7 +257,7 @@ void main() {
           expect(find.text('Không phát được bản đọc máy.'),findsOneWidget);
 
           await _tap(tester,find.text('Thử lại'),up:true);
-          expect(fixture.speakCount,5);
+          expect(fixture.speakCount,6);
           await fixture.emit('speak.onStart');
           await tester.pumpAndSettle();
           await fixture.emit('speak.onComplete');
@@ -256,7 +267,7 @@ void main() {
           await _tap(tester,find.byKey(const ValueKey('reference-part-3')),up:true);
           fixture.dispatchHold=Completer<Object?>();
           await _tap(tester,play,up:true);
-          expect(fixture.speakCount,6);
+          expect(fixture.speakCount,7);
           // A valid start/end while dispatch's result is still pending must
           // be buffered, then counted only after the supported result.
           await fixture.emit('speak.onStart');
