@@ -853,7 +853,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (kDebugMode && widget.archivedFixtureSizes.contains(6))
+          if (kDebugMode && widget.archivedFixtureSizes.contains(6)) ...[
           HubTile(
             key: const ValueKey('reading-original-entry'),
             icon: Icons.fact_check_outlined,
@@ -867,6 +867,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          ],
           Text('Đề thi Cambridge',
               style: Theme.of(context).textTheme.headlineSmall),
           if (_items.isNotEmpty)

@@ -105,9 +105,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   String _part1Description(List<SpeakingTopic> topics, bool basic) {
     final group =
         topics.where((t) => t.partNumber == 1 && t.isCompulsory == basic);
-    if (group.isEmpty) return basic ? 'Nhà ở, học tập' : 'Hỏi đáp ngắn';
+    if (group.isEmpty) return 'Chưa tải chủ đề';
     final questions = group.fold<int>(0, (sum, t) => sum + t.questions.length);
     return '${group.length} chủ đề · $questions câu';
+  }
+
+  String _part23Description(List<SpeakingTopic> topics) {
+    final count = topics.where((topic) => topic.partNumber == 2).length;
+    return count == 0 ? 'Chưa tải chủ đề' : '$count Cue Card';
   }
 
   Future<void> _openPart1(Widget screen) async {
@@ -208,7 +213,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               iconBgColor: AppColors.of(context).primaryContainer,
               iconColor: AppColors.of(context).onPrimaryContainer,
               title: 'Part 2–3 · Cue Card và thảo luận',
-              subtitle: 'Nói và thảo luận',
+              subtitle: _part23Description(topics),
               onTap: () {
                 Navigator.push(
                   context,

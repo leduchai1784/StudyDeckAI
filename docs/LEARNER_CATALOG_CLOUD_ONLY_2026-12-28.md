@@ -6,7 +6,7 @@ Production catalog routes use existing Supabase data only. Failure/empty is not 
 |---|---|---|
 | Reading | 6-question original, 40-question original, 15 typed original | ReadingCatalogService public Supabase catalog, existing server-gated assessment |
 | Listening | Two independent 40-question originals | ListeningService fetchTests/fetch parts, same verified source/audio gates |
-| Grammar | Separate local authored substitute for ungraded sections; sample cluster special-case blocked while Cloud enabled | CloudLearningCatalog namespace grammar; existing server-gated scoring |
+| Grammar | Separate local authored substitute for ungraded sections; sample cluster and all local asset fallback removed | CloudLearningCatalog namespace grammar; existing server-gated scoring |
 | Dictation | Three original five-sentence sets | ListeningService fetchDictationExercises; exact existing sentence and audio paths |
 | Speaking | Three-question starter, four-card mock Roulette, local Shadowing library | SpeakingService and SpeakingForecastRepository Part 1/2/3 |
 | Writing | Seven locally authored chart prompts | WritingCatalogRepository prompts, WritingTranslationRepository Cloud namespace |
@@ -17,4 +17,4 @@ Local historical receipts and existing personal card values are retained. Immuta
 
 Legacy Reading mock hub, WritingTranslationScreen mock list, and DictationArchiveRepository are archive/reference code, not current production catalog routes. Retire any shared deep-link path that could launch these; see coordinated routing changes.
 
-Cloud transport is not live-verified by this source regression. No replacement Cambridge answer keys, transcripts, provider, or source rights were invented. No learner records or remote rows are modified.
+Integration owner verified live Supabase metadata at 19:49 ICT: 9 catalog courses including CEFR 6, IELTS legacy 15/open 19, grammar 31, writing prompts 9, translation 51, speaking 112, expanded IELTS topic 19/CEFR 4; Reading 12 catalog tests (all categories), Listening 42 published, Dictation 220, IPA 43. These are source row counts, not validated playback, assessment or answer-key completeness. The source widget regression itself uses fixtures. No replacement Cambridge answer keys, transcripts, provider, or source rights were invented. No learner records or remote rows are modified.

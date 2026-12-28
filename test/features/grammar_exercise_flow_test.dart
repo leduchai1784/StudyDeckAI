@@ -2295,22 +2295,15 @@ void main() {
         const Size(390, 844),
         1,
       );
-      // Inject a synthetic keyed lesson only into this offline test.
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMessageHandler('flutter/assets', (message) async {
-        final asset = utf8.decode(
-          message!.buffer.asUint8List(
-            message.offsetInBytes,
-            message.lengthInBytes,
-          ),
-        );
-        if (asset != 'assets/data/grammar_sample_cluster.json') return null;
-        final bytes = utf8.encode(jsonEncode([basic]));
-        return ByteData.sublistView(bytes);
+      // Inject a synthetic keyed lesson into the repository fixture only.
+      GrammarLessonsRepository.fixtureLoaderForTesting = () async => [
+        {...basic, 'id': 'sample_a2_comparatives', 'slug': 'sample-a2-comparatives'},
+      ];
+      GrammarLessonsRepository.instance.clearCache();
+      addTearDown(() {
+        GrammarLessonsRepository.fixtureLoaderForTesting = null;
+        GrammarLessonsRepository.instance.clearCache();
       });
-      addTearDown(
-        () => messenger.setMockMessageHandler('flutter/assets', null),
-      );
       router.push(
         '/grammar/lesson',
         extra: {'lessonId': 'sample_a2_comparatives'},

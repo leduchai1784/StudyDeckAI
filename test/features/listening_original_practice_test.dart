@@ -163,7 +163,7 @@ void main() {
 
   testWidgets('original forty-question practice available directly from Listening',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], )));
+    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen(archivedFixtureIds: ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], )));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('listening-studydeck-original')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('listening-studydeck-original')));

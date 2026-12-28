@@ -37,7 +37,7 @@ void main() {
   useCatalogFixture(grammarLessons: [...groups, advanced]);
   // The production bundle intentionally excludes this source corpus. Both
   // modes test the same representative repository-supplied catalog; local
-  // mode injects it only into the test asset handler below.
+  // mode injects it explicitly into the test repository below.
   final visibleSource = [...groups, advanced];
   final firstId = groups.first['id'] as String;
   final advancedId = advanced['id'] as String;
@@ -89,20 +89,10 @@ void main() {
             .load();
       }
       if (!CloudLearningCatalog.enabled) {
-        final messenger = tester.binding.defaultBinaryMessenger;
-        const grammarAsset = 'assets/data/grammar_lessons.json';
-        rootBundle.evict(grammarAsset);
-        messenger.setMockMessageHandler('flutter/assets', (message) async {
-          final asset = utf8.decode(message!.buffer.asUint8List(
-            message.offsetInBytes,
-            message.lengthInBytes,
-          ));
-          if (asset != grammarAsset) return null;
-          return ByteData.sublistView(utf8.encode(jsonEncode(visibleSource)));
-        });
+        GrammarLessonsRepository.fixtureLoaderForTesting = () async => visibleSource;
         addTearDown(() {
-          messenger.setMockMessageHandler('flutter/assets', null);
-          rootBundle.evict(grammarAsset);
+          GrammarLessonsRepository.fixtureLoaderForTesting = null;
+          GrammarLessonsRepository.instance.clearCache();
         });
       }
       final loaded = await GrammarLessonsRepository.instance.getAllLessons();

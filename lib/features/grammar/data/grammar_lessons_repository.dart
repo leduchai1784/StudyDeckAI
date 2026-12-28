@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import '../models/grammar_lesson_model.dart';
 import '../../../services/cloud_learning_catalog.dart';
 
@@ -7,13 +8,21 @@ class GrammarLessonsRepository {
 
   List<GrammarLessonModel>? _cachedLessons;
 
+  /// Explicit repository fixture for historical widget regression tests.
+  /// Not an asset fallback; release builds always read Cloud.
+  @visibleForTesting
+  static Future<List<Map<String, dynamic>>> Function()? fixtureLoaderForTesting;
+
   /// Đọc danh mục bài học từ Supabase (có cache), không thay bằng bài mẫu.
   Future<List<GrammarLessonModel>> getAllLessons() async {
     if (_cachedLessons != null) {
       return _cachedLessons!;
     }
 
-    final rows = await CloudLearningCatalog.instance.load('grammar');
+    final fixture = kDebugMode ? fixtureLoaderForTesting : null;
+    final rows = fixture == null
+        ? await CloudLearningCatalog.instance.load('grammar')
+        : await fixture();
     return _cachedLessons = rows.map(GrammarLessonModel.fromJson).toList();
   }
 
