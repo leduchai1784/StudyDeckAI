@@ -558,6 +558,86 @@ void main() {
     }
   }
 
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Home holds challenge launch through summary and retry at $width',
+        (tester) async {
+      await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
+        deckId: 'A2',
+        totalCards: 3,
+        status: DeckStatus.inProgress,
+        lastStudiedIndex: 1,
+        lastStudiedAt: DateTime.now(),
+      ));
+      final router = await open(tester, '/');
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      final primary = tester.widget<HubAction>(
+        find.byWidgetPredicate((w) => w is HubAction && w.label == 'Học tiếp'),
+      );
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await settle(tester);
+      }
+
+      await tap(find.descendant(
+        of: find.byType(HomeDailyChallengeCard),
+        matching: find.text('Bắt đầu'),
+      ));
+      await tap(find.byKey(const ValueKey('reading-original-questions')));
+      for (var i = 0; i < 5; i++) {
+        await tap(find.text('Câu tiếp'));
+      }
+      await tap(find.text('Nộp bài'));
+      expect(find.text('Còn 6 câu bỏ trống.'), findsOneWidget);
+      await tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Nộp bài'),
+      ));
+      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      expect(find.text('Đúng 0/6 câu'), findsOneWidget);
+
+      // The challenge replaces its initial route with the summary. That
+      // replacement cannot release Home's shared guard for a stale callback.
+      primary.onPressed();
+      await settle(tester);
+      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+
+      final retry = find.text('Luyện lại');
+      await tester.scrollUntilVisible(
+        retry,
+        150,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('reading-original-summary')),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      await tap(retry);
+      expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
+      primary.onPressed();
+      await settle(tester);
+      expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+
+      Navigator.of(
+        tester.element(find.byType(ReadingOriginalPracticeScreen)),
+        rootNavigator: true,
+      ).pop();
+      await settle(tester);
+      expect(find.byType(HomeFoundation), findsOneWidget);
+      expect(router.canPop(), isFalse);
+      await tap(find.text('Học tiếp'));
+      expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      router.pop();
+      await settle(tester);
+      expect(find.byType(HomeFoundation), findsOneWidget);
+      expect(router.canPop(), isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+  }
+
   // Older builds could retain a progress/stats namespace named SM2_REVIEW.
   // That is a virtual queue, never a resumable learner deck or a canonical
   // source of due evidence. Read it without modifying or deleting the record.

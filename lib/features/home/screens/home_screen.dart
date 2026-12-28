@@ -869,7 +869,10 @@ class _HomeFoundationState extends State<HomeFoundation> {
           onReturned: onActivityReturned,
         ),
         const SizedBox(height: AppSpace.s16),
-        const HomeDailyChallengeCard(),
+        HomeDailyChallengeCard(
+          ownerLease: lessonOwner,
+          onOpen: _runActivity,
+        ),
       ],
     );
   }

@@ -15,11 +15,14 @@ class ReadingOriginalPracticeScreen extends StatefulWidget {
     this.returnLabel = 'Về danh sách Reading',
     this.ownerLease,
     this.extended = false,
+    this.onSessionClosed,
   });
 
   final String returnLabel;
   final UserLease? ownerLease;
   final bool extended;
+  /// Optional UI launch lifetime. Transferred across summary/retry, never a receipt.
+  final VoidCallback? onSessionClosed;
 
   @override
   State<ReadingOriginalPracticeScreen> createState() =>
@@ -35,6 +38,7 @@ class _ReadingOriginalPracticeScreenState
   int _question = 0;
   bool _questionsOpen = false;
   bool _submitting = false;
+  bool _sessionTransferred = false;
   final _viewOffsets = <String, double>{};
   var _scroll = ScrollController(keepScrollOffset: false);
   List<ReadingOriginalQuestion> get _items => widget.extended
@@ -49,6 +53,7 @@ class _ReadingOriginalPracticeScreenState
   @override
   void dispose() {
     _scroll.dispose();
+    if (!_sessionTransferred) widget.onSessionClosed?.call();
     super.dispose();
   }
 
@@ -124,6 +129,7 @@ class _ReadingOriginalPracticeScreenState
       final returnLabel = widget.returnLabel;
       final ownerLease = _lease;
       final extended = widget.extended;
+      final onSessionClosed = widget.onSessionClosed;
       final receipts = _receipts;
       ReadingOriginalReceipt? receipt;
       var saved = false;
@@ -153,9 +159,11 @@ class _ReadingOriginalPracticeScreenState
             receipt: receipt,
             receipts: receipts,
             saved: saved,
+            onSessionClosed: onSessionClosed,
           ),
         ),
       );
+      _sessionTransferred = true;
       openedSummary = true;
     } finally {
       if (!openedSummary && mounted && _lease.isCurrent) {
@@ -433,6 +441,7 @@ class _ReadingOriginalSummary extends StatefulWidget {
     this.receipt,
     this.receipts,
     required this.saved,
+    this.onSessionClosed,
   });
 
   final Map<int, int> answers;
@@ -441,6 +450,7 @@ class _ReadingOriginalSummary extends StatefulWidget {
   final bool extended, saved;
   final ReadingOriginalReceipt? receipt;
   final ReadingOriginalReceipts? receipts;
+  final VoidCallback? onSessionClosed;
 
   @override
   State<_ReadingOriginalSummary> createState() => _ReadingOriginalSummaryState();
@@ -453,6 +463,13 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
       ? ReadingOriginalExtended.questions : ReadingOriginalPractice.questions;
   late bool _saved = widget.saved;
   bool _saving = false;
+  bool _sessionTransferred = false;
+
+  @override
+  void dispose() {
+    if (!_sessionTransferred) widget.onSessionClosed?.call();
+    super.dispose();
+  }
 
   Future<void> _retrySave() async {
     if (_saving || _saved || !_current || widget.receipt == null) return;
@@ -526,16 +543,19 @@ class _ReadingOriginalSummaryState extends State<_ReadingOriginalSummary> {
   }
 
   void _retry() {
-    if (!_current) return;
+    if (!_current || _sessionTransferred) return;
+    final onSessionClosed = widget.onSessionClosed;
     Navigator.of(context).pushReplacement<void, void>(
       MaterialPageRoute(
         builder: (_) => ReadingOriginalPracticeScreen(
           returnLabel: widget.returnLabel,
           ownerLease: widget.ownerLease,
           extended: widget.extended,
+          onSessionClosed: onSessionClosed,
         ),
       ),
     );
+    _sessionTransferred = true;
   }
 
   Widget _buildSummary(BuildContext context) {
