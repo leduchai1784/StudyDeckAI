@@ -384,6 +384,18 @@ void main() {
         final past = find.byKey(const ValueKey('local-match-sd-grammar-past-continuous-01'));
         expect(past, findsOneWidget);
         expect(newCite, findsNothing);
+        await tester.ensureVisible(passive);
+        await tester.tap(passive);
+        await tester.pumpAndSettle();
+        expect(newCite.hitTestable(), findsOneWidget);
+        await tester.ensureVisible(otherMatches);
+        await tester.tap(otherMatches);
+        await tester.pumpAndSettle();
+        expect(find.text('Gợi ý chủ đề theo cụm từ.'), findsOneWidget);
+        expect(passive, findsOneWidget);
+        expect(past, findsOneWidget);
+        expect(tester.widget<TextField>(query).controller!.text,
+            'Why use BE + V3 or WAS/WERE + V-ing?');
         await tester.ensureVisible(query);
         await tester.enterText(query, 'Explain quantum entanglement.');
         await tester.pumpAndSettle();
@@ -465,6 +477,23 @@ void main() {
     expect(tester.widget<TextField>(query).controller!.text, isEmpty);
     expect(find.byKey(const ValueKey('local-source-sd-grammar-passive-01')), findsNothing);
     expect(find.text('Có nhiều học liệu liên quan.'), findsNothing);
+    await tester.ensureVisible(query);
+    await tester.enterText(query, 'Dùng many vs much');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(search);
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    final related = find.byKey(const ValueKey('local-match-sd-grammar-countable-01'));
+    expect(related, findsOneWidget);
+    final staleRelated = tester.widget<OutlinedButton>(related).onPressed!;
+    UserScope.instance.selectForTesting('third-local-account');
+    await tester.pumpAndSettle();
+    staleRelated();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(query).controller!.text, isEmpty);
+    expect(related, findsNothing);
+    expect(find.text('Gợi ý chủ đề theo cụm từ.'), findsNothing);
+    expect(find.byKey(const ValueKey('local-source-sd-grammar-countable-01')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
