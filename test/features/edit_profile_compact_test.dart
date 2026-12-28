@@ -450,8 +450,39 @@ void main() {
     }
   }
 
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Profile camera opens source chooser $width dark=$dark',
+          (tester) async {
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final picked = <ImageSource>[];
+        await showEditor(tester, fromProfile: true, dark: dark, scale: 1.5,
+            pickAvatar: (source) async {
+          picked.add(source);
+          return null;
+        });
+        expect(find.text('Đổi ảnh đại diện'), findsNothing);
+        expect(find.bySemanticsLabel('Đổi ảnh đại diện'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.camera_alt_outlined));
+        await tester.pumpAndSettle();
+        expect(picked, isEmpty);
+        expect(find.text('Chọn ảnh từ Thư viện ảnh'), findsOneWidget);
+        final camera = find.text('Chụp ảnh mới bằng Camera');
+        await tester.ensureVisible(camera);
+        await tester.tap(camera);
+        await tester.pumpAndSettle();
+        expect(picked, [ImageSource.camera]);
+        expect(writes, 0);
+        expect(tester.takeException(), isNull);
+        await closeEditor(tester);
+      });
+    }
+  }
+
   Future<void> pickGallery(WidgetTester tester) async {
-    await tester.tap(find.text('Đổi ảnh đại diện'));
+    await tester.tap(find.byIcon(Icons.camera_alt_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn ảnh từ Thư viện ảnh'));
     await tester.pump();

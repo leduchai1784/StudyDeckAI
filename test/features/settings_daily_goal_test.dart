@@ -103,19 +103,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder sheetText(String value) => find.descendant(
-      of: find.byType(BottomSheet), matching: find.text(value));
+  // Settings used to include a second daily goal editor. Exercise the
+  // shared preference service while this route is open and verify isolation.
+  void checkSettings() {
+    expect(find.text('Thời gian học mỗi ngày'), findsNothing);
+    expect(find.text('Mục tiêu & trình độ'), findsNothing);
+    expect(find.text('Thông tin hồ sơ'), findsNothing);
+    expect(find.text('Nhắc nhở học tập'), findsOneWidget);
+  }
   final durationRow = find.text('Thời gian học mỗi ngày');
 
   for (final (width, dark, scale) in [
     (320.0, false, 2.0),
     (390.0, true, 1.5),
+    (320.0, false, 1.5),
+    (320.0, true, 1.5),
+    (390.0, false, 1.5),
   ]) {
-    testWidgets('Settings edits only daily minutes at $width (dark=$dark)',
+    testWidgets('Settings preserves shared goal at $width dark=$dark scale=$scale',
         (tester) async {
       final prior = dark ? 15 : null;
       await tester.runAsync(() async {
-        await signIn('daily-goal-$width');
+        await signIn('daily-goal-$width-$dark-$scale');
         if (dark) {
           await RoadmapPreferencesService().save(
               goal: 'Xây nền tảng', minutes: 15, skills: {});
@@ -132,25 +141,16 @@ void main() {
       expect(goal(), prior);
       await tap(tester, find.byTooltip('Cài đặt'));
       expect(router.state.uri.path, '/settings');
-      expect(find.text(prior == null ? 'Chưa đặt' : '$prior phút/ngày'),
-          findsOneWidget);
-
-      await tap(tester, durationRow);
-      expect(sheetText('Thời gian học mỗi ngày'), findsOneWidget);
-      for (final minutes in [5, 10, 15, 30]) {
-        expect(sheetText('$minutes phút'), findsOneWidget);
-      }
-      expect(sheetText('60 phút'), findsNothing);
-      await tap(tester, sheetText('30 phút'));
-      await tap(tester, sheetText('Hủy'));
+      checkSettings();
+      expect(RoadmapPreferencesService.durations, containsAll([5, 10, 15, 30]));
+      expect(RoadmapPreferencesService.durations, isNot(contains(60)));
       expect((await RoadmapPreferencesService().load()).minutes, prior);
-
-      await tap(tester, durationRow);
-      await tap(tester, sheetText('30 phút'));
       final before = requests.length;
-      await tap(tester, sheetText('Lưu mục tiêu'));
+      await RoadmapPreferencesService().saveMinutes(30);
+      await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text('30 phút/ngày'), findsOneWidget);
+      expect(find.text('30 phút/ngày'), findsNothing);
+      checkSettings();
       // The mounted Profile can refresh its existing read-only account
       // presentation when the shared preference notifier fires. The edit
       // itself has no backend write (the direct Settings test checks zero
@@ -177,7 +177,7 @@ void main() {
     });
   }
 
-  testWidgets('stale duration editor cannot expose or save old account choice',
+  testWidgets('Settings cannot expose or save a stale account goal',
       (tester) async {
     await tester.runAsync(() async {
       await signIn('daily-goal-old');
@@ -187,25 +187,26 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final original = prefs.getString(oldStorage.namespace!);
     await open(tester, path: '/settings');
-    await tap(tester, durationRow);
-    await tap(tester, sheetText('5 phút'));
+    checkSettings();
+    final stale = RoadmapPreferencesService();
     await tester.runAsync(() async {
       await signIn('daily-goal-new');
       await RoadmapPreferencesService().saveMinutes(15);
     });
     await tester.pumpAndSettle();
-    expect(sheetText('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
-    expect(sheetText('5 phút'), findsNothing);
-    expect(sheetText('Lưu mục tiêu'), findsNothing);
+    checkSettings();
+    await expectLater(stale.saveMinutes(5), throwsA(isA<UserScopeException>()));
+    expect(find.text('5 phút'), findsNothing);
+    expect(find.text('Lưu mục tiêu'), findsNothing);
     expect(find.text('30 phút/ngày'), findsNothing);
-    await tap(tester, sheetText('Đóng'));
+    expect(find.text('15 phút/ngày'), findsNothing);
     expect(prefs.getString(oldStorage.namespace!), original);
     expect((await RoadmapPreferencesService().load()).minutes, 15);
     expect(tester.takeException(), isNull);
     await close(tester);
   });
 
-  testWidgets('duration read error retries only the current setting',
+  testWidgets('corrupt duration survives Settings until the shared preference is repaired',
       (tester) async {
     await tester.runAsync(() async {
       await signIn('daily-goal-corrupt');
@@ -214,21 +215,22 @@ void main() {
           (await storage.open()).setString('roadmap.minutes', 'broken'));
     });
     await open(tester, path: '/settings');
-    expect(find.text('Chưa đọc được · Thử lại'), findsOneWidget);
+    checkSettings();
     final storage = UserScopedStorage();
+    expect(await storage.run(() async =>
+        (await storage.open()).getString('roadmap.minutes')), 'broken');
+    await expectLater(RoadmapPreferencesService().load(), throwsA(isA<TypeError>()));
     await storage.run(() async =>
         (await storage.open()).setInt('roadmap.minutes', 10));
     final before = requests.length;
-    await tap(tester, durationRow);
-    expect(find.text('10 phút/ngày'), findsOneWidget);
+    expect((await RoadmapPreferencesService().load()).minutes, 10);
+    expect(find.text('10 phút/ngày'), findsNothing);
     expect(find.byType(BottomSheet), findsNothing);
     expect(requests.length, before);
-    // A direct Settings edit, with no Profile/other tab mounted, uses only
-    // the device preference setter and therefore sends no HTTP at all.
-    await tap(tester, durationRow);
-    await tap(tester, sheetText('30 phút'));
-    await tap(tester, sheetText('Lưu mục tiêu'));
-    expect(find.text('30 phút/ngày'), findsOneWidget);
+    await RoadmapPreferencesService().saveMinutes(30);
+    await tester.pumpAndSettle();
+    checkSettings();
+    expect(find.text('30 phút/ngày'), findsNothing);
     expect((await RoadmapPreferencesService().load()).minutes, 30);
     expect(requests.length, before);
     expect(tester.takeException(), isNull);
@@ -244,10 +246,10 @@ void main() {
     expect(UserScope.instance.owner, isNull);
     final before = requests.length;
     await open(tester, path: '/settings');
-    expect(find.text('Đăng nhập để chỉnh'), findsOneWidget);
-    final row = find.ancestor(
-        of: durationRow, matching: find.byType(InkWell)).first;
-    expect(tester.widget<InkWell>(row).onTap, isNull);
+    checkSettings();
+    expect(durationRow, findsNothing);
+    await expectLater(RoadmapPreferencesService().saveMinutes(5),
+        throwsA(isA<UserScopeException>()));
     expect(find.byType(BottomSheet), findsNothing);
     expect(requests.length, before);
     expect(tester.takeException(), isNull);

@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../services/auth_service.dart';
-import '../../../services/roadmap_preferences_service.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 import '../../../shared/widgets/studydeck_policy.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/theme_mode_picker.dart';
@@ -17,198 +18,135 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   final AuthService _authService = AuthService();
   bool _isSigningOut = false;
-  final _durationLease = UserScope.instance.capture();
-  final _preferences = RoadmapPreferencesService();
-  int? _minutes;
-  bool _durationLoading = false, _durationReadFailed = false;
-  bool _durationSaving = false, _durationRefreshPending = false;
-  int _durationVersion = 0;
+  final _lease = UserScope.instance.capture();
+  final _reminders = StudyReminderService.instance;
+  StudyReminderStatus? _status;
+  bool _busy = false;
+  bool _detailsOpen = false;
+  String? _notice;
 
-  bool get _canEditDuration =>
-      _durationLease.isCurrent && _durationLease.owner != null;
+  bool get _current => _lease.isCurrent && _lease.owner != null;
 
   @override
   void initState() {
     super.initState();
-    UserScope.instance.addListener(_durationScopeChanged);
-    RoadmapPreferencesService.changes.addListener(_preferencesChanged);
-    _loadDuration();
-  }
-
-  void _durationScopeChanged() {
-    if (!mounted || _durationLease.isCurrent) return;
-    ++_durationVersion;
-    setState(() {
-      _minutes = null;
-      _durationLoading = false;
-      _durationReadFailed = false;
-      _durationSaving = false;
-      _durationRefreshPending = false;
-    });
-  }
-
-  void _preferencesChanged() {
-    if (!mounted || !_canEditDuration) return;
-    if (_durationSaving) {
-      _durationRefreshPending = true;
-    } else {
-      _loadDuration();
-    }
+    UserScope.instance.addListener(_ownerChanged);
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
   }
 
   @override
   void dispose() {
-    ++_durationVersion;
-    UserScope.instance.removeListener(_durationScopeChanged);
-    RoadmapPreferencesService.changes.removeListener(_preferencesChanged);
+    UserScope.instance.removeListener(_ownerChanged);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  Future<void> _loadDuration() async {
-    if (!mounted || !_canEditDuration) return;
-    final version = ++_durationVersion;
+  void _ownerChanged() {
+    if (!mounted || _lease.isCurrent) return;
     setState(() {
-      _durationLoading = true;
-      _durationReadFailed = false;
+      _status = null;
+      _notice = null;
+      _busy = false;
     });
-    bool current() =>
-        mounted && _canEditDuration && version == _durationVersion;
-    try {
-      final plan = await _preferences.load();
-      if (current()) setState(() => _minutes = plan.minutes);
-    } catch (_) {
-      if (current()) {
-        setState(() {
-          _minutes = null;
-          _durationReadFailed = true;
-        });
-      }
-    } finally {
-      if (current()) setState(() => _durationLoading = false);
-    }
   }
 
-  String get _durationStatus {
-    if (!_durationLease.isCurrent) return 'Phiên đăng nhập đã thay đổi';
-    if (_durationLease.owner == null) return 'Đăng nhập để chỉnh';
-    if (_durationSaving) return 'Đang lưu';
-    if (_durationLoading) return 'Đang tải';
-    if (_durationReadFailed) return 'Chưa đọc được · Thử lại';
-    return _minutes == null ? 'Chưa đặt' : '$_minutes phút/ngày';
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_detailsOpen) _refresh();
   }
 
-  VoidCallback? get _durationAction {
-    if (!_canEditDuration || _durationLoading || _durationSaving) return null;
-    return _durationReadFailed ? _loadDuration : _editDuration;
-  }
+  Future<void> _refresh() => _updateReminder();
 
-  Future<void> _editDuration() async {
-    if (!_canEditDuration || _durationLoading || _durationSaving ||
-        _durationReadFailed) {
+  Future<void> _updateReminder({bool? enable}) async {
+    if (!mounted || !_current || !_reminders.supported || _busy ||
+        _detailsOpen || (enable != null && _status == null)) {
       return;
     }
-    final original = _minutes;
-    int? selected = original;
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      constraints: const BoxConstraints(maxWidth: AppSpace.readingWidth),
-      builder: (sheetContext) => ListenableBuilder(
-        listenable: _durationLease.scope,
-        builder: (context, _) {
-          if (!_canEditDuration) {
-            return SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Phiên đăng nhập đã thay đổi.'),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Đóng'),
-                  ),
-                ],
-              ),
-            );
-          }
-          return StatefulBuilder(
-            builder: (context, setDraft) => SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpace.s20, 0, AppSpace.s20, AppSpace.s20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Thời gian học mỗi ngày',
-                        style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: AppSpace.s8),
-                    const Text(
-                        'Mục tiêu tổng thời gian học thực tế trong ngày, không phải thời lượng tối thiểu của từng bài.'),
-                    const SizedBox(height: AppSpace.s16),
-                    Wrap(
-                      spacing: AppSpace.s8,
-                      runSpacing: AppSpace.s8,
-                      children: [
-                        for (final minutes in RoadmapPreferencesService.durations)
-                          ChoiceChip(
-                            label: Text('$minutes phút'),
-                            selected: selected == minutes,
-                            onSelected: (_) =>
-                                setDraft(() => selected = minutes),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpace.s16),
-                    FilledButton(
-                      onPressed: selected == null || selected == original
-                          ? null
-                          : () {
-                              if (_canEditDuration) {
-                                Navigator.pop(context, selected);
-                              }
-                            },
-                      child: const Text('Lưu mục tiêu'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Hủy'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-    if (!mounted || !_canEditDuration || picked == null ||
-        picked == original || _durationSaving) {
-      return;
-    }
-    setState(() => _durationSaving = true);
+    setState(() {
+      _busy = true;
+      _notice = null;
+      if (enable == null) _status = null;
+    });
     try {
-      await _preferences.saveMinutes(picked);
-      if (mounted && _canEditDuration) {
-        setState(() => _minutes = picked);
-      }
-    } catch (_) {
-      if (mounted && _canEditDuration) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Chưa lưu được mục tiêu. Vui lòng thử lại.')));
-      }
-    } finally {
-      if (mounted && _canEditDuration) {
-        setState(() => _durationSaving = false);
-        if (_durationRefreshPending) {
-          _durationRefreshPending = false;
-          _loadDuration();
+      // Use the same initial local time as StudyReminderScreen. Only an
+      // explicit switch action may request notification permission.
+      final result = await (switch (enable) {
+        null => _reminders.status(_lease),
+        true => _reminders.enableAt(_lease, 19 * 60),
+        false => _reminders.disable(_lease),
+      });
+      if (!mounted || !_current) return;
+      setState(() {
+        _status = result;
+        if (enable == true && !result.enabled) {
+          _notice = 'Chưa bật được. Kiểm tra quyền thông báo trên Android.';
         }
-      }
+      });
+    } catch (_) {
+      if (!mounted || !_current) return;
+      setState(() {
+        _status = null;
+        _notice = 'Chưa xác nhận được trạng thái nhắc nhở.';
+      });
+    } finally {
+      if (mounted && _current) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openReminder() async {
+    if (!mounted || !_current || _busy || _detailsOpen || kIsWeb) return;
+    _detailsOpen = true;
+    try {
+      await context.push('/settings/reminders');
+    } finally {
+      _detailsOpen = false;
+      if (mounted && _current) await _refresh();
+    }
+  }
+
+  List<Widget> _reminderRows() {
+    const title = 'Nhắc nhở học tập';
+    const icon = Icons.notifications_none_rounded;
+    if (!_reminders.supported) {
+      return [
+        _row(icon, title, status: 'Chỉ Android',
+            onTap: !kIsWeb && _current ? _openReminder : null,
+            trailing: kIsWeb ? const Switch(value: false, onChanged: null) : null),
+      ];
+    }
+    if (!_current) {
+      return [_row(icon, title, status: 'Đăng nhập để sử dụng')];
+    }
+    final status = _status;
+    if (status == null) {
+      return [
+        _row(icon, title,
+            status: _busy ? 'Đang kiểm tra…' : _notice,
+            onTap: _busy ? null : _openReminder),
+        if (!_busy)
+          TextButton(onPressed: _refresh, child: const Text('Thử lại')),
+      ];
+    }
+    final minute = status.minuteOfDay;
+    return [
+      MergeSemantics(
+        child: _row(icon, title, status: _notice,
+            trailing: Switch(
+              value: status.enabled,
+              onChanged: _busy ? null : (value) => _updateReminder(enable: value),
+            )),
+      ),
+      if (status.enabled && minute != null)
+        _row(Icons.schedule_outlined, 'Giờ nhắc mỗi ngày',
+            status: TimeOfDay(hour: minute ~/ 60, minute: minute % 60)
+                .format(context),
+            onTap: _busy ? null : _openReminder),
+    ];
   }
 
   Future<void> _handleSignOut() async {
@@ -280,11 +218,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  // Current pubspec.yaml version; a release build can supply APP_VERSION.
-  static const _appVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+1');
+  String get _version {
+    final name = appBuildName;
+    final number = appBuildNumber;
+    if (name == null || name.isEmpty) return 'StudyDeck AI';
+    final suffix = number == null || number.isEmpty ? '' : '+$number';
+    return 'StudyDeck AI · Phiên bản $name$suffix';
+  }
 
-  void _showPrivacyAndData() {
+  void _showPolicies() {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -298,11 +240,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Quyền riêng tư & dữ liệu',
+                Text('Điều khoản & chính sách',
                     style: Theme.of(sheetContext).textTheme.titleLarge),
                 const SizedBox(height: AppSpace.s16),
                 _group([
-                  _row(Icons.privacy_tip_outlined, 'Chính sách bảo mật',
+                  _row(Icons.article_outlined, StudyDeckPolicy.terms.label,
+                      onTap: () => StudyDeckPolicy.terms.show(sheetContext)),
+                  _row(Icons.privacy_tip_outlined, StudyDeckPolicy.privacy.label,
                       onTap: () => StudyDeckPolicy.privacy.show(sheetContext)),
                   _row(Icons.storage_outlined, 'Quản lý dữ liệu',
                       status: 'Chưa hỗ trợ'),
@@ -326,25 +270,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: 'Cài đặt',
           showBackButton: true,
           children: [
-            _heading('Tài khoản', first: true),
-            _group([
-              _row(Icons.person_outline_rounded, 'Thông tin hồ sơ',
-                  onTap: () => context.push('/edit-profile')),
-              _row(Icons.shield_outlined, 'Quyền riêng tư & dữ liệu',
-                  onTap: _showPrivacyAndData),
-            ]),
-            _heading('Tùy chọn học tập'),
-            _group([
-              _row(Icons.flag_outlined, 'Mục tiêu & trình độ',
-                  onTap: () => context.go('/profile')),
-              _row(Icons.schedule_outlined, 'Thời gian học mỗi ngày',
-                  status: _durationStatus, onTap: _durationAction),
-              _row(Icons.notifications_none_rounded, 'Nhắc nhở học tập',
-                  status: StudyReminderService.instance.supported
-                      ? null
-                      : 'Chỉ Android',
-                  onTap: () => context.push('/settings/reminders')),
-            ]),
+            _heading('Tùy chọn học tập', first: true),
+            _group(_reminderRows()),
             _heading('Ứng dụng'),
             _group([
               _row(Icons.language_outlined, 'Ngôn ngữ giao diện',
@@ -357,10 +284,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _group([
               _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
                   onTap: () => context.push('/settings/help')),
-              _row(Icons.article_outlined, 'Điều khoản sử dụng',
-                  onTap: () => StudyDeckPolicy.terms.show(context)),
-              _row(Icons.privacy_tip_outlined, 'Chính sách bảo mật',
-                  onTap: () => StudyDeckPolicy.privacy.show(context)),
+              _row(Icons.shield_outlined, 'Điều khoản & chính sách',
+                  onTap: _showPolicies),
             ]),
             const SizedBox(height: AppSpace.s20),
             _group([
@@ -371,7 +296,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   showChevron: false),
             ]),
             const SizedBox(height: AppSpace.s16),
-            Text('StudyDeck AI · Phiên bản $_appVersion',
+            Text(_version,
+                key: const ValueKey('settings-build-version'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall),
           ],
@@ -403,12 +329,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _row(IconData icon, String title,
           {String? status,
+          Widget? trailing,
           VoidCallback? onTap,
           bool destructive = false,
           bool showChevron = true}) =>
       LayoutBuilder(builder: (context, constraints) {
         final type = Theme.of(context).textTheme;
-        final inline = constraints.maxWidth >= 340 &&
+        final inline = trailing == null && constraints.maxWidth >= 340 &&
             MediaQuery.textScalerOf(context).scale(14) <= 17;
         final foreground = destructive
             ? AppColors.of(context).error
@@ -454,6 +381,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         textAlign: TextAlign.end, style: type.bodySmall),
                   ),
                 ],
+                if (trailing != null) trailing,
                 if (onTap != null && showChevron) ...[
                   const SizedBox(width: AppSpace.s8),
                   Icon(Icons.chevron_right_rounded,
