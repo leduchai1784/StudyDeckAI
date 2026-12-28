@@ -1063,7 +1063,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     final snapshot = _originalSystemTtsSnapshot;
     final receipt = _originalScore;
     if (!mounted || !_current || !_scoreSaved || _savingSystemTts ||
-        snapshot == null || receipt == null) return;
+        snapshot == null || receipt == null) {
+      return;
+    }
     setState(() {
       _savingSystemTts = true;
       _systemTtsSaveFailed = false;
