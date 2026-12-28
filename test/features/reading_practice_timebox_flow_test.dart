@@ -263,7 +263,7 @@ void main() {
       );
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Agent chooses newest exact local typed Reading and opens 15 questions at $width',
+    testWidgets('Agent excludes newest retired typed Reading result at $width',
         (tester) async {
       await preferences({'reading'}, 10);
       final typed = typedReceipt({'head-a':'h1','head-b':'h1','head-c':'h1'});
@@ -275,34 +275,28 @@ void main() {
       ));
       final router = await openPlan(tester, width);
       await tap(tester, 'Xem gợi ý hôm nay');
-      await waitFor(tester, () => find.text('Dành 10 phút đọc/luyện lại').evaluate().isNotEmpty);
       await settle(tester);
-      expect(find.textContaining('đúng 1/15 câu'), findsOneWidget);
-      expect(find.textContaining('The community seed library'), findsOneWidget);
-      expect(calls, isEmpty);
-      await tap(tester, 'Dành 10 phút đọc/luyện lại');
-      await waitFor(tester, () => find.byType(ReadingTypedOriginalScreen).evaluate().isNotEmpty);
-      await settle(tester);
-      // Imperative push preserves the declarative URL; the actual mounted
-      // typed practice and pop stack prove the destination instead.
-      expect(router.canPop(), isTrue);
-      expect(find.text('Luyện đọc 15 câu'), findsOneWidget);
+      expect(find.text('Dành 10 phút đọc/luyện lại'), findsNothing);
+      expect(find.textContaining('The community seed library'), findsNothing);
+      expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
+      expect(router.canPop(), isFalse);
       expect(calls, isEmpty);
       expect((await ReadingTypedOriginalReceipts().read()).single.toJson(), typed.toJson());
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('Agent stale typed evidence at tap does not re-open', (tester) async {
+  testWidgets('A newer retired typed receipt cannot create a proposal', (tester) async {
     await preferences({'reading'}, 10);
     await ReadingTypedOriginalReceipts().record(typedReceipt({'head-a':'h2','head-b':'h2'}));
     await openPlan(tester, 390);
     await tap(tester, 'Xem gợi ý hôm nay');
-    await waitFor(tester, () => find.text('Dành 10 phút đọc/luyện lại').evaluate().isNotEmpty);
+    await settle(tester);
+    expect(find.text('Dành 10 phút đọc/luyện lại'), findsNothing);
     await ReadingTypedOriginalReceipts().record(typedReceipt(
         {'head-a':'h1','head-b':'h4'}, ago: Duration.zero));
-    await tap(tester, 'Dành 10 phút đọc/luyện lại');
-    await waitFor(tester, () => find.textContaining('Chưa mở được đề Reading').evaluate().isNotEmpty);
+    await tap(tester, 'Làm mới gợi ý');
+    await settle(tester);
     expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
     expect(find.text('Dành 10 phút đọc/luyện lại'), findsNothing);
     expect(calls, isEmpty);

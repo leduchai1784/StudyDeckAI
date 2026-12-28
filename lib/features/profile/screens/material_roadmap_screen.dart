@@ -836,8 +836,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
       _text(
-        'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
-        'Chưa lưu thành lịch.'
+        'Ưu tiên ôn thẻ đến hạn, học tiếp bài đang dở. Chưa lưu thành lịch.'
         '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
       ),
       if (widget.agentFocused && _durationSelected && _agentMeasuredTime == null)
@@ -1407,10 +1406,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _panel([
           for (final key in _labels.keys) _progress(key),
         ]),
-        _section(
-          'Lịch sử học liệu',
-          description: 'Xem lại tiến độ của từng bài đã lưu.',
-        ),
+        _section('Lịch sử học liệu'),
         for (final module in data.modules)
           ModuleProgressCard(
             data: module,

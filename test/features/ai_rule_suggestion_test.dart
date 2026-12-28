@@ -188,6 +188,30 @@ void main() {
     }
   }
 
+  testWidgets('retired source result is never offered as a lesson', (tester) async {
+    var opens = 0;
+    await render(tester,
+      loader: (_) async => const AiRuleSuggestion(
+        recommendation: EntryCheckRecommendation(
+          FirstLessonSuggestion(
+            id: 'retired', title: 'Retired bundled lesson',
+            route: '/reading/studydeck-practice',
+          ),
+          'Old receipt',
+        ),
+      ),
+      onOpen: (_) => opens++,
+    );
+    final findButton = find.text('Tìm bài gợi ý');
+    await tester.ensureVisible(findButton);
+    await tester.tap(findButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Retired bundled lesson'), findsNothing);
+    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'), findsOneWidget);
+    expect(opens, 0);
+  });
+
   testWidgets('changed result cannot auto-open another lesson',
       (tester) async {
     var reads = 0, opens = 0;
