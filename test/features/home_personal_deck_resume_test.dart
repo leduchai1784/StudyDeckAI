@@ -232,7 +232,8 @@ void main() {
             theme: AppTheme.lightTheme,
             routerConfig: router,
           )));
-      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+      expect(find.text('Chọn bài'), findsOneWidget);
       expect(find.text('Reading fixture'), findsNothing);
       expect(readingPreviewReads, 0);
       await tap(find.byIcon(Icons.menu_book_outlined));
