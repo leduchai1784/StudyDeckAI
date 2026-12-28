@@ -55,6 +55,8 @@ import '../../features/skills/reading/screens/cloud_reading_screen.dart';
 import '../../features/skills/reading/screens/reading_original_practice_screen.dart';
 import '../../features/skills/reading/screens/original_reading_review_entry.dart';
 import '../../services/original_reading_review_recommendation.dart';
+import '../../services/original_reading_typed_review_recommendation.dart';
+import '../../features/skills/reading/screens/original_reading_typed_review_entry.dart';
 import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
 import '../../features/grammar/screens/original_grammar_review_entry.dart';
@@ -637,6 +639,17 @@ List<RouteBase> get userRoutes => [
             ownerLease: launch as UserLease? ?? UserScope.instance.capture(),
           ));
         },
+      ),
+      GoRoute(
+        path: '/reading/studydeck-typed-practice',
+        redirect: (_, state) => state.extra is OriginalReadingTypedReviewLaunch
+            ? null : '/reading',
+        pageBuilder: (_, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: OriginalReadingTypedReviewEntry(
+            launch: state.extra as OriginalReadingTypedReviewLaunch,
+          ),
+        ),
       ),
       GoRoute(
         path: '/reading/practice',

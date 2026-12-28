@@ -24,6 +24,7 @@ import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/original_dictation_review_recommendation.dart';
 import '../../../services/original_listening_review_recommendation.dart';
+import '../../../services/original_reading_typed_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../models/vocabulary_catalog.dart';
@@ -421,6 +422,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final lessonOwner = data.ownerLease ?? UserScope.instance.capture();
     final readingReview = launch is ReadingReviewLaunch ? launch : null;
     final listeningReview = launch is OriginalListeningReviewLaunch ? launch : null;
+    final typedReadingReview = launch is OriginalReadingTypedReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
@@ -429,6 +431,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
                 ? 'Chọn bộ thẻ'
                 : readingReview != null
                     ? (_openingReadingReview ? 'Đang kiểm tra…' : 'Luyện lại đề')
+                    : typedReadingReview != null
+                        ? 'Luyện lại bài đọc'
                     : listeningReview != null
                         ? 'Luyện lại bài nghe'
                         : firstLesson != null
@@ -561,6 +565,23 @@ class _HomeFoundationState extends State<HomeFoundation> {
         await openPersonal();
       } else if (firstLesson != null && readingReview != null) {
         await openReadingReview(readingReview, firstLesson);
+      } else if (firstLesson != null && typedReadingReview != null) {
+        if (!lessonOwner.isCurrent || !typedReadingReview.isCurrent ||
+            !identical(lessonOwner.scope, typedReadingReview.lease.scope) ||
+            lessonOwner.owner != typedReadingReview.lease.owner ||
+            lessonOwner.generation != typedReadingReview.lease.generation ||
+            firstLesson.id != OriginalReadingTypedReviewLaunch.resourceId ||
+            firstLesson.route != '/reading/studydeck-typed-practice' ||
+            !identical(data.firstLesson, firstLesson) ||
+            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
+            data.personalChoiceRequired ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
+          return;
+        }
+        await context.push(firstLesson.route, extra: typedReadingReview);
+        if (context.mounted && lessonOwner.isCurrent) {
+          await onActivityReturned?.call();
+        }
       } else if (firstLesson != null && listeningReview != null) {
         // Retained CTA callbacks may outlive a newer Home recommendation or
         // newly due/resumable cards. Revalidate the displayed owner and state;
@@ -674,7 +695,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                           : personalChoice
                               ? 'Tiếp tục một bộ thẻ cá nhân'
                               : firstLesson != null && data.warmup &&
-                                      readingReview == null
+                                      readingReview == null && typedReadingReview == null
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',
