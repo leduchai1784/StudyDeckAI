@@ -110,7 +110,9 @@ class _FailCompanionOnce extends InMemorySharedPreferencesStore {
 
   @override
   Future<bool> setValue(String type, String key, Object value) async {
-    if (fail && key.contains(_companionKey)) {
+    // UserScopedStorage writes the full per-owner JSON envelope; the
+    // SharedPreferences key does not contain logical record names.
+    if (fail && value is String && value.contains('"$_companionKey"')) {
       fail = false;
       return false;
     }
@@ -259,7 +261,8 @@ void main() {
   test('companion write failure preserves V1 and retry same attempt is idempotent',
       () async {
     final platform = SharedPreferencesStorePlatform.instance;
-    SharedPreferencesStorePlatform.instance = _FailCompanionOnce();
+    final injected = _FailCompanionOnce();
+    SharedPreferencesStorePlatform.instance = injected;
     addTearDown(() => SharedPreferencesStorePlatform.instance = platform);
     final snapshot = await _snapshot();
     final evidence = _qualifiedEvidence();
@@ -268,6 +271,7 @@ void main() {
     final repo = DictationScoreRepository();
     await repo.record(score);
     await expectLater(_record(repo, score, exercise, evidence, snapshot), throwsStateError);
+    expect(injected.fail, isFalse, reason: 'The companion write actually failed');
     expect((await repo.readHistory()).single.toJson(), score.toJson());
     expect(await _read(repo), isEmpty);
     expect(await _record(repo, score, exercise, evidence, snapshot), isTrue);
