@@ -29,50 +29,53 @@ void main() {
   });
   tearDownAll(() => supabase.dispose());
 
-  void smallIOS(WidgetTester tester) {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+  void smallViewport(WidgetTester tester) {
     tester.view.physicalSize = const Size(320, 480);
     tester.view.devicePixelRatio = 1;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
   testWidgets('actual StudyDeckApp uses bounded iOS scrolling and Welcome still scrolls',
       (tester) async {
-    smallIOS(tester);
-    await tester.runAsync(() => LearnerSetup.instance.refresh());
-    await tester.pumpWidget(const StudyDeckApp());
-    await tester.pumpAndSettle();
-    expect(find.text('Bắt đầu ngay'), findsOneWidget);
-    final scroll = find.byType(SingleChildScrollView).first;
-    final context = tester.element(scroll);
-    final behavior = ScrollConfiguration.of(context);
-    expect(behavior.getPlatform(context), TargetPlatform.iOS);
-    expect(behavior.getScrollPhysics(context), isA<ClampingScrollPhysics>());
-    final position = tester.state<ScrollableState>(
-        find.descendant(of: scroll, matching: find.byType(Scrollable)).first)
-        .position;
-    expect(position.maxScrollExtent, greaterThan(0));
-    expect(position.pixels, position.minScrollExtent);
-    final gesture = await tester.startGesture(tester.getCenter(scroll));
-    await gesture.moveBy(const Offset(0, 100));
-    await tester.pump();
-    expect(position.pixels, position.minScrollExtent,
-        reason: 'no exposed blank area while dragging at the top');
-    await gesture.up();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Bắt đầu ngay'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bắt đầu ngay').hitTestable(), findsOneWidget);
-    expect(position.pixels, inInclusiveRange(
-        position.minScrollExtent, position.maxScrollExtent));
-    expect(tester.takeException(), isNull);
+    smallViewport(tester);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.runAsync(() => LearnerSetup.instance.refresh());
+      await tester.pumpWidget(const StudyDeckApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Bắt đầu ngay'), findsOneWidget);
+      final scroll = find.byType(SingleChildScrollView).first;
+      final context = tester.element(scroll);
+      final behavior = ScrollConfiguration.of(context);
+      expect(behavior.getPlatform(context), TargetPlatform.iOS);
+      expect(behavior.getScrollPhysics(context), isA<ClampingScrollPhysics>());
+      final position = tester.state<ScrollableState>(
+          find.descendant(of: scroll, matching: find.byType(Scrollable)).first)
+          .position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      expect(position.pixels, position.minScrollExtent);
+      final gesture = await tester.startGesture(tester.getCenter(scroll));
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      expect(position.pixels, position.minScrollExtent,
+          reason: 'no exposed blank area while dragging at the top');
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Bắt đầu ngay'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bắt đầu ngay').hitTestable(), findsOneWidget);
+      expect(position.pixels, inInclusiveRange(
+          position.minScrollExtent, position.maxScrollExtent));
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('LearningPage fitting content does not drag; overflow still scrolls',
       (tester) async {
-    smallIOS(tester);
+    smallViewport(tester);
     Future<void> show(double contentHeight) async {
       await tester.pumpWidget(MaterialApp(
         theme: ThemeData(platform: TargetPlatform.iOS),
@@ -108,7 +111,7 @@ void main() {
 
   testWidgets('LearningPage preserves intentional pull-to-refresh on fitting content',
       (tester) async {
-    smallIOS(tester);
+    smallViewport(tester);
     var refreshes = 0;
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(platform: TargetPlatform.iOS),
