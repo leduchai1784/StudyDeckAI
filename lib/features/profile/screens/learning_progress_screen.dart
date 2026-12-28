@@ -145,7 +145,9 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: () {
-              if (_authorized) context.push('/profile/roadmap');
+              if (_authorized) {
+                context.push('/profile/roadmap', extra: {'launchLease': _lease});
+              }
             },
             child: const Text('Lộ trình & học liệu'),
           ),

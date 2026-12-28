@@ -293,16 +293,22 @@ List<RouteBase> get userRoutes => [
                   .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/roadmap',
-          builder: (_, __) => const MaterialRoadmapScreen()),
+          builder: (_, state) => MaterialRoadmapScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/roadmap/:module',
           builder: (_, state) => MaterialRoadmapScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'),
               module: MaterialModule.values
                   .where((m) => m.name == state.pathParameters['module'])
                   .firstOrNull)),
       GoRoute(
           path: '/profile/roadmap/:module/:activityId',
           builder: (_, state) => MaterialRoadmapScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'),
               module: MaterialModule.values
                   .where((m) => m.name == state.pathParameters['module'])
                   .firstOrNull,

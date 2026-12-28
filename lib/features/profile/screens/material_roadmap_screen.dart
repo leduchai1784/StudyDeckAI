@@ -33,8 +33,10 @@ class MaterialRoadmapScreen extends StatefulWidget {
     this.planGrammarLoader,
     this.grammarCheckpointLoader,
     this.agentFocused = false,
+    this.launchLease,
   }) : assert(!agentFocused || (module == null && activityId == null));
   final bool agentFocused;
+  final UserLease? launchLease;
   final MaterialModule? module;
   final String? activityId;
   final MaterialProgressRepository? repository;
@@ -46,7 +48,7 @@ class MaterialRoadmapScreen extends StatefulWidget {
 
 class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   late final _repo = widget.repository ?? MaterialProgressRepository(currentCatalogOnly: true);
-  final _lease = UserScope.instance.capture();
+  late final _lease = widget.launchLease ?? UserScope.instance.capture();
   MaterialProgressSnapshot? _data;
   MaterialActivity? _detailActivity;
   Set<int> _detailAnsweredIds = {};
@@ -54,7 +56,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   String? _error, _topicError;
   bool _loading = true, _opening = false, _showAll = false, _materials = false;
   bool _focusedRouteOpening = false;
-  final _preferences = RoadmapPreferencesService();
+  late final _preferences = RoadmapPreferencesService();
   static const _labels = RoadmapPreferencesService.skillLabels;
   static const _goals = RoadmapPreferencesService.goals;
   static const _minutes = RoadmapPreferencesService.durations;
@@ -295,6 +297,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<void> _open(String path, {Object? extra}) async {
+    if (!mounted || !_lease.isCurrent) return;
     if (path == '/flashcard-review') {
       if (!mounted || !_lease.isCurrent || extra is! Map<String, dynamic>) {
         return;
@@ -308,6 +311,16 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         return;
       }
       extra = {...extra, 'launchLease': _lease};
+    } else if (path == '/profile/roadmap' ||
+        path.startsWith('/profile/roadmap/') || path == '/personal-decks') {
+      final prior = extra;
+      if (prior != null && prior is! Map<String, dynamic>) {
+        return;
+      }
+      extra = <String, dynamic>{
+        if (prior is Map<String, dynamic>) ...prior,
+        'launchLease': _lease,
+      };
     }
     if (widget.agentFocused &&
         (!mounted || !_lease.isCurrent || _focusedRouteOpening)) {
@@ -403,7 +416,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         showBackButton: true,
         onRefresh: _load,
         children: [
-          if (!_lease.isCurrent)
+          if (widget.launchLease != null && !_lease.isCurrent)
+            const LearningStatePanel(kind: LearningStateKind.sessionExpired,
+                title: 'Phiên đăng nhập đã thay đổi')
+          else if (!_lease.isCurrent)
             const LearningStatePanel(kind: LearningStateKind.unauthorized)
           else if (widget.agentFocused && _lease.owner == null)
             const LearningStatePanel(
