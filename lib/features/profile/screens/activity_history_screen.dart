@@ -92,6 +92,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         try {
           final rows = await source.readHistory(_lease);
           if (!_current) return;
+          _validateDates(rows.map((row) => row.date));
           entries.addAll(rows.map((row) => (
             date: row.date,
             title: title,
@@ -106,6 +107,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
       try {
         final quizzes = await _progress.getAllQuizSessions();
         if (!_current) return;
+        _validateDates(quizzes.map((quiz) => quiz.completedAt));
         var labels = <String, ({String? name, bool removed})>{};
         try {
           labels = await _progress.getPersonalQuizHistoryLabels(
@@ -139,6 +141,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         try {
           final dates = await read();
           if (!_current) return;
+          _validateDates(dates);
           entries.addAll(dates.map((date) => (
             date: date,
             title: title,
@@ -169,6 +172,15 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
     } finally {
       _fetching = false;
       if (mounted && _current) setState(() => _loading = false);
+    }
+  }
+
+  // A receipt dated after the source read is not truthful chronological
+  // history. Fail only that source while retaining unrelated valid receipts.
+  void _validateDates(Iterable<DateTime> dates) {
+    final cutoff = DateTime.now();
+    if (dates.any((date) => date.isAfter(cutoff))) {
+      throw const FormatException('Future-dated activity history');
     }
   }
 

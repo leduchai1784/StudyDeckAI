@@ -13,6 +13,8 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/activity_history_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/quiz_history_screen.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_completion.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -72,7 +74,17 @@ void main() {
     for (final dark in [false, true]) {
       testWidgets('actual history route $width dark=$dark sorts retained scores',
           (tester) async {
-        await tester.runAsync(() => seed('activity-$width-$dark'));
+        await tester.runAsync(() async {
+          await seed('activity-$width-$dark');
+          // A real completion repository can parse the future timestamp, but
+          // it is not a truthful chronological history item. Keep valid Quiz
+          // and vocabulary results while marking Writing unavailable.
+          final futureRepo = WritingOriginalCompletionRepository(
+              lease: UserScope.instance.capture(),
+              clock: () => DateTime.now().add(const Duration(days: 2)));
+          final prompt = originalWritingTask1Prompts.first;
+          await futureRepo.confirm(prompt, achievedWords: prompt.minWords);
+        });
         tester.view.physicalSize = Size(width, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
@@ -101,6 +113,9 @@ void main() {
         expect(find.textContaining('3/5 câu đúng'), findsOneWidget);
         expect(find.textContaining('1/2 câu đúng'), findsOneWidget);
         expect(find.text('Lịch sử ngày học'), findsNothing);
+        expect(find.text('Một số kết quả chưa tải được'), findsOneWidget);
+        expect(find.text('Writing · StudyDeck'), findsOneWidget);
+        expect(find.text('Đã xác nhận hoàn thành'), findsNothing);
         await tester.ensureVisible(quiz);
         await tester.tap(quiz);
         await tester.pumpAndSettle();
