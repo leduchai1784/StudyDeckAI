@@ -53,7 +53,7 @@ void main() {
       // compatibility groups (which no longer expose Cloud catalog words).
       final words = (await tester.runAsync(() async =>
           CloudLearningCatalog.enabled
-              ? resolveCatalogStudyDeck('A1', progress, UserScope.instance.capture())
+              ? await resolveCatalogStudyDeck('A1', progress, UserScope.instance.capture())
               : (await EduwordsService().fetchWordsByLevel())['A1']!))!;
       final ids = words.map((word) => word.id).toSet();
       expect(ids.length, greaterThan(1));
