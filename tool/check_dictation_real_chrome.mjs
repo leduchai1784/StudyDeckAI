@@ -3,11 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const fixtureWeb = process.argv[2];
+if (!fixtureWeb) throw new Error('Expected disposable archive fixture Web output');
+
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const deadline = Date.now() + 120_000;
 const dir = mkdtempSync(join(tmpdir(), 'studydeck-real-chrome-'));
 const chromePath = execSync('command -v google-chrome || command -v chromium || command -v chromium-browser', {encoding: 'utf8'}).trim();
-const server = spawn('python3', ['-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', 'build/web'], {stdio: 'ignore'});
+const server = spawn('python3', ['-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', fixtureWeb], {stdio: 'ignore'});
 let chrome, ws;
 async function until(fn, label, ms = 30_000) {
   const stop = Math.min(deadline, Date.now() + ms);
