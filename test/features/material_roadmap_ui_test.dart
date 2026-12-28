@@ -14,6 +14,7 @@ import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/learning_progress_screen.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
@@ -69,6 +70,87 @@ void main() {
     UserScope.instance.selectForTesting('plan-fixture');
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
+
+  for (final roundTrip in [false, true]) {
+    for (final (stage, path) in [
+      ('overview', '/profile/roadmap'),
+      ('module', '/profile/roadmap/cefr'),
+      ('activity', '/profile/roadmap/cefr/A1'),
+    ]) {
+      testWidgets('Profile roadmap $stage preserves origin launch roundTrip=$roundTrip',
+          (tester) async {
+        tester.view.physicalSize = Size(roundTrip ? 390 : 320, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final repo = _Sections();
+        await repo.flashcards.saveDeckCheckpoint('A1', wordIds: [1, 2, 3],
+            index: 0, title: 'Original roadmap fixture');
+        final router = GoRouter(initialLocation: '/roadmap-origin', routes: [
+          GoRoute(path: '/roadmap-origin', builder: (_, __) =>
+            stage == 'overview'
+                ? LearningProgressScreen(loadProgress: () async =>
+                    RoadmapProgressSnapshot({}))
+                : MaterialRoadmapScreen(
+                    repository: repo,
+                    module: stage == 'activity' ? MaterialModule.cefr : null,
+                  )),
+          ...userRoutes,
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          routerConfig: router,
+          theme: roundTrip ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final tile = switch (stage) {
+          'overview' => find.text('Lộ trình & học liệu'),
+          'module' => find.byWidgetPredicate((w) =>
+              w is ModuleProgressCard && w.data.module == MaterialModule.cefr),
+          _ => find.text('Xem tiến độ').first,
+        };
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        UserScope.instance.selectForTesting('roadmap-other');
+        if (roundTrip) UserScope.instance.selectForTesting('plan-fixture');
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, path);
+        expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+        expect(find.text('Original roadmap fixture'), findsNothing);
+        expect(find.byType(ModuleProgressCard), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
+
+  testWidgets('Old non-Agent roadmap module callback cannot navigate replacement owner',
+      (tester) async {
+    final repo = _Sections();
+    final router = GoRouter(initialLocation: '/roadmap-origin', routes: [
+      GoRoute(path: '/roadmap-origin', builder: (_, __) =>
+          MaterialRoadmapScreen(repository: repo)),
+      ...userRoutes,
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    final card = find.byWidgetPredicate((w) =>
+        w is ModuleProgressCard && w.data.module == MaterialModule.cefr);
+    final oldAction = tester.widget<ModuleProgressCard>(card).onTap;
+    UserScope.instance.selectForTesting('roadmap-other');
+    oldAction();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/roadmap-origin');
+    expect(find.byType(ModuleProgressCard), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final width in [320, 390]) {
     for (final mode in ['resume', 'default due', 'agent due']) {

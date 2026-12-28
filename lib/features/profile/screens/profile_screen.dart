@@ -222,7 +222,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _historyRouteOpen = true;
     try {
       await context.push(path, extra: path.startsWith('/profile/history') ||
-              path == '/profile/activity-history'
+              path == '/profile/activity-history' ||
+              path == '/profile/study-history'
           ? {'launchLease': _lease}
           : null);
       return mounted && _lease.isCurrent;

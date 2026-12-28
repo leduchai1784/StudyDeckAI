@@ -86,12 +86,12 @@ void main() {
   }
 
   Future<GoRouter> mount(WidgetTester tester, double width, String initial,
-      {bool settle = true, bool dark = false}) async {
+      {bool settle = true, bool dark = false, List<RouteBase>? routes}) async {
     tester.view.physicalSize = Size(width, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final router = GoRouter(initialLocation: initial, routes: userRoutes);
+    final router = GoRouter(initialLocation: initial, routes: routes ?? userRoutes);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(
       routerConfig: router,
@@ -296,6 +296,71 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final roundTrip in [false, true]) {
+    testWidgets('Calendar history launch cannot adopt replacement owner roundTrip=$roundTrip',
+        (tester) async {
+      final oldDay = _key(-1);
+      final newDay = _key(-6);
+      await tester.runAsync(() async {
+        await signIn('history-entry-b');
+        await dates([newDay]);
+        await signIn('history-entry-a');
+        await dates([oldDay]);
+      });
+      final lease = UserScope.instance.capture();
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final routes = userRoutes.map<RouteBase>((route) {
+        if (route is GoRoute && route.path == '/profile/study-history') {
+          // Interpose only a test-only asynchronous redirect before the
+          // original route builder. The real source action and its route
+          // arguments are untouched; no destination State can mount yet.
+          return GoRoute(
+            path: route.path,
+            builder: route.builder,
+            redirect: (_, __) async {
+              if (!entered.isCompleted) entered.complete();
+              await release.future;
+              return null;
+            },
+          );
+        }
+        return route;
+      }).toList();
+      final router = await mount(tester, roundTrip ? 390 : 320, '/profile',
+          dark: roundTrip, routes: routes);
+      try {
+        await tap(tester, find.byTooltip('Xem lịch học'));
+        final launch = find.text('Danh sách ngày học');
+        await tester.ensureVisible(launch);
+        await tester.pumpAndSettle();
+        await tester.tap(launch);
+        for (var i = 0; i < 60 && !entered.isCompleted; i++) {
+          await tester.pump(const Duration(milliseconds: 25));
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 5)));
+        }
+        expect(entered.isCompleted, isTrue);
+        expect(find.byType(StudyHistoryScreen), findsNothing);
+        await tester.runAsync(() async {
+          await signIn('history-entry-b', seedName: false);
+          if (roundTrip) await signIn('history-entry-a', seedName: false);
+        });
+        expect(lease.isCurrent, isFalse);
+      } finally {
+        release.complete();
+      }
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/profile/study-history');
+      expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+      expect(_row(oldDay), findsNothing);
+      expect(_row(newDay), findsNothing);
+      expect(find.byTooltip('Tải lại lịch sử ngày học'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
 
   testWidgets('History distinguishes a read failure from an empty ledger',
