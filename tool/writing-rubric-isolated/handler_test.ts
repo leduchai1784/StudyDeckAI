@@ -102,6 +102,29 @@ Deno.test('reject short, forged prompt, wrong task, absent consent before reserv
     assert(!f.providerCalls()&&!f.quotaCalls());
   }
 });
+Deno.test('insufficient letter-containing words never reserve or send an essay', async()=>{
+  const short = Array(62).fill(excerpt).join(' ') + ' English';
+  const padded = short + ' ' + Array(20).fill('...').join(' ');
+  const exact = short + ' learner ' + Array(20).fill('...').join(' ');
+  for (const [text, options] of [
+    [Array(260).fill('123 ...').join(' '), {}],
+    [padded, {}],
+    [exact, {prompt:{id,taskType:'task2',promptText:question,minWords:260,imageUrl:null}}],
+  ] as [string,Options][]) {
+    const f=fixture(options);
+    const r=await f.call({...input(),input:{...input().input,essay_text:text,word_count:text.split(/\s+/u).length}});
+    assert(r.status===422 && !f.providerCalls() && !f.quotaCalls(),
+      `reject before reservation: status=${r.status}, provider=${f.providerCalls()}, quota=${f.quotaCalls()}`);
+  }
+});
+
+Deno.test('250 letter-containing words accept existing whitespace wire count',async()=>{
+  const text=Array(62).fill(excerpt).join(' ')+' English learner '+Array(20).fill('...').join(' ');
+  const f=fixture();
+  const r=await f.call({...input(),input:{...input().input,essay_text:text,word_count:270}});
+  assert(r.status===200 && f.providerCalls()===1 && f.quotaCalls()===1);
+});
+
 Deno.test('incomplete course or image Task 1 fails before reservation',async()=>{
   for(const options of [{courseCount:2},{prompt:{id,taskType:'task1',promptText:question,minWords:150}},
     {prompt:{id,taskType:'task2',promptText:question,minWords:300}},

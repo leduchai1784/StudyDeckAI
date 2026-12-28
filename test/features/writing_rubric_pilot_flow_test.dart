@@ -258,6 +258,39 @@ void main() {
     });
   }
 
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Punctuation cannot pad rubric target but draft remains usable at $width', (t) async {
+      var calls = 0;
+      final a = adapter((_, input) async {
+        calls++;
+        return AiGatewayReply(200, {'output': output(input)});
+      });
+      final short = '${List.filled(62, excerpt).join(' ')} English';
+      final draft = '$short ${List.filled(20, '...').join(' ')}';
+      await mount(t, a, text: draft, width: width, pushEditor: true);
+      final button = find.ancestor(of:find.text('Chấm bài bằng AI'),
+          matching:find.byWidgetPredicate((w)=>w is OutlinedButton));
+      expect(t.widget<OutlinedButton>(button).onPressed, isNull);
+      expect(find.text('249 / 250 từ'), findsOneWidget);
+      final progress = t.widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('writing-word-progress')));
+      expect(progress.value, closeTo(249 / 250, 0.0001));
+      await tap(t, 'Nộp bài');
+      await t.pumpAndSettle();
+      expect(find.text('249 từ · Mục tiêu 250 từ'), findsOneWidget);
+      await tap(t, 'Sửa bài');
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, draft);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(find.text('Rời bài viết?'), findsOneWidget);
+      await tap(t, 'Viết tiếp');
+      await t.pumpAndSettle();
+      expect(calls, 0);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('unavailable or short text never sends AI and local review survives',(t) async {
     var calls=0;
     final a=adapter((_,input) async {
