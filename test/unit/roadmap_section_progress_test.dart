@@ -20,7 +20,8 @@ import 'package:studydeck_ai/services/material_progress_repository.dart';
 class _CurrentVocabularyWire {
   final requests = <Uri>[];
   String expandedTopicStatus = 'approved';
-  bool missingReview = false;
+  bool missingReview = false, wrongLesson = false;
+  void Function()? onReview;
   final _ids = const {
     'cefr': 1,
     'expanded_cefr': 2,
@@ -48,13 +49,15 @@ class _CurrentVocabularyWire {
         }];
       } else if (request.url.path.endsWith('/vocabulary')) {
         expect(q['select'], 'id,lesson_id,review_status');
+        onReview?.call();
         response = [
           for (final ns in _ids.keys)
             if (q['id']!.contains('v-$ns') &&
                 !(missingReview && ns == 'expanded_topic'))
               {
                 'id': 'v-$ns',
-                'lesson_id': 'lesson-$ns',
+                'lesson_id': wrongLesson && ns == 'expanded_topic'
+                    ? 'different-source' : 'lesson-$ns',
                 'review_status': switch (ns) {
                   'ielts_legacy' => 'pending',
                   'ielts_open' => 'rejected',
@@ -177,6 +180,32 @@ void main() {
     expect(data[RoadmapSection.ielts].state, RoadmapProgressState.readFailed);
     expect(data[RoadmapSection.ielts].completed, isNull);
     expect(data[RoadmapSection.ielts].total, isNull);
+  });
+
+  test('Review ID from a different lesson cannot bind current progress',
+      () async {
+    final f = _CurrentVocabularyWire()..wrongLesson = true;
+    addTearDown(f.client.dispose);
+    final data = await MaterialProgressRepository(
+      catalog: f.catalog, currentCatalogOnly: true, loadIpa: false,
+    ).loadRoadmapProgress();
+    expect(data[RoadmapSection.ielts].state, RoadmapProgressState.readFailed);
+    expect(data[RoadmapSection.ielts].fraction, isNull);
+  });
+
+  test('Owner switch during current coverage invalidates the original lease',
+      () async {
+    final f = _CurrentVocabularyWire();
+    addTearDown(f.client.dispose);
+    final repo = MaterialProgressRepository(
+        catalog: f.catalog, currentCatalogOnly: true, loadIpa: false);
+    f.onReview = () {
+      f.onReview = null;
+      UserScope.instance.selectForTesting('roadmap-b');
+      UserScope.instance.selectForTesting('roadmap-a');
+    };
+    await expectLater(repo.loadRoadmapProgress(),
+        throwsA(isA<UserScopeException>()));
   });
 
   test('Verified zero differs from an unknown total or unavailable data', () {
