@@ -144,7 +144,15 @@ class _Harness {
     final house = find.text('House').evaluate().isNotEmpty;
     expect(find.text(house ? 'House' : 'Book'), findsOneWidget);
     final meaning = (house == correct) ? 'Ngôi nhà' : 'Quyển sách';
-    await tap(tester, find.text(meaning));
+    final option = find.text(meaning);
+    if (option.evaluate().isEmpty) {
+      // At 320dp with large text, a later actual option may be lazily
+      // built only on scroll, not absent from the question.
+      await tester.scrollUntilVisible(option, 180,
+          scrollable: find.descendant(of: practice,
+              matching: find.byType(Scrollable)).first);
+    }
+    await tap(tester, option);
     await tap(tester, find.text(cefr ? 'Kiểm tra' : 'Nộp đáp án'));
   }
 
