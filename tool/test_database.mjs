@@ -59,24 +59,38 @@ try {
   for (const table of live.tables) before[table.name] = (await db.query(`select to_jsonb(t) as row from public.${table.name} t order by id`)).rows;
   for (const file of migrations.slice(1)) await run(file, read('supabase/migrations/' + file));
   for (const table of live.tables) {
-    // Compare every legacy field; additive governance/provenance columns are not
-    // present in the pre-migration snapshot and must not imply altered history.
-    const after = (await db.query(`select to_jsonb(t) - 'review_status' - 'score_origin' as row from public.${table.name} t order by id`)).rows;
+    const legacyColumns = columns.filter(c => c.table_name === table.name).map(c => c.column_name);
+    if (!legacyColumns.length) throw new Error('Missing legacy metadata: ' + table.name);
+    const projection = legacyColumns.map(c => '"' + c.replaceAll('"', '""') + '"').join(',');
+    const after = (await db.query(`select to_jsonb(t) as row from (select ${projection} from public.${table.name}) t order by id`)).rows;
     if (JSON.stringify(before[table.name]) !== JSON.stringify(after)) throw new Error('Existing data changed in ' + table.name);
   }
   results.push('all_32_existing_tables_data_preserved');
   const catalogImpact = [];
   const catalogTables = (await db.query(`select table_name from information_schema.columns where table_schema='public' and column_name='review_status' order by table_name`)).rows;
   for (const { table_name: table } of catalogTables) {
-    const counts = (await db.query(`select count(*)::int as total, count(*) filter(where review_status='pending')::int as pending, count(*) filter(where review_status='approved')::int as approved, count(*) filter(where review_status='rejected')::int as rejected from public.${table}`)).rows[0];
-    await db.exec('begin; set local role anon');
-    let accessible;
-    try { accessible = (await db.query(`select count(*)::int as n from public.${table}`)).rows[0].n; }
-    finally { await db.exec('rollback'); }
-    if (counts.total !== before[table].length || counts.pending !== counts.total || accessible !== 0) throw new Error('Catalog upgrade impact mismatch: ' + table);
-    catalogImpact.push({ table, before_records: before[table].length, ...counts, anonymous_accessible: accessible });
+    const counts = (await db.query(`select count(*)::int as total, count(*) filter(where review_status='pending')::int as pending, count(*) filter(where review_status='approved')::int as approved, count(*) filter(where review_status='rejected')::int as rejected, count(*) filter(where catalog_access='reference')::int as reference, count(*) filter(where review_basis is not null)::int as reviewed_basis from public.${table}`)).rows[0];
+    // The legacy demo seed has no eligible cleaned-app vocabulary bindings.
+    if (counts.total !== before[table].length || counts.pending !== counts.total || counts.reference !== counts.total || counts.reviewed_basis !== 0) throw new Error('Catalog upgrade impact mismatch: ' + table);
+    const policy = (await db.query(`select c.relrowsecurity as enabled, has_table_privilege('anon',c.oid,'INSERT,UPDATE,DELETE') as anon_write, has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE') as auth_write from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname=$1`, [table])).rows[0];
+    if (!policy?.enabled || policy.anon_write || policy.auth_write) throw new Error('Catalog RLS/write boundary mismatch: ' + table);
+    const visible = async role => {
+      await db.exec('begin; set local role ' + role);
+      try { return (await db.query(`select id from public.${table} order by id`)).rows; }
+      finally { await db.exec('rollback'); }
+    };
+    const expected = (await db.query(`select id from public.${table} order by id`)).rows;
+    const anon = await visible('anon');
+    const authenticated = await visible('authenticated');
+    if (JSON.stringify(anon) !== JSON.stringify(expected) || JSON.stringify(authenticated) !== JSON.stringify(expected)) throw new Error('Legacy reference access mismatch: ' + table);
+    catalogImpact.push({ table, before_records: before[table].length, ...counts, anonymous_accessible: anon.length });
   }
-  results.push('catalog_upgrade_preserves_rows_and_hides_pending');
+  results.push('catalog_upgrade_preserves_rows_and_reference_access');
+  // Exercise the historical pending/approved RLS suite with hidden fixtures,
+  // not reference-published fixtures. The publication contract was checked above.
+  for (const { table_name: table } of catalogTables) {
+    await db.exec(`update public.${table} set catalog_access='hidden'`);
+  }
   await run('phase5_1b_legacy_consent_visibility_preserves_history', read('supabase/tests/phase5_1b_consent.sql'));
   await run('onboarding_existing_regressions', read('supabase/tests/learner_onboarding.sql'));
   await run('two_identity_fixtures', `insert into auth.users(id,email) values

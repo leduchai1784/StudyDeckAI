@@ -17,7 +17,7 @@ EXCLUDED = {'.git', '.dart_tool', 'build', '.agents', '.idea', 'scratch',
             'node_modules', '__pycache__', '.pub-cache', '.pub'}
 EXTENSIONS = {'.dart', '.py', '.json', '.yaml', '.yml', '.toml', '.xml', '.plist',
               '.properties', '.md', '.sh', '.ps1', '.cmd', '.gradle', '.kts', '.env',
-              '.sql', '.txt', '.xcconfig', '.kt', '.swift', '.ts', '.js', '.bat',
+              '.sql', '.txt', '.xcconfig', '.kt', '.swift', '.ts', '.js', '.mjs', '.cjs', '.bat',
               '.ini', '.conf', '.config', '.pem', '.key', '.cpp', '.h', '.log', '.jsonl', '.ndjson'}
 RULES = {
     'provider_key_literal': re.compile(r'AIza[\w-]{30,}|\bsk-(?:proj-)?[A-Za-z0-9_-]{25,}'),

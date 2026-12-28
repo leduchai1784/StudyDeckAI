@@ -1,6 +1,6 @@
 import { createFixedOperator } from './operator_runner.ts';
 function assert(ok:unknown,label='operator_contract'){if(!ok)throw new Error(label);}
-const keys:Record<string,string>={API_TUTOR:'fixture-deep-key',GEMINI_API_KEY:'fixture-gemini-key'};
+const keys:Record<string,string>={API_TUTOR:'test-fixture-deep-key',GEMINI_API_KEY:'test-fixture-gemini-key'};
 const env=(name:string)=>keys[name];
 function mock({errors=false,abortAfterFirst}: {errors?:boolean;abortAfterFirst?:AbortController}={}){
   const calls={deepseek:0,gemini:0};
@@ -11,14 +11,14 @@ function mock({errors=false,abortAfterFirst}: {errors?:boolean;abortAfterFirst?:
     const deep=url==='https://api.deepseek.com/chat/completions';
     if(deep){
       calls.deepseek++;
-      assert(headers.get('Authorization')==='Bearer fixture-deep-key'&&!headers.has('x-goog-api-key'));
+      assert(headers.get('Authorization')==='Bearer test-fixture-deep-key'&&!headers.has('x-goog-api-key'));
     }else{
       calls.gemini++;
       assert(url==='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
-      assert(headers.get('x-goog-api-key')==='fixture-gemini-key'&&!headers.has('Authorization'));
+      assert(headers.get('x-goog-api-key')==='test-fixture-gemini-key'&&!headers.has('Authorization'));
     }
     const body=JSON.parse(String(init.body));
-    assert(!String(init.body).includes('fixture-deep-key')&&!String(init.body).includes('fixture-gemini-key'));
+    assert(!String(init.body).includes('test-fixture-deep-key')&&!String(init.body).includes('test-fixture-gemini-key'));
     const content=JSON.parse(deep?body.messages[1].content:body.contents[0].parts[0].text);
     assert(!JSON.stringify(content).includes('fixture-private-marker')&&content.sections.length===2);
     if(abortAfterFirst)abortAfterFirst.abort();
@@ -75,7 +75,7 @@ Deno.test('exact one invocation with fixed paired scope and provider credential 
   }
   assert(read.sort().join(',')==='API_TUTOR,GEMINI_API_KEY,GEMINI_MODEL');
   const str=JSON.stringify(result);
-  for(const forbidden of ['fixture-deep-key','fixture-gemini-key','fixture-private-marker','private-response-fixture','"trials":[','"caseId"','When do I use','Past Simple describes'])assert(!str.includes(forbidden),forbidden);
+  for(const forbidden of ['test-fixture-deep-key','test-fixture-gemini-key','fixture-private-marker','private-response-fixture','"trials":[','"caseId"','When do I use','Past Simple describes'])assert(!str.includes(forbidden),forbidden);
   const second=await run(['--run-fixed-once']);
   assert(second.status==='error'&&second.code==='already_used');
   assert(m.calls.deepseek===9&&m.calls.gemini===9);

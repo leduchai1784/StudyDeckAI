@@ -18,6 +18,7 @@ import 'package:studydeck_ai/features/skills/speaking/services/shadowing_referen
 import 'package:studydeck_ai/features/skills/speaking/services/speaking_completion_store.dart';
 
 import 'speaking_cloud_fixture.dart';
+import '../fixtures/archived_speaking_asset_bundle.dart';
 
 class _ReferenceFixture implements ShadowingReferenceAudio {
   final ends = StreamController<void>.broadcast(sync: true);
@@ -47,9 +48,10 @@ class _ReferenceFixture implements ShadowingReferenceAudio {
 
 void main() {
   useSpeakingFixture();
+  setUp(installArchivedSpeakingAssetFixture);
   const topic = StudyDeckSpeakingStarterData.topic;
 
-  test('three independently authored bundled US question clips match exact package bytes and text', () async {
+  test('three archived US question clips match exact source bytes and text', () async {
     final manifest = jsonDecode(File('assets/audio/speaking_sd_starter_v1_manifest.json').readAsStringSync()) as Map<String, dynamic>;
     expect(manifest['schema'], 1);
     expect(manifest['topic_id'], topic.id);
@@ -67,7 +69,7 @@ void main() {
       expect(clip['audio_sha256'], digest);
       expect(clip['voice'], 'slt');
       expect(clip['duration_seconds'], greaterThan(1));
-      expect((await rootBundle.load('assets/$asset')).lengthInBytes, clip['bytes']);
+      expect((await File('assets/$asset').readAsBytes()).length, clip['bytes']);
       await verifyBundledSpeakingReference(asset, digest);
     }
   });

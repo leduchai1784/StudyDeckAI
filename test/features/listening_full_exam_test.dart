@@ -90,7 +90,7 @@ class _Server {
     final jwt = base64Url.encode(utf8.encode(jsonEncode({'sub': owner})));
     await client.auth.setInitialSession(jsonEncode({
       'access_token': 'e30.$jwt.test',
-      'refresh_token': 'fixture-refresh',
+      'refresh_token': 'test-fixture-refresh',
       'token_type': 'bearer',
       'expires_in': 3600,
       'user': {'id': owner, 'aud': 'authenticated', 'role': 'authenticated',

@@ -46,7 +46,7 @@ void main() {
         utf8.encode(jsonEncode({'sub': owner, 'exp': expiration})));
     await Supabase.instance.client.auth.setInitialSession(jsonEncode({
       'access_token': 'e30.$payload.test',
-      'refresh_token': 'fixture-refresh',
+      'refresh_token': 'test-fixture-refresh',
       'token_type': 'bearer',
       'expires_in': 3600,
       'expires_at': expiration,
