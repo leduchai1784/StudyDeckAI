@@ -1,5 +1,4 @@
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
-import 'package:studydeck_ai/features/learning/topic_flashcard_entry.dart';
 import 'catalog_fixture.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
@@ -117,11 +116,10 @@ void main() {
     }
     await tester.pumpAndSettle();
     if (CloudLearningCatalog.enabled) {
-      final detail =
-          tester.widget<IeltsTopicScreen>(find.byType(IeltsTopicScreen));
-      expect(detail.topic['id'], topicId);
-      expect(isVocabularyTopicPreview(detail.topic), isTrue);
-      expect(find.byType(ExpansionTile), findsWidgets);
+      expect(find.byType(VocabularyTopicLoader), findsOneWidget);
+      expect(find.byType(IeltsTopicScreen), findsNothing);
+      expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
+      expect(find.byType(ExpansionTile), findsNothing);
       expect(find.text('Học bộ thẻ'), findsNothing);
       router.pop();
       await tester.pumpAndSettle();

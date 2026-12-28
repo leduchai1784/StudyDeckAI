@@ -159,7 +159,7 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
             final result = snapshot.data!;
             if (result.deck case final deck?) {
               _openDeck(deck);
-            } else {
+            } else if (widget.summary.collection.isCefr) {
               return IeltsTopicScreen(
                 topic: result.topic,
                 showReviewStatus: widget.summary.cefrLevel != null
@@ -168,6 +168,14 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
               );
             }
           }
+          // A blocked IELTS topic stays here with one compact state. It
+          // never goes through the old intermediary even as a preview.
+          final unavailable = !widget.summary.collection.isCefr &&
+              _lease.isCurrent &&
+              snapshot.connectionState == ConnectionState.done &&
+              snapshot.hasData &&
+              snapshot.data!.deck == null;
+          final empty = unavailable && (snapshot.data!.topic['words'] as List).isEmpty;
           // Ignore a previous error while a retry is still in flight.
           final failed = !_lease.isCurrent ||
               (snapshot.connectionState == ConnectionState.done &&
@@ -188,13 +196,15 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
                 child: LearningStatePanel(
                   kind: failed
                       ? LearningStateKind.error
-                      : LearningStateKind.loading,
+                      : unavailable ? LearningStateKind.empty : LearningStateKind.loading,
                   message: !_lease.isCurrent
                       ? 'Phiên đăng nhập đã thay đổi. Quay lại danh sách để mở lại chủ đề.'
                       : failed
                           ? 'Chưa mở được chủ đề. Thử lại hoặc về danh sách để tải nội dung mới.'
-                          : null,
-                  onRetry: failed && _lease.isCurrent
+                          : unavailable
+                              ? (empty ? 'Bộ thẻ chưa có từ vựng.' : 'Chủ đề chưa mở luyện tập.')
+                              : null,
+                  onRetry: (failed || unavailable) && _lease.isCurrent
                       ? () => setState(() {
                             _load();
                           })

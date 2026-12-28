@@ -132,8 +132,9 @@ void main() {
       expect(catalog.detailRequests, 0);
       await tester.tap(find.text('${expected.name} topic 0'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('fixture word'), findsOneWidget);
+      expect(find.textContaining('fixture word'), cefr ? findsOneWidget : findsNothing);
       if (!cefr) {
+        expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
         expect(find.textContaining('duyệt'), findsNothing);
         expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
         expect(find.text('Nguồn & giấy phép'), findsNothing);

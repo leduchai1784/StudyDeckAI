@@ -346,7 +346,8 @@ void main() {
       expect(fixture.detailCalls, greaterThan(beforeRevoked));
       expect(reviewArguments, isNull);
       expect(find.text('Phiên bộ thẻ'), findsNothing);
-      expect(find.text('fixture-term-0'), findsOneWidget);
+      expect(find.text('fixture-term-0'), findsNothing);
+      expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
       expect(find.text('Học bộ thẻ'), findsNothing);
       router.pop();
       await tester.pumpAndSettle();

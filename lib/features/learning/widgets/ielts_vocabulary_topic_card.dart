@@ -180,10 +180,9 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
       _openingDetails = false;
       if (!opened || !mounted || !identical(summary, widget.summary) || catalog != widget.catalog) {
         _needsReturnRefresh = false;
-      } else if (_needsReturnRefresh && ModalRoute.isCurrentOf(context) == true) {
-        _needsReturnRefresh = false;
-        _refresh();
       }
+      // A successful launch refreshes only when this actual card route
+      // becomes current again, not when pushReplacement completes.
     }
   }
 

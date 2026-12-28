@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/widgets/custom_loading.dart';
 import '../../../core/storage/user_scope.dart';
 
@@ -79,8 +81,11 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
 
   Future<bool> _openIeltsEntry(VocabularyTopicSummary topic) async {
     if (!_reserveTopicEntry()) return false;
-    await GoRouter.of(context).push<void>('/ielts-topic',
-        extra: VocabularyTopicLaunch(topic, UserScope.instance.capture()));
+    // The loader can replace itself with the flashcard route. Waiting on
+    // the old route's completer can never release the original card after
+    // one Back. Observe the actual route return instead.
+    unawaited(GoRouter.of(context).push<void>('/ielts-topic',
+        extra: VocabularyTopicLaunch(topic, UserScope.instance.capture())));
     return true;
   }
 

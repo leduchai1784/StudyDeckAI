@@ -88,7 +88,9 @@ void main() {
       await t.ensureVisible(entry);
       await t.tap(entry);
       await settle(t);
-      expect(find.byType(IeltsTopicScreen), findsOneWidget);
+      expect(find.byType(IeltsTopicScreen), findsNothing);
+      expect(find.byType(VocabularyTopicLoader), findsOneWidget);
+      expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox.shrink());
     });
@@ -118,7 +120,9 @@ void main() {
     await t.ensureVisible(entry);
     await t.tap(entry);
     await settle(t);
-    expect(find.byType(IeltsTopicScreen), findsOneWidget);
+    expect(find.byType(IeltsTopicScreen), findsNothing);
+      expect(find.byType(VocabularyTopicLoader), findsOneWidget);
+      expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
     expect(find.textContaining('Phiên đăng nhập đã thay đổi'), findsNothing);
     await t.tap(find.byTooltip('Quay lại'));
     await settle(t);
