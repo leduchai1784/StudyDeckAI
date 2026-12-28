@@ -1,0 +1,270 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// Exercise real scoped storage against a failing platform write.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
+import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
+import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
+
+const _owner = 'cloud-task2-owner-a';
+const _receiptKey = 'writing.cloud_task2_completion.v1';
+const _id = 'cloud-task2-fixture';
+const _title = 'Cloud Task 2 fixture';
+
+Map<String, dynamic> _prompt(String sourceText) => {
+      'id': _id,
+      'taskType': 'task2',
+      'category': 'opinion',
+      'categoryLabel': 'Opinion',
+      'title': _title,
+      'promptText': sourceText,
+      'minWords': 250,
+      'timeMinutes': 40,
+      'sampleEssayBand8': '',
+      'usefulVocab': [],
+    };
+
+Future<List<dynamic>> _receipts() async {
+  final storage = UserScopedStorage();
+  return storage.run(() async {
+    final prefs = await storage.open();
+    final raw = prefs.getString(_receiptKey);
+    return raw == null ? <dynamic>[] : jsonDecode(raw) as List<dynamic>;
+  });
+}
+
+class _FailFirstCompletionWrite extends InMemorySharedPreferencesStore {
+  _FailFirstCompletionWrite() : super.empty();
+  int writes = 0;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key.contains('private:v1')) {
+      writes++;
+      if (writes == 1) throw StateError('Storage unavailable');
+    }
+    return super.setValue(valueType, key, value);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  var sourceText = 'Discuss education in cities.';
+  var offline = false;
+  var providerRequests = 0;
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'https://writing-task2-fixture.invalid',
+      publishableKey: 'test-public',
+      authOptions: const FlutterAuthClientOptions(
+          autoRefreshToken: false, detectSessionInUri: false),
+      httpClient: MockClient((request) async {
+        if (request.url.path.contains('/functions/')) {
+          providerRequests++;
+          return http.Response('{}', 503, request: request);
+        }
+        if (offline) return http.Response('{"message":"offline"}', 503,
+            request: request, headers: {'content-type': 'application/json'});
+        final payload = _prompt(sourceText);
+        final Object body;
+        if (request.url.path.endsWith('/courses')) {
+          body = [{
+            'id': 'course-fixture',
+            'description': jsonEncode({
+              'format': 'studydeck.catalog.release.v1',
+              'state': 'ready',
+              'usage': 'reference_study',
+              'lesson_count': 1,
+            }),
+          }];
+        } else if (request.url.path.endsWith('/lessons')) {
+          body = [{
+            'id': 'row-fixture',
+            'order_index': 0,
+            'content': jsonEncode({
+              'format': 'studydeck.catalog.lesson.v1',
+              'kind': 'writing_prompts',
+              'external_id': _id,
+              'payload': payload,
+            }),
+          }];
+        } else {
+          return http.Response('{}', 404, request: request);
+        }
+        return http.Response(jsonEncode(body), 200, request: request,
+            headers: {'content-type': 'application/json'});
+      }),
+    );
+  });
+  tearDownAll(() => Supabase.instance.dispose());
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    UserScope.instance.selectForTesting(_owner);
+    offline = false;
+    sourceText = 'Discuss education in cities.';
+    providerRequests = 0;
+    WritingCatalogRepository.instance.clearCache();
+  });
+  tearDown(() {
+    UserScope.instance.selectForTesting(null);
+    WritingCatalogRepository.instance.clearCache();
+  });
+
+  Future<void> mount(WidgetTester t, Widget child, double width) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+      theme: width == 390 ? AppTheme.darkTheme : AppTheme.lightTheme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+      home: child,
+    ));
+    await t.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester t, String label) async {
+    final finder = find.text(label);
+    await t.ensureVisible(finder);
+    await t.pumpAndSettle();
+    await t.tap(finder);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> enter(WidgetTester t, String value) async {
+    final editor = find.byType(TextField);
+    await t.ensureVisible(editor);
+    await t.enterText(editor, value);
+    t.testTextInput.hide();
+    await t.pumpAndSettle();
+  }
+
+  final essay = List.filled(250, 'English').join(' ');
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Published Task 2 completion requires genuine words and remains first receipt at $width', (t) async {
+      await mount(t, const WritingTestsListScreen(), width);
+      expect(find.text(_title), findsOneWidget);
+      await tap(t, 'Vào viết bài');
+      expect(find.byType(WritingPracticeScreen), findsOneWidget);
+      await enter(t, List.filled(260, '!...').join(' '));
+      await tap(t, 'Nộp bài');
+      expect(find.text('Xác nhận hoàn thành'), findsNothing);
+      expect(await _receipts(), isEmpty);
+      await tap(t, 'Sửa bài');
+      await enter(t, essay);
+      await tap(t, 'Nộp bài');
+      expect(find.text('Xác nhận hoàn thành'), findsOneWidget);
+      await tap(t, 'Xác nhận hoàn thành');
+      expect(find.byType(WritingPracticeScreen), findsOneWidget);
+      final first = (await _receipts()).single as Map<String, dynamic>;
+      expect(first.keys.toSet(), {
+        'origin', 'promptId', 'contentFingerprint', 'confirmedAt',
+      });
+      expect(first['origin'], 'cloud_task2_local_completion_v1');
+      expect(first['promptId'], _id);
+      expect(first['contentFingerprint'], matches(RegExp(r'^[a-f0-9]{64}$')));
+      expect(DateTime.parse(first['confirmedAt'] as String).isUtc, isTrue);
+      expect(jsonEncode(first), isNot(contains(essay)));
+      await tap(t, 'Nộp bài');
+      expect(find.text('Xác nhận hoàn thành'), findsNothing);
+      expect(find.textContaining('Đề này đã có xác nhận hoàn thành'), findsOneWidget);
+      await tap(t, 'Sửa bài');
+      expect(await _receipts(), [first]);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, 'Rời bài');
+      expect(find.text('Đã xác nhận trên thiết bị'), findsOneWidget);
+      UserScope.instance.selectForTesting('cloud-task2-owner-b');
+      await t.pumpAndSettle();
+      expect(find.text('Đã xác nhận trên thiết bị'), findsNothing);
+      UserScope.instance.selectForTesting(_owner);
+      await t.pumpAndSettle();
+      expect(find.text('Đã xác nhận trên thiết bị'), findsOneWidget);
+      expect(await _receipts(), [first]);
+      expect(providerRequests, 0);
+      expect(find.textContaining('Ước tính'), findsNothing);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+    testWidgets('Task 2 stale owner cannot confirm previous account at $width', (t) async {
+      await mount(t, const WritingTestsListScreen(), width);
+      await tap(t, 'Vào viết bài');
+      await enter(t, essay);
+      await tap(t, 'Nộp bài');
+      final confirm = t.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Xác nhận hoàn thành')).onPressed!;
+      UserScope.instance.selectForTesting('cloud-task2-owner-b');
+      confirm();
+      await t.pumpAndSettle();
+      expect(await _receipts(), isEmpty);
+      UserScope.instance.selectForTesting(_owner);
+      await t.pumpAndSettle();
+      expect(await _receipts(), isEmpty);
+      expect(providerRequests, 0);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('Task 2 failed local save keeps draft and does not claim completion until retry', (t) async {
+    final original = SharedPreferencesStorePlatform.instance;
+    final store = _FailFirstCompletionWrite();
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+    await mount(t, const WritingTestsListScreen(), 390);
+    await tap(t, 'Vào viết bài');
+    await enter(t, essay);
+    await tap(t, 'Nộp bài');
+    await tap(t, 'Xác nhận hoàn thành');
+    expect(store.writes, 1);
+    expect(await _receipts(), isEmpty);
+    expect(find.textContaining('Chưa lưu được xác nhận hoàn thành'), findsOneWidget);
+    expect(t.widget<TextField>(find.byType(TextField)).controller!.text, essay);
+    await t.pump(const Duration(seconds: 5));
+    await tap(t, 'Nộp bài');
+    await tap(t, 'Xác nhận hoàn thành');
+    expect(store.writes, 2);
+    expect(await _receipts(), hasLength(1));
+    expect(providerRequests, 0);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Forged route with matching ID but different prompt cannot confirm', (t) async {
+    await mount(t, WritingPracticeScreen(
+        prompt: WritingPrompt.fromJson(_prompt('Different prompt.')),
+        initialDraft: essay), 390);
+    await tap(t, 'Nộp bài');
+    expect(find.text('Xác nhận hoàn thành'), findsNothing);
+    expect(await _receipts(), isEmpty);
+    expect(providerRequests, 0);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('Offline unattested Task 2 cannot confirm', (t) async {
+    offline = true;
+    await mount(t, WritingPracticeScreen(
+        prompt: WritingPrompt.fromJson(_prompt(sourceText)),
+        initialDraft: essay), 390);
+    await tap(t, 'Nộp bài');
+    expect(find.text('Xác nhận hoàn thành'), findsNothing);
+    expect(await _receipts(), isEmpty);
+    expect(providerRequests, 0);
+    await t.pumpWidget(const SizedBox());
+  });
+}
