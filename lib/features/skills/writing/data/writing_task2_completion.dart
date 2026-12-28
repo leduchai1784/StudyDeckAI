@@ -179,9 +179,8 @@ class WritingTask2CompletionRepository {
       throw const WritingTask2SourceUnavailable();
     }
     lease.validate(writing: true);
-    if (fingerprint == null) {
-      throw const WritingTask2SourceUnavailable();
-    }
+    final String verified = fingerprint ??
+        (throw const WritingTask2SourceUnavailable());
     final storage = _storage(writing: true);
     return storage.run(() async {
       lease.validate(writing: true);
@@ -189,7 +188,7 @@ class WritingTask2CompletionRepository {
       final receipts = _decode(prefs.getString(_receiptKey));
       for (final receipt in receipts) {
         if (receipt.promptId == prompt.id &&
-            receipt.contentFingerprint == fingerprint) {
+            receipt.contentFingerprint == verified) {
           return receipt;
         }
       }
@@ -197,7 +196,7 @@ class WritingTask2CompletionRepository {
         throw StateError('Writing Task 2 completion storage is full.');
       }
       final receipt = WritingTask2CompletionReceipt._(
-          prompt.id, fingerprint, _clock().toUtc());
+          prompt.id, verified, _clock().toUtc());
       await prefs.setString(_receiptKey, jsonEncode([
         for (final existing in receipts) existing._toJson(),
         receipt._toJson(),
