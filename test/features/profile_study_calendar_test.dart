@@ -89,6 +89,80 @@ void main() {
     }
   }
 
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('month sheet is stable across four, five and six week months '
+          'at $width dark=$dark', (tester) async {
+        tester.view.physicalSize = Size(width, 720);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final dates = StudyCalendarDates({
+          '2027-03-01', '2027-02-28', '2027-01-31', '2026-11-30',
+        }, DateTime(2027, 3, 1));
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(body: Builder(builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => StudyCalendarSheet(calendar: dates),
+            ),
+            child: const Text('Mở lịch'),
+          ))),
+        ));
+        await tester.tap(find.text('Mở lịch'));
+        await tester.pumpAndSettle();
+        final sheet = find.byType(StudyCalendarSheet);
+        final geometry = tester.getRect(sheet);
+        final headerTop = tester.getTopLeft(
+            find.byTooltip('Đóng')).dy;
+        final previous = find.byTooltip('Tháng trước');
+        final next = find.byTooltip('Tháng sau');
+
+        for (final (month, total) in [
+          ('2027-03', 31),
+          ('2027-02', 28),
+          ('2027-01', 31),
+          ('2026-12', 31),
+          ('2026-11', 30),
+        ]) {
+          if (month != '2027-03') {
+            await tester.tap(previous);
+            await tester.pumpAndSettle();
+          }
+          final days = find.descendant(of: sheet, matching:
+              find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith('study-day-')));
+          expect(days, findsNWidgets(total));
+          expect(days.evaluate().map((e) => e.widget.key).toSet().length,
+              total);
+          expect(tester.getRect(sheet), geometry, reason: month);
+          expect(tester.getTopLeft(find.byTooltip('Đóng')).dy, headerTop,
+              reason: month);
+          expect(tester.takeException(), isNull);
+        }
+
+        for (var i = 0; i < 4; i++) {
+          await tester.tap(next);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(sheet), geometry);
+        }
+        expect(tester.widget<IconButton>(next).onPressed, isNull);
+        await tester.tap(find.byTooltip('Đóng'));
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing);
+      });
+    }
+  }
+
   testWidgets('zero dates still open calendar from whole activity stat',
       (tester) async {
     await tester.pumpWidget(MaterialApp(

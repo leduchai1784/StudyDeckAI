@@ -85,6 +85,67 @@ void main() {
     }
   }
 
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('fitting Settings stays aligned and does not drag at '
+          '$width dark=$dark', (tester) async {
+        tester.view.physicalSize = Size(width, 1200);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await showSettings(tester, scale: 1.5, dark: dark);
+        final header = find.text('Tùy chỉnh');
+        final footer = find.byKey(const ValueKey('settings-build-version'));
+        final scroll = find.byType(Scrollable);
+        final barBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+        final initial = tester.getTopLeft(header);
+        expect(initial.dy - barBottom, inInclusiveRange(0, 24));
+        final position = tester.state<ScrollableState>(scroll).position;
+        expect(position.maxScrollExtent, 0);
+        expect(position.physics.shouldAcceptUserOffset(position), isFalse);
+        expect(footer.hitTestable(), findsOneWidget);
+        await tester.drag(scroll, const Offset(0, 150));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(header), initial);
+        await tester.drag(scroll, const Offset(0, -150));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(header), initial);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('short Settings can scroll normally with header fixed on top '
+          'at $width dark=$dark', (tester) async {
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await showSettings(tester, scale: 1.5, dark: dark);
+        final header = find.text('Tùy chỉnh');
+        final version = find.byKey(const ValueKey('settings-build-version'));
+        final scroll = find.byType(Scrollable);
+        final barBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+        final initial = tester.getTopLeft(header);
+        expect(initial.dy - barBottom, inInclusiveRange(0, 24));
+        final position = tester.state<ScrollableState>(scroll).position;
+        await tester.ensureVisible(version);
+        await tester.pumpAndSettle();
+        expect(version.hitTestable(), findsOneWidget);
+        expect(position.pixels, inInclusiveRange(0, position.maxScrollExtent));
+        expect(tester.getBottomLeft(find.byType(AppBar)).dy, barBottom);
+        await tester.ensureVisible(header);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(header), initial);
+        final before = position.pixels;
+        await tester.drag(scroll, const Offset(130, 0));
+        await tester.pumpAndSettle();
+        expect(position.pixels, before);
+        expect(tester.getTopLeft(header), initial);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   for (final dark in [false, true]) {
     testWidgets('logout confirm label contrast in ${dark ? 'dark' : 'light'}',
         (tester) async {
