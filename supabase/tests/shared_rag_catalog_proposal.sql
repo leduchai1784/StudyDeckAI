@@ -11,6 +11,7 @@ do $$ begin
  if has_function_privilege('anon','public.shared_rag_manifest_v1()','execute') or
  has_function_privilege('anon','public.shared_rag_read_exact_v1(jsonb)','execute') or
  has_table_privilege('authenticated','studydeck_shared_rag.approved_chunks','INSERT,UPDATE,DELETE') then raise exception 'Unauthorized privilege'; end if;
+ if has_column_privilege('authenticated','public.lessons','content','select') then raise exception 'Raw lesson ACL unexpectedly widened'; end if;
  if exists(select 1 from pg_proc where oid in ('public.shared_rag_manifest_v1()'::regprocedure,'public.shared_rag_read_exact_v1(jsonb)'::regprocedure) and prosecdef) then raise exception 'Must be invoker'; end if;
 end $$;
 insert into public.courses(id,title,topic,description,review_status)
@@ -65,6 +66,36 @@ set local role authenticated;
 do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb  then raise exception 'Nonready release escaped'; end if; end $$;
 reset role;
 update public.courses set description=(description::jsonb||'{"state":"ready"}'::jsonb)::text where id='a2000000-0000-4000-8000-000000000001';
+update public.courses set review_status='pending' where id='a2000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Pending course escaped'; end if; end $$;
+reset role;
+update public.courses set review_status='approved' where id='a2000000-0000-4000-8000-000000000001';
+update public.vocabulary set review_status='pending' where id='a4000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Pending vocabulary escaped'; end if; end $$;
+reset role;
+update public.vocabulary set review_status='approved' where id='a4000000-0000-4000-8000-000000000001';
+update public.vocabulary set source='ai_generated' where id='a4000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Non-system vocabulary escaped'; end if; end $$;
+reset role;
+update public.vocabulary set source='system' where id='a4000000-0000-4000-8000-000000000001';
+update public.courses set description=(description::jsonb||jsonb_build_object('source_sha256',repeat('b',64)))::text where id='a2000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Release hash drift escaped'; end if; end $$;
+reset role;
+update public.courses set description=(description::jsonb||jsonb_build_object('source_sha256',repeat('a',64)))::text where id='a2000000-0000-4000-8000-000000000001';
+update public.learner_onboarding set terms_version=0 where user_id='a1000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Consent revoked escaped'; end if; end $$;
+reset role;
+update public.learner_onboarding set terms_version=1 where user_id='a1000000-0000-4000-8000-000000000001';
+update studydeck_shared_rag.approved_chunks set active=false,rights_status='denied' where chunk_id='a5000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Rights denied escaped'; end if; end $$;
+reset role;
+update studydeck_shared_rag.approved_chunks set rights_status='allowed',active=true where chunk_id='a5000000-0000-4000-8000-000000000001';
 update studydeck_shared_rag.approved_chunks set active=false,withdrawn=true where chunk_id='a5000000-0000-4000-8000-000000000001';
 set local role authenticated;
 do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb or public.shared_rag_manifest_v1()<>'[]'::jsonb then raise exception 'Revocation escaped'; end if; end $$;

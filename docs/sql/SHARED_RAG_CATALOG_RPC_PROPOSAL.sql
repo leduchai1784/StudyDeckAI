@@ -104,11 +104,9 @@ begin
       and c.description::jsonb->>'format'='studydeck.catalog.release.v1'
       and c.description::jsonb->>'state'='ready'
       and c.description::jsonb->>'source_sha256'=m.release_sha256
-      and l.content::jsonb->>'format'='studydeck.catalog.lesson.v1'
-      and l.content::jsonb->>'kind'='vocabulary_topic'
-      and (select count(*) from jsonb_array_elements(l.content::jsonb->'vocabulary_bindings') b
-        where b->>'vocabulary_id'=v.id::text and b->'original_id' is not null
-          and b->'original_id'<>'null'::jsonb)=1
+      -- Raw lessons.content is deliberately column-restricted (assessment
+      -- keys). Never read it here. Curator must verify original source binding
+      -- in the grant evidence; current row/parent FKs and digest pin identity.
       and studydeck_shared_rag.payload_sha(array[
         'studydeck.shared.vocabulary.v1',m.namespace,m.course_id::text,m.lesson_id::text,
         m.vocabulary_id::text,m.source_id,m.source_revision,m.release_sha256,
@@ -116,8 +114,9 @@ begin
       and encode(sha256(convert_to(case m.locator when 'meaning' then v.meaning
         when 'example' then v.example when 'pronunciation' then v.pronunciation
         when 'partOfSpeech' then v.part_of_speech end,'UTF8')),'hex')=m.excerpt_sha256
-      and length(v.term) between 1 and 120 and length(v.meaning) between 1 and 1000
-      and (v.example is null or length(v.example) between 1 and 1000)
+      and length(v.term) between 1 and 120 and btrim(v.term)<>''
+      and length(v.meaning) between 1 and 1000 and btrim(v.meaning)<>''
+      and (v.example is null or (length(v.example) between 1 and 1000 and btrim(v.example)<>''))
       and (v.pronunciation is null or length(v.pronunciation) between 1 and 200)
       and (v.part_of_speech is null or length(v.part_of_speech) between 1 and 100)
   )
@@ -134,7 +133,7 @@ begin
 exception when others then
   -- Invalid/malformed source metadata cannot disclose raw payload or errors.
   return '[]'::jsonb;
-end $;
+end $$;
 revoke all on function studydeck_shared_rag.binding(studydeck_shared_rag.approved_chunks),
   studydeck_shared_rag.payload_sha(text[]) from public, anon, authenticated;
 grant execute on function studydeck_shared_rag.binding(studydeck_shared_rag.approved_chunks),
