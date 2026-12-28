@@ -34,6 +34,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
   int _epoch = 0;
   bool _busy = false;
   bool _opening = false;
+  bool _sourceSheetOpen = false;
   SharedCatalogLookupReply? _result;
   String? _error, _retryQuery;
 
@@ -59,7 +60,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
       _result = null;
       _error = null;
       _retryQuery = null;
-      _busy = _opening = false;
+      _busy = _opening = _sourceSheetOpen = false;
     }
   }
 
@@ -71,7 +72,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
       _controller.clear();
       _result = null;
       _error = _retryQuery = null;
-      _busy = _opening = false;
+      _busy = _opening = _sourceSheetOpen = false;
     });
   }
 
@@ -88,7 +89,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
 
   Future<void> _lookup(String raw) async {
     final query = raw.trim();
-    if (!_authorized || _busy || _opening || query.isEmpty || query.length > 300) {
+    if (!_authorized || _busy || _opening || _sourceSheetOpen || query.isEmpty || query.length > 300) {
       return;
     }
     final lease = _lease;
@@ -120,6 +121,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
     if (!_authorized ||
         _busy ||
         _opening ||
+        _sourceSheetOpen ||
         _result?.citations.contains(citation) != true) {
       return;
     }
@@ -137,6 +139,12 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
         });
         return;
       }
+      // Network recheck finished. Keep interactions locked while the sheet
+      // is open, but stop the loading animation before displaying the source.
+      setState(() {
+        _opening = false;
+        _sourceSheetOpen = true;
+      });
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
@@ -201,7 +209,10 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
       });
     } finally {
       if (_owns(lease, epoch)) {
-        setState(() => _opening = false);
+        setState(() {
+          _opening = false;
+          _sourceSheetOpen = false;
+        });
       }
     }
   }
@@ -274,7 +285,9 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
                     SelectableText(citation.excerpt),
                     TextButton.icon(
                       key: ValueKey('shared-rag-citation-${citation.reference.chunkId}'),
-                      onPressed: _opening ? null : () => _openCitation(citation),
+                      onPressed: _opening || _sourceSheetOpen
+                          ? null
+                          : () => _openCitation(citation),
                       icon: const Icon(Icons.menu_book_outlined),
                       label: const Text('Mở nguồn'),
                     ),
@@ -290,7 +303,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = _authorized && !_busy && !_opening;
+    final enabled = _authorized && !_busy && !_opening && !_sourceSheetOpen;
     return Column(
       children: [
         Expanded(
