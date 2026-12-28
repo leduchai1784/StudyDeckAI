@@ -176,22 +176,36 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     try {
       final blank = ReadingFullExam.length - answers.length;
       if (_frozen == null && blank > 0) {
+        var responded = false;
         final proceed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Nộp đề Reading?'),
-            content: Text('Còn $blank câu bỏ trống hoặc chưa chọn đủ.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Làm tiếp'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Nộp đề'),
-              ),
-            ],
-          ),
+          builder: (dialogContext) {
+            final route = ModalRoute.of(dialogContext);
+            void respond(bool confirmed) {
+              // A queued action must never pop the editor beneath this dialog.
+              if (responded || !mounted || !dialogContext.mounted ||
+                  route?.isCurrent != true) {
+                return;
+              }
+              responded = true;
+              Navigator.of(dialogContext).pop(confirmed);
+            }
+
+            return AlertDialog(
+              title: const Text('Nộp đề Reading?'),
+              content: Text('Còn $blank câu bỏ trống hoặc chưa chọn đủ.'),
+              actions: [
+                TextButton(
+                  onPressed: () => respond(false),
+                  child: const Text('Làm tiếp'),
+                ),
+                TextButton(
+                  onPressed: () => respond(true),
+                  child: const Text('Nộp đề'),
+                ),
+              ],
+            );
+          },
         );
         if (proceed != true) return;
       }
