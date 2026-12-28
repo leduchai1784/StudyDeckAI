@@ -14,6 +14,7 @@ import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
+import '../../../services/catalog_study_resume.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../deck_words.dart';
 import '../widgets/vocabulary_audio_feedback.dart';
@@ -22,12 +23,14 @@ class DeckQuizScreen extends StatefulWidget {
   final String deckId;
   final String deckTitle;
   final UserLease? personalLease;
+  final UserLease? sourceLease;
 
   const DeckQuizScreen({
     super.key,
     required this.deckId,
     required this.deckTitle,
     this.personalLease,
+    this.sourceLease,
   });
 
   @override
@@ -51,7 +54,7 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
   final FlashcardProgressService _progressService = FlashcardProgressService();
   final TtsService _ttsService = TtsService();
   final _privatePlaybackOwner = Object();
-  final UserLease _lease = UserScope.instance.capture();
+  late final UserLease _lease = widget.sourceLease ?? UserScope.instance.capture();
   bool get _private => widget.personalLease != null;
   bool get _authorized => _lease.isCurrent &&
       (!_private || (widget.personalLease!.owner != null &&
@@ -110,14 +113,17 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
     });
     try {
       final upperKey = widget.deckId.toUpperCase();
-      final grouped = _private
+      final grouped = _private || CloudLearningCatalog.enabled
           ? <String, List<EduWord>>{}
           : await _eduwordsService.fetchWordsByLevel()
               .timeout(const Duration(seconds: 20));
       if (!_current) return;
       final words = _private
           ? await _progressService.getPersonalQuizWords(widget.deckId)
-          : wordsForDeck(grouped, upperKey);
+          : CloudLearningCatalog.enabled
+              ? await resolveCatalogStudyDeck(upperKey, _progressService, _lease)
+                  .timeout(const Duration(seconds: 20))
+              : wordsForDeck(grouped, upperKey);
       if (!_current) return;
 
       if (words.isEmpty) {
@@ -131,20 +137,21 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
       }
 
       // Collect distractors pool
-      String meaningKey(String value) => _private
+      String meaningKey(String value) => _private || CloudLearningCatalog.enabled
           ? value.trim().toLowerCase()
           : value;
       final List<String> allMeanings = [];
       for (final w in words) {
         if (w.viword.isNotEmpty) {
-          if (!_private || !allMeanings.any((value) =>
-              meaningKey(value) == meaningKey(w.viword))) {
+          if ((!_private && !CloudLearningCatalog.enabled) ||
+              !allMeanings.any((value) => meaningKey(value) == meaningKey(w.viword))) {
             allMeanings.add(w.viword);
           }
         }
       }
-      // Also include other levels as distractors if deck has few words
-      if (!_private && allMeanings.length < 4) {
+      // Only an explicit development fixture may use raw cross-level data.
+      // Cloud quiz distractors come from the same current approved deck.
+      if (!_private && !CloudLearningCatalog.enabled && allMeanings.length < 4) {
         grouped.forEach((_, list) {
           for (final w in list) {
             if (w.viword.isNotEmpty && !allMeanings.contains(w.viword)) {
@@ -154,8 +161,22 @@ class _DeckQuizScreenState extends State<DeckQuizScreen> {
         });
       }
 
+      // Do not present a guaranteed-answer quiz when the current approved
+      // deck has no second distinct meaning. Keep fixtures' legacy behavior
+      // separate and never fill the gap with an unreviewed distractor.
+      if (CloudLearningCatalog.enabled && allMeanings.length < 2) {
+        if (_current) {
+          setState(() {
+            _isLoading = false;
+            _questions = [];
+          });
+        }
+        return;
+      }
       final rng = Random();
-      final shuffledWords = List<EduWord>.from(words)..shuffle(rng);
+      final shuffledWords = (CloudLearningCatalog.enabled
+          ? words.where((word) => word.viword.trim().isNotEmpty).toList()
+          : List<EduWord>.from(words))..shuffle(rng);
       final quizCards =
           shuffledWords.take(min(15, shuffledWords.length)).toList();
 

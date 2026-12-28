@@ -14,6 +14,7 @@ import 'package:studydeck_ai/features/flashcard/screens/cefr_vocabulary_practice
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/flashcard/screens/ielts_vocabulary_practice_screen.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
+import 'package:studydeck_ai/features/learning/topic_flashcard_entry.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
@@ -67,6 +68,26 @@ class _Harness {
       : find.byType(IeltsVocabularyPracticeScreen);
   late final GoRouter router;
 
+  Map<String, Object> reviewedFixture(bool sparse) {
+    final lease = UserScope.instance.capture();
+    final words = sparse ? [_words.first] : _words;
+    // Exercise the same immutable source-bound launch as the catalog/roadmap
+    // producer. Test data stays local to this fixture.
+    final launch = bindReviewedVocabularyTopic({
+      'id': deckId,
+      'catalog_preview': false,
+      'catalog_collection': cefr ? 'cefr' : 'ieltsLegacy',
+      'catalog_course_id': 'fixture-course-${kind.name}',
+      'catalog_lesson_id': 'fixture-lesson-${kind.name}',
+      'words': words.map((word) => word.toJson()).toList(),
+    }, lease);
+    return {
+      'customWords': words,
+      'sourceLease': lease,
+      'reviewedVocabularyLaunch': launch,
+    };
+  }
+
   Future<void> mount(WidgetTester tester, double width) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
@@ -85,7 +106,7 @@ class _Harness {
                 onPressed: () => context.push('/flashcard-review', extra: {
                   'level': deckId,
                   'levelTitle': 'Fixture vocabulary',
-                  'customWords': sparse ? [_words.first] : _words,
+                  ...reviewedFixture(sparse),
                   'cefrPractice': cefr,
                   'ieltsPractice': !cefr,
                 }),

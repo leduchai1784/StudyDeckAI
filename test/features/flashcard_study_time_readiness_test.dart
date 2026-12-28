@@ -14,6 +14,7 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/widgets/custom_loading.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
+import 'package:studydeck_ai/features/learning/topic_flashcard_entry.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 
@@ -92,6 +93,18 @@ void main() {
       level: 'A1',
     );
 
+    Map<String, Object> reviewedFixture() {
+      final lease = UserScope.instance.capture();
+      return {
+        'customWords': <EduWord>[word],
+        'sourceLease': lease,
+        'reviewedVocabularyLaunch': bindReviewedVocabularyTopic({
+          'id': 'A1',
+          'catalog_preview': false,
+          'words': [word.toJson()],
+        }, lease),
+      };
+    }
     // The production route's readiness is under test, not a replacement marker.
     final route = userRoutes.whereType<GoRoute>().singleWhere(
         (item) => item.path == '/flashcard-review');
@@ -120,7 +133,7 @@ void main() {
               onPressed: () => context.push('/flashcard-review', extra: {
                 'level': 'A1',
                 'levelTitle': 'Fixture CEFR',
-                'customWords': <EduWord>[word],
+                ...reviewedFixture(),
                 'cefrPractice': true,
               }),
               child: const Text('Open practice'),
@@ -159,7 +172,8 @@ void main() {
 
     await tester.tap(find.text('Open empty'));
     await tester.pumpAndSettle();
-    expect(find.text('Không có thẻ cần học hoặc ôn'), findsOneWidget);
+    // An unbound empty payload no longer represents an actual empty deck.
+    expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
     expect(observer.active.value, isFalse);
     await clock.advance(tester, 15);
     router.pop();
@@ -202,7 +216,7 @@ void main() {
     await tester.tap(find.text('Open loading'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(catalogCalls, 2);
+    expect(catalogCalls, 3);
     expect(observer.active.value, isFalse);
     UserScope.instance.selectForTesting('cards-time-B');
     await tester.pump();

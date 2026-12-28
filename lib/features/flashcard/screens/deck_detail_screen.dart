@@ -1,4 +1,6 @@
 import '../../../core/widgets/custom_loading.dart';
+import '../../../core/storage/user_scope.dart';
+import '../../../services/catalog_study_resume.dart';
 import '../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,11 +18,13 @@ import '../../learning/widgets/vocabulary_progress_indicator.dart';
 class DeckDetailScreen extends StatefulWidget {
   final String deckId;
   final String deckTitle;
+  final UserLease? sourceLease;
 
   const DeckDetailScreen({
     super.key,
     required this.deckId,
     required this.deckTitle,
+    this.sourceLease,
   });
 
   @override
@@ -30,6 +34,8 @@ class DeckDetailScreen extends StatefulWidget {
 class _DeckDetailScreenState extends State<DeckDetailScreen> {
   final EduwordsService _eduwordsService = EduwordsService();
   final FlashcardProgressService _progressService = FlashcardProgressService();
+  late final _lease = widget.sourceLease ?? UserScope.instance.capture();
+  bool get _current => mounted && _lease.isCurrent;
 
   bool _isLoading = true;
   bool _loadError = false;
@@ -41,11 +47,29 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
   @override
   void initState() {
     super.initState();
+    UserScope.instance.addListener(_scopeChanged);
     _loadDeckData();
   }
 
+  @override
+  void dispose() {
+    UserScope.instance.removeListener(_scopeChanged);
+    super.dispose();
+  }
+
+  void _scopeChanged() {
+    if (mounted && !_lease.isCurrent) {
+      setState(() {
+        _allWords = [];
+        _progress = null;
+        _quizSessions = [];
+        _wordCounts = null;
+      });
+    }
+  }
+
   Future<void> _loadDeckData() async {
-    if (!mounted) return;
+    if (!_current) return;
     setState(() {
       _isLoading = true;
       _loadError = false;
@@ -53,11 +77,14 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     });
     try {
       final upperKey = widget.deckId.toUpperCase();
-      final grouped = await _eduwordsService
-          .fetchWordsByLevel()
-          .timeout(const Duration(seconds: 20));
-      final words = wordsForDeck(grouped, upperKey);
-
+      final words = CloudLearningCatalog.enabled
+          ? await resolveCatalogStudyDeck(upperKey, _progressService, _lease)
+              .timeout(const Duration(seconds: 20))
+          : wordsForDeck(
+              await _eduwordsService.fetchWordsByLevel()
+                  .timeout(const Duration(seconds: 20)),
+              upperKey);
+      if (!_current) return;
       final progress = await _progressService.getDeckProgress(upperKey);
       final quizSessions = await _progressService.getQuizSessions(upperKey);
       ({int reviewed, int total})? wordCounts;
@@ -81,7 +108,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         }
       }
 
-      if (mounted) {
+      if (_current) {
         setState(() {
           _allWords = words;
           _progress = progress;
@@ -90,13 +117,14 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loadError = true);
+      if (_current) setState(() => _loadError = true);
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (_current) setState(() => _isLoading = false);
     }
   }
 
   void _startReviewAll() {
+    if (!_current || _allWords.isEmpty) return;
     final upperKey = widget.deckId.toUpperCase();
     context.push(
       '/flashcard-review',
@@ -104,24 +132,40 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
         'level': upperKey,
         'levelTitle': '${widget.deckTitle} (Ôn lại toàn bộ)',
         'mode': 'review_all',
-        'customWords': _allWords,
+        'sourceLease': _lease,
+        if (!CloudLearningCatalog.enabled) 'customWords': _allWords,
       },
     ).then((_) => _loadDeckData());
   }
 
   void _startQuiz() {
+    if (!_current || _allWords.isEmpty) return;
     final upperKey = widget.deckId.toUpperCase();
     context.push(
       '/deck-quiz',
       extra: {
         'deckId': upperKey,
         'deckTitle': widget.deckTitle,
+        'sourceLease': _lease,
       },
     ).then((_) => _loadDeckData());
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_lease.isCurrent) {
+      return const LearningPage(
+        title: 'Bộ thẻ học tập',
+        showBackButton: true,
+        children: [
+          LearningStatePanel(
+            kind: LearningStateKind.error,
+            title: 'Tài khoản đã thay đổi',
+            message: 'Hãy quay lại và mở bộ thẻ lần nữa.',
+          ),
+        ],
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
