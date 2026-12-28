@@ -7,7 +7,7 @@ import '../../../services/auth_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 import '../../../shared/widgets/studydeck_policy.dart';
-import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/theme_mode_picker.dart';
 import '../../notifications/services/study_reminder_service.dart';
 
@@ -286,38 +286,72 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   @override
-  Widget build(BuildContext context) => _isSigningOut
-      ? const Scaffold(body: CustomLoading())
-      : LearningPage(
-          title: 'Cài đặt',
-          showBackButton: true,
-          children: [
-            _heading('Tùy chỉnh', first: true),
-            _group([
-              const ThemeModePicker(),
-              _row(Icons.volume_up_outlined, 'Âm thanh học tập',
-                  onTap: () => context.push('/settings/audio')),
-              ..._reminderRows(),
-            ]),
-            _heading('Tài khoản & hỗ trợ'),
-            _group([
-              _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
-                  onTap: () => context.push('/settings/help')),
-              _row(Icons.shield_outlined, 'Điều khoản & chính sách',
-                  onTap: _showPolicies),
-              _row(Icons.logout_rounded,
-                  _isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất',
-                  onTap: _isSigningOut ? null : _handleSignOut,
-                  destructive: true,
-                  showChevron: false),
-            ]),
-            const SizedBox(height: AppSpace.s16),
-            Text(_version,
-                key: const ValueKey('settings-build-version'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall),
-          ],
-        );
+  Widget build(BuildContext context) {
+    if (_isSigningOut) return const Scaffold(body: CustomLoading());
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Cài đặt'),
+        automaticallyImplyLeading: false,
+        leading: const AppBackButton(),
+      ),
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(builder: (context, constraints) {
+          // Normal page scrolling: only scroll when the rows actually
+          // exceed the viewport. Never vertically center the content.
+          return ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+            child: SingleChildScrollView(
+              key: const ValueKey('settings-content-scroll'),
+              primary: false,
+              physics: const ClampingScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: AppSpace.pageWidth),
+                  child: Padding(
+                    padding: EdgeInsets.all(
+                        AppSpace.pagePadding(constraints.maxWidth)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _heading('Tùy chỉnh', first: true),
+                        _group([
+                          const ThemeModePicker(),
+                          _row(Icons.volume_up_outlined, 'Âm thanh học tập',
+                              onTap: () => context.push('/settings/audio')),
+                          ..._reminderRows(),
+                        ]),
+                        _heading('Tài khoản & hỗ trợ'),
+                        _group([
+                          _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
+                              onTap: () => context.push('/settings/help')),
+                          _row(Icons.shield_outlined, 'Điều khoản & chính sách',
+                              onTap: _showPolicies),
+                          _row(Icons.logout_rounded,
+                              _isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất',
+                              onTap: _isSigningOut ? null : _handleSignOut,
+                              destructive: true,
+                              showChevron: false),
+                        ]),
+                        const SizedBox(height: AppSpace.s16),
+                        Text(_version,
+                            key: const ValueKey('settings-build-version'),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
 
   Widget _heading(String title, {bool first = false}) => Padding(
         padding:

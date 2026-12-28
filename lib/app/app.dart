@@ -86,6 +86,13 @@ class _StudyDeckAppState extends State<StudyDeckApp> {
 class _NoStretchScrollBehavior extends MaterialScrollBehavior {
   const _NoStretchScrollBehavior();
 
+  // A visual no-stretch indicator alone does not prevent iOS from moving
+  // the content outside its scroll range. Use bounded physics for each
+  // platform, while retaining normal in-range scrolling and range changes.
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics(parent: RangeMaintainingScrollPhysics());
+
   @override
   Widget buildOverscrollIndicator(
     BuildContext context,

@@ -69,7 +69,10 @@ class LearningPage extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget body = LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
+            physics: onRefresh == null
+                ? const ClampingScrollPhysics()
+                : const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics()),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Center(
                 child: ConstrainedBox(
