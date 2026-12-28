@@ -5,23 +5,26 @@ import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../shared/widgets/learn_hub.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:go_router/go_router.dart';
 import '../../../../app/theme.dart';
 import '../data/speaking_forecast_repository.dart';
-import '../data/studydeck_speaking_starter_data.dart';
 import '../services/speaking_completion_store.dart';
 import '../services/speaking_mode_progress_controller.dart';
 import 'speaking_practice_screen.dart';
 import '../models/speaking_model.dart';
-import 'speaking_shadowing_library_screen.dart';
 import 'speaking_part1_compulsory_screen.dart';
 import 'speaking_part1_topics_screen.dart';
 import 'speaking_part2_3_screen.dart';
-import 'speaking_roulette_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 
 class SpeakingHubScreen extends StatefulWidget {
-  const SpeakingHubScreen({super.key});
+  const SpeakingHubScreen({super.key, this.archivedStarterFixture,
+    this.archivedRouletteFixture, this.archivedShadowingFixture});
+  @visibleForTesting
+  final SpeakingTopic? archivedStarterFixture;
+  @visibleForTesting
+  final WidgetBuilder? archivedRouletteFixture, archivedShadowingFixture;
 
   @override
   State<SpeakingHubScreen> createState() => _SpeakingHubScreenState();
@@ -37,8 +40,10 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   @override
   void initState() {
     super.initState();
-    _starterProgress.addListener(_starterProgressChanged);
-    unawaited(_starterProgress.refresh());
+    if (kDebugMode && widget.archivedStarterFixture != null) {
+      _starterProgress.addListener(_starterProgressChanged);
+      unawaited(_starterProgress.refresh());
+    }
   }
 
   void _starterProgressChanged() {
@@ -52,14 +57,15 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   }
 
   Future<void> _openStarter() async {
-    if (_openingStarter || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final topic = widget.archivedStarterFixture;
+    if (!kDebugMode || topic == null || _openingStarter || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
     final lease = UserScope.instance.capture();
     _openingStarter = true;
     try {
       await Navigator.push<void>(context, MaterialPageRoute(
         settings: activeStudyRouteSettings,
         builder: (_) => SpeakingPracticeScreen(
-          topic: StudyDeckSpeakingStarterData.topic,
+          topic: topic,
           launchLease: lease,
         ),
       ));
@@ -71,7 +77,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
 
   String _starterSubtitle() {
     final value = _starterProgress.value;
-    final total = StudyDeckSpeakingStarterData.topic.questions.length;
+    final total = widget.archivedStarterFixture?.questions.length ?? 0;
     if (value == null || value.total != total) return 'Chưa xác định · $total câu';
     return 'Đã xác nhận ${value.completed}/$total câu';
   }
@@ -155,7 +161,8 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
             ),
             const SizedBox(height: AppSpace.s12),
 
-            // Independent local authored starter, direct to the three questions.
+            // Explicit archived fixture only; never a catalogue lesson.
+            if (kDebugMode && widget.archivedStarterFixture != null) ...[
             _buildActionTile(
               context,
               icon: Icons.record_voice_over_outlined,
@@ -166,6 +173,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               onTap: _openStarter,
             ),
             const SizedBox(height: AppSpace.s12),
+            ],
 
             // 1. Part 1 Bắt Buộc Tile
             _buildActionTile(
@@ -222,7 +230,8 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
             ),
             const SizedBox(height: AppSpace.s12),
 
-            // Action Tiles List
+            // Archived modes are not in the live catalogue without a Cloud source.
+            if (kDebugMode && widget.archivedRouletteFixture != null) ...[
             _buildActionTile(
               context,
               icon: Icons.casino_rounded,
@@ -234,12 +243,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => const SpeakingRouletteScreen()),
+                      builder: widget.archivedRouletteFixture!),
                 );
               },
             ),
             const SizedBox(height: AppSpace.s12),
+            ],
 
+            if (kDebugMode && widget.archivedShadowingFixture != null) ...[
             _buildActionTile(
               context,
               icon: Icons.graphic_eq_rounded,
@@ -251,12 +262,12 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (context) =>
-                          const SpeakingShadowingLibraryScreen()),
+                      builder: widget.archivedShadowingFixture!),
                 );
               },
             ),
             const SizedBox(height: AppSpace.s12),
+            ],
 
             _buildActionTile(
               context,

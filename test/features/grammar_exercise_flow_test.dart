@@ -2361,7 +2361,7 @@ void main() {
       expect(find.text('Đúng 1/3 câu'), findsOneWidget);
     },
   );
-  testWidgets('Pending exact Grammar opens separately scored original practice', (tester) async {
+  testWidgets('Pending exact Grammar does not substitute a local practice', (tester) async {
     if (!CloudLearningCatalog.enabled) return;
     const lesson = 'grm_01_word_forms';
     const section = 'grm-word-forms_sub_1';
@@ -2370,22 +2370,11 @@ void main() {
     await settle(tester);
     await toPractice(tester);
     expect(find.textContaining('Chưa mở chấm điểm phần này'), findsOneWidget);
-    await tap(tester, find.byKey(const ValueKey('grammar-original-practice-$section')));
-    expect(find.text('Bài luyện riêng StudyDeck • Không phải đề gốc'), findsOneWidget);
-    await tap(tester, find.byKey(const ValueKey('grammar-original-answer-0-0')));
-    await tap(tester, find.text('Câu tiếp'));
-    await tap(tester, find.text('Nộp bài'));
-    await tap(tester, find.descendant(
-        of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
-    expect(find.text('Đúng 1/2 câu'), findsOneWidget);
-    final receipts = await GrammarOriginalReceipts().read();
-    expect((receipts.single.lessonId, receipts.single.sectionId, receipts.single.correct),
-        (lesson, section, 1));
+    expect(find.byKey(const ValueKey('grammar-original-practice-$section')), findsNothing);
+    expect(await GrammarOriginalReceipts().read(), isEmpty);
     expect(await GrammarScoreRepository().readHistory(), isEmpty);
     expect(calls.where((p) => p.contains('/rpc/begin_grammar_') ||
         p.contains('/rpc/submit_grammar_')), isEmpty);
-    await tap(tester, find.text('Về bài học'));
-    expect(find.textContaining('Chưa mở chấm điểm phần này'), findsOneWidget);
     expect(tester.widget<GrammarAnswerOption>(
         find.byType(GrammarAnswerOption).first).onTap, isNull);
     expect(tester.takeException(), isNull);

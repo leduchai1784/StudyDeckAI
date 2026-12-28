@@ -213,7 +213,7 @@ void main() {
       // Real hub opens the actual canonical topic directly, not a duplicate catalogue.
       UserScope.instance.selectForTesting('starter-fixture-${width.toInt()}');
       await tester.runAsync(() => SpeakingForecastRepository.ensureLoaded());
-      await show(const SpeakingHubScreen());
+      await show(const SpeakingHubScreen(archivedStarterFixture: StudyDeckSpeakingStarterData.topic));
       await waitUntil(() => find.text('Đã xác nhận 0/3 câu').evaluate().isNotEmpty);
       await snapshot('hub-before');
       await tap('StudyDeck · Khởi động nói');

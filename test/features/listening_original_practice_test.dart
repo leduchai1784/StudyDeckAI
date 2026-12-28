@@ -17,8 +17,13 @@ import 'package:studydeck_ai/features/skills/listening/screens/listening_test_sc
 import 'package:studydeck_ai/services/listening_service.dart';
 
 class _CatalogFixture extends ListeningService {
+  _CatalogFixture({this.fail = false});
+  final bool fail;
   @override
-  Future<List<ListeningTest>> fetchTests({bool forceRefresh = false}) async => [];
+  Future<List<ListeningTest>> fetchTests({bool forceRefresh = false}) async {
+    if (fail) throw StateError('offline');
+    return [];
+  }
 }
 
 class _SpeechFixture implements ListeningReferenceSpeech {
@@ -56,6 +61,19 @@ void main() {
     ListeningService.overrideForTesting = null;
     UserScope.instance.selectForTesting(null);
   });
+
+
+  for (final failure in [false, true]) {
+    testWidgets('Default Listening fails closed with no local set (error=$failure)', (tester) async {
+      ListeningService.overrideForTesting = _CatalogFixture(fail: failure);
+      await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen()));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('listening-studydeck-original')), findsNothing);
+      expect(find.byKey(const ValueKey('listening-studydeck-original-02')), findsNothing);
+      expect(find.text(failure ? 'Không thể tải danh sách bài nghe từ máy chủ.' : 'Chưa có bộ đề Cambridge.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('40 unique original keys with per-item evidence present in bounded scripts', () {
     const test = ListeningOriginalPractice.test;
@@ -145,7 +163,7 @@ void main() {
 
   testWidgets('original forty-question practice available directly from Listening',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen()));
+    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], )));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('listening-studydeck-original')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('listening-studydeck-original')));
@@ -213,7 +231,7 @@ void main() {
             data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
             child: RepaintBoundary(key: shot, child: child!),
           ),
-          home: ListeningHubScreen(
+          home: ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalSpeechFactory: () { final s = _SpeechFixture(); speeches.add(s); return s; },
           ),
         ));
@@ -392,7 +410,7 @@ void main() {
             data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
             child:child!,
           ),
-          home:ListeningHubScreen(
+          home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalSpeechFactory:(){
               final speech=_SpeechFixture();
               if (speeches.isEmpty) {

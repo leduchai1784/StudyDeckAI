@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/data/dictation_original_practice.dart';
+import 'package:studydeck_ai/features/skills/listening/screens/dictation_library_screen.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_dictation_screen.dart';
 import 'package:studydeck_ai/services/dictation_score_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +142,7 @@ void main() {
         await viewport(tester, width);
         final key = GlobalKey();
         final router = GoRouter(initialLocation: '/dictation', routes: [
-          userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == '/dictation'),
+          GoRoute(path: '/dictation', builder: (_, __) => DictationLibraryScreen(archivedFixtureExercises: DictationOriginalPractice.exercises)),
         ]);
         addTearDown(router.dispose);
         await tester.pumpWidget(MaterialApp.router(
@@ -264,7 +265,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('actual Dictation route retains three local originals when Cloud fails',
+  testWidgets('actual Dictation route does not substitute local originals when Cloud fails',
       (tester) async {
     final router = GoRouter(initialLocation: '/dictation', routes: [
       userRoutes.whereType<GoRoute>().singleWhere((route) => route.path == '/dictation'),
@@ -276,7 +277,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Không thể tải danh sách chép chính tả từ máy chủ.'), findsOneWidget);
     for (final theme in ['station', 'campus', 'market']) {
-      expect(find.byKey(ValueKey('dictation-original-$theme')), findsOneWidget);
+      expect(find.byKey(ValueKey('dictation-original-$theme')), findsNothing);
     }
     expect(tester.takeException(), isNull);
   });

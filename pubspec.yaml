@@ -86,7 +86,5 @@ flutter:
     - assets/data/eduwords.json
     - assets/data/ielts_topics.json
     - assets/data/ielts_open_topics.json
-    # Exact authored-only local lookup corpus; no assessment keys.
-    - assets/data/tutor_local_lookup_v2.json
-    - assets/data/tutor_local_extension_v3.json
+    # Local Tutor corpus is retained for test fixtures only, not bundled.
     # Speaking/Writing archives are retained for explicit source fixtures, not bundled.

@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:flutter/services.dart';
 import '../models/grammar_lesson_model.dart';
 import '../../../services/cloud_learning_catalog.dart';
 
@@ -9,34 +7,14 @@ class GrammarLessonsRepository {
 
   List<GrammarLessonModel>? _cachedLessons;
 
-  /// Nạp toàn bộ bài học từ assets/data/grammar_lessons.json (có cache)
+  /// Đọc danh mục bài học từ Supabase (có cache), không thay bằng bài mẫu.
   Future<List<GrammarLessonModel>> getAllLessons() async {
     if (_cachedLessons != null) {
       return _cachedLessons!;
     }
 
-    if (CloudLearningCatalog.enabled) {
-      final rows = await CloudLearningCatalog.instance.load('grammar');
-      return _cachedLessons = rows.map(GrammarLessonModel.fromJson).toList();
-    }
-
-    try {
-      final jsonString =
-          await rootBundle.loadString('assets/data/grammar_lessons.json');
-      final dynamic raw = jsonDecode(jsonString);
-
-      if (raw is List) {
-        _cachedLessons = raw
-            .map((item) =>
-                GrammarLessonModel.fromJson(item as Map<String, dynamic>))
-            .toList();
-      } else {
-        _cachedLessons = [];
-      }
-      return _cachedLessons!;
-    } catch (e) {
-      return [];
-    }
+    final rows = await CloudLearningCatalog.instance.load('grammar');
+    return _cachedLessons = rows.map(GrammarLessonModel.fromJson).toList();
   }
 
   /// Lấy 25 chủ đề Ngữ pháp toàn tập (Reference)
@@ -53,15 +31,6 @@ class GrammarLessonsRepository {
 
   /// Lấy bài học theo ID hoặc Slug
   Future<GrammarLessonModel?> getLessonById(String id) async {
-    if (id == 'sample_a2_comparatives' || id == 'sample-a2-comparatives') {
-      try {
-        final data = jsonDecode(await rootBundle.loadString(
-            'assets/data/grammar_sample_cluster.json')) as List<dynamic>;
-        return GrammarLessonModel.fromJson(data.first as Map<String, dynamic>);
-      } catch (_) {
-        return null;
-      }
-    }
     final all = await getAllLessons();
     try {
       return all.firstWhere((l) => l.id == id || l.slug == id);

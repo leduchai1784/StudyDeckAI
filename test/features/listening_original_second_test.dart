@@ -190,7 +190,7 @@ void main() {
   });
 
   testWidgets('two independent original listening sources have direct catalog entries', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen()));
+    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], )));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('listening-studydeck-original')),findsOneWidget);
     final second = find.byKey(const ValueKey('listening-studydeck-original-02'));
@@ -243,7 +243,7 @@ void main() {
             data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
             child:RepaintBoundary(key:shot,child:child!),
           ),
-          home:ListeningHubScreen(
+          home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalSpeechFactory:(){final speech=_SpeechFixture();speeches.add(speech);return speech;},
           ),
         ));

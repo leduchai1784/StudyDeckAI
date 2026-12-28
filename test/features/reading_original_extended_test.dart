@@ -134,7 +134,7 @@ void main() {
         final fixture = '${width.toInt()}-${dark ? "dark" : "light"}';
         await tester.pumpWidget(MaterialApp(
           theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-          home: CloudReadingScreen(service: service),
+          home: CloudReadingScreen(archivedFixtureSizes: const {6, 15, 40}, service: service),
           builder: (_, child) => MediaQuery(
             data: MediaQueryData.fromView(tester.view).copyWith(
               textScaler: const TextScaler.linear(1.5),

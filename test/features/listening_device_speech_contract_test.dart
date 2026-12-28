@@ -138,7 +138,7 @@ Future<void> _openOriginal(WidgetTester tester,
       data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
       child:child!,
     ),
-    home:ListeningHubScreen(
+    home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
       originalAudioFactory:()=>throw StateError('No automatic bundled fallback'),
     ),
   ));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 
 import '../../../../app/theme.dart';
 import '../../../../app/routes/study_time_tracking.dart';
@@ -15,7 +16,10 @@ import 'listening_test_screen.dart';
 
 class ListeningHubScreen extends StatefulWidget {
   const ListeningHubScreen({super.key, this.originalSpeechFactory,
-    this.originalAudioFactory});
+    this.originalAudioFactory, this.archivedFixtureIds = const []});
+
+  @visibleForTesting
+  final List<String> archivedFixtureIds;
 
   /// Injectable media boundary used for deterministic widget checks.
   final ListeningReferenceSpeech Function()? originalSpeechFactory;
@@ -174,8 +178,8 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                for (final sourceId in ListeningOriginalPractice.sourceTitles.keys)
-                  if (_matchesOriginal(sourceId)) ...[
+                for (final sourceId in kDebugMode ? widget.archivedFixtureIds : const <String>[])
+                  if (ListeningOriginalPractice.sourceTitles.containsKey(sourceId) && _matchesOriginal(sourceId)) ...[
                     HubTile(
                       key: ValueKey(sourceId == ListeningOriginalPractice.id
                           ? 'listening-studydeck-original'

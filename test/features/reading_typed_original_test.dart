@@ -116,7 +116,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.lightTheme,
-      home: CloudReadingScreen(service: FixtureReadingService()..fail = true),
+      home: CloudReadingScreen(archivedFixtureSizes: const {6, 15, 40}, service: FixtureReadingService()..fail = true),
     ));
     await tester.pumpAndSettle();
     expect(find.text('Không thể tải danh sách Reading.'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
         await fonts(tester);
         await tester.pumpWidget(MaterialApp(
           theme: brightness == Brightness.light ? AppTheme.lightTheme : AppTheme.darkTheme,
-          home: CloudReadingScreen(service: FixtureReadingService()..fail = true),
+          home: CloudReadingScreen(archivedFixtureSizes: const {6, 15, 40}, service: FixtureReadingService()..fail = true),
           builder: (_, child) => MediaQuery(
             data: MediaQueryData.fromView(tester.view).copyWith(textScaler: const TextScaler.linear(1.5)),
             child: RepaintBoundary(key: captureKey, child: child!),
