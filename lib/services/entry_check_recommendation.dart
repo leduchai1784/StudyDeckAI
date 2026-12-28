@@ -2,6 +2,7 @@ import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
 import 'cloud_learning_catalog.dart';
 import 'first_lesson_service.dart';
+import 'grammar_recommendation_source.dart';
 import 'practice_review_deadline.dart';
 
 class EntryCheckRecommendation {
@@ -17,7 +18,7 @@ class EntryCheckRecommender {
     FirstLessonService? firstLesson,
     CefrStarterResolver? cefrStarter,
     this.maxWait = const Duration(seconds: 12),
-  })  : _catalog = catalog ?? CloudLearningCatalog.instance.load,
+  })  : _catalog = catalog ?? ((kind) => CloudLearningCatalog().load(kind)),
         _firstLesson = firstLesson ?? FirstLessonService(),
         _cefrStarter = cefrStarter ?? CefrStarterResolver();
   final Future<List<Map<String, dynamic>>> Function(String) _catalog;
@@ -43,6 +44,9 @@ class EntryCheckRecommender {
     // One budget for all missed questions and fallback modules. Home can
     // still render its normal catalog CTA if these optional reads stall.
     final deadline = PracticeReviewDeadline(maxWait);
+    Future<List<Map<String, dynamic>>>? grammarRead;
+    Future<List<Map<String, dynamic>>> currentGrammar() =>
+        grammarRead ??= _catalog('grammar');
     final form = state?.form;
     final score = state?.score;
     final wrong = form == null || score == null
@@ -67,7 +71,7 @@ class EntryCheckRecommender {
               .toList();
       for (final question in ordered) {
         if (deadline.expired) return null;
-        final match = await _match(question, deadline);
+        final match = await _match(question, deadline, currentGrammar);
         if (deadline.expired) return null;
         if (match != null) return match;
       }
@@ -85,6 +89,7 @@ class EntryCheckRecommender {
           score,
           wrong,
           deadline,
+          currentGrammar,
           allowOtherPriorities: false,
         );
         if (deadline.expired) return null;
@@ -107,6 +112,7 @@ class EntryCheckRecommender {
       score,
       wrong,
       deadline,
+      currentGrammar,
       allowOtherPriorities: allowOtherPriorities,
     );
   }
@@ -116,16 +122,17 @@ class EntryCheckRecommender {
     int? studyMinutes,
     EntryCheckScore? score,
     List<EntryCheckQuestion> wrong,
-    PracticeReviewDeadline deadline, {
+    PracticeReviewDeadline deadline,
+    Future<List<Map<String, dynamic>>> Function() currentGrammar, {
     required bool allowOtherPriorities,
   }) async {
     if (deadline.expired) return null;
     // Use real catalog metadata to select a manageable grammar topic if possible.
     if (fallbackPriority == PracticePriority.grammar) {
       try {
-        final rows = await deadline.run(() => _catalog('grammar'));
+        final rows = await deadline.run(currentGrammar);
         if (deadline.expired) return null;
-        final eligible = rows.where(_realLesson).toList();
+        final eligible = uniqueGrammarRecommendationLessons(rows);
         if (studyMinutes != null) {
           // Unknown duration is not an exact match for the learner's time.
           num distance(Map<String, dynamic> row) {
@@ -173,27 +180,27 @@ class EntryCheckRecommender {
   Future<EntryCheckRecommendation?> _match(
     EntryCheckQuestion question,
     PracticeReviewDeadline deadline,
+    Future<List<Map<String, dynamic>>> Function() currentGrammar,
   ) async {
     try {
       if (question.section == EntryCheckSection.grammar) {
         final aliases = _grammarTopics[question.topic] ?? const <String>[];
-        final rows = await deadline.run(() => _catalog('grammar'));
+        final rows = await deadline.run(currentGrammar);
         if (deadline.expired) return null;
-        for (final row in rows.where(_realLesson)) {
-          final subtopics = row['subtopics'];
-          if (subtopics is List) {
-            for (var index = 0; index < subtopics.length; index++) {
-              final subtopic = subtopics[index];
-              if (subtopic is! Map) continue;
-              final title = subtopic['title'];
-              if (title is String && _contains(title, aliases)) {
-                return EntryCheckRecommendation(
-                    _grammarLesson(row, title: title, index: index),
-                    'Bạn trả lời sai câu ${question.id.substring(1)}. Ôn lại chủ điểm “$title” trong bài học hiện có.');
-              }
+        for (final row in uniqueGrammarRecommendationLessons(rows)) {
+          for (final subtopic in visibleGrammarSubtopics(row)) {
+            final title = subtopic.title;
+            if (_contains(title, aliases)) {
+              return EntryCheckRecommendation(
+                  _grammarLesson(row, title: title, target: subtopic),
+                  'Bạn trả lời sai câu ${question.id.substring(1)}. Ôn lại chủ điểm “$title” trong bài học hiện có.');
             }
           }
-          if (_contains(row['title'] as String, aliases)) {
+          final declared = row['subtopics'];
+          // A matching lesson title cannot stand in for a hidden subsection.
+          // Only an actual theory-only row can be matched as a whole lesson.
+          if ((declared == null || declared is List && declared.isEmpty) &&
+              _contains(row['title'] as String, aliases)) {
             return EntryCheckRecommendation(_grammarLesson(row),
                 'Bạn trả lời sai câu ${question.id.substring(1)}; bài này có chủ điểm tương ứng để ôn lại.');
           }
@@ -228,22 +235,20 @@ class EntryCheckRecommender {
   bool _contains(String title, List<String> aliases) =>
       aliases.any((alias) => title.toLowerCase().contains(alias));
 
-  bool _realLesson(Map<String, dynamic> row) =>
-      row['catalog_preview'] != true &&
-      !const ['pending', 'pending_review', 'rejected']
-          .contains(row['review_status']) &&
-      row['id'] is String &&
-      (row['id'] as String).trim().isNotEmpty &&
-      row['title'] is String &&
-      (row['title'] as String).trim().isNotEmpty;
-
   FirstLessonSuggestion _grammarLesson(Map<String, dynamic> row,
-          {String? title, int index = 0}) =>
-      FirstLessonSuggestion(
-          id: row['id'] as String,
-          title: title ?? row['title'] as String,
-          route: '/grammar/lesson',
-          extra: {'lessonId': row['id'], 'initialSubtopicIndex': index});
+      {String? title, VisibleGrammarSubtopic? target}) {
+    final section = target ?? visibleGrammarSubtopics(row).firstOrNull;
+    return FirstLessonSuggestion(
+      id: row['id'] as String,
+      title: title ?? row['title'] as String,
+      route: '/grammar/lesson',
+      extra: {
+        'lessonId': row['id'],
+        'initialSubtopicIndex': section?.index ?? 0,
+        if (section != null) 'initialSubtopicId': section.id,
+      },
+    );
+  }
 
   bool _matchesPriority(
           EntryCheckSection section, PracticePriority? priority) =>

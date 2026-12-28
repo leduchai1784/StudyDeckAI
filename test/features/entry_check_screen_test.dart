@@ -54,7 +54,7 @@ void main() {
         'id': 'slow-existing-lesson',
         'title': 'Các thì',
         'subtopics': [
-          {'title': 'Quá khứ đơn'}
+          {'id': 'past-simple', 'title': 'Quá khứ đơn'}
         ]
       }
     ]);
@@ -307,8 +307,8 @@ void main() {
                     'id': 'existing-tense-lesson',
                     'title': 'Các thì',
                     'subtopics': [
-                      {'title': 'Hiện tại đơn'},
-                      {'title': 'Quá khứ đơn'},
+                      {'id': 'present-simple', 'title': 'Hiện tại đơn'},
+                      {'id': 'past-simple', 'title': 'Quá khứ đơn'},
                     ]
                   }
                 ]));
@@ -366,8 +366,8 @@ void main() {
         'id': 'existing-tense-lesson',
         'title': 'Các thì',
         'subtopics': [
-          {'title': 'Hiện tại đơn'},
-          {'title': 'Quá khứ đơn'},
+          {'id': 'present-simple', 'title': 'Hiện tại đơn'},
+          {'id': 'past-simple', 'title': 'Quá khứ đơn'},
         ],
       }
     ]);
@@ -395,8 +395,8 @@ void main() {
                     'id': 'existing-tense-lesson',
                     'title': 'Các thì',
                     'subtopics': [
-                      {'title': 'Hiện tại đơn'},
-                      {'title': 'Quá khứ đơn'},
+                      {'id': 'present-simple', 'title': 'Hiện tại đơn'},
+                      {'id': 'past-simple', 'title': 'Quá khứ đơn'},
                     ]
                   }
                 ]));
@@ -414,7 +414,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.text('Actual existing-tense-lesson subtopic 1'), findsOneWidget);
-    final lease = (routeExtra as Map)['launchLease'] as UserLease;
+    final args = routeExtra as Map;
+    expect(args['initialSubtopicId'], 'past-simple');
+    final lease = args['launchLease'] as UserLease;
     expect(lease.scope, same(scope));
     expect(lease.owner, 'entry-a');
     expect(lease.isCurrent, isTrue);

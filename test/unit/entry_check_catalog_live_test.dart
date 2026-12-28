@@ -30,6 +30,7 @@ void main() {
       final subtopic = (lesson['subtopics']
           as List)[extra['initialSubtopicIndex'] as int] as Map;
       expect(subtopic['title'], result.lesson.title);
+      expect(extra['initialSubtopicId'], subtopic['id']);
       expect(result.lesson.title.toLowerCase(), contains('quá khứ đơn'));
       // Public catalog IDs/titles only; no key/token/learner information.
       // ignore: avoid_print
