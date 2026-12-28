@@ -57,8 +57,12 @@ void main() {
       final studyDay = find.byKey(const ValueKey('study-day-2026-12-31'));
       final mark = find.descendant(of: studyDay, matching: find.byType(Stack));
       expect(find.descendant(of: mark, matching: find.text('31')), findsOneWidget);
-      expect(find.descendant(of: mark,
-          matching: find.byIcon(Icons.local_fire_department_outlined)), findsOneWidget);
+      final flame = find.descendant(of: mark,
+          matching: find.byIcon(Icons.local_fire_department_outlined));
+      expect(flame, findsOneWidget);
+      expect((tester.getCenter(flame) - tester.getCenter(
+          find.descendant(of: mark, matching: find.text('31')))).distance,
+          lessThanOrEqualTo(1));
       _expectDayContrast(tester, studyDay, '31');
       expect(find.byKey(const ValueKey('study-day-2027-01-03')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -89,6 +93,132 @@ void main() {
     }
   }
 
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('month sheet is stable across four, five and six week months '
+          'at $width dark=$dark', (tester) async {
+        tester.view.physicalSize = Size(width, 720);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var historyOpenCount = 0;
+        final dates = StudyCalendarDates({
+          '2027-03-01', '2027-02-28', '2027-01-31', '2026-11-30',
+        }, DateTime(2027, 3, 1));
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(body: Builder(builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => StudyCalendarSheet(
+                calendar: dates, onOpenHistory: () => historyOpenCount++,
+              ),
+            ),
+            child: const Text('Mở lịch'),
+          ))),
+        ));
+        await tester.tap(find.text('Mở lịch'));
+        await tester.pumpAndSettle();
+        final sheet = find.byType(StudyCalendarSheet);
+        final geometry = tester.getRect(sheet);
+        final historyAction = find.text('Danh sách ngày học');
+        final actionGeometry = tester.getRect(historyAction);
+        final headerTop = tester.getTopLeft(
+            find.byTooltip('Đóng')).dy;
+        final previous = find.byTooltip('Tháng trước');
+        final next = find.byTooltip('Tháng sau');
+
+        for (final (month, total) in [
+          ('2027-03', 31),
+          ('2027-02', 28),
+          ('2027-01', 31),
+          ('2026-12', 31),
+          ('2026-11', 30),
+        ]) {
+          if (month != '2027-03') {
+            await tester.tap(previous);
+            await tester.pumpAndSettle();
+          }
+          final days = find.descendant(of: sheet, matching:
+              find.byWidgetPredicate((w) => w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith('study-day-')));
+          expect(days, findsNWidgets(total));
+          expect(days.evaluate().map((e) => e.widget.key).toSet().length,
+              total);
+          expect(tester.getRect(sheet), geometry, reason: month);
+          expect(tester.getRect(historyAction), actionGeometry, reason: month);
+          expect(tester.getTopLeft(find.byTooltip('Đóng')).dy, headerTop,
+              reason: month);
+          expect(tester.takeException(), isNull);
+        }
+
+        for (var i = 0; i < 4; i++) {
+          await tester.tap(next);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(sheet), geometry);
+        }
+        expect(tester.widget<IconButton>(next).onPressed, isNull);
+        await tester.tap(historyAction);
+        await tester.pumpAndSettle();
+        expect(historyOpenCount, 1);
+        await tester.tap(find.byTooltip('Đóng'));
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing);
+      });
+    }
+  }
+
+
+  testWidgets('short calendar viewport keeps history action reachable and Back closes',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.darkTheme,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(1.5)),
+        child: child!,
+      ),
+      home: Scaffold(body: Builder(builder: (context) => TextButton(
+        onPressed: () => showModalBottomSheet<void>(
+          isScrollControlled: true,
+          context: context,
+          builder: (_) => StudyCalendarSheet(
+            calendar: calendar, onOpenHistory: () => calls++,
+          ),
+        ),
+        child: const Text('Mở lịch'),
+      ))),
+    ));
+    await tester.tap(find.text('Mở lịch'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(StudyCalendarSheet);
+    final action = find.descendant(of: sheet,
+        matching: find.text('Danh sách ngày học'));
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
+    expect(action.hitTestable(), findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('zero dates still open calendar from whole activity stat',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
@@ -116,6 +246,7 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = find.byType(StudyCalendarSheet);
     expect(sheet, findsOneWidget);
+    expect(find.text('Danh sách ngày học'), findsNothing);
     expect(find.descendant(of: sheet, matching: find.byIcon(Icons.close)), findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('Đóng')), findsNothing);
     expect(find.text('0 ngày học trong tháng'), findsOneWidget);
