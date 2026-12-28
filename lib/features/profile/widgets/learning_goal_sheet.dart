@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
@@ -11,12 +12,28 @@ typedef LearningGoalResult = ({double? band, int minutes, Set<String> skills});
 Future<LearningGoalResult?> showLearningGoalSheet(BuildContext context) async {
   final lease = UserScope.instance.capture();
   if (lease.owner == null) return null;
+  final hasRouter = GoRouter.maybeOf(context) != null;
   final result = await showModalBottomSheet<LearningGoalResult>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => _GoalSheet(lease));
+      useRootNavigator: true,
+      builder: (sheetContext) {
+        final sheet = _GoalSheet(lease);
+        if (!hasRouter) return sheet;
+        return BackButtonListener(
+          onBackButtonPressed: () async {
+            final route = ModalRoute.of(sheetContext);
+            // Consume repeated Back while this sheet is closing, but let
+            // a newer route above it handle its own Back.
+            if (route?.isCurrent != true) return route?.isActive == false;
+            await Navigator.of(sheetContext).maybePop();
+            return true;
+          },
+          child: sheet,
+        );
+      });
   return lease.isCurrent ? result : null;
 }
 
