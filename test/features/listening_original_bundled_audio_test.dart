@@ -363,4 +363,90 @@ void main() {
     }
   }
 
+  for (final width in [320.0,390.0]) {
+    for (final dark in [false,true]) {
+      for (final scale in [1.0,1.5]) {
+        testWidgets('compact original Listening retains all controls at $width x640 dark=$dark scale=$scale',
+            (tester) async {
+          tester.view.devicePixelRatio=1;
+          tester.view.physicalSize=Size(width,640);
+          addTearDown(tester.view.reset);
+          UserScope.instance.selectForTesting('compact-listening-owner');
+          final sourceId=dark ? ListeningOriginalPractice.secondId : ListeningOriginalPractice.id;
+          final source=ListeningOriginalPractice.requireSource(sourceId);
+          final players=<_AssetAudio>[];
+          await tester.pumpWidget(MaterialApp(
+            theme:dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            builder:(context,child)=>MediaQuery(
+              data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),
+              child:child!,
+            ),
+            home:ListeningHubScreen(
+              originalAudioFactory:(){
+                final audio=_AssetAudio();
+                players.add(audio);
+                return audio;
+              },
+              originalSpeechFactory:()=>throw StateError('Unexpected device speech'),
+            ),
+          ));
+          await tester.pumpAndSettle();
+          await _tap(tester,find.byKey(ValueKey(dark
+              ? 'listening-studydeck-original-02' : 'listening-studydeck-original')));
+          expect(tester.takeException(),isNull,
+              reason:'Compact practice must not overflow before any interaction');
+          await _tap(tester,find.byTooltip('Cài đặt âm thanh'),up:true);
+          await _tap(tester,find.byTooltip('Đóng cài đặt'));
+          expect(tester.takeException(),isNull);
+
+          for (var part=0;part<4;part++) {
+            if (part>0) {
+              await _tap(tester,find.byKey(ValueKey('reference-part-$part')),up:true);
+            }
+            await _tap(tester,find.byTooltip('Nghe bản đọc có sẵn'),up:true);
+            final latest=players.last;
+            expect(latest.sources.single,'asset:${ListeningOriginalAudio.assetFor(sourceId,part+1)}');
+            latest.ends.add(null);
+            await tester.pumpAndSettle();
+            final question=source.sections[part].questions.first;
+            switch (question.type) {
+              case QuestionType.gapFill:
+                final field=find.byKey(ValueKey('reference-answer-$part:0'));
+                await _seek(tester,field);
+                expect(tester.widget<TextField>(field).enabled,isTrue);
+                await tester.enterText(field,question.correctAnswer);
+                FocusManager.instance.primaryFocus?.unfocus();
+                await tester.pumpAndSettle();
+                break;
+              case QuestionType.multipleChoice:
+                await _tap(tester,find.byKey(ValueKey(
+                    'reference-option-$part:0-${question.correctAnswer}')));
+                break;
+              case QuestionType.matching:
+                await _tap(tester,find.byKey(ValueKey('reference-matching-$part:0')));
+                final label=ListeningOriginalPractice.answerText(question,question.correctAnswer);
+                await _tap(tester,find.text(label).last);
+                break;
+            }
+            expect(tester.takeException(),isNull,
+                reason:'Question controls must stay usable on compact viewport');
+          }
+          await _seek(tester,find.text('Đã nghe trọn vẹn 4/4 Part'),up:true);
+          expect(find.text('Đã làm: 4/40'),findsOneWidget);
+          final submit=find.byKey(const ValueKey('original-listening-submit'));
+          expect(tester.widget<FilledButton>(submit).onPressed,isNotNull);
+          await _tap(tester,submit);
+          expect(find.text('Còn 36 câu bỏ trống.'),findsOneWidget);
+          await _tap(tester,find.widgetWithText(TextButton,'Nộp bài'));
+          expect(find.text('4/40'),findsOneWidget);
+          final receipt=(await ListeningOriginalReceipt.loadFirst(
+            UserScope.instance,sourceId:sourceId))!;
+          expect([receipt.sourceId,receipt.correct,receipt.wrong,receipt.blank],
+              [sourceId,4,0,36]);
+          expect(tester.takeException(),isNull);
+        });
+      }
+    }
+  }
+
 }
