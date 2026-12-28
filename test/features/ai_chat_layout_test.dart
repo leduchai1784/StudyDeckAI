@@ -130,6 +130,7 @@ void main() {
         expect(
           tester.widget<TextField>(find.byType(TextField)).controller!.text,
           'Phân biệt Present Perfect và Past Simple giúp tôi.',
+          reason: 'A second tap at ${gap}ms must not replace the sheet choice.',
         );
       }
       FocusManager.instance.primaryFocus?.unfocus();
@@ -144,6 +145,10 @@ void main() {
       await tester.pumpAndSettle();
       expectTutor();
       expect(chip, findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Phân biệt Present Perfect và Past Simple giúp tôi.',
+      );
 
       // Tutor remains usable after the rapid/dismiss sequence.
       FocusManager.instance.primaryFocus?.unfocus();
@@ -153,6 +158,24 @@ void main() {
       await tester.pumpAndSettle();
       expectTutor();
       expect(chip, findsNothing);
+      // A fresh tap on an inline suggestion after exit is intentional and
+      // must work immediately; the dismissal guard is not a time debounce.
+      final inline = find.widgetWithText(ActionChip, 'Sửa câu tiếng Anh');
+      await tester.ensureVisible(inline);
+      await tester.tap(inline);
+      await tester.pumpAndSettle();
+      expectTutor();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Giúp tôi sửa câu này và giải thích lỗi: ',
+      );
+      await tester.enterText(find.byType(TextField), 'Edited by learner');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Edited by learner',
+      );
+      expectTutor();
     });
   }
 
