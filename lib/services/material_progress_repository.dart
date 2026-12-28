@@ -333,6 +333,40 @@ class MaterialProgressRepository {
         if (availableDecks == null) {
           return const RoadmapSectionProgress.readFailed();
         }
+        if (currentCatalogOnly) {
+          final current = await catalog.currentVocabularyDecks(
+              cefr: section == RoadmapSection.cefr)
+              .timeout(const Duration(seconds: 20));
+          lease.validate();
+          final total = current.fold<int>(
+              0, (sum, deck) => sum + deck.wordIds.length);
+          if (total == 0) return const RoadmapSectionProgress.notTracked();
+          var completed = 0;
+          for (final source in current) {
+            final deck = availableDecks[source.deckId];
+            if (deck == null) continue;
+            if (source.collection != null &&
+                (deck.catalogCollection != source.collection!.name ||
+                    deck.catalogLessonId != source.lessonId)) {
+              continue;
+            }
+            final ids = deck.contentWordIds?.toSet();
+            // Unbound legacy checkpoints remain in history, not live coverage.
+            if (ids == null || ids.length != deck.totalCards ||
+                ids.length != deck.contentWordIds!.length) {
+              continue;
+            }
+            final stats = await flashcards.getCardStats(source.deckId,
+                verifyInteractionEvidence: true);
+            lease.validate();
+            completed += stats.values.where((stat) =>
+                stat.lastReviewedAt != null &&
+                ids.contains(stat.wordId) &&
+                source.wordIds.contains(stat.wordId)).length;
+          }
+          return RoadmapSectionProgress.count(
+              RoadmapProgressUnit.deckCards, completed, total: total);
+        }
         final seenDecks = <String>{};
         var completed = 0;
         for (final deck in availableDecks.values) {

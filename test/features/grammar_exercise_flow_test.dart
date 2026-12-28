@@ -711,6 +711,21 @@ void main() {
     for (final width in [320.0, 390.0]) {
       testWidgets('Open real long Grammar timebox and resume draft at $width',
           (tester) async {
+        // Use the existing pinned, assessment-capable Nouns fixture for this
+        // full route regression. The arbitrary grm_test legacy mock has no
+        // current read-only exact capability and must not authorize an Agent
+        // resume. Keep the timeline, draft and score assertions unchanged.
+        final rows = topics['grammar']!;
+        final before = List<Map<String, dynamic>>.of(rows);
+        rows.remove(nouns);
+        rows.insert(0, nouns);
+        nounsReleased = true;
+        addTearDown(() {
+          rows
+            ..clear()
+            ..addAll(before);
+          GrammarLessonsRepository.instance.clearCache();
+        });
         final due = width == 320 ? 2 : 0;
         final budget = width == 320 ? 10 : 15;
         final remaining = width == 320 ? 5 : 15;
@@ -745,25 +760,26 @@ void main() {
         final opened = tester.widget<GrammarLessonDetailScreen>(
             find.byType(GrammarLessonDetailScreen));
         expect(router.state.uri.path, '/grammar/lesson');
-        expect(opened.lessonId, 'grm_test');
-        expect(opened.startSubtopicId, 'test-sub');
+        expect(opened.lessonId, 'grm_02_nouns');
+        expect(opened.startSubtopicId, nounSections.first['id']);
         expect(opened.resumeSubtopicId, isNull);
         expect(opened.sessionMinutes, remaining);
         expect(find.textContaining('Phiên học · Còn'), findsOneWidget);
-        expect(find.text('CÂU 1 / 3'), findsOneWidget);
+        expect(find.text('CÂU 1 / ${nounQuestions.length}'), findsOneWidget);
         expect(await GrammarStudyCheckpointRepository().load(), isNull);
         expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
         await tap(tester, find.byType(GrammarAnswerOption).first);
         await tap(tester, find.text('Câu tiếp theo'));
-        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        expect(find.text('CÂU 2 / ${nounQuestions.length}'), findsOneWidget);
         await tester.pump(Duration(minutes: remaining));
         await tester.pumpAndSettle();
         expect(find.text('Đã hết giờ phiên học'), findsOneWidget);
         await tap(tester, find.text('Dừng và giữ tiến độ'));
         expect(router.state.uri.path, '/profile/roadmap');
         expect((await RoadmapProgressService().getAllCompletedLessonIds())
-            .contains('grm_test'), isFalse);
+            .contains('grm_02_nouns'), isFalse);
         expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+        expect(beginRequests, isEmpty);
         await tap(tester, find.text('Xem gợi ý hôm nay'));
         expect(find.text('Học trong $remaining phút'), findsNothing);
         expect(find.text('$budget/$budget phút đề xuất'), findsOneWidget);
@@ -771,9 +787,10 @@ void main() {
         await tap(tester, find.text('Dành $remaining phút học tiếp'));
         final resumed = tester.widget<GrammarLessonDetailScreen>(
             find.byType(GrammarLessonDetailScreen));
-        expect(resumed.resumeSubtopicId, 'test-sub');
-        expect(find.text('CÂU 2 / 3'), findsOneWidget);
+        expect(resumed.resumeSubtopicId, nounSections.first['id']);
+        expect(find.text('CÂU 2 / ${nounQuestions.length}'), findsOneWidget);
         expect(find.textContaining('Phiên học · Còn'), findsOneWidget);
+        expect(beginRequests, isEmpty);
         expect(tester.takeException(), isNull);
       });
     }

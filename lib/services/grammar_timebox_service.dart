@@ -1,8 +1,11 @@
 import 'dart:convert';
 
 import '../core/storage/user_scoped_storage.dart';
+import '../features/grammar/models/grammar_lesson_model.dart';
 import 'cloud_learning_catalog.dart';
 import 'grammar_study_checkpoint_repository.dart';
+import 'grammar_nouns_assessment_service.dart';
+import 'grammar_remaining_assessment_service.dart';
 
 /// An openable exercise section, not an estimate of learning duration.
 class GrammarTimeboxTarget {
@@ -112,9 +115,11 @@ class GrammarTimeboxService {
     UserScopedStorage? storage,
     Future<List<Map<String, dynamic>>> Function()? loadCatalog,
   }) : _storage = storage ?? UserScopedStorage(),
-       _loadCatalog = loadCatalog ?? (() => CloudLearningCatalog.instance.load('grammar'));
+       _loadCatalog = loadCatalog ?? (() => CloudLearningCatalog.instance.load('grammar')),
+       _loadResumeCatalog = loadCatalog ?? (() => CloudLearningCatalog().load('grammar'));
   final UserScopedStorage _storage;
   final Future<List<Map<String, dynamic>>> Function() _loadCatalog;
+  final Future<List<Map<String, dynamic>>> Function() _loadResumeCatalog;
 
   /// An absent section really is new. A present one must be a known,
   /// unopened and current draft shape with no attempt or saved answers.
@@ -139,6 +144,118 @@ class GrammarTimeboxService {
     return entry.keys.every(allowed.contains) &&
         (!entry.containsKey('submitted') || entry['submitted'] == false) &&
         (!entry.containsKey('finished') || entry['finished'] == false);
+  }
+
+
+  /// Current, unfinished draft evidence, not a score or a completion claim.
+  /// An opaque submission marker belongs to the direct assessment recovery
+  /// flow, not to an automatically proposed practice timebox.
+  static bool _canResume(Map entry, GrammarTimeboxTarget target) {
+    if (target._contentIdentity == null ||
+        entry['content'] != target._contentIdentity ||
+        entry['position'] is! int ||
+        (entry['position'] as int) < 0 ||
+        (entry['position'] as int) >= target._questionCount ||
+        entry['read'] is! bool ||
+        entry['answers'] is! Map ||
+        (entry['answers'] as Map).isEmpty) {
+      return false;
+    }
+    const allowed = {'content', 'position', 'read', 'answers', 'submitted', 'finished'};
+    if (!entry.keys.every(allowed.contains) ||
+        (entry.containsKey('submitted') && entry['submitted'] != false) ||
+        (entry.containsKey('finished') && entry['finished'] != false)) {
+      return false;
+    }
+    final questions = jsonDecode(target._contentIdentity!) as List;
+    for (final choice in (entry['answers'] as Map).entries) {
+      final key = choice.key;
+      final index = key is String ? int.tryParse(key) : null;
+      final value = choice.value;
+      if (index == null || index.toString() != key ||
+          index < 0 || index >= questions.length ||
+          value is! int || value < 0 ||
+          value >= ((questions[index] as List)[2] as List).length) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static bool _samePointer(
+          GrammarStudyCheckpoint? current, GrammarStudyCheckpoint requested) =>
+      current?.lessonId == requested.lessonId &&
+      current?.subtopicId == requested.subtopicId;
+
+  Future<String?> _readResumeDraft(
+      GrammarStudyCheckpoint checkpoint, GrammarTimeboxTarget target) =>
+    _storage.run(() async {
+      final prefs = await _storage.open();
+      final raw = prefs.getString(
+          GrammarStudyCheckpointRepository.draftKey(checkpoint.lessonId));
+      if (raw == null) return null;
+      try {
+        final draft = jsonDecode(raw);
+        final entry = draft is Map ? draft[checkpoint.subtopicId] : null;
+        return entry is Map && _canResume(entry, target) ? raw : null;
+      } on FormatException {
+        return null;
+      } on TypeError {
+        return null;
+      }
+    });
+
+  /// A saved local pointer never authorizes a lesson. Verify it against a
+  /// fresh public projection and the same read-only exact assessment
+  /// capability used by the exercise screen. Do not begin an attempt or
+  /// modify a draft, receipt, pointer or eligibility flag.
+  Future<GrammarStudyCheckpoint?> revalidateResume(
+      GrammarStudyCheckpoint checkpoint) async {
+    if (!CloudLearningCatalog.enabled ||
+        _storage.lease.owner == null || !_storage.lease.isCurrent) {
+      return null;
+    }
+    _storage.lease.validate();
+    final repo = GrammarStudyCheckpointRepository(storage: _storage);
+    if (!_samePointer(await repo.load(), checkpoint)) return null;
+    final rows = await _loadResumeCatalog();
+    _storage.lease.validate();
+    final matches = GrammarTimeboxTarget.candidates(rows).where((target) =>
+        target.lessonId == checkpoint.lessonId &&
+        target.subtopicId == checkpoint.subtopicId).toList();
+    if (matches.length != 1) return null;
+    final target = matches.single;
+    final draft = await _readResumeDraft(checkpoint, target);
+    if (draft == null) return null;
+    _storage.lease.validate();
+    final lesson = rows.singleWhere((row) => row['id'] == target.lessonId);
+    final section = (lesson['subtopics'] as List).whereType<Map>()
+        .singleWhere((row) => row['id'] == target.subtopicId);
+    final projection = GrammarSubTopic.fromJson(Map<String, dynamic>.from(section));
+    // Unknown/reference-only backends are not suggested as assessed practice.
+    final scope = _storage.lease.scope;
+    final client = CloudLearningCatalog().client;
+    if (GrammarNounsAssessmentService.supports(target.lessonId, target.subtopicId)) {
+      await GrammarNounsAssessmentService(client, scope: scope)
+          .checkSection(target.lessonId, projection);
+    } else if (GrammarRemainingAssessmentService.supports(
+        target.lessonId, target.subtopicId)) {
+      await GrammarRemainingAssessmentService(client, scope: scope)
+          .checkSection(target.lessonId, projection);
+    } else {
+      return null;
+    }
+    _storage.lease.validate();
+    if (!_samePointer(await repo.load(), checkpoint) ||
+        await _readResumeDraft(checkpoint, target) != draft) {
+      return null;
+    }
+    _storage.lease.validate();
+    return GrammarStudyCheckpoint(
+      lessonId: target.lessonId,
+      subtopicId: target.subtopicId,
+      title: target.title,
+    );
   }
 
   Future<GrammarTimeboxTarget?> choose({

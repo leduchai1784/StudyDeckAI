@@ -8,6 +8,31 @@ import '../core/network/supabase_service.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/vocabulary_completeness.dart';
 
+
+/// Only current, fully reviewed, playable source card identities.
+class CurrentVocabularyDeck {
+  CurrentVocabularyDeck({
+    required this.deckId,
+    required Set<int> wordIds,
+    this.collection,
+    this.lessonId,
+  }) : wordIds = Set.unmodifiable(wordIds);
+
+  final String deckId;
+  final Set<int> wordIds;
+  // Combined CEFR is keyed by its canonical level; IELTS keeps exact source.
+  final VocabularyCollection? collection;
+  final String? lessonId;
+}
+
+class _CoverageTopic {
+  const _CoverageTopic(this.collection, this.lessonId, this.payload, this.bindings);
+  final VocabularyCollection collection;
+  final String lessonId;
+  final Map<String, dynamic> payload;
+  final Map<int, String> bindings;
+}
+
 /// Public owner-authorized demo content. Never reads or writes learner records.
 /// Existing asset IDs and deck order are carried intact inside lesson payloads.
 class CloudLearningCatalog {
@@ -435,6 +460,220 @@ class CloudLearningCatalog {
       return List<dynamic>.unmodifiable(value.map(_freezeVocabulary));
     }
     return value;
+  }
+
+
+  /// Bounded, read-only progress inventory. One batch per source page/review
+  /// block; never read user rows, preload detail screens, or trust cached
+  /// approval flags. An incomplete snapshot cannot become a denominator.
+  Future<List<CurrentVocabularyDeck>> currentVocabularyDecks({
+    required bool cefr,
+  }) async {
+    final lease = UserScope.instance.capture();
+    final generation = _generation;
+    void current() {
+      lease.validate();
+      if (generation != _generation) {
+        throw StateError('Catalog request invalidated');
+      }
+    }
+
+    final collections = cefr
+        ? const [VocabularyCollection.cefr, VocabularyCollection.expandedCefr]
+        : const [
+            VocabularyCollection.ieltsLegacy,
+            VocabularyCollection.ieltsOpen,
+            VocabularyCollection.expandedTopic,
+          ];
+    const maxTopics = 100;
+    const maxBindings = 2000;
+    const lessonPageSize = 25;
+    const reviewBatchSize = 100;
+    final releases = <VocabularyCollection, Map<String, dynamic>>{};
+    final topics = <_CoverageTopic>[];
+    final requested = <String, String>{}; // vocabulary ID -> exact lesson ID
+    final seenLessons = <String>{};
+    var rawBindings = 0;
+    var rawWordCount = 0;
+
+    for (final collection in collections) {
+      current();
+      final release = await _vocabularyRelease(collection);
+      current();
+      releases[collection] = release;
+      final count = release['count'] as int;
+      if (topics.length + count > maxTopics) {
+        throw const FormatException('Vocabulary coverage inventory exceeds bound');
+      }
+      final seenExternal = <String>{};
+      for (var offset = 0; offset < count; offset += lessonPageSize) {
+        final rows = await client
+            .from('lessons')
+            .select('id,course_id,title,order_index,content')
+            .eq('course_id', release['id'])
+            .order('order_index', ascending: true)
+            .order('id', ascending: true)
+            .range(offset, offset + lessonPageSize - 1);
+        current();
+        if (rows.length != (count - offset).clamp(0, lessonPageSize)) {
+          throw const FormatException('Truncated vocabulary coverage page');
+        }
+        for (var i = 0; i < rows.length; i++) {
+          final row = rows[i];
+          final lesson = row['id'];
+          final title = row['title'];
+          if (lesson is! String ||
+              lesson.isEmpty ||
+              !seenLessons.add(lesson) ||
+              title is! String ||
+              title.trim().isEmpty ||
+              row['course_id'] != release['id'] ||
+              row['order_index'] != offset + i ||
+              row['content'] is! String) {
+            throw const FormatException('Invalid vocabulary coverage lesson');
+          }
+          final Object? envelope = jsonDecode(row['content'] as String);
+          final Object? raw = envelope is Map ? envelope['payload'] : null;
+          if (envelope is! Map ||
+              envelope['format'] != 'studydeck.catalog.lesson.v1' ||
+              envelope['kind'] != 'vocabulary_topic' ||
+              raw is! Map<String, dynamic> ||
+              raw['id'] is! String ||
+              (raw['id'] as String).trim().isEmpty ||
+              !seenExternal.add(raw['id'] as String) ||
+              envelope['external_id'] != raw['id'] ||
+              raw['title'] != title ||
+              raw['words'] is! List ||
+              envelope['vocabulary_bindings'] is! List) {
+            throw const FormatException('Invalid vocabulary coverage payload');
+          }
+          final allIds = <int>{};
+          for (final word in raw['words'] as List) {
+            if (++rawWordCount > maxBindings ||
+                word is! Map<String, dynamic> ||
+                word['id'] is! int ||
+                !allIds.add(word['id'] as int) ||
+                (!collection.isCefr && word['title'] is! String)) {
+              throw const FormatException('Invalid vocabulary coverage word');
+            }
+          }
+          final bindings = <int, String>{};
+          final boundIds = <String>{};
+          for (final binding in envelope['vocabulary_bindings'] as List) {
+            if (++rawBindings > maxBindings ||
+                binding is! Map ||
+                binding['original_id'] is! int ||
+                !allIds.contains(binding['original_id']) ||
+                binding['vocabulary_id'] is! String ||
+                (binding['vocabulary_id'] as String).isEmpty ||
+                bindings.containsKey(binding['original_id']) ||
+                !boundIds.add(binding['vocabulary_id'] as String)) {
+              throw const FormatException('Invalid vocabulary coverage binding');
+            }
+            bindings[binding['original_id'] as int] =
+                binding['vocabulary_id'] as String;
+          }
+          final visible = collection.isCefr ? completeCefrTopic(raw) : raw;
+          for (final word in visible['words'] as List) {
+            final id = bindings[word['id']];
+            if (id == null || requested.containsKey(id)) {
+              throw const FormatException('Missing or duplicate vocabulary coverage binding');
+            }
+            requested[id] = lesson;
+          }
+          topics.add(_CoverageTopic(collection, lesson, visible, bindings));
+        }
+      }
+    }
+    final ids = requested.keys.toList(growable: false);
+    final reviews = <String, String>{};
+    for (var offset = 0; offset < ids.length; offset += reviewBatchSize) {
+      final batch = ids.sublist(
+          offset, (offset + reviewBatchSize).clamp(0, ids.length));
+      final rows = await client
+          .from('vocabulary')
+          .select('id,lesson_id,review_status')
+          .inFilter('id', batch)
+          .limit(batch.length);
+      current();
+      for (final row in rows) {
+        final id = row['id'];
+        final status = row['review_status'];
+        if (id is! String ||
+            !batch.contains(id) ||
+            row['lesson_id'] != requested[id] ||
+            reviews.containsKey(id) ||
+            !const ['approved', 'pending', 'rejected'].contains(status)) {
+          throw const FormatException('Invalid vocabulary coverage review');
+        }
+        reviews[id] = status as String;
+      }
+      if (rows.length != batch.length) {
+        throw const FormatException('Incomplete vocabulary coverage review');
+      }
+    }
+    for (final collection in collections) {
+      final old = releases[collection]!;
+      final latest = await _vocabularyRelease(collection, courseId: old['id']);
+      current();
+      if (latest['description'] != old['description']) {
+        throw const FormatException('Vocabulary coverage release changed');
+      }
+    }
+
+    final result = <CurrentVocabularyDeck>[];
+    final seenDecks = <String>{};
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    final groupedCollections = <String, Set<VocabularyCollection>>{};
+    void add(String key, Set<int> words, {
+      VocabularyCollection? collection,
+      String? lesson,
+    }) {
+      if (words.isEmpty) return;
+      if (!seenDecks.add(key)) {
+        throw const FormatException('Ambiguous current vocabulary deck');
+      }
+      result.add(CurrentVocabularyDeck(
+          deckId: key, wordIds: words, collection: collection, lessonId: lesson));
+    }
+
+    for (final topic in topics) {
+      final words = (topic.payload['words'] as List).cast<Map<String, dynamic>>();
+      final approved = words.every((word) =>
+          word['review_status'] != 'rejected' &&
+          reviews[topic.bindings[word['id']]] == 'approved');
+      final visible = {
+        ...topic.payload,
+        'catalog_preview': !approved ||
+            (topic.collection.previewOnly && words.isEmpty),
+        'catalog_lesson_id': topic.lessonId,
+      };
+      if (cefr) {
+        final levels = _levelInTitle(visible['title'] as String);
+        if (levels.length != 1) {
+          throw const FormatException('Invalid CEFR coverage level');
+        }
+        if (!groupedCollections.putIfAbsent(levels.single, () => {}).add(topic.collection)) {
+          throw const FormatException('Duplicate CEFR coverage source');
+        }
+        grouped.putIfAbsent(levels.single, () => []).add(visible);
+      } else if (visible['catalog_preview'] != true) {
+        add((visible['id'] as String).toUpperCase(),
+            words.map((word) => word['id'] as int).toSet(),
+            collection: topic.collection, lesson: topic.lessonId);
+      }
+    }
+    if (cefr) {
+      for (final entry in grouped.entries) {
+        final combined = mergeCompleteCefrTopics(entry.key, entry.value);
+        if (combined['catalog_preview'] != true) {
+          add(entry.key, (combined['words'] as List)
+              .map((word) => word['id'] as int).toSet());
+        }
+      }
+    }
+    current();
+    return List.unmodifiable(result);
   }
 
   /// Owner-authorized read-only preview; never promotes a release to ready.

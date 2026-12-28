@@ -1,10 +1,12 @@
 import '../../../core/widgets/custom_loading.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
+import '../../../core/storage/user_scoped_storage.dart';
 import '../../../models/edu_word.dart';
 import '../../../models/material_progress.dart';
 import '../../../models/roadmap_section_progress.dart';
@@ -19,6 +21,7 @@ import '../../../services/study_plan_service.dart';
 import '../../../services/study_time_service.dart';
 import '../../../services/vocabulary_practice_timebox_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
+import '../../../services/roadmap_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 import '../../../shared/widgets/study_time_goal_progress.dart';
@@ -459,11 +462,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _planCatalogUnavailable = false;
   }
 
-  Future<List<StudyPlanLesson>> _loadPlanGrammar() async {
+  Future<List<StudyPlanLesson>> _loadPlanGrammar({
+    List<Map<String, dynamic>>? currentRows,
+  }) async {
     // The repository-only grammar export contains answer keys and is not
     // bundled. In offline mode there is no verified duration catalog yet.
     if (!CloudLearningCatalog.enabled) return const [];
-    final rows = await CloudLearningCatalog.instance.load('grammar');
+    final rows = currentRows ?? await CloudLearningCatalog.instance.load('grammar');
     final lessons = <StudyPlanLesson>[];
     for (final (index, value) in rows.indexed) {
       if (value['category'] != 'reference' ||
@@ -604,6 +609,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     );
     final remaining = minutes - reviewOnly.reviewMinutes;
     GrammarStudyCheckpoint? checkpoint;
+    var checkedCheckpoint = false;
+    Future<List<Map<String, dynamic>>>? currentGrammarRows;
+    Future<List<Map<String, dynamic>>> freshGrammar() =>
+        currentGrammarRows ??= CloudLearningCatalog().load('grammar');
     if (remaining > 0 && (skills.isEmpty || skills.contains('grammar'))) {
       if (grammarProgress == null) {
         // A local draft does not prove that the lesson is still unfinished.
@@ -615,7 +624,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               GrammarStudyCheckpointRepository().load;
           final saved = await load().timeout(const Duration(seconds: 3));
           if (saved != null && !completedIds.contains(saved.lessonId)) {
-            checkpoint = saved;
+            if (!_lease.isCurrent || version != _planVersion) return;
+            checkedCheckpoint = true;
+            checkpoint = await _validateGrammarCheckpoint(saved,
+                loadCatalog: freshGrammar).timeout(const Duration(seconds: 5));
           }
         } catch (_) {
           // A private checkpoint read never blocks the published catalog fallback.
@@ -623,7 +635,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         if (!mounted || !_lease.isCurrent || version != _planVersion) return;
         if (checkpoint == null) {
           try {
-            final load = widget.planGrammarLoader ?? _loadPlanGrammar;
+            final load = widget.planGrammarLoader ?? () async =>
+                _loadPlanGrammar(currentRows:
+                    checkedCheckpoint ? await freshGrammar() : null);
             catalog = await load().timeout(const Duration(seconds: 8));
           } catch (_) {
             unavailable = true;
@@ -655,7 +669,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         }
       }
       try {
-        timebox = await GrammarTimeboxService().choose(
+        timebox = await GrammarTimeboxService(
+              loadCatalog: checkedCheckpoint ? freshGrammar : null).choose(
             eligibleLongLessonIds: longIds,
             completedLessonIds: completedIds).timeout(const Duration(seconds: 3));
       } catch (_) {
@@ -717,6 +732,71 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
+  }
+
+
+  // Both existing explicit adapters are used only by isolated planner tests.
+  // Production has neither and must recheck the actual scoped draft/source.
+  bool get _injectedGrammarPlan => !kReleaseMode &&
+      widget.grammarCheckpointLoader != null && widget.planGrammarLoader != null;
+
+  Future<GrammarStudyCheckpoint?> _validateGrammarCheckpoint(
+      GrammarStudyCheckpoint checkpoint, {
+      Future<List<Map<String, dynamic>>> Function()? loadCatalog,
+  }) async {
+    if (!_lease.isCurrent) return null;
+    if (_injectedGrammarPlan) return checkpoint;
+    return GrammarTimeboxService(
+        storage: UserScopedStorage(scope: _lease.scope),
+        loadCatalog: loadCatalog).revalidateResume(checkpoint);
+  }
+
+  Future<void> _startGrammarResume(
+      GrammarStudyCheckpoint checkpoint, int minutes) async {
+    if (_opening || !_lease.isCurrent ||
+        !identical(_grammarSession?.checkpoint, checkpoint)) {
+      return;
+    }
+    final version = _planVersion;
+    setState(() => _opening = true);
+    GrammarStudyCheckpoint? fresh;
+    try {
+      if (_injectedGrammarPlan ||
+          !(await RoadmapProgressService().getAllCompletedLessonIds())
+              .contains(checkpoint.lessonId)) {
+        fresh = await _validateGrammarCheckpoint(checkpoint)
+            .timeout(const Duration(seconds: 5));
+      }
+      if (!_injectedGrammarPlan && fresh != null &&
+          (await RoadmapProgressService().getAllCompletedLessonIds())
+              .contains(checkpoint.lessonId)) {
+        fresh = null;
+      }
+    } catch (_) {
+      // A failed capability read is not an available practice or completion.
+      fresh = null;
+    }
+    try {
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !identical(_grammarSession?.checkpoint, checkpoint)) {
+        return;
+      }
+      if (fresh == null) {
+        setState(_clearStudyPlan);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Bài học tiếp hiện không khả dụng. Làm mới gợi ý.'),
+        ));
+        return;
+      }
+      await _open('/grammar/lesson', extra: {
+        'lessonId': fresh.lessonId,
+        'resumeSubtopicId': fresh.subtopicId,
+        'sessionMinutes': minutes,
+      });
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
   }
 
   Future<void> _startTimebox(GrammarTimeboxTarget target, int minutes) async {
@@ -892,14 +972,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: _planAction(
                 planVersion,
-                () => _open(
-                      '/grammar/lesson',
-                      extra: {
-                        'lessonId': session.checkpoint.lessonId,
-                        'resumeSubtopicId': session.checkpoint.subtopicId,
-                        'sessionMinutes': session.minutes,
-                      },
-                    )),
+                () => _startGrammarResume(session.checkpoint, session.minutes)),
           ),
         for (final lesson in plan.lessons)
           ListTile(

@@ -1043,4 +1043,102 @@ void main() {
     expect(progress.attempts.single.answers, {'q1': 'bad'});
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final action in ['launch', 'cancel', 'remote', 'fork']) {
+        testWidgets(
+            'IPA conflict dialog consumes each callback once $width dark=$dark action=$action',
+            (tester) async {
+          // Real progress service with two distinct revisions, isolated
+          // synthetic account and remote; never touch production learner data.
+          await progress.load();
+          final initial = IpaPracticeAttempt.start(pair);
+          await progress.save(initial);
+          await progress.sync();
+          final elsewhere =
+              initial.answer(pair.questions.first, 'bad').next();
+          remote.rows[initial.id] =
+              IpaRemoteRecord(elsewhere, 2, newIpaPracticeId());
+          final local = initial.answer(pair.questions.first, 'bed');
+          await progress.save(local);
+          await progress.sync();
+          expect(progress.statusFor(initial.id), IpaSyncStatus.conflict);
+
+          await pump(tester, fromHub: true, width: width, dark: dark,
+              scale: 1.5);
+          await tap(tester, find.text('Phân biệt âm IPA'));
+          await tap(tester, find.text(pair.wordPairLabel));
+          expect(find.text('Bạn nghe được từ nào?'), findsOneWidget);
+          expect(progress.attempt(initial.id)!.selectedWord, 'bed');
+          final resolve = find.widgetWithText(
+              TextButton, 'Chọn bản để tiếp tục');
+          await tester.ensureVisible(resolve);
+          await tester.pumpAndSettle();
+          if (action == 'launch') {
+            final open = tester.widget<TextButton>(resolve).onPressed!;
+            open();
+            open();
+            await tester.pumpAndSettle();
+          } else {
+            await tap(tester, resolve);
+          }
+          expect(find.text('Tiếp tục lượt nào?'), findsOneWidget);
+
+          final label = switch (action) {
+            'remote' => 'Dùng bản tài khoản',
+            'fork' => 'Giữ thành lượt mới',
+            _ => 'Để sau',
+          };
+          final choice = find.widgetWithText(TextButton, label);
+          expect(choice.hitTestable(), findsOneWidget);
+          if (action == 'launch') {
+            await tap(tester, choice);
+          } else {
+            final decide = tester.widget<TextButton>(choice).onPressed!;
+            decide();
+            decide();
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Tiếp tục lượt nào?'), findsNothing,
+              reason: 'one action dismisses exactly one conflict prompt');
+          expect(find.text('Bạn nghe được từ nào?'), findsOneWidget,
+              reason: 'queued callbacks may not leave the active practice');
+          await progress.sync();
+          await tester.pumpAndSettle();
+          if (action == 'remote') {
+            expect(progress.attempts, hasLength(1));
+            expect(progress.attempt(initial.id)!.cursor, 1);
+            expect(progress.attempt(initial.id)!.answers['q1'], 'bad');
+            expect(remote.rows, hasLength(1));
+            expect(find.text('Đang xem 2/2'), findsOneWidget);
+          } else if (action == 'fork') {
+            expect(progress.attempts, hasLength(2),
+                reason: 'exactly one requested fork, never two');
+            final fork = progress.attempts
+                .singleWhere((attempt) => attempt.id != initial.id);
+            expect(fork.selectedWord, 'bed');
+            expect(progress.attempt(initial.id)!.answers['q1'], 'bad');
+            expect(remote.rows, hasLength(2));
+            expect(find.text('Đang xem 1/2'), findsOneWidget);
+          } else {
+            expect(progress.statusFor(initial.id), IpaSyncStatus.conflict);
+            expect(progress.attempts, hasLength(1));
+            expect(progress.attempt(initial.id)!.selectedWord, 'bed');
+            expect(remote.rows[initial.id]!.attempt.answers['q1'], 'bad');
+            expect(remote.rows, hasLength(1));
+            // A fresh intentional reopen remains possible after cancel.
+            await tap(tester, resolve);
+            expect(find.text('Tiếp tục lượt nào?'), findsOneWidget);
+            await tap(tester, find.text('Để sau'));
+            expect(find.text('Tiếp tục lượt nào?'), findsNothing);
+            expect(find.text('Bạn nghe được từ nào?'), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+      }
+    }
+  }
 }

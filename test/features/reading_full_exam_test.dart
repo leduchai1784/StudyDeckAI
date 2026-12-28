@@ -211,6 +211,15 @@ class _FailReceiptOnce extends InMemorySharedPreferencesStore {
   }
 }
 
+class _PopObserver extends NavigatorObserver {
+  final popped = <Route<dynamic>>[];
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    popped.add(route);
+  }
+}
+
 void main() {
   late _Server server;
   // The client owns a real decode isolate. Do not create/dispose it in the
@@ -236,8 +245,10 @@ void main() {
     expect(finder, findsWidgets);
   }
 
-  Future<void> open(WidgetTester tester, {bool dark = false, double scale = 1}) async {
+  Future<void> open(WidgetTester tester,
+      {bool dark = false, double scale = 1, NavigatorObserver? observer}) async {
     await tester.pumpWidget(MaterialApp(
+        navigatorObservers: [if (observer != null) observer],
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
@@ -591,6 +602,105 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(server.answers, isNull);
       });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final (first, second) in [
+        ('Làm tiếp', 'Làm tiếp'),
+        ('Làm tiếp', 'Nộp đề'),
+        ('Nộp đề', 'Nộp đề'),
+        ('Nộp đề', 'Làm tiếp'),
+      ]) {
+        testWidgets(
+            'Reading submit dialog ignores queued $first then $second '
+            'at $width dark=$dark text 150%', (tester) async {
+          server.mode = 'blank';
+          server.failReviewOnce = false;
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 740);
+          addTearDown(tester.view.reset);
+
+          final observer = _PopObserver();
+          await open(tester, dark: dark, scale: 1.5, observer: observer);
+          await waitFor(tester, find.text('Làm đề 40 câu'));
+          await tester.tap(find.text('Làm đề 40 câu'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 350));
+          await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+          await tester.tap(find.text('Sang câu hỏi'));
+          await tester.pumpAndSettle();
+
+          final answer = find.byKey(const ValueKey('reading-full-answer-1-FALSE'));
+          await tester.ensureVisible(answer);
+          await tester.pumpAndSettle();
+          await tester.tap(answer.hitTestable());
+          await tester.pumpAndSettle();
+          expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+
+          final editor = find.byType(ReadingFullExamScreen);
+          final dialog = find.byType(AlertDialog);
+          Finder action(String label) => find.descendant(
+                of: dialog,
+                matching: find.widgetWithText(TextButton, label),
+              );
+
+          Future<void> openConfirmation() async {
+            await tester.tap(find.text('Nộp đề').hitTestable());
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(find.text('Còn 39 câu bỏ trống hoặc chưa chọn đủ.'),
+                findsOneWidget);
+          }
+
+          await openConfirmation();
+          final dialogRoute = ModalRoute.of(tester.element(dialog))!;
+          final editorRoute = ModalRoute.of(tester.element(editor))!;
+          final firstAction = tester.widget<TextButton>(action(first)).onPressed!;
+          final secondAction = tester.widget<TextButton>(action(second)).onPressed!;
+          final confirmation = Completer<void>();
+          server.submitGate = confirmation;
+          try {
+            // Model callbacks already queued before the dialog can rebuild.
+            firstAction();
+            secondAction();
+            expect(observer.popped, [dialogRoute],
+                reason: 'The queued action must not pop the scored editor.');
+            expect(editorRoute.isCurrent, isTrue);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
+            expect(editor, findsOneWidget,
+                reason: 'Only the confirmation dialog should be popped.');
+            expect(dialog, findsNothing);
+
+            if (first == 'Làm tiếp') {
+              expect(server.calls, ['get_reading_full_exam', 'begin_reading_full_exam']);
+              expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+              await openConfirmation();
+              await tester.tap(action('Nộp đề').hitTestable());
+              await tester.pump();
+            }
+          } finally {
+            confirmation.complete();
+          }
+
+          await waitFor(tester, find.text('Đã lưu điểm trên thiết bị này.'));
+          await tester.pumpAndSettle();
+          expect(server.calls, [
+            'get_reading_full_exam',
+            'begin_reading_full_exam',
+            'submit_reading_full_exam',
+            'get_reading_full_exam_review',
+          ]);
+          expect(server.answers, {_id(1): 'FALSE'});
+          final receipts = await tester.runAsync(
+              () => ReadingFullScoreRepository().readReceipts());
+          expect(receipts, hasLength(1));
+          expect(receipts!.single.answeredCount, 1);
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   }
 
