@@ -20,7 +20,7 @@ class HelpScreen extends StatelessWidget {
                 childrenPadding: EdgeInsets.all(AppSpace.s16),
                 children: [
               Text(
-                  'Chạm trái tim ở từ vựng để lưu. Vào Cá nhân → Từ vựng yêu thích để mở lại. Các mục đã lưu thuộc tài khoản hiện tại trên thiết bị.')
+                  'Chạm biểu tượng yêu thích ở từ vựng, chọn hoặc tạo bộ thẻ rồi lưu. Vào Cá nhân → Bộ thẻ để học. Mục Đã lưu trước đây giữ các từ yêu thích cũ trên thiết bị.')
             ])),
         const Card(
             child: ExpansionTile(

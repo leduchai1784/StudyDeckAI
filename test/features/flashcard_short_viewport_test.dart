@@ -156,6 +156,11 @@ void main() {
         expect(spoken, isNotEmpty);
         await tester.tap(find.byTooltip('Yêu thích'));
         await tester.pumpAndSettle();
+        expect(find.text('Lưu vào bộ thẻ'), findsOneWidget);
+        await tester.enterText(find.byKey(const ValueKey('save-word-new-name')), 'Bộ từ thử');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lưu từ'));
+        await tester.pumpAndSettle();
         expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
         await tester.pump(const Duration(seconds: 2));
         await tester.pumpAndSettle();

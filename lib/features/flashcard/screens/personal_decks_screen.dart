@@ -332,6 +332,26 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   ),
                               ],
                             ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              key: const ValueKey('personal-decks-legacy-saved'),
+                              onPressed: _editing || _navigating ? null : () async {
+                                if (!_authorized || _navigating) return;
+                                setState(() => _navigating = true);
+                                try {
+                                  await context.push<void>('/profile/favorites');
+                                } finally {
+                                  if (mounted && _authorized) {
+                                    setState(() => _navigating = false);
+                                  }
+                                }
+                              },
+                              icon: const Icon(Icons.bookmark_outline),
+                              label: const Text('Đã lưu trước đây'),
+                            ),
+                            const SizedBox(height: 4),
+                            Text('Các mục yêu thích cũ vẫn được giữ nguyên.',
+                                style: Theme.of(context).textTheme.bodySmall),
                             const SizedBox(height: 22),
 
                             // Section Title
