@@ -29,6 +29,7 @@ class _SpeechChannel {
   bool awaitCompletion = false;
   Object? availability = true, localeAck = 1, modeAck = 1;
   Completer<Object?>? awaitedSpeech, dispatchHold, modeHold;
+  Completer<Object?>? _activeDispatch;
 
   _SpeechChannel() {
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -54,13 +55,22 @@ class _SpeechChannel {
             final pending = awaitedSpeech = Completer<Object?>();
             return pending.future;
           }
-          if (dispatchHold != null) return dispatchHold!.future;
+          final hold = dispatchHold;
+          if (hold != null) {
+            _activeDispatch = hold;
+            return hold.future.whenComplete(() {
+              if (identical(_activeDispatch, hold)) _activeDispatch = null;
+            });
+          }
           return kIsWeb ? null : 1;
         case 'stop':
           final pending = awaitedSpeech;
           if (pending != null && !pending.isCompleted) pending.complete(0);
           awaitedSpeech = null;
-          final dispatch = dispatchHold;
+          // A prior stop retires only an actual in-flight speak, not an
+          // upcoming fixture hold configured before the next play request.
+          final dispatch = _activeDispatch;
+          _activeDispatch = null;
           if (dispatch != null && !dispatch.isCompleted) dispatch.complete(0);
           return 1;
         default:
@@ -82,7 +92,7 @@ class _SpeechChannel {
   void close() {
     final pending = awaitedSpeech;
     if (pending != null && !pending.isCompleted) pending.complete(0);
-    for (final hold in [dispatchHold,modeHold]) {
+    for (final hold in [dispatchHold,modeHold,_activeDispatch]) {
       if (hold != null && !hold.isCompleted) hold.complete(0);
     }
     messenger.setMockMethodCallHandler(channel, null);
