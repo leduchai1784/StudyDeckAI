@@ -315,7 +315,9 @@ void main() {
       var switched = false;
       void switchBeforeMount() {
         if (switched || router.routerDelegate.currentConfiguration.uri.path !=
-            '/profile/study-history') return;
+            '/profile/study-history') {
+          return;
+        }
         switched = true;
         UserScope.instance.selectForTesting('history-entry-b');
         if (roundTrip) UserScope.instance.selectForTesting('history-entry-a');
