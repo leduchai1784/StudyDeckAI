@@ -296,6 +296,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   bool _rateBusy = false, _accentBusy = false;
   bool _settingsOpen = false;
   int _mediaGeneration = 0;
+  int _seeksInFlight = 0;
+  Duration? _lastPlaybackPosition;
+  int _advancingPlaybackSamples = 0;
   ListeningReferenceAudio? _audio;
   ListeningReferenceSpeech? _speech;
   final _subscriptions = <StreamSubscription<dynamic>>[];
@@ -441,8 +444,45 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     try { await action?.timeout(const Duration(seconds: 2)); } catch (_) {}
   }
 
+  void _resetPlaybackEvidence() {
+    _lastPlaybackPosition = null;
+    _advancingPlaybackSamples = 0;
+  }
+
+  void _referencePlaybackPosition(Duration value) {
+    // Only accepted original-audio playback in the ordinary reference
+    // screen. A position is not elapsed study time: it can seek or jump.
+    // The shared tracker credits only its independent monotonic clock.
+    if (_isOriginal || _source != _Source.original || !_playing ||
+        _starting || _atEnd || _rateBusy || _seeksInFlight != 0 ||
+        value < Duration.zero ||
+        (_duration > Duration.zero && value > _duration)) {
+      _resetPlaybackEvidence();
+      return;
+    }
+    final previous = _lastPlaybackPosition;
+    _lastPlaybackPosition = value;
+    if (previous == null) return;
+    final advance = value - previous;
+    // Require successive small actual progress notifications. An isolated
+    // jump, duplicate position, backwards seek or stalled stream is not
+    // evidence of continuous playback. Normal UI gestures retain the
+    // ordinary five-minute idle grace; this does not change that policy.
+    if (advance <= Duration.zero || advance > const Duration(seconds: 15)) {
+      _advancingPlaybackSamples = 0;
+      return;
+    }
+    _advancingPlaybackSamples++;
+    if (_advancingPlaybackSamples < 2) return;
+    if (!StudyTimeRoutePhase.reportPlaybackActivity(context, _lease)) {
+      _resetPlaybackEvidence();
+    }
+  }
+
   void _invalidateMedia() {
     _mediaGeneration++;
+    _seeksInFlight = 0;
+    _resetPlaybackEvidence();
     final audio = _audio;
     final speech = _speech;
     _audio = null;
@@ -517,6 +557,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     }
     final mode = _source;
     final generation = _mediaGeneration;
+    _resetPlaybackEvidence();
     if (_playing) {
       if (mode == _Source.machine) {
         _invalidateMedia();
@@ -552,7 +593,10 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
               if (current() && value > Duration.zero) setState(() => _duration = value);
             }),
             player.position.listen((value) {
-              if (current() && !_atEnd) setState(() => _position = value);
+              if (current() && !_atEnd) {
+                _referencePlaybackPosition(value);
+                setState(() => _position = value);
+              }
             }),
             player.completed.listen((_) {
               if (current()) {
@@ -563,6 +607,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                     (!_bundleResumeAccepted || !_playing)) {
                   return;
                 }
+                _resetPlaybackEvidence();
                 setState(() {
                   _playing = false;
                   _atEnd = true;
@@ -657,17 +702,26 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     final generation = _mediaGeneration;
     final player = _audio!;
     final value = Duration(milliseconds: target.inMilliseconds.clamp(0, _duration.inMilliseconds).toInt());
+    _seeksInFlight++;
+    _resetPlaybackEvidence();
     try {
       await player.seek(value).timeout(const Duration(seconds: 3));
       if (_validMedia(generation, _Source.original) && identical(_audio, player)) {
         setState(() { _position = value; _atEnd = false; });
       }
     } catch (_) { _mediaFailure(generation, _Source.original); }
+    finally {
+      if (_validMedia(generation, _Source.original) && identical(_audio, player)) {
+        _seeksInFlight--;
+        _resetPlaybackEvidence();
+      }
+    }
   }
 
   Future<void> _changeSpeed(double rate) async {
     if (!_current || _starting || _rateBusy) return;
     _rateBusy = true;
+    _resetPlaybackEvidence();
     final previous = _speed;
     final generation = _mediaGeneration;
     final source = _source;
