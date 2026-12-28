@@ -834,13 +834,7 @@ void main() {
           // Use the actual typed loader route, not the duplicate pending
           // topic in the expanded catalog namespace.
           unawaited(router.push<void>('/ielts-topic', extra: summary));
-          if (ielts) {
-            await settle(tester);
-            expect(find.byType(IeltsTopicScreen), findsOneWidget);
-            final action = find.text('Học bộ thẻ');
-            await tester.ensureVisible(action);
-            await tester.tap(action);
-          }
+          // Both approved topic kinds directly replace into deck practice.
           // Wait until the pending push/replacement is matched, without
           // painting the destination's first frame under the previous owner.
           String currentPath() =>
@@ -896,13 +890,14 @@ void main() {
           final fresh = await openTopicRouter();
           unawaited(fresh.push<void>('/ielts-topic', extra: summary));
           await settle(tester);
-          if (ielts) {
-            final action = find.text('Học bộ thẻ');
-            await tester.ensureVisible(action);
-            await tester.tap(action);
-            await settle(tester);
-          }
           expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+          expect(find.text('Học bộ thẻ'), findsNothing);
+          expect(find.byType(IeltsTopicScreen), findsNothing);
+          if (ielts) {
+            final screen = tester.widget<FlashcardReviewScreen>(
+                find.byType(FlashcardReviewScreen));
+            expect(screen.ieltsPractice, isTrue);
+          }
           expect(find.text(ielts ? 'Open word 0' : 'A2 word 0'), findsOneWidget);
           expect(prefs.getString(bKey), beforeB);
           expect(tester.takeException(), isNull);
