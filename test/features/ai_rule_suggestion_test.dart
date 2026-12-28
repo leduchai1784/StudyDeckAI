@@ -663,12 +663,13 @@ void main() {
       await RoadmapPreferencesService().save(
           goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
       final progress = FlashcardProgressService();
-      if (active) {
-        await progress.saveDeckProgress(UserDeckProgress(
-          deckId: sampleId, totalCards: 10, completedCards: 1,
-          status: DeckStatus.inProgress,
-        ));
-      }
+      // The archive scanner visits tracked decks. A reviewing checkpoint is
+      // deliberately not in-progress, isolating the historical due signal.
+      await progress.saveDeckProgress(UserDeckProgress(
+        deckId: sampleId, totalCards: 10,
+        completedCards: active ? 1 : 10,
+        status: active ? DeckStatus.inProgress : DeckStatus.reviewing,
+      ));
       if (due) {
         await progress.saveCardStats(sampleId, {
           501: CardLearningStat(wordId: 501, deckId: sampleId, incorrectCount: 1),
