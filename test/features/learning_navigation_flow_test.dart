@@ -49,11 +49,14 @@ void main() {
   var offline = false;
   var bindOpen = false;
   var bindLegacy = false;
+  var bindExpanded = false;
+  final expansionReviews = <String, String>{};
   String? legacyReview;
   String? openReview;
   Completer<void>? reviewGate;
   var openReviewLesson = 'ielts_open-0';
   final openPageOffsets = <int>[];
+  var topicDetailReads = 0;
   var reviewOffline = false;
   var testCase = 0;
   var owner = 'navigation-owner';
@@ -147,7 +150,18 @@ void main() {
     // This fixture models a published CEFR deck without pending additions.
     // expanded_cefr_preview_test separately checks the pending-source lock.
     topics['expanded_cefr'] = [];
-    topics['expanded_topic'] = topics['ielts_open']!;
+    // Distinct server namespace: fixture IDs intentionally differ from Open.
+    topics['expanded_topic'] = [
+      {
+        'id': 'EXPANDED_TOPIC_TEST',
+        'title': 'Open topic',
+        'words': [
+          for (var i = 0; i < 2; i++)
+            {...word(881000 + i, 'Expanded word $i', 'IELTS',
+                deck: 'EXPANDED_TOPIC_TEST'), 'review_status': 'pending'},
+        ],
+      },
+    ];
     SharedPreferences.setMockInitialValues({});
     // Match app startup: initialize the shared draft future outside widget fake time.
     await SurveyService().loadSurveyData();
@@ -174,7 +188,22 @@ void main() {
                 headers: {'content-type': 'application/json'});
           }
           if (request.url.path.endsWith('/vocabulary')) {
-            final legacy = request.url.queryParameters['lesson_id'] == 'eq.ielts_legacy-0';
+            final lesson = request.url.queryParameters['lesson_id']!;
+            if (lesson.startsWith('eq.expanded_')) {
+              expect(request.url.queryParameters['select'], 'id,review_status');
+              final prefix = lesson.substring(3);
+              final review = Map<String, String>.of(expansionReviews);
+              await reviewGate?.future;
+              result = [
+                for (final entry in review.entries)
+                  if (entry.key.startsWith('$prefix-'))
+                    {'id': entry.key, 'review_status': entry.value},
+              ];
+              return http.Response(jsonEncode(result), 200,
+                  request: request,
+                  headers: {'content-type': 'application/json; charset=utf-8'});
+            }
+            final legacy = lesson == 'eq.ielts_legacy-0';
             expect(request.url.queryParameters['lesson_id'],
                 legacy ? 'eq.ielts_legacy-0' : 'eq.$openReviewLesson');
             expect(request.url.queryParameters['select'], 'id,review_status');
@@ -238,6 +267,7 @@ void main() {
               openPageOffsets.add(offset);
             }
             if (isGet && params['id'] != null) {
+              topicDetailReads++;
               offset = int.parse((params['id'] as String).split('-').last);
               limit = 1;
             }
@@ -262,6 +292,12 @@ void main() {
                         for (var n = 0; n < 3; n++)
                           {'original_id': 1081683338143 + n, 'vocabulary_id': 'bound-$n'}
                       ],
+                    if (bindExpanded && ns.startsWith('expanded_'))
+                      'vocabulary_bindings': [
+                        for (final row in rows[i]['words'] as List)
+                          {'original_id': row['id'],
+                            'vocabulary_id': '$ns-$i-${row['id']}'},
+                      ],
                     'payload': publicCatalogContent(rows[i])
                   }),
                 }
@@ -276,12 +312,14 @@ void main() {
   setUp(() async {
     offline = false;
     calls.clear();
-    bindLegacy = bindOpen = reviewOffline = false;
+    bindLegacy = bindOpen = reviewOffline = bindExpanded = false;
+    expansionReviews.clear();
     legacyReview = null;
     openReview = null;
     reviewGate = null;
     openReviewLesson = 'ielts_open-0';
     openPageOffsets.clear();
+    topicDetailReads = 0;
     SharedPreferences.setMockInitialValues({});
     // Resolve the shared preferences future in the real zone, before widgets
     // and the SDK can access it from different test clocks.
@@ -1297,6 +1335,78 @@ void main() {
     return service;
   }
 
+  test('SM2 opens approved expanded IELTS and CEFR due words only', () async {
+    final service = FlashcardProgressService();
+    final lease = UserScope.instance.capture();
+    topics['expanded_cefr'] = [
+      {
+        'id': 'CEFR_A1',
+        'title': 'CEFR A1',
+        'words': [
+          {...word(882000, 'Expanded A1', 'A1'), 'review_status': 'pending'},
+        ],
+      },
+    ];
+    addTearDown(() {
+      topics['expanded_cefr'] = [];
+    });
+    await service.updateCardAnswerGlobal(882000, false, targetDeckId: 'A1');
+    await service.recordDeckCardStudied('EXPANDED_TOPIC_TEST', 2, 0, false);
+    await service.updateCardAnswerGlobal(881000, false,
+        targetDeckId: 'EXPANDED_TOPIC_TEST');
+    final before = (await service.getCardStats('EXPANDED_TOPIC_TEST'))[881000]!.toJson();
+    Future<List<int>> ids() async =>
+        (await smartReviewQueue(service, lease)).map((word) => word.id).toList();
+
+    bindExpanded = true;
+    expansionReviews.addAll({
+      'expanded_cefr-0-882000': 'approved',
+      'expanded_topic-0-881000': 'approved',
+      'expanded_topic-0-881001': 'approved',
+    });
+    expect(await ids(), [882000, 881000]);
+    expansionReviews['expanded_topic-0-881001'] = 'pending';
+    expect(await ids(), [882000]);
+    expansionReviews['expanded_topic-0-881001'] = 'rejected';
+    expect(await ids(), [882000]);
+    expansionReviews['expanded_topic-0-881001'] = 'approved';
+    expansionReviews.remove('expanded_cefr-0-882000');
+    expect(await ids(), [881000]);
+    bindExpanded = false;
+    await expectLater(ids(), throwsFormatException);
+    expect((await service.getCardStats('EXPANDED_TOPIC_TEST'))[881000]!.toJson(), before);
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+  });
+
+  test('SM2 rejects expanded collision even if sibling is unapproved', () async {
+    final service = await seedDue();
+    final lease = UserScope.instance.capture();
+    bindOpen = true;
+    openReview = 'approved';
+    final expanded = (topics['expanded_topic']!.single['words'] as List).first as Map;
+    expanded['id'] = openId;
+    addTearDown(() {
+      expanded['id'] = 881000;
+    });
+    await expectLater(smartReviewQueue(service, lease), throwsFormatException);
+    await service.updateCardAnswerGlobal(1000, false, targetDeckId: 'A1');
+    expect((await smartReviewQueue(service, lease)).single.id, 1000);
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+  });
+
+  test('SM2 historical reading sample is retained but never reopened', () async {
+    final service = FlashcardProgressService();
+    final lease = UserScope.instance.capture();
+    final sampleId = ReadingSampleWords.words.first.id;
+    await service.updateCardAnswerGlobal(sampleId, false, targetDeckId: 'A1');
+    final before = (await service.getCardStats('A1'))[sampleId]!.toJson();
+    await expectLater(smartReviewQueue(service, lease), throwsFormatException);
+    await service.updateCardAnswerGlobal(1000, false, targetDeckId: 'A1');
+    expect((await smartReviewQueue(service, lease)).single.id, 1000);
+    expect((await service.getCardStats('A1'))[sampleId]!.toJson(), before);
+    expect((await service.getGlobalDueFlashcardsSummary()).totalDueCount, 2);
+  });
+
   test('SM2 revalidates Open on each entry and keeps the old due ID', () async {
     final service = await seedDue();
     final lease = UserScope.instance.capture();
@@ -1406,11 +1516,43 @@ void main() {
     final queue = await smartReviewQueue(service, UserScope.instance.capture());
     expect(queue.single.id, 99112233);
     expect(queue.single.title, 'private');
-    expect(calls.where((path) => path.endsWith('/lessons')), hasLength(3));
+    // Three original bulk indexes plus the expanded topic page/index. The
+    // fixture's empty expanded CEFR namespace has no lesson rows to request.
+    expect(calls.where((path) => path.endsWith('/lessons')), hasLength(5));
+    expect(topicDetailReads, 0);
     offline = true;
     await expectLater(smartReviewQueue(service, UserScope.instance.capture()),
         throwsA(isA<PostgrestException>()));
     expect(calls.where((path) => path.endsWith('/vocabulary')), isEmpty);
+  });
+
+  test('SM2 expanded approval cannot complete under a switched owner', () async {
+    final service = FlashcardProgressService();
+    await service.recordDeckCardStudied('EXPANDED_TOPIC_TEST', 2, 0, false);
+    await service.updateCardAnswerGlobal(881000, false,
+        targetDeckId: 'EXPANDED_TOPIC_TEST');
+    final before = (await service.getCardStats('EXPANDED_TOPIC_TEST'))[881000]!.toJson();
+    bindExpanded = true;
+    expansionReviews.addAll({
+      'expanded_topic-0-881000': 'approved',
+      'expanded_topic-0-881001': 'approved',
+    });
+    final lease = UserScope.instance.capture();
+    reviewGate = Completer<void>();
+    final request = smartReviewQueue(service, lease);
+    final check = expectLater(request, throwsA(isA<UserScopeException>()));
+    try {
+      for (var i = 0; i < 200 && !calls.contains('/rest/v1/vocabulary'); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(calls, contains('/rest/v1/vocabulary'));
+      expect((await service.getCardStats('EXPANDED_TOPIC_TEST'))[881000]!.toJson(), before);
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      expect(lease.isCurrent, isFalse);
+    } finally {
+      reviewGate!.complete();
+    }
+    await check;
   });
 
   test('SM2 loses its lease during an approval read', () async {
