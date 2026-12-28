@@ -217,15 +217,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   void _showAvatarPickerModal() {
     if (!_lease.isCurrent || _lease.owner == null) return;
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
             BorderRadius.vertical(top: Radius.circular(AppRadius.hero)),
       ),
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
+      builder: (context) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -469,7 +471,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     children: [
                       Center(
                         child: Semantics(
+                          container: true,
                           button: true,
+                          enabled: !avatarBusy,
                           label: 'Đổi ảnh đại diện',
                           child: InkWell(
                             onTap: avatarBusy ? null : _showAvatarPickerModal,
@@ -515,12 +519,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ]),
                           ),
                         ),
-                      ),
-                      Center(
-                        child: TextButton(
-                            onPressed:
-                                avatarBusy ? null : _showAvatarPickerModal,
-                            child: const Text('Đổi ảnh đại diện')),
                       ),
                       const SizedBox(height: AppSpace.s12),
                       _label('Họ và tên'),

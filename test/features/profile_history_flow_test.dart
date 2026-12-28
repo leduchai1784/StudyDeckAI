@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -104,8 +105,9 @@ void main() {
       }
 
       await tap(find.byIcon(Icons.person_outline));
+      await openProfileMore(tester);
       expect(find.text(warning), findsOneWidget);
-      await tap(find.text('Xem tất cả kết quả Quiz'));
+      await tap(find.text('Lịch sử bài làm'));
       expect(find.text('Thử lại'), findsOneWidget);
       // Simulate a transient read failure resolving before the next attempt.
       final storage = UserScopedStorage();
@@ -129,10 +131,11 @@ void main() {
       await tap(find.byTooltip('Quay lại'));
       await tap(find.byTooltip('Quay lại'));
       expect(router.state.uri.path, '/profile');
+      await openProfileMore(tester);
       expect(find.text(warning), findsNothing);
       expect(find.text('8/10'), findsOneWidget);
 
-      await tap(find.text('Xem tất cả kết quả Quiz'));
+      await tap(find.text('Lịch sử bài làm'));
       expect(find.text('Quiz $deck'), findsOneWidget);
       await tester.runAsync(() => signIn('new-$width'));
       await tester.pumpAndSettle();
@@ -144,8 +147,9 @@ void main() {
       await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: fresh));
       await tap(find.byIcon(Icons.person_outline));
+      await openProfileMore(tester);
       expect(find.text('Chưa có kết quả luyện Quiz.'), findsOneWidget);
-      await tap(find.text('Xem tất cả kết quả Quiz'));
+      await tap(find.text('Lịch sử bài làm'));
       expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
       expect(find.text('Quiz $deck'), findsNothing);
       await tap(find.byTooltip('Quay lại'));
@@ -344,13 +348,14 @@ void main() {
       expect(find.text(oldName), findsOneWidget);
       expect(find.text(oldEmail), findsOneWidget);
       expect(find.text('Band 7.0'), findsOneWidget);
+      await openProfileMore(tester);
       final privateSummary = find.text('Quiz $privateDeck');
       expect(privateSummary, findsOneWidget);
 
       // Leave a modal from the previous profile open across an account change.
       final trigger = width == 320
           ? find.byTooltip('Chỉnh sửa mục tiêu')
-          : find.text('Ngày hoạt động');
+          : find.byTooltip('Xem lịch học');
       await tester.ensureVisible(trigger);
       await tester.pumpAndSettle();
       await tester.tap(trigger);
@@ -438,6 +443,7 @@ void main() {
               )));
       await tester.pumpAndSettle();
 
+      await openProfileMore(tester);
       Finder tileText(String value) => find.descendant(
           of: find.ancestor(
               of: find.text('Bộ thẻ hoàn tất'), matching: find.byType(Card)).first,
@@ -451,8 +457,8 @@ void main() {
 
       void verifyOtherStats() {
         expect(find.byType(ProfileFoundation), findsOneWidget);
-        expect(find.text('Từ yêu thích'), findsOneWidget);
-        expect(find.text('Chuỗi ngày học'), findsOneWidget);
+        expect(find.text('Từ vựng yêu thích'), findsOneWidget);
+        expect(find.text('Tuần này'), findsOneWidget);
         expect(find.text('Band 7.0'), findsOneWidget);
         expect(find.text('Quiz $scoreDeck'), findsOneWidget);
       }
@@ -471,6 +477,7 @@ void main() {
         router.pop();
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '/profile');
+        await openProfileMore(tester);
       }
 
       await openDecks();

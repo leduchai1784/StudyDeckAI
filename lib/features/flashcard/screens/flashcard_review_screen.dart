@@ -36,6 +36,7 @@ import '../widgets/cefr_browser_recording.dart'
     if (dart.library.js_interop) '../widgets/cefr_browser_recording_web.dart';
 import '../widgets/flashcard_settings_bottom_sheet.dart';
 import '../widgets/vocabulary_audio_feedback.dart';
+import '../widgets/personal_word_picker.dart';
 
 /// An invalidated route only offers Back, not the old deck or a retry under a
 /// different owner. No catalog/progress service is initialized on this page.
@@ -131,6 +132,12 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   bool _savingAnswer = false;
   bool _isCompleted = false;
   final Set<int> _starredWordIds = {};
+  final Set<String> _savedSourceKeys = {};
+  bool _wordPickerOpen = false;
+
+  bool _isWordSaved(EduWord word) => word.level.toUpperCase() == 'PERSONAL' ||
+      _starredWordIds.contains(word.id) ||
+      _savedSourceKeys.contains(FlashcardProgressService.savedSourceWordKey(word));
   FlashcardStudyMode _currentStudyMode = FlashcardStudyMode.flipCard;
 
   // Danh sách các chế độ bài tập tương tác dùng cho chế độ "Tổng hợp" (không gồm Lật thẻ và Tổng hợp)
@@ -280,6 +287,12 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             levelKey);
       }
       final favIds = await _progressService.getFavoriteWordIds();
+      Set<String> savedKeys = {};
+      try {
+        savedKeys = await _progressService.getSavedSourceWordKeys();
+      } catch (_) {
+        // A private inventory read failure must not prevent source practice.
+      }
 
       final prefs = await SharedPreferences.getInstance();
       final savedFrontVi = prefs.getBool('flashcard_front_vietnamese') ?? false;
@@ -343,6 +356,9 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _webPracticeFinished = false;
         _starredWordIds.clear();
         _starredWordIds.addAll(favIds);
+        _savedSourceKeys
+          ..clear()
+          ..addAll(savedKeys);
         _isFrontVietnamese = savedFrontVi;
         _showIpa = savedShowIpa;
         _showExample = savedShowExample;
@@ -374,6 +390,8 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         _words = [];
         _originalDeckWords = [];
         _answeredWordIds.clear();
+        _starredWordIds.clear();
+        _savedSourceKeys.clear();
         _cefrRoundEvidence.clear();
         _webRecordedWordIds.clear();
         _webRecordingVisit++;
@@ -406,29 +424,28 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     }
   }
 
-  Future<void> _toggleStar(int wordId) async {
-    final isStarred = await _progressService.toggleFavoriteWordId(wordId);
-    setState(() {
-      if (isStarred) {
-        _starredWordIds.add(wordId);
-      } else {
-        _starredWordIds.remove(wordId);
-      }
-    });
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isStarred
-                ? '⭐ Đã lưu vào Bộ thẻ Cá nhân & Từ vựng yêu thích'
-                : '🗑️ Đã bỏ lưu từ vựng khỏi Bộ thẻ Cá nhân',
-          ),
-          duration: const Duration(seconds: 1),
-          behavior: SnackBarBehavior.floating,
-        ),
+  Future<void> _saveWord(EduWord word) async {
+    if (!mounted || !_lease.isCurrent || _wordPickerOpen) return;
+    _wordPickerOpen = true;
+    try {
+      final result = await showPersonalWordPicker(
+        context,
+        word: word,
+        lease: _lease,
+        service: _progressService,
       );
+      if (!mounted || !_lease.isCurrent || result == null) return;
+      setState(() => _savedSourceKeys.add(
+          FlashcardProgressService.savedSourceWordKey(word)));
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(result.alreadySaved
+            ? 'Từ đã có trong bộ thẻ ${result.deckName}.'
+            : 'Đã lưu vào bộ thẻ ${result.deckName}.'),
+        behavior: SnackBarBehavior.floating,
+      ));
+    } finally {
+      _wordPickerOpen = false;
     }
   }
 
@@ -1357,7 +1374,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
   Widget _buildReviewContent(Color levelColor) {
     final currentWord = _words[_currentIndex];
-    final isStarred = _starredWordIds.contains(currentWord.id);
+    final isStarred = _isWordSaved(currentWord);
     final total = _words.length;
     final effectiveMode = _getEffectiveStudyMode(_currentIndex);
     final webVisit = _webPronunciation &&
@@ -1597,7 +1614,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           flipAnimation: _flipAnimation,
           onFlip: _flipCard,
           onSpeak: () => _playAudio(currentWord.title),
-          onToggleStar: () => _toggleStar(currentWord.id),
+          onToggleStar: () => _saveWord(currentWord),
           levelBadgeText: widget.levelTitle,
           isFrontVietnamese: _isFrontVietnamese,
           showIpa: _showIpa,

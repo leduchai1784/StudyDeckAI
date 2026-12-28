@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:crypto/crypto.dart';
 import '../core/storage/user_scoped_storage.dart';
 import '../core/storage/user_scope.dart';
 import '../models/edu_word.dart';
@@ -48,6 +49,12 @@ class PersonalHomeResume {
   const PersonalHomeResume({this.latest, this.needsSelection = false});
   final PersonalDeckResume? latest;
   final bool needsSelection;
+}
+
+class PersonalWordSaveResult {
+  const PersonalWordSaveResult(this.deckName, {required this.alreadySaved});
+  final String deckName;
+  final bool alreadySaved;
 }
 
 class FlashcardProgressService {
@@ -1461,6 +1468,202 @@ class FlashcardProgressService {
   }
 
   /// Resolve a private card by exact deck + ID and unchanged content.
+  // Source identity includes the original namespace/ID and exact visible
+  // word snapshot. Never deduplicate by spelling alone: different meanings or
+  // sources may share a word title or an integer ID.
+  static String savedSourceWordKey(EduWord word) =>
+      'source-v1:${sha256.convert(utf8.encode(jsonEncode(word.toJson())))}';
+
+  static const _savedSourceKey = 'saved_source_identity_v1';
+
+  // Read-only picker inventory. Unlike getCustomDecks, opening and cancelling
+  // must not initialize a default deck or otherwise change private storage.
+  Future<List<UserCustomDeck>> _pickerDecks(
+      ScopedPreferences prefs, List<EduWord> words) async {
+    final raw = prefs.getString(_customDecksKey);
+    if (raw == null) {
+      // Preserve an implicit legacy deck only when it actually has cards.
+      if (words.any((word) =>
+          (word.customDeckId ?? 'default_personal') == 'default_personal')) {
+        return [
+          UserCustomDeck(
+            id: 'default_personal',
+            name: 'Bộ từ mặc định',
+            description: 'Bộ thẻ từ vựng cá nhân tự thêm',
+            colorValue: 0xFF6D28D9,
+            createdAt: _now(),
+          ),
+        ];
+      }
+      return [];
+    }
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) {
+      throw const FormatException('Invalid personal deck inventory');
+    }
+    final decks = decoded
+        .map((row) => UserCustomDeck.fromJson(row as Map<String, dynamic>))
+        .toList();
+    if (decks.any((deck) => deck.id.trim().isEmpty || deck.name.trim().isEmpty) ||
+        decks.map((deck) => deck.id).toSet().length != decks.length) {
+      throw const FormatException('Ambiguous personal deck inventory');
+    }
+    return decks;
+  }
+
+  Future<List<UserCustomDeck>> getPersonalWordPickerDecks() =>
+      _storage.run(() async {
+        _storage.lease.validate(writing: true);
+        final prefs = await _storage.open();
+        return List.unmodifiable(
+            await _pickerDecks(prefs, await getCustomWords(strict: true)));
+      });
+
+  Future<Set<String>> getSavedSourceWordKeys() => _storage.run(() async {
+        if (_storage.lease.owner == null) return {};
+        final prefs = await _storage.open();
+        final words = await getCustomWords(strict: true);
+        final decks = await _pickerDecks(prefs, words);
+        final active = decks.map((deck) => deck.id).toSet();
+        final raw = prefs.getString(_customWordsKey);
+        final rows = raw == null ? <dynamic>[] : jsonDecode(raw) as List;
+        final result = <String>{};
+        for (var i = 0; i < words.length; i++) {
+          if (!active.contains(words[i].customDeckId ?? 'default_personal')) {
+            continue;
+          }
+          final key = (rows[i] as Map)[_savedSourceKey];
+          if (key == null) continue;
+          if (key is! String ||
+              !RegExp(r'^source-v1:[0-9a-f]{64}$').hasMatch(key)) {
+            throw const FormatException('Invalid saved source identity');
+          }
+          result.add(key);
+        }
+        return Set.unmodifiable(result);
+      });
+
+  /// Save an exact snapshot to an existing OR new personal deck. The deck
+  /// creation and the word copy commit in one owner-scoped transaction, so a
+  /// failed write cannot leave an empty new deck or report false success.
+  /// Legacy favorites and all previous raw rows remain untouched.
+  Future<PersonalWordSaveResult> saveSourceWordToPersonalDeck({
+    required EduWord source,
+    String? deckId,
+    String? newDeckName,
+  }) => _storage.run(() async {
+        _storage.lease.validate(writing: true);
+        final name = newDeckName?.trim();
+        if ((deckId == null) == (newDeckName == null) ||
+            source.id <= 0 || source.title.trim().isEmpty ||
+            source.displayMeaning.isEmpty ||
+            (newDeckName != null && (name == null || name.isEmpty || name.length > 80))) {
+          throw const FormatException('Invalid word or personal deck selection');
+        }
+        final prefs = await _storage.open();
+        final words = await getCustomWords(strict: true);
+        final decks = await _pickerDecks(prefs, words);
+        final raw = prefs.getString(_customWordsKey);
+        final rows = raw == null ? <dynamic>[] : jsonDecode(raw) as List;
+        var identity = savedSourceWordKey(source);
+        final sourceDeck = source.customDeckId ?? 'default_personal';
+        if (source.level.toUpperCase() == 'PERSONAL') {
+          // A stale private card must never be copied from another owner or
+          // retired deck. Retain an original source identity across copies.
+          final matches = <int>[
+            for (var i = 0; i < words.length; i++)
+              if (words[i].id == source.id &&
+                  (words[i].customDeckId ?? 'default_personal') == sourceDeck)
+                i,
+          ];
+          if (!decks.any((deck) => deck.id == sourceDeck) ||
+              matches.length != 1 ||
+              jsonEncode(words[matches.single].toJson()) !=
+                  jsonEncode(source.toJson())) {
+            throw StateError('Personal source word no longer exists');
+          }
+          final existing = (rows[matches.single] as Map)[_savedSourceKey];
+          if (existing != null) {
+            if (existing is! String ||
+                !RegExp(r'^source-v1:[0-9a-f]{64}$').hasMatch(existing)) {
+              throw const FormatException('Invalid saved source identity');
+            }
+            identity = existing;
+          }
+        }
+
+        UserCustomDeck target;
+        var created = false;
+        if (name != null) {
+          var ticks = _now().millisecondsSinceEpoch;
+          while (decks.any((deck) => deck.id == 'deck_$ticks') ||
+              words.any((word) => word.customDeckId == 'deck_$ticks')) {
+            ticks++;
+          }
+          target = UserCustomDeck(
+            id: 'deck_$ticks',
+            name: name,
+            colorValue: 0xFF6D28D9,
+            createdAt: _now(),
+          );
+          decks.insert(0, target);
+          created = true;
+        } else {
+          final matches = decks.where((deck) => deck.id == deckId).toList();
+          if (matches.length != 1) {
+            throw StateError('Personal deck no longer exists');
+          }
+          target = matches.single;
+        }
+        var duplicates = 0;
+        for (var i = 0; i < words.length; i++) {
+          if ((words[i].customDeckId ?? 'default_personal') != target.id) continue;
+          final key = (rows[i] as Map)[_savedSourceKey];
+          if (key != null &&
+              (key is! String ||
+                  !RegExp(r'^source-v1:[0-9a-f]{64}$').hasMatch(key))) {
+            throw const FormatException('Invalid saved source identity');
+          }
+          if (key == identity ||
+              (source.level.toUpperCase() == 'PERSONAL' &&
+                  target.id == sourceDeck && words[i].id == source.id)) {
+            duplicates++;
+          }
+        }
+        if (duplicates > 1) {
+          throw const FormatException('Ambiguous saved source identity');
+        }
+        if (duplicates == 1) {
+          return PersonalWordSaveResult(target.name, alreadySaved: true);
+        }
+
+        var id = max(1, _now().millisecondsSinceEpoch);
+        while (id == source.id || words.any((word) => word.id == id)) {
+          id++;
+        }
+        final copy = EduWord(
+          id: id,
+          title: source.title,
+          viword: source.viword,
+          description: source.description,
+          videscription: source.videscription,
+          transcription: source.transcription,
+          example: source.example,
+          exampleVi: source.exampleVi,
+          partOfSpeech: source.partOfSpeech,
+          level: 'PERSONAL',
+          customDeckId: target.id,
+        );
+        rows.insert(0, copy.toJson()..[_savedSourceKey] = identity);
+        // Persist implicit legacy metadata only on an actual successful add.
+        if (created || prefs.getString(_customDecksKey) == null) {
+          await prefs.setString(_customDecksKey,
+              jsonEncode(decks.map((deck) => deck.toJson()).toList()));
+        }
+        await prefs.setString(_customWordsKey, jsonEncode(rows));
+        return PersonalWordSaveResult(target.name, alreadySaved: false);
+      });
+
   /// A favorite ID alone cannot establish private ownership.
   Future<({List<dynamic> rows, int index, List<EduWord> words})>
       _editablePersonalCard(String deckId, EduWord expected) async {

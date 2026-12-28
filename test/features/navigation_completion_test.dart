@@ -194,8 +194,8 @@ void main() {
     expect(find.text('Mở thư viện từ vựng'), findsOneWidget);
     router.go('/');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Xem tất cả kết quả Quiz'));
-    await tester.tap(find.text('Xem tất cả kết quả Quiz'));
+    await tester.ensureVisible(find.text('Lịch sử bài làm'));
+    await tester.tap(find.text('Lịch sử bài làm'));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
     router.go('/settings');

@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -107,15 +108,18 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final list = find.text('Xem tất cả kết quả Quiz');
+        await openProfileMore(tester);
+        final list = find.widgetWithText(ListTile, 'Lịch sử bài làm');
         final row = find.text('Quiz FIRST');
-        await tester.ensureVisible(list);
-        await tester.pumpAndSettle();
+        final rowTile = find.widgetWithText(ListTile, 'Quiz FIRST');
+        final openList = tester.widget<ListTile>(list).onTap!;
+        final openRow = tester.widget<ListTile>(rowTile).onTap!;
         final fromRow = taps.startsWith('row');
-        await tester.tap(fromRow ? row : list);
-        // Both callbacks can run before the router paints the first push.
+        // The compact entry and legacy detail may be outside one viewport;
+        // invoke their actual callbacks in the same pre-frame window.
+        (fromRow ? openRow : openList)();
         if (taps != 'switch') {
-          await tester.tap(taps.endsWith('row') ? row : list);
+          (taps.endsWith('row') ? openRow : openList)();
         }
         await tester.pumpAndSettle();
         expect(
@@ -143,6 +147,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '/profile');
         expect(requests, beforeBack);
+        await openProfileMore(tester);
         expect(find.text('Quiz SECOND'), findsOneWidget);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();

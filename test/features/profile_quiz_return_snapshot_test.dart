@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -111,10 +112,12 @@ void main() {
       expect(snapshot().historyUnavailable, isFalse);
       expect(snapshot().history.map((s) => s.id), directDetail ? ['first'] : []);
       if (directDetail) {
+        await openProfileMore(tester);
         await tap(find.text('Quiz $firstDeck'));
         expect(find.text('8/10 câu đúng'), findsOneWidget);
       } else {
-        await tap(find.text('Xem tất cả kết quả Quiz'));
+        await openProfileMore(tester);
+        await tap(find.text('Lịch sử bài làm'));
         expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
       }
 
@@ -139,6 +142,7 @@ void main() {
         snapshot().history.map((s) => s.id),
         directDetail ? ['second', 'first'] : ['second'],
       );
+      await openProfileMore(tester);
       expect(find.text('Quiz $nextDeck'), findsOneWidget);
       expect(find.text('Chưa có kết quả luyện Quiz.'), findsNothing);
       expect(requests, requestsBeforeBack);

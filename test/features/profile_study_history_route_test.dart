@@ -1,3 +1,4 @@
+import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -151,6 +152,18 @@ void main() {
         });
       });
       final router = await mount(tester, width, '/profile', dark: dark);
+      expect(find.text('Mục tiêu học tập'), findsOneWidget);
+      expect(find.text('Thời gian học hôm nay'), findsOneWidget);
+      expect(find.text('Tuần này'), findsOneWidget);
+      expect(find.text('Tiến độ học tập'), findsOneWidget);
+      expect(find.text('Lịch sử bài làm'), findsOneWidget);
+      expect(find.text('Bộ thẻ cá nhân'), findsOneWidget);
+      expect(find.text('Chuỗi ngày học'), findsNothing);
+      expect(find.text('Ngày hoạt động'), findsNothing);
+      expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
+      expect(find.text('Quiz $_deck'), findsNothing);
+      expect(find.byTooltip('Xem lịch học'), findsOneWidget);
+      await openProfileMore(tester);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       final storage = UserScopedStorage();
       final prefs = await SharedPreferences.getInstance();
@@ -161,8 +174,8 @@ void main() {
       await tester.ensureVisible(entry);
       await tester.pumpAndSettle();
       final openDays = tester.widget<ListTile>(entry).onTap!;
-      final openQuiz = tester.widget<TextButton>(
-          find.widgetWithText(TextButton, 'Xem tất cả kết quả Quiz')).onPressed!;
+      final openQuiz = tester.widget<ListTile>(
+          find.widgetWithText(ListTile, 'Lịch sử bài làm')).onTap!;
       // Two pre-frame callbacks must reserve one history destination.
       openDays();
       if (width == 320) {
@@ -202,19 +215,20 @@ void main() {
       expect(router.state.uri.path, '/profile');
 
       // Calendar and Quiz remain separate, real destinations.
-      await tap(tester, find.text('Ngày hoạt động'));
+      await tap(tester, find.byTooltip('Xem lịch học'));
       expect(find.byType(StudyCalendarSheet), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(StudyCalendarSheet), findsNothing);
       expect(router.state.uri.path, '/profile');
-      await tap(tester, find.text('Xem tất cả kết quả Quiz'));
+      await tap(tester, find.text('Lịch sử bài làm'));
       expect(router.state.uri.path, '/profile/history');
       expect(find.byType(QuizHistoryScreen), findsOneWidget);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/profile');
+      await openProfileMore(tester);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       expect(prefs.getString(storage.namespace!), original);
       expect(tester.takeException(), isNull);

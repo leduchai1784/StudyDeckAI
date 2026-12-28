@@ -343,7 +343,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             LearningPageHeader(
               title: 'Cá nhân',
-              description: 'Mục tiêu, tiến độ và những gì bạn đã học.',
               action: IconButton(
                   tooltip: 'Cài đặt',
                   color: AppColors.of(context).onSurface,
@@ -511,178 +510,203 @@ class ProfileFoundation extends StatelessWidget {
           ]),
         ),
       ),
-      _section(context, 'Mục tiêu học tập'),
+      const SizedBox(height: AppSpace.s12),
       Card(
         margin: EdgeInsets.zero,
         color: AppColors.of(context).surface,
-        child: Padding(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: saving || onTargetChanged == null
+              ? null
+              : () => _showTargetPicker(context),
+          child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(
-                child: Column(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Mục tiêu IELTS tự chọn',
-                          style: type.bodySmall!.copyWith(
-                              color: AppColors.of(context).onSurfaceVariant)),
+                      Text('Mục tiêu học tập', style: type.titleSmall),
                       const SizedBox(height: AppSpace.s4),
-                      Text(
-                          data.targetBand == null
-                              ? 'Chưa đặt mục tiêu'
-                              : 'Band ${data.targetBand!.toStringAsFixed(1)}',
-                          style: type.titleLarge),
-                    ]),
-              ),
-              IconButton(
+                      Wrap(
+                        spacing: AppSpace.s12,
+                        runSpacing: AppSpace.s4,
+                        children: [
+                          Text(
+                            data.targetBand == null
+                                ? 'Chưa đặt mục tiêu'
+                                : 'Band ${data.targetBand!.toStringAsFixed(1)}',
+                            style: type.titleMedium,
+                          ),
+                          Text(
+                            data.studyTime.goalMinutes == null
+                                ? 'Chưa chọn thời lượng'
+                                : '${data.studyTime.goalMinutes} phút/ngày',
+                            style: type.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
                   tooltip: 'Chỉnh sửa mục tiêu',
                   onPressed: saving || onTargetChanged == null
                       ? null
                       : () => _showTargetPicker(context),
                   color: AppColors.of(context).primary,
                   icon: const Icon(Icons.edit_outlined,
-                      size: AppDimensions.iconSmall)),
-            ]),
-            if (saving) ...[
-              const SizedBox(height: AppSpace.s8),
-              const CustomLoading(),
+                      size: AppDimensions.iconSmall),
+                ),
+              ]),
+              if (saving) ...[
+                const SizedBox(height: AppSpace.s8),
+                const CustomLoading(),
+              ],
             ],
-          ]),
+          ),
+          ),
         ),
       ),
-      const SizedBox(height: AppSpace.s8),
-      Text('Trình độ thực tế: chưa có đánh giá được xác minh.',
-          style: type.bodySmall),
       const SizedBox(height: AppSpace.s12),
-      Card(
-        margin: EdgeInsets.zero,
-        child: _libraryItem(context, Icons.insights_outlined, 'Tiến độ học tập',
-            onTap: () async {
-          if (lease?.isCurrent != true || lease?.owner == null) return;
-          await context.push('/profile/progress');
-        }),
-      ),
-      _section(context, 'Điểm luyện tập theo kỹ năng'),
-      SkillEvidencePanel(
-          history: data.history, historyUnavailable: data.historyUnavailable),
-      _section(context, 'Thống kê học tập'),
       Card(
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
-          child: StudyTimeGoalProgress(time: data.studyTime),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StudyTimeGoalProgress(time: data.studyTime),
+              const SizedBox(height: AppSpace.s12),
+              const Divider(height: 1),
+              const SizedBox(height: AppSpace.s8),
+              StudyWeekStrip(
+                calendar: StudyCalendarDates(data.studyDates, DateTime.now()),
+                embedded: true,
+                onCalendar: () => _showStudyDates(context),
+              ),
+            ],
+          ),
         ),
       ),
-      const SizedBox(height: AppSpace.s8),
-      StudyWeekStrip(calendar: StudyCalendarDates(data.studyDates, DateTime.now())),
-      const SizedBox(height: AppSpace.s8),
-      LearningGrid(compact: true, children: [
-        _stat(context, 'Chuỗi ngày học', data.streak,
-            Icons.local_fire_department_outlined,
-            color: AppTheme.tintAmberText,
-            backgroundColor: AppTheme.tintAmberBg),
-        _stat(context, 'Ngày hoạt động', data.activityDays,
-            Icons.calendar_today_outlined,
-            onTap: () => _showStudyDates(context)),
-        _stat(context, 'Từ yêu thích', data.favoriteCount,
-            Icons.favorite_border_rounded),
-        _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
-            Icons.task_alt_rounded,
-            color: AppTheme.tintGreenText,
-            backgroundColor: AppTheme.tintGreenBg,
-            missingLabel: checkingCompletedDecks
-                ? 'Đang kiểm tra'
-                : 'Chưa đọc được',
-            onRetry: checkingCompletedDecks ? null : onCompletedDeckRetry),
-      ]),
-      _section(context, 'Thư viện cá nhân'),
-      EntryCheckShortcut(onReturned: onActivityReturned),
-      const SizedBox(height: AppSpace.s16),
+      const SizedBox(height: AppSpace.s12),
+      Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          _libraryItem(context, Icons.insights_outlined, 'Tiến độ học tập',
+              onTap: () async {
+            if (lease?.isCurrent != true || lease?.owner == null) return;
+            await context.push('/profile/progress');
+          }),
+          _libraryDivider(),
+          _libraryItem(context, Icons.history_rounded, 'Lịch sử bài làm',
+              onTap: () => _openQuizHistory(context, '/profile/history')),
+        ]),
+      ),
+      const SizedBox(height: AppSpace.s12),
       Card(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           _libraryItem(context, Icons.style_outlined, 'Bộ thẻ cá nhân',
               onTap: () async {
+            if (lease?.isCurrent == false) return;
             await context.push('/personal-decks');
-            if (context.mounted) await onActivityReturned?.call();
+            if (context.mounted && lease?.isCurrent != false) {
+              await onActivityReturned?.call();
+            }
           }),
+          // Keep legacy saved words accessible until the deck hub exposes
+          // the same owner-scoped route. No migration or deletion here.
           _libraryDivider(),
-          _libraryItem(
-              context, Icons.favorite_border_rounded, 'Từ vựng yêu thích',
-              count: data.favoriteCount, onTap: () async {
+          _libraryItem(context, Icons.favorite_border_rounded,
+              'Từ vựng yêu thích', onTap: () async {
+            if (lease?.isCurrent == false) return;
             await context.push('/profile/favorites');
-            if (context.mounted) await onActivityReturned?.call();
-          }),
-          _libraryDivider(),
-          _libraryItem(context, Icons.route_outlined, 'Lộ trình & học liệu',
-              onTap: () async {
-            await context.push('/profile/roadmap');
-            if (context.mounted) await onActivityReturned?.call();
+            if (context.mounted && lease?.isCurrent != false) {
+              await onActivityReturned?.call();
+            }
           }),
         ]),
       ),
-      _section(context, 'Lịch sử học tập'),
+      const SizedBox(height: AppSpace.s12),
+      EntryCheckShortcut(onReturned: onActivityReturned),
+      const SizedBox(height: AppSpace.s12),
+      // Preserve access to the current skill evidence, day history, roadmap
+      // and exact deck metric until their dedicated destinations are ready.
+      // They are not duplicated in the default compact landing.
       Card(
         margin: EdgeInsets.zero,
-        child: ListTile(
-          leading: const Icon(Icons.event_note_outlined),
-          title: const Text('Lịch sử ngày học'),
-          subtitle: const Text('Những ngày có hoạt động đã lưu'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: lease?.isCurrent == false ? null : onStudyHistory,
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: const ValueKey('profile-legacy-more'),
+          title: Text('Xem thêm', style: type.titleSmall),
+          childrenPadding: const EdgeInsets.only(bottom: AppSpace.s12),
+          children: [
+            _libraryItem(context, Icons.route_outlined, 'Lộ trình & học liệu',
+                onTap: () async {
+              if (lease?.isCurrent == false) return;
+              await context.push('/profile/roadmap');
+              if (context.mounted && lease?.isCurrent != false) {
+                await onActivityReturned?.call();
+              }
+            }),
+            _libraryDivider(),
+            _libraryItem(context, Icons.event_note_outlined, 'Lịch sử ngày học',
+                onTap: lease?.isCurrent == false ? null : onStudyHistory),
+            const SizedBox(height: AppSpace.s8),
+            _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
+                Icons.task_alt_rounded,
+                color: AppTheme.tintGreenText,
+                backgroundColor: AppTheme.tintGreenBg,
+                missingLabel: checkingCompletedDecks
+                    ? 'Đang kiểm tra'
+                    : 'Chưa đọc được',
+                onRetry: checkingCompletedDecks ? null : onCompletedDeckRetry),
+            _section(context, 'Điểm luyện tập theo kỹ năng'),
+            SkillEvidencePanel(
+                history: data.history,
+                historyUnavailable: data.historyUnavailable),
+            if (data.historyUnavailable)
+              Text('Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.',
+                  style: type.bodySmall)
+            else if (data.history.isEmpty)
+              Text('Chưa có kết quả luyện Quiz.', style: type.bodySmall)
+            else
+              Card(
+                margin: EdgeInsets.zero,
+                child: Column(children: [
+                  for (var i = 0; i < data.history.length.clamp(0, 3); i++) ...[
+                    if (i > 0) _libraryDivider(),
+                    ListTile(
+                      leading: Icon(Icons.fact_check_outlined,
+                          color: AppColors.of(context).onSurfaceVariant,
+                          size: AppDimensions.iconSmall),
+                      title: Text('Quiz ${data.history[i].deckId}',
+                          style: type.titleSmall),
+                      onTap: () => _openQuizHistory(context,
+                          '/profile/history/${Uri.encodeComponent(data.history[i].deckId)}/${Uri.encodeComponent(data.history[i].id)}'),
+                      subtitle: Text(
+                          data.history[i].completedAt
+                              .toLocal()
+                              .toIso8601String()
+                              .split('T')
+                              .first,
+                          style: type.bodySmall),
+                      trailing: Text(
+                          '${data.history[i].correctAnswers}/${data.history[i].totalQuestions}',
+                          style: type.titleSmall),
+                    ),
+                  ],
+                ]),
+              ),
+          ],
         ),
       ),
-      const SizedBox(height: AppSpace.s8),
-      Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-              onPressed: () => _openQuizHistory(context, '/profile/history'),
-              child: const Text('Xem tất cả kết quả Quiz'))),
-      if (data.historyUnavailable)
-        Text('Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.',
-            style: type.bodySmall)
-      else if (data.history.isEmpty)
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.history_rounded,
-              size: AppDimensions.iconSmall,
-              color: AppColors.of(context).onSurfaceVariant),
-          const SizedBox(width: AppSpace.s8),
-          Expanded(
-              child:
-                  Text('Chưa có kết quả luyện Quiz.', style: type.bodySmall)),
-        ])
-      else
-        Card(
-          margin: EdgeInsets.zero,
-          child: Column(children: [
-            for (var i = 0; i < data.history.length.clamp(0, 3); i++) ...[
-              if (i > 0) _libraryDivider(),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-                leading: Icon(Icons.fact_check_outlined,
-                    color: AppColors.of(context).onSurfaceVariant,
-                    size: AppDimensions.iconSmall),
-                title: Text('Quiz ${data.history[i].deckId}',
-                    style: type.titleSmall),
-                onTap: () => _openQuizHistory(context,
-                    '/profile/history/${Uri.encodeComponent(data.history[i].deckId)}/${Uri.encodeComponent(data.history[i].id)}'),
-                subtitle: Text(
-                    data.history[i].completedAt
-                        .toLocal()
-                        .toIso8601String()
-                        .split('T')
-                        .first,
-                    style: type.bodySmall),
-                trailing: Text(
-                    '${data.history[i].correctAnswers}/${data.history[i].totalQuestions}',
-                    style: type.titleSmall),
-              ),
-            ],
-          ]),
-        ),
     ]);
   }
 
@@ -789,7 +813,9 @@ class ProfileFoundation extends StatelessWidget {
                     size: AppDimensions.iconSmall,
                     color: AppColors.of(context).onSurfaceVariant),
               ])
-            : Text('$count', style: Theme.of(context).textTheme.labelMedium),
+            : count == null
+                ? null
+                : Text('$count', style: Theme.of(context).textTheme.labelMedium),
         onTap: onTap,
       );
 
