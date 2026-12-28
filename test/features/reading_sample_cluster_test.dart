@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_cluster.dart';
+import 'package:studydeck_ai/features/skills/reading/data/retired_reading_sample_ids.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_result_model.dart';
 import 'package:studydeck_ai/features/skills/reading/models/reading_test_model.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/reading_hub_screen.dart';
@@ -23,6 +24,12 @@ import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 void main() {
   useCatalogFixture();
   setUp(() => UserScope.instance.selectForTesting('owner-a'));
+  test('Retired Reading tombstones match every archived word ID exactly', () {
+    expect(retiredReadingSampleWordIds,
+        const {2100000001, 2100000002, 2100000003, 2100000004});
+    expect(ReadingSampleCluster.words.map((word) => word.id),
+        unorderedEquals(retiredReadingSampleWordIds));
+  });
   testWidgets(
       'draft grammar keeps completion without counting towards the daily goal',
       (tester) async {

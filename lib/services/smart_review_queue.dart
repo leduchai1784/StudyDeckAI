@@ -1,6 +1,6 @@
 import '../core/storage/user_scope.dart';
 import '../features/learning/topic_flashcard_entry.dart';
-import '../features/skills/reading/data/reading_sample_words.dart';
+import '../features/skills/reading/data/retired_reading_sample_ids.dart';
 import '../models/edu_word.dart';
 import '../models/vocabulary_catalog.dart';
 import 'cloud_learning_catalog.dart';
@@ -67,10 +67,10 @@ Future<List<EduWord>> smartReviewQueue(
   for (final word in personal) {
     if (unique(word.id)) eligible[word.id] = word;
   }
-  for (final word in ReadingSampleWords.words) {
-    // Retired bundled vocabulary is collision evidence only. No new study
-    // session may open it, but historic due IDs remain untouched.
-    unique(word.id);
+  for (final id in retiredReadingSampleWordIds) {
+    // Retired IDs are collision evidence only, never current study content.
+    // Keep historic due IDs untouched without retaining archived word text.
+    unique(id);
   }
 
   final catalog = CloudLearningCatalog();

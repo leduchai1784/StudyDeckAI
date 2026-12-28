@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../core/storage/user_scope.dart';
 import '../features/learning/topic_flashcard_entry.dart';
-import '../features/skills/reading/data/reading_sample_words.dart';
+import '../features/skills/reading/data/retired_reading_sample_ids.dart';
 import '../models/edu_word.dart';
 import '../models/vocabulary_catalog.dart';
 import 'cloud_learning_catalog.dart';
@@ -68,8 +68,8 @@ class FavoriteWordsResolver {
       }
     }
     lease.validate();
-    for (final word in ReadingSampleWords.words) {
-      unique(word.id); // Historical sample stars are collision evidence only.
+    for (final id in retiredReadingSampleWordIds) {
+      unique(id); // Historical sample stars are collision evidence only.
     }
 
     if (loadLocalCatalog != null || !CloudLearningCatalog.enabled) {
