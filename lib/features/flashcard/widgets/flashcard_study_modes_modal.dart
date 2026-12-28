@@ -349,7 +349,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
           borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           border: Border.all(
             color:
-                isSelected ? mode.color : AppColors.of(context).outlineVariant,
+                isSelected ? mode.foregroundFor(context) : AppColors.of(context).outlineVariant,
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
@@ -379,7 +379,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   ),
                   child: Icon(
                     mode.icon,
-                    color: AppColors.of(context).surface,
+                    color: mode.iconForeground,
                     size: AppDimensions.iconExtraSmall,
                   ),
                 ),
@@ -394,7 +394,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                     child: Icon(
                       Icons.check,
                       size: AppDimensions.iconExtraSmall,
-                      color: AppColors.of(context).surface,
+                      color: mode.iconForeground,
                     ),
                   ),
               ],

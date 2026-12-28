@@ -158,9 +158,10 @@ String? _rouletteRelease() {
   ]);
 }
 
-String? _forecastRelease({SpeakingTopic? topic, SpeakingQuestion? question}) {
+String? _forecastRelease({SpeakingTopic? topic, SpeakingQuestion? question,
+    List<SpeakingTopic>? freshTopics}) {
   if ((topic == null) != (question == null)) return null;
-  final topics = SpeakingForecastRepository.getAllTopics();
+  final topics = freshTopics ?? SpeakingForecastRepository.getAllTopics();
   if (topics.length != 112 ||
       topics.map((item) => item.id).toSet().length != topics.length) {
     return null;
@@ -361,11 +362,13 @@ class SpeakingCompletionStore {
   }
 
   static SpeakingCompletionCoverage? _forecastCoverage(
-      List<SpeakingCompletionReceipt> receipts) {
-    final release = _forecastRelease();
+      List<SpeakingCompletionReceipt> receipts,
+      {List<SpeakingTopic>? freshTopics}) {
+    final topics = freshTopics ?? SpeakingForecastRepository.getAllTopics();
+    final release = _forecastRelease(freshTopics: topics);
     final keys = {
       if (release != null)
-        for (final topic in SpeakingForecastRepository.getAllTopics())
+        for (final topic in topics)
           for (final question in topic.questions)
             jsonEncode([release, topic.id, question.part.name, question.id]),
     };
@@ -404,6 +407,30 @@ class SpeakingCompletionStore {
     final roulette = _rouletteCoverage(receipts);
     _validate();
     return (forecast: forecast, roulette: roulette);
+  }
+
+  /// Profile's explicit current-reference query supplies the freshly verified
+  /// topics. Empty source means unavailable; never substitute a stale cache.
+  /// Only the Forecast cohort is read from one owner-scoped receipt snapshot.
+  Future<SpeakingProfileCohortCoverage> readCurrentForecastCoverage(
+      {required List<SpeakingTopic> freshTopics}) async {
+    _validate(writing: true);
+    final receipts = await read();
+    _validate(writing: true);
+    final rows = receipts.where((receipt) =>
+        receipt.sourceRelease.startsWith('$_forecastSource@')).toList(growable: false);
+    final now = DateTime.now().toUtc();
+    if (rows.any((receipt) => receipt.confirmedAtUtc.isAfter(now))) {
+      return const SpeakingProfileCohortCoverage(null, null);
+    }
+    SpeakingCompletionCoverage? current;
+    try {
+      current = _forecastCoverage(rows, freshTopics: freshTopics);
+    } catch (_) {
+      // Preserve verified history without claiming a current denominator.
+    }
+    _validate(writing: true);
+    return SpeakingProfileCohortCoverage(rows.length, current);
   }
 
   /// All three disjoint Profile cohorts share one strict read. This avoids

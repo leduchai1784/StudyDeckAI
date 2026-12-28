@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/listening/models/dictation_model.dart';
 import 'package:studydeck_ai/features/skills/listening/models/listening_test_model.dart';
 import 'package:studydeck_ai/services/listening_service.dart';
@@ -19,6 +21,7 @@ void main() {
       httpClient: MockClient((req) async {
         try {
           final result = await handler(req);
+          if (result is http.Response) return result;
           return http.Response(
             jsonEncode(result),
             200,
@@ -31,6 +34,206 @@ void main() {
       }),
     );
   }
+
+  group('current Dictation system-TTS text source snapshot', () {
+    const exerciseId = 'dict-current';
+    const summary = <String, Object>{
+      'id': exerciseId, 'total_sentences': 2,
+    };
+    final rows = <Map<String, Object?>>[
+      {
+        'id': 101, 'exercise_id': exerciseId, 'sentence_number': 1,
+        'target_text': 'First study sentence.', 'time_start': null, 'time_end': null,
+      },
+      {
+        'id': 102, 'exercise_id': exerciseId, 'sentence_number': 2,
+        'target_text': 'Second study sentence.', 'time_start': 0, 'time_end': 3.5,
+      },
+    ];
+    http.Response result(http.Request request, List<Object> values, {int? count}) =>
+        http.Response(jsonEncode(values), 200, request: request, headers: {
+          'content-type': 'application/json',
+          'content-range': values.isEmpty
+              ? '*/${count ?? 0}' : '0-${values.length - 1}/${count ?? values.length}',
+        });
+    UserScope owner() {
+      final scope = UserScope.forTesting()..selectForTesting('dictation-owner');
+      addTearDown(scope.dispose);
+      return scope;
+    }
+    DictationExercise detail(List<Map<String, Object?>> values) =>
+        DictationExercise.fromJson({
+          ...summary,
+          'title': 'Fixture practice',
+          'sentences': values,
+        });
+
+    test('fresh exact source rows, private immutable binding, target/ID revision',
+        () async {
+      var metadataCalls = 0;
+      var textCalls = 0;
+      var current = rows;
+      final service = ListeningService(client: buildMockClient((request) async {
+        expect(request.headers['prefer'], contains('count=exact'));
+        if (request.url.path.endsWith('/dictation_exercises')) {
+          metadataCalls++;
+          expect(request.url.queryParameters['id'], 'eq.$exerciseId');
+          expect(request.url.queryParameters['select'], 'id,total_sentences');
+          expect(request.url.queryParameters['limit'], '2');
+          return result(request, [summary]);
+        }
+        expect(request.url.path, endsWith('/dictation_sentences'));
+        textCalls++;
+        expect(request.url.queryParameters['exercise_id'], 'eq.$exerciseId');
+        expect(request.url.queryParameters['select'],
+            'id,exercise_id,sentence_number,target_text,time_start,time_end');
+        expect(request.url.queryParameters['limit'], '3');
+        expect(request.url.queryParameters['order'], contains('sentence_number.asc'));
+        expect(request.url.queryParameters['order'], contains('id.asc'));
+        return result(request, current);
+      }));
+      final lease = owner().capture();
+      final first = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      expect(first.exerciseId, exerciseId);
+      expect(first.rowIds, [101, 102]);
+      expect(first.fingerprint, matches(RegExp(r'^[a-f0-9]{64}$')));
+      expect(identical(first.lease, lease), isTrue);
+      expect(first.matchesExercise(detail(rows)), isTrue);
+      final noSourceId = <Map<String, Object?>>[
+        {...rows.first}..remove('id'), rows.last,
+      ];
+      expect(first.matchesExercise(detail(noSourceId)), isFalse);
+      expect(detail(noSourceId).sentences.first.sourceRowId, isNull);
+      expect(() => first.rowIds.add(103), throwsUnsupportedError);
+      final repeated = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      expect(repeated.fingerprint, first.fingerprint);
+
+      current = [{...rows.first, 'id': 201}, rows.last];
+      final changedId = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      expect(changedId.fingerprint, isNot(first.fingerprint));
+      expect(changedId.matchesExercise(detail(rows)), isFalse);
+      expect(changedId.matchesExercise(detail(current)), isTrue);
+      current = [rows.first, {...rows.last, 'target_text': 'Changed source sentence.'}];
+      final changedText = await service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+      expect(changedText.fingerprint, isNot(first.fingerprint));
+      expect(changedText.matchesExercise(detail(rows)), isFalse);
+      expect(metadataCalls, 4);
+      expect(textCalls, 4);
+      // A stale owner cannot use the prior binding, even after re-login.
+      lease.scope.selectForTesting('other');
+      lease.scope.selectForTesting('dictation-owner');
+      expect(changedText.matchesExercise(detail(current)), isFalse);
+    });
+
+    test('rejects malformed/absent metadata before requesting sentence text', () async {
+      for (final response in <List<Object>>[
+        [],
+        [summary, summary],
+        [{...summary, 'id': 'other-exercise'}],
+        [{...summary, 'total_sentences': 0}],
+        [{...summary, 'total_sentences': 501}],
+        [{...summary, 'total_sentences': 2.5}],
+        [{...summary, 'unexpected': true}],
+      ]) {
+        var requests = 0;
+        final service = ListeningService(client: buildMockClient((request) async {
+          requests++;
+          expect(request.url.path, endsWith('/dictation_exercises'));
+          return result(request, response);
+        }));
+          await expectLater(
+          service.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
+          throwsA(isA<FormatException>()),
+        );
+        expect(requests, 1);
+      }
+    });
+
+    test('rejects incomplete/foreign/reordered/duplicate or malformed exact rows',
+        () async {
+      for (final response in <List<Object>>[
+        [rows.first],
+        [...rows, {...rows.last, 'id': 103, 'sentence_number': 3}],
+        [rows.last, rows.first],
+        [rows.first, {...rows.last, 'id': 101}],
+        [rows.first, {...rows.last, 'id': 0}],
+        [rows.first, {...rows.last, 'id': 9007199254740992}],
+        [rows.first, {...rows.last, 'sentence_number': 1}],
+        [rows.first, {...rows.last, 'exercise_id': 'other-exercise'}],
+        [rows.first, {...rows.last, 'target_text': '...'}],
+        [rows.first, {...rows.last, 'time_start': -1}],
+        [rows.first, {...rows.last, 'time_start': 4}],
+        [rows.first, {...rows.last, 'audio_url': 'not requested'}],
+        [rows.first, {...rows.last}..remove('time_start')..['unexpected'] = null],
+      ]) {
+        final service = ListeningService(client: buildMockClient((request) async =>
+            request.url.path.endsWith('/dictation_exercises')
+                ? result(request, [summary]) : result(request, response)));
+          await expectLater(
+          service.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
+          throwsA(isA<FormatException>()),
+        );
+      }
+    });
+
+    test('rejects server count mismatch even if two visible rows look complete',
+        () async {
+      final service = ListeningService(client: buildMockClient((request) async =>
+          request.url.path.endsWith('/dictation_exercises')
+              ? result(request, [summary]) : result(request, rows, count: 3)));
+      await expectLater(
+        service.fetchCurrentDictationTextSnapshot(exerciseId, owner().capture()),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    for (final duringText in [false, true]) {
+      test('stale A→B→A source request cannot return snapshot (text=$duringText)',
+          () async {
+        final entered = Completer<void>();
+        final release = Completer<void>();
+        var requests = 0;
+        final scope = owner();
+        final lease = scope.capture();
+        final service = ListeningService(client: buildMockClient((request) async {
+          requests++;
+          final metadata = request.url.path.endsWith('/dictation_exercises');
+          if (metadata != duringText) {
+            entered.complete();
+            await release.future;
+          }
+          return result(request, metadata ? [summary] : rows);
+        }));
+          final pending = service.fetchCurrentDictationTextSnapshot(exerciseId, lease);
+        final failure = expectLater(pending, throwsA(isA<UserScopeException>()));
+        await entered.future;
+        scope.selectForTesting('other');
+        scope.selectForTesting('dictation-owner');
+        release.complete();
+        await failure;
+        expect(requests, duringText ? 2 : 1);
+      });
+    }
+
+    test('guest or empty ID does not query current receipt source', () async {
+      var requests = 0;
+      final service = ListeningService(client: buildMockClient((request) async {
+        requests++;
+        return result(request, [summary]);
+      }));
+      final scope = owner();
+      await expectLater(
+        service.fetchCurrentDictationTextSnapshot(' ', scope.capture()),
+        throwsA(isA<FormatException>()),
+      );
+      scope.selectForTesting(null);
+      await expectLater(
+        service.fetchCurrentDictationTextSnapshot(exerciseId, scope.capture()),
+        throwsA(isA<UserScopeException>()),
+      );
+      expect(requests, 0);
+    });
+  });
 
   group('approved IPA recommendation catalog', () {
     final question = <String, Object>{

@@ -23,10 +23,7 @@ bool isHomeCloudLesson(FirstLessonSuggestion? lesson) {
     return extra is VocabularyTopicSummary && extra.lessonId.trim().isNotEmpty;
   }
   if (route == '/grammar/lesson') {
-    return extra is Map && extra['lessonId'] == lesson.id &&
-        (extra.length == 1 || (extra.length == 2 &&
-            extra['initialSubtopicIndex'] is int &&
-            (extra['initialSubtopicIndex'] as int) >= 0));
+    return _grammarTarget(lesson.id, extra);
   }
   if (route == '/speaking/practice') {
     final topic = extra is Map && extra.length == 1 ? extra['topic'] : null;
@@ -45,6 +42,21 @@ bool isHomeCloudLesson(FirstLessonSuggestion? lesson) {
       uri.queryParametersAll['test']?.length == 1 &&
       uri.queryParameters['test'] == lesson.id &&
       lesson.extra is ReadingReviewLaunch;
+}
+
+/// Stable subsection identity complements (not replaces) the legacy index.
+/// The destination rechecks the source. Arbitrary/forged route extras are not
+/// accepted here and the initiating owner lease is attached only at navigation.
+bool _grammarTarget(String lessonId, Object? extra,
+    {bool requireSubtopic = false}) {
+  if (extra is! Map || extra['lessonId'] != lessonId) return false;
+  if (extra.length == 1) return !requireSubtopic;
+  final index = extra['initialSubtopicIndex'];
+  if (index is! int || index < 0) return false;
+  if (extra.length == 2) return true;
+  final stableId = extra['initialSubtopicId'];
+  return extra.length == 3 && stableId is String &&
+      stableId.isNotEmpty && stableId == stableId.trim();
 }
 
 /// The Home loader must distinguish a known empty history from an intentional
@@ -116,11 +128,7 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
     final extra = lesson.extra;
     if (route == '/ielts-topic') return extra is VocabularyTopicSummary;
     if (route == '/grammar/lesson') {
-      return extra is Map &&
-          extra.length == 2 &&
-          extra['lessonId'] == lesson.id &&
-          extra['initialSubtopicIndex'] is int &&
-          (extra['initialSubtopicIndex'] as int) >= 0;
+      return _grammarTarget(lesson.id, extra, requireSubtopic: true);
     }
     final uri = Uri.tryParse(route);
     return uri != null &&

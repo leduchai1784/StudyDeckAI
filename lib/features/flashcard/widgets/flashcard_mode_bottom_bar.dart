@@ -132,6 +132,10 @@ extension FlashcardStudyModeExt on FlashcardStudyMode {
     }
   }
 
+  /// Stable on-fill ink for mode glyphs, independent of the active surface.
+  Color get iconForeground => color.computeLuminance() > .24
+      ? AppColors.ink : Colors.white;
+
   /// Keep the mode hue, but use a foreground suitable for the card's
   /// actual light/dark surface rather than the decorative icon fill.
   Color foregroundFor(BuildContext context) {
@@ -207,8 +211,7 @@ class FlashcardModeBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveColor = currentMode.color;
     final modeInk = currentMode.foregroundFor(context);
-    final iconInk = effectiveColor.computeLuminance() > .24
-        ? AppColors.ink : Colors.white;
+    final iconInk = currentMode.iconForeground;
     final effectiveIcon = currentMode.icon;
     final labelText =
         (currentMode == FlashcardStudyMode.mixed && currentSubMode != null)

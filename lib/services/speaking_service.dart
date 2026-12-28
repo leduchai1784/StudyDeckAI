@@ -27,7 +27,15 @@ class SpeakingService {
     return _pending ??= _load().whenComplete(() => _pending = null);
   }
 
-  Future<Map<String, List<dynamic>>> _load() async {
+  /// Current coverage must not trust the shared Learning screen cache or
+  /// pending request. Recheck the same authorized reference publication
+  /// after the bounded complete catalogue read, without updating that cache.
+  Future<Map<String, List<dynamic>>> loadFreshReferenceForecast() =>
+      _load(verifyPublication: true);
+
+  Future<Map<String, List<dynamic>>> _load({
+    bool verifyPublication = false,
+  }) async {
     final courses = await client
         .from('courses')
         .select('id,description')
@@ -42,6 +50,18 @@ class SpeakingService {
         release['lesson_count'] != 112 ||
         release['question_count'] != 576) {
       throw const FormatException('Speaking release is incomplete');
+    }
+    if (verifyPublication) {
+      final hashes = release['source_hashes'];
+      final digest = RegExp(r'^[a-f0-9]{64}$');
+      if (release['scope'] != 'reference_topics_no_scores_or_forecast_guarantee' ||
+          release['authorization'] !=
+              'owner_requested_speaking_continuation_after_content_ownership_confirmation_20261215' ||
+          hashes is! Map || hashes.length != inventories.length ||
+          !inventories.keys.every((key) =>
+              hashes[key] is String && digest.hasMatch(hashes[key] as String))) {
+        throw const FormatException('Speaking reference publication unavailable');
+      }
     }
     final result = {for (final name in inventories.keys) name: <dynamic>[]};
     final seen = <String>{};
@@ -99,6 +119,19 @@ class SpeakingService {
     if (questions != 576 ||
         inventories.entries.any((e) => result[e.key]!.length != e.value)) {
       throw const FormatException('Invalid Speaking inventory');
+    }
+    if (verifyPublication) {
+      final current = await client
+          .from('courses')
+          .select('id,description')
+          .eq('topic', topic)
+          .limit(2);
+      if (current.length != 1 ||
+          current.single['id'] != courses.single['id'] ||
+          current.single['description'] != courses.single['description']) {
+        throw const FormatException('Speaking publication changed during verification');
+      }
+      return result;
     }
     return _cache = result;
   }

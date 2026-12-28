@@ -362,11 +362,6 @@ class _VocabularyCatalogBrowserState extends State<VocabularyCatalogBrowser> {
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: AppSpace.s8),
-                Text(
-                  'Chọn chủ đề để xem từ hoặc học bộ thẻ khi có sẵn.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpace.s16),
                 if (!_loading || _items.isNotEmpty) Text('$_total chủ đề'),
                 const SizedBox(height: AppSpace.s16),
               ],

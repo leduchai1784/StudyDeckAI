@@ -11,6 +11,7 @@ on:
       - 'lib/features/skills/listening/data/cambridge_*_mock_data.dart'
       - 'lib/features/skills/listening/data/listening_mock_data.dart'
       - 'lib/features/skills/listening/models/listening_test_model.dart'
+      - 'lib/features/skills/listening/models/dictation_model.dart'
       - 'lib/features/skills/listening/models/listening_full_exam.dart'
       - 'lib/features/skills/listening/data/listening_full_exam_repository.dart'
       - 'lib/features/skills/listening/screens/listening_full_exam_screen.dart'
@@ -94,3 +95,7 @@ jobs:
           path: ${{ runner.temp }}/listening-catalog-capture/*.png
           if-no-files-found: error
           retention-days: 7
+      - name: Analyze and verify current Dictation text snapshots (no media)
+        run: |
+          flutter analyze --no-pub lib/services/listening_service.dart lib/features/skills/listening/models/dictation_model.dart test/unit/listening_service_test.dart
+          flutter test --no-pub test/unit/listening_service_test.dart --plain-name 'current Dictation system-TTS text source snapshot'

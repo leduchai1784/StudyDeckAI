@@ -27,6 +27,7 @@ class MaterialProgressRepository {
       CloudLearningCatalog? catalog,
       this.loadIpa = true,
       this.currentIpaCoverage = false,
+      this.freshSpeakingCoverage = false,
       this.includeOriginalPractice = false,
       this.currentCatalogOnly = false})
       : flashcards = flashcards ?? FlashcardProgressService(),
@@ -35,6 +36,7 @@ class MaterialProgressRepository {
   final CloudLearningCatalog catalog;
   final bool loadIpa;
   final bool currentIpaCoverage;
+  final bool freshSpeakingCoverage;
   final bool includeOriginalPractice;
   final bool currentCatalogOnly;
   final lease = UserScope.instance.capture();
@@ -555,7 +557,8 @@ class MaterialProgressRepository {
     final CompletionProfileSnapshot? completion;
     if (currentCatalogOnly) {
       completion = CompletionProfileSnapshot(
-        speaking: await completionRepository.readCurrentSpeaking(),
+        speaking: await completionRepository.readCurrentSpeaking(
+            refreshCatalog: freshSpeakingCoverage),
         shadowing: const ProfileCoverageEvidence.notTracked(),
         writing: const ProfileCoverageEvidence.notTracked(),
         currentTask2: await completionRepository.readCurrentWritingTask2(),
