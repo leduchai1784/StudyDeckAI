@@ -46,7 +46,10 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   // The archived pilot corpus is app-authored rather than Supabase-backed.
   // Only explicit offline fixtures exercise that contract until a verified
   // Supabase retrieval source exists. A build flag alone cannot unlock it.
-  bool get _canCheckRag => widget.ragAccessCheck != null;
+  late final SharedCatalogLookupService? _sharedLookup =
+      widget.sharedLookup ?? SharedCatalogLookupService.maybeProduction();
+  bool get _canCheckRag =>
+      _sharedLookup != null || widget.ragAccessCheck != null;
 
   @override
   void initState() {
@@ -73,7 +76,8 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     if (!canCheck) return;
     var granted = false;
     try {
-      granted = await (widget.ragAccessCheck ?? AiGateway.mayUseTutorRag)();
+      final check = _sharedLookup?.isAvailable ?? widget.ragAccessCheck;
+      granted = check != null && await check();
     } catch (_) {
       // A failed capability read never grants access or invokes chat.
     }
@@ -249,8 +253,10 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     children: [
                       Text('Hỏi theo học liệu', style: type.titleMedium),
                       const SizedBox(height: AppSpace.s4),
-                      Text('RAG Tutor', style: type.bodySmall),
-                      const SizedBox(height: AppSpace.s4),
+                      if (_sharedLookup == null) ...[
+                        Text('RAG Tutor', style: type.bodySmall),
+                        const SizedBox(height: AppSpace.s4),
+                      ],
                       Text(
                         ragAvailable
                             ? 'Có quyền truy cập'
