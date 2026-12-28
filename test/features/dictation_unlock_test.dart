@@ -345,6 +345,130 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
+    for (final initiallyPlayable in [true, false]) {
+      testWidgets('Recorded Dictation source is reversible at $width playable=$initiallyPlayable',
+          (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('dictation-source-choice-owner');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final spoken = <String>[];
+        final recorded = <String>[];
+        var recordingPlayable = initiallyPlayable;
+        messenger.setMockMethodCallHandler(
+            const MethodChannel('flutter_tts'), (call) async {
+          if (call.method == 'speak') {
+            final args = call.arguments;
+            spoken.add((args is Map ? args['text'] : args) as String);
+          }
+          return 1;
+        });
+        messenger.setMockMethodCallHandler(
+            const MethodChannel('xyz.luan/audioplayers.global'), (_) async => null);
+        messenger.setMockMethodCallHandler(
+            const MethodChannel('xyz.luan/audioplayers.global/events'), (_) async => null);
+        messenger.setMockMethodCallHandler(
+            const MethodChannel('xyz.luan/audioplayers'), (call) async {
+          if (call.method == 'create') {
+            final id = (call.arguments as Map)['playerId'];
+            messenger.setMockMethodCallHandler(
+                MethodChannel('xyz.luan/audioplayers/events/$id'), (_) async => null);
+          }
+          return null;
+        });
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        const exercise = DictationExercise(
+          id: 'mixed-source-fixture',
+          title: 'Current cloud practice', bandLevel: '', sourceTopic: '',
+          durationMinutes: 1,
+          sentences: [
+            DictationSentence(sentenceNumber: 1, targetText: 'First sentence.',
+                audioUrl: 'https://audio.invalid/one'),
+            DictationSentence(sentenceNumber: 2, targetText: 'Second sentence.'),
+          ],
+        );
+        await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: ListeningDictationScreen(
+            exercise: exercise,
+            stopRecordedAudio: () async {},
+            playRecordedAudio: (url, _) async {
+              recorded.add(url);
+              if (!recordingPlayable) throw StateError('fixture recording failed');
+            },
+          ),
+        ));
+        await tester.pumpAndSettle();
+        expect(recorded, ['https://audio.invalid/one']);
+        expect(spoken, isEmpty);
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          expect(target.hitTestable(), findsOneWidget);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+        ElevatedButton check() => tester.widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Kiểm tra câu trả lời'));
+        final input = find.byType(TextField);
+        await tester.ensureVisible(input);
+        await tester.enterText(input, 'First sentence.');
+        await tester.pumpAndSettle();
+        expect(check().enabled, initiallyPlayable);
+        // The original URL can be bypassed deliberately without waiting for
+        // failure, but selecting a source does not itself play or award credit.
+        await tap(find.byTooltip('Cài đặt giọng đọc'));
+        expect(find.text('Nguồn âm thanh'), findsOneWidget);
+        final original = find.widgetWithText(ListTile, 'Bản thu của bài học');
+        expect(tester.widget<ListTile>(original).trailing, isA<Icon>());
+        await tap(find.widgetWithText(ListTile, 'Giọng đọc hệ thống · Anh–Mỹ'));
+        expect(recorded, hasLength(1));
+        expect(spoken, isEmpty);
+        expect(find.text('Giọng đọc hệ thống · Anh–Mỹ'), findsOneWidget);
+        expect(check().enabled, initiallyPlayable);
+        await tap(find.byTooltip('Phát câu nghe'));
+        expect(spoken, ['First sentence.']);
+        expect(check().enabled, isTrue);
+        // Returning to the supplied original URL is also explicit.
+        await tap(find.byTooltip('Cài đặt giọng đọc'));
+        expect(tester.widget<ListTile>(
+            find.widgetWithText(ListTile, 'Giọng đọc hệ thống · Anh–Mỹ')).trailing, isA<Icon>());
+        await tap(original);
+        expect(find.text('Bản thu của bài học'), findsOneWidget);
+        expect(recorded, hasLength(1));
+        expect(spoken, hasLength(1));
+        recordingPlayable = true;
+        await tap(find.byTooltip('Phát câu nghe'));
+        expect(recorded, ['https://audio.invalid/one', 'https://audio.invalid/one']);
+        expect(spoken, hasLength(1));
+        await tap(find.text('Kiểm tra câu trả lời'));
+        expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
+        await tap(find.text('Câu tiếp theo'));
+        expect(spoken.last, 'Second sentence.');
+        await tap(find.byTooltip('Cài đặt giọng đọc'));
+        expect(find.text('Giọng đọc máy'), findsOneWidget);
+        expect(find.widgetWithText(ListTile, 'Bản thu của bài học'), findsNothing);
+        expect(tester.widget<ListTile>(
+            find.widgetWithText(ListTile, 'Anh–Mỹ')).trailing, isA<Icon>());
+        await tap(find.byTooltip('Đóng'));
+        expect(find.byType(ListeningDictationScreen), findsOneWidget);
+        expect(find.text('Đã kiểm tra: 1/2'), findsOneWidget);
+        expect(await tester.runAsync(
+            () => DictationScoreRepository().readHistory()), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
     testWidgets('Failed recording requires explicit voice fallback at $width',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -405,7 +529,7 @@ void main() {
       expect(spoken, isEmpty);
       expect(find.text('Chưa phát được bản thu của câu này.'), findsOneWidget);
       expect(find.text('Bản thu của bài học'), findsOneWidget);
-      expect(find.byTooltip('Cài đặt giọng đọc'), findsNothing);
+      expect(find.byTooltip('Cài đặt giọng đọc'), findsOneWidget);
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
         await tester.tap(target);
