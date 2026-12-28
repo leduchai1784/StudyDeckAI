@@ -54,7 +54,9 @@ class _ReadingOriginalPracticeScreenState
 
   void _switchView({required bool questions, required int index}) {
     if (_submitting || !_lease.isCurrent ||
-        (_questionsOpen == questions && _question == index)) return;
+        (_questionsOpen == questions && _question == index)) {
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     final previous = _scroll;
     if (previous.hasClients) _viewOffsets[_viewIdentity] = previous.offset;

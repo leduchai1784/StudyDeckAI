@@ -138,7 +138,7 @@ void main() {
         widget.kind == LearningStateKind.loading), findsOneWidget);
     expect(harness.observer.active.value, isFalse);
     await clock.advance(tester, 2);
-    gate!.complete([observed]);
+    gate.complete([observed]);
     gate = null;
     await tester.pumpAndSettle();
     expect(find.text('Đã trả lời 0/40'), findsOneWidget);
@@ -318,4 +318,37 @@ void main() {
     expect((await ReadingOriginalReceipts().read()), isEmpty);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('catalog short practice expires its retained unscored route',
+      (tester) async {
+    final clock = _Clock();
+    final harness = _Harness(clock);
+    await harness.mount(tester, 390, [
+      GoRoute(path: '/', builder: (_, __) =>
+          CloudReadingScreen(service: FixtureReadingService())),
+    ]);
+    await harness.tap(tester,
+        find.byKey(const ValueKey('reading-original-entry')));
+    expect(find.text('Đã trả lời 0/6'), findsOneWidget);
+    expect(harness.observer.active.value, isTrue);
+    await clock.advance(tester, 10);
+    expect(await harness.today(tester), 10000);
+
+    // This legacy catalog entry used to omit ownerLease. A retained route
+    // must not remain active or reveal its old session to a new account.
+    UserScope.instance.selectForTesting('reading-other');
+    await tester.pumpAndSettle();
+    expect(find.text('Tài khoản đã thay đổi. Hãy mở lại bài.'), findsOneWidget);
+    expect(find.text('Đã trả lời 0/6'), findsNothing);
+    expect(harness.observer.active.value, isFalse);
+    await clock.advance(tester, 20);
+    expect((await StudyTimeLedger(now: () => clock.now).today()).milliseconds, 0);
+    UserScope.instance.selectForTesting('reading-time-owner');
+    await tester.pumpAndSettle();
+    expect(harness.observer.active.value, isFalse);
+    expect((await StudyTimeLedger(now: () => clock.now).today()).milliseconds,
+        10000);
+    expect(await ReadingOriginalReceipts().read(), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
 }
