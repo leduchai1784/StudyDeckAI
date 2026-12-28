@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
+import '../../learning/topic_flashcard_entry.dart';
 import '../../../models/material_progress.dart';
 import '../../../models/roadmap_section_progress.dart';
 import '../../../services/cloud_learning_catalog.dart';
@@ -343,6 +344,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         final topic = await _repo.vocabularyTopic(a);
         final words = (topic['words'] as List).cast<Map<String, dynamic>>();
         if (words.isEmpty) throw const FormatException('Empty topic');
+        final launch = bindReviewedVocabularyTopic(topic, _lease);
         final progress = await _repo.flashcards.getDeckProgress(a.id);
         final stable = progress?.lastViewedWordId;
         final found =
@@ -370,6 +372,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           'levelTitle': topic['title'],
           'mode': 'study',
           'customWords': words.map(EduWord.fromJson).toList(),
+          'reviewedVocabularyLaunch': launch,
+          'sourceLease': _lease,
           'startIndex': index,
         });
       } else if (a.ipaCategoryId != null) {

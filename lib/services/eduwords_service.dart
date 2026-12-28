@@ -49,8 +49,25 @@ class EduwordsService {
   // Group fetched words by Level (PERSONAL, A1, A2, B1, B2, C1, C2)
   Future<Map<String, List<EduWord>>> fetchWordsByLevel() async {
     _lease.validate();
-    final words = await fetchWords();
     final customWords = await _progressService.getCustomWords();
+    _lease.validate();
+    // This compatibility grouping has no per-topic review/identity binding.
+    // In Cloud mode current public lessons must use the catalog resolver,
+    // and private decks use explicit owner-bound records. Do not expose
+    // archived sample cards or raw bulk review metadata via grouped words.
+    if (CloudLearningCatalog.enabled) {
+      return {
+        'PERSONAL': customWords,
+        'IELTS': [],
+        'A1': [],
+        'A2': [],
+        'B1': [],
+        'B2': [],
+        'C1': [],
+        'C2': [],
+      };
+    }
+    final words = await loadLocalWords();
     final favoriteIds = await _progressService.getFavoriteWordIds();
 
     // Personal deck combines self-added custom words AND favorited/starred words from any level
@@ -69,18 +86,12 @@ class EduwordsService {
       }
     }
     final ieltsWords = <EduWord>[];
-    final cloudTopics = CloudLearningCatalog.enabled
-        ? await CloudLearningCatalog.instance.ieltsTopics()
-        : null;
-    for (final path in CloudLearningCatalog.enabled
-        ? <String>['cloud']
-        : [
-            'assets/data/ielts_topics.json',
-            'assets/data/ielts_open_topics.json'
-          ]) {
+    for (final path in [
+      'assets/data/ielts_topics.json',
+      'assets/data/ielts_open_topics.json',
+    ]) {
       try {
-        final topics = cloudTopics ??
-            jsonDecode(await rootBundle.loadString(path)) as List<dynamic>;
+        final topics = jsonDecode(await rootBundle.loadString(path)) as List<dynamic>;
         for (final topic in topics) {
           for (final item
               in (topic as Map<String, dynamic>)['words'] as List<dynamic>) {
@@ -93,7 +104,6 @@ class EduwordsService {
           }
         }
       } catch (_) {
-        if (CloudLearningCatalog.enabled) rethrow;
         // Các bộ thẻ khác vẫn có thể học khi dữ liệu IELTS không tải được.
       }
     }
@@ -122,8 +132,7 @@ class EduwordsService {
     // Ensure fallback items exist for empty levels
     final fallbackMap = _getFallbackGroupedWords();
     grouped.forEach((key, list) {
-      if (!CloudLearningCatalog.enabled &&
-          key != 'PERSONAL' &&
+      if (key != 'PERSONAL' &&
           list.isEmpty &&
           fallbackMap.containsKey(key)) {
         list.addAll(fallbackMap[key]!);

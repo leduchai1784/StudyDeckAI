@@ -8,6 +8,14 @@ import '../../../services/favorite_words_resolver.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 
+/// Fresh, owner-bound favorite selected by this screen after source/star
+/// revalidation. Route callers cannot construct it from arbitrary word data.
+class FavoriteStudyLaunch {
+  const FavoriteStudyLaunch._(this.word, this.lease);
+  final EduWord word;
+  final UserLease lease;
+}
+
 class FavoriteWordsScreen extends StatefulWidget {
   const FavoriteWordsScreen({super.key, this.loadCatalog, this.catalogFactory});
   final Future<List<Map<String, dynamic>>> Function()? loadCatalog;
@@ -156,6 +164,7 @@ class _FavoriteWordsScreenState extends State<FavoriteWordsScreen> {
         'level': 'FAVORITES',
         'levelTitle': 'Từ vựng yêu thích',
         'customWords': <EduWord>[fresh.word],
+        'favoriteStudyLaunch': FavoriteStudyLaunch._(fresh.word, _lease),
         'sourceLease': _lease,
         'mode': 'study',
       });

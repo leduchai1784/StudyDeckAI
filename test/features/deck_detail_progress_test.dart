@@ -14,6 +14,8 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_progress_indicator.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
+import 'package:studydeck_ai/services/catalog_study_resume.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/eduwords_service.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 
@@ -46,11 +48,15 @@ void main() {
               .load();
         });
       }
-      final groups =
-          (await tester.runAsync(() => EduwordsService().fetchWordsByLevel()))!;
-      final ids = groups['A1']!.map((word) => word.id).toSet();
-      expect(ids.length, greaterThan(1));
       final progress = FlashcardProgressService();
+      // Derive denominator from the current playable topic, not raw bulk
+      // compatibility groups (which no longer expose Cloud catalog words).
+      final words = (await tester.runAsync(() async =>
+          CloudLearningCatalog.enabled
+              ? resolveCatalogStudyDeck('A1', progress, UserScope.instance.capture())
+              : (await EduwordsService().fetchWordsByLevel())['A1']!))!;
+      final ids = words.map((word) => word.id).toSet();
+      expect(ids.length, greaterThan(1));
       // A prior deck revision was completed. The actual current catalog has
       // more IDs, and this is what the user sees after opening that deck.
       await progress.saveDeckProgress(UserDeckProgress(

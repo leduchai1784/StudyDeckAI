@@ -202,12 +202,14 @@ void main() {
     });
   }
 
-  testWidgets('Unbound raw route payload cannot bypass source denial', (tester) async {
+  for (final leased in [false, true]) {
+  testWidgets('Unbound raw route payload cannot bypass denial lease=$leased', (tester) async {
     final forged = EduWord.fromJson(row(999999, 'Unbound raw card'));
     final service = FlashcardProgressService();
     await launch(tester, '/flashcard-review', {
       'level': 'A1',
       'customWords': <EduWord>[forged],
+      if (leased) 'sourceLease': UserScope.instance.capture(),
     });
     expect(find.text('Unbound raw card'), findsNothing);
     expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
@@ -220,6 +222,8 @@ void main() {
     expect((await service.getDeckProgress('A1'))?.lastViewedWordId, 880000);
     expect(tester.takeException(), isNull);
   });
+
+  }
 
   for (final path in ['/deck-detail', '/deck-quiz']) {
     testWidgets('Legacy $path rechecks current server review', (tester) async {
@@ -256,6 +260,32 @@ void main() {
     expect(router.routerDelegate.currentConfiguration.last.matchedLocation, '/personal-decks');
     expect(find.text('Choose a personal deck'), findsOneWidget);
     expect(calls.where((call) => call.startsWith('/rest/')), isEmpty);
+  });
+
+  testWidgets('Explicit private deck displays fresh owner data, not supplied text', (tester) async {
+    final service = FlashcardProgressService();
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setString('studydeck_custom_flashcards_v1', jsonEncode([
+        row(880999, 'Current private word', level: 'PERSONAL',
+            deckId: 'default_personal'),
+      ]));
+    });
+    final lease = UserScope.instance.capture();
+    final forged = EduWord.fromJson(row(880999, 'Old private text',
+        level: 'PERSONAL', deckId: 'default_personal'));
+    await launch(tester, '/flashcard-review', {
+      'level': 'PERSONAL',
+      'personalDeckId': 'default_personal',
+      'personalLease': lease,
+      'customWords': <EduWord>[forged],
+    });
+    expect(find.text('Current private word'), findsOneWidget);
+    expect(find.text('Old private text'), findsNothing);
+    expect(await service.getPersonalResume('default_personal'), 880999);
+    expect(calls.where((call) => call.startsWith('/rest/')), isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   test('Cloud legacy grouping no longer returns archived or unbound raw material', () async {

@@ -31,6 +31,7 @@ class _Clock {
 }
 
 const meaning = 'Nghĩa tổng hợp kiểm thử';
+const secondMeaning = 'Nghĩa khác kiểm thử';
 Map<String, dynamic> _topic(String namespace) => {
   'id': namespace == 'cefr' ? 'A1' : namespace,
   'title': 'Synthetic fixture',
@@ -49,6 +50,17 @@ Map<String, dynamic> _topic(String namespace) => {
       'example': 'This is a synthetic example.',
       'level': 'A1',
     },
+    if (namespace == 'cefr')
+      {
+        'id': 81004,
+        'title': 'synthetic second',
+        'viword': secondMeaning,
+        'description': 'An invented second test item.',
+        'part_of_speech': 'noun',
+        'transcription': '/tɛst/',
+        'example': 'A second synthetic example.',
+        'level': 'A1',
+      },
   ],
 };
 
@@ -97,6 +109,8 @@ void main() {
           body = [
             {
               'id': '$namespace-0',
+              'course_id': namespace,
+              'title': topic['title'],
               'order_index': 0,
               'content': jsonEncode({
                 'format': 'studydeck.catalog.lesson.v1',
@@ -196,7 +210,9 @@ void main() {
 
         await tester.tap(find.text('Open empty'));
         await tester.pumpAndSettle();
-        expect(find.text('Không đủ từ vựng để tạo bài kiểm tra.'), findsOneWidget);
+        // A nonexistent Cloud catalog identity is unavailable, not a
+        // materialized empty deck from an unverified bulk grouping.
+        expect(find.text('Thử lại'), findsOneWidget);
         expect(observer.active.value, isFalse);
         await clock.advance(tester, 15);
         router.pop();
@@ -207,11 +223,11 @@ void main() {
 
         await tester.tap(find.text('Open quiz'));
         await tester.pumpAndSettle();
-        expect(find.text('Câu 1 / 1'), findsOneWidget);
+        expect(find.text('Câu 1 / 2'), findsOneWidget);
         expect(observer.active.value, isTrue);
         await clock.advance(tester, 5);
         final modal = showDialog<void>(
-          context: tester.element(find.text('Câu 1 / 1')),
+          context: tester.element(find.text('Câu 1 / 2')),
           builder: (_) => const AlertDialog(content: Text('Covered')),
         );
         await tester.pumpAndSettle();
@@ -223,11 +239,17 @@ void main() {
         expect(observer.active.value, isTrue);
         await clock.advance(tester, 5);
 
-        await tester.ensureVisible(find.text(meaning));
-        await tester.tap(find.text(meaning));
-        await tester.pump();
-        await tester.tap(find.text('Xem kết quả kiểm tra'));
-        await tester.pumpAndSettle();
+        // Both distractors now come from the current approved source, so the
+        // quiz uses two actual source cards with distinct meanings.
+        for (var i = 0; i < 2; i++) {
+          final target = find.text('synthetic cefr').evaluate().isNotEmpty
+              ? meaning : secondMeaning;
+          await tester.ensureVisible(find.text(target));
+          await tester.tap(find.text(target));
+          await tester.pump();
+          await tester.tap(find.text(i == 0 ? 'Câu tiếp theo' : 'Xem kết quả kiểm tra'));
+          await tester.pumpAndSettle();
+        }
         expect(find.text('Điểm số / 100'), findsOneWidget);
         expect(find.text('Câu đúng'), findsOneWidget);
         expect(observer.active.value, isFalse);
@@ -238,8 +260,8 @@ void main() {
           expect((await ledger.today()).milliseconds, 10000);
           final results = await FlashcardProgressService().getQuizSessions('A1');
           expect(results.length, 1);
-          expect(results.single.correctAnswers, 1);
-          expect(results.single.totalQuestions, 1);
+          expect(results.single.correctAnswers, 2);
+          expect(results.single.totalQuestions, 2);
         });
 
         // A delayed load after a scope switch cannot start an active phase.

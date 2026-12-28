@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 import '../../core/storage/user_scope.dart';
 import '../../models/edu_word.dart';
+import '../../models/vocabulary_catalog.dart';
 import '../../models/vocabulary_completeness.dart';
 import '../../services/flashcard_progress_service.dart';
 
@@ -12,6 +15,52 @@ bool isVocabularyTopicPreview(Map<String, dynamic> topic) =>
         'rejected',
       ].contains(word['review_status']),
     );
+
+/// In-memory, owner-bound deck payload produced after current topic review.
+/// A raw list plus a current account lease is not a catalog launch proof.
+class ReviewedVocabularyLaunch {
+  ReviewedVocabularyLaunch._(this.deckId, this.lease, List<EduWord> words)
+      : words = List.unmodifiable(words);
+
+  final String deckId;
+  final UserLease lease;
+  final List<EduWord> words;
+}
+
+/// Used by the current approved catalog/roadmap producers, never by a legacy
+/// route to authorize arbitrary caller words. Release builds also require
+/// the catalog's exact lesson/course binding or the combined CEFR sources.
+ReviewedVocabularyLaunch bindReviewedVocabularyTopic(
+    Map<String, dynamic> topic, UserLease lease) {
+  lease.validate();
+  final id = topic['id'];
+  final raw = (topic['words'] as List).cast<Map<String, dynamic>>();
+  bool nonempty(Object? value) => value is String && value.trim().isNotEmpty;
+  final collection = VocabularyCollection.values.where((value) =>
+      value.name == topic['catalog_collection']).firstOrNull;
+  final sourceBound = collection != null &&
+      nonempty(topic['catalog_lesson_id']) &&
+      nonempty(topic['catalog_course_id']);
+  final sources = topic['catalog_source_topics'];
+  final combinedBound = sources is List && sources.isNotEmpty &&
+      sources.every((source) => source is Map &&
+          nonempty(source['id']) &&
+          nonempty(source['catalog_lesson_id']) &&
+          nonempty(source['catalog_course_id']));
+  if (id is! String || id.trim().isEmpty || raw.isEmpty ||
+      isVocabularyTopicPreview(topic) ||
+      (collection?.previewOnly == true &&
+          topic['catalog_owner_approved'] != true) ||
+      (kReleaseMode && !sourceBound && !combinedBound)) {
+    throw const FormatException('Reviewed vocabulary source unavailable');
+  }
+  final words = raw.map(EduWord.fromJson).toList();
+  if (words.any((word) => word.id <= 0 || word.title.trim().isEmpty) ||
+      words.map((word) => word.id).toSet().length != words.length) {
+    throw const FormatException('Invalid reviewed vocabulary membership');
+  }
+  return ReviewedVocabularyLaunch._(id, lease, words);
+}
 
 Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
   Map<String, dynamic> topic, {
@@ -28,8 +77,9 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
     throw StateError('Vocabulary study is not available for this topic');
   }
 
-  // Validate the payload before writing a resume checkpoint.
-  final words = rawWords.map(EduWord.fromJson).toList();
+  // Validate and bind the payload before writing a resume checkpoint.
+  final launch = bindReviewedVocabularyTopic(topic, sourceLease);
+  final words = launch.words;
   final wordIds = rawWords.map((word) => word['id'] as int).toList();
   final service = FlashcardProgressService();
   final progress = await service.getDeckProgress(id);
@@ -56,6 +106,7 @@ Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
     'levelTitle': topic['title'],
     'mode': 'study',
     'customWords': words,
+    'reviewedVocabularyLaunch': launch,
     'sourceLease': sourceLease,
     'startIndex': start,
   };
