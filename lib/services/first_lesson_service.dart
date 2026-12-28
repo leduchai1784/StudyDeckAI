@@ -32,8 +32,8 @@ bool isBundledPracticeRoute(String route) => const {
 class FirstLessonService {
   FirstLessonService(
       {Future<FirstLessonSuggestion?> Function(PracticePriority)? load})
-      : _load = load ?? _fromCatalog;
-  final Future<FirstLessonSuggestion?> Function(PracticePriority) _load;
+      : _load = load;
+  final Future<FirstLessonSuggestion?> Function(PracticePriority)? _load;
 
   Future<FirstLessonSuggestion?> suggest(PracticePriority? priority,
       {bool hasContinuing = false,
@@ -45,7 +45,7 @@ class FirstLessonService {
     }
     final selected = priority == PracticePriority.noPreference ? null : priority;
     if (selected != null) {
-      final candidate = await _tryLoad(selected, deadline);
+      final candidate = await _tryLoad(selected, deadline, explicit: true);
       if (deadline?.expired == true) return null;
       if (candidate != null || !allowOtherPriorities) return candidate;
     }
@@ -67,10 +67,18 @@ class FirstLessonService {
   }
 
   Future<FirstLessonSuggestion?> _tryLoad(
-      PracticePriority priority, PracticeReviewDeadline? deadline) async {
+      PracticePriority priority, PracticeReviewDeadline? deadline,
+      {bool explicit = false}) async {
     try {
+      // The full-exam gate has multiple current source reads. Do not probe
+      // Reading speculatively in the parallel generic fallback: it is only
+      // appropriate for an explicit Reading priority or entry-check match.
       Future<FirstLessonSuggestion?> load() =>
-          _load(priority).timeout(const Duration(seconds: 6));
+          (_load?.call(priority) ??
+                  (explicit && priority == PracticePriority.reading
+                      ? ReadingReviewRecommendation().starter()
+                      : _fromCatalog(priority)))
+              .timeout(const Duration(seconds: 6));
       final lesson = await (deadline == null ? load() : deadline.run(load));
       return deadline?.expired != true && lesson != null &&
               lesson.id.trim().isNotEmpty &&
@@ -119,13 +127,10 @@ class FirstLessonService {
         }
         return null;
       case PracticePriority.reading:
-        // Only the exact current consent/access-bound scoreable source may
-        // become a starter; no generic preview or retired bundled lesson.
-        return ReadingReviewRecommendation().starter();
       case PracticePriority.listening:
-        // A bundled exercise is not a Supabase lesson. A preview-only
-        // imported catalog cannot establish a fresh playable starter.
-        // Keep the learner's preference; the catalog is a separate action.
+        // The generic fallback cannot promote a reference preview or retired
+        // bundled lesson. Reading's exact scoreable source is checked only
+        // in the explicit selection path above.
         return null;
       case PracticePriority.speaking:
         await SpeakingForecastRepository.ensureLoaded();
