@@ -160,7 +160,7 @@ class FlashcardStudyCard extends StatelessWidget {
             : const EdgeInsets.all(18),
         child: scrollFrame
             ? SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -181,7 +181,7 @@ class FlashcardStudyCard extends StatelessWidget {
                     child: flipBody(
                       Center(
                         child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
+                          physics: const ClampingScrollPhysics(),
                           child: scrollContent,
                         ),
                       ),
