@@ -558,6 +558,7 @@ class MaterialProgressRepository {
         speaking: await completionRepository.readCurrentSpeaking(),
         shadowing: const ProfileCoverageEvidence.notTracked(),
         writing: const ProfileCoverageEvidence.notTracked(),
+        currentTask2: await completionRepository.readCurrentWritingTask2(),
       );
     } else {
       completion = includeOriginalPractice ? await completionRepository.read() : null;

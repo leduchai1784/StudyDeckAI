@@ -102,8 +102,11 @@ class CompletionProfileSnapshot {
     this.starter = const ProfileCoverageEvidence.notTracked(),
     this.forecast,
     this.roulette,
+    this.currentTask2,
   });
   final ProfileCoverageEvidence speaking, shadowing, writing, starter;
+  // Current published text Task 2 practice is not legacy original Writing.
+  final ProfileCoverageEvidence? currentTask2;
   final ProfileCoverageEvidence? forecast, roulette;
 
   Iterable<ProfileCoverageEvidence> get all => [
@@ -113,6 +116,7 @@ class CompletionProfileSnapshot {
     starter,
     if (forecast != null) forecast!,
     if (roulette != null) roulette!,
+    if (currentTask2 != null) currentTask2!,
   ];
 }
 

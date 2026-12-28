@@ -13,6 +13,9 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_task2_completion.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
+import 'package:studydeck_ai/features/profile/screens/learning_progress_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
@@ -159,6 +162,75 @@ void main() {
   }
 
   final essay = List.filled(250, 'English').join(' ');
+
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Profile shows exact current Task 2 coverage and distinct translation at $width',
+        (t) async {
+      final owner = UserScope.instance.capture();
+      final writing = WritingTask2CompletionRepository(lease: owner);
+      await t.runAsync(() async {
+        await WritingTranslationRepository.instance
+            .markSentenceCompleted('profile-translation-fixture', 0);
+        await writing.confirm(WritingPrompt.fromJson(_prompt(sourceText)), essay: essay);
+      });
+
+      Future<Finder> profile({required String key}) async {
+        // Real Profile progress repository (no precomputed coverage snapshot).
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = Size(width, 844);
+        await t.pumpWidget(MaterialApp(
+          theme: width == 390 ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: LearningProgressScreen(key: ValueKey(key)),
+        ));
+        final row = find.byKey(const ValueKey('learning-progress-Writing'));
+        final elapsed = Stopwatch()..start();
+        while (row.evaluate().isEmpty &&
+            elapsed.elapsed < const Duration(seconds: 8)) {
+          await t.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        expect(row, findsOneWidget);
+        await t.ensureVisible(row);
+        await t.pumpAndSettle();
+        return row;
+      }
+
+      addTearDown(t.view.reset);
+      var row = await profile(key: 'confirmed');
+      expect(find.descendant(of: row, matching: find.text(
+          '1/1 đề Task 2 đã xác nhận hoàn thành')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('100%')), findsOneWidget);
+      final translation = find.byKey(
+          const ValueKey('learning-progress-Luyện dịch câu'));
+      await t.ensureVisible(translation);
+      await t.pumpAndSettle();
+      expect(find.descendant(of: translation, matching: find.text(
+          '1 câu hoàn thành · Chưa xác định tổng')), findsOneWidget);
+      expect(await t.runAsync(_receipts), hasLength(1));
+
+      sourceText = 'Revised current prompt.';
+      row = await profile(key: 'revised');
+      expect(find.descendant(of: row, matching: find.text(
+          '0/1 đề Task 2 đã xác nhận hoàn thành')), findsOneWidget);
+      expect(await t.runAsync(_receipts), hasLength(1));
+
+      releaseReady = false;
+      row = await profile(key: 'revoked');
+      expect(find.descendant(of: row, matching: find.text('Chưa đọc được dữ liệu')),
+          findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('0%')), findsNothing);
+      expect(await t.runAsync(_receipts), hasLength(1));
+      expect(providerRequests, 0);
+      expect(t.takeException(), isNull);
+    });
+  }
 
   for (final width in [320.0, 390.0]) {
     testWidgets('Published Task 2 completion requires genuine words and remains first receipt at $width', (t) async {
