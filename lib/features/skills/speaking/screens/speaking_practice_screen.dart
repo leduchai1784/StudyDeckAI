@@ -948,7 +948,16 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
     ].join(' + ');
     final review = _contentReviews[index];
     final selfScore = review?.score;
-    final suffix = selfScore == null ? '' : ' · Tự đánh giá $selfScore/${review!.criteria.length}';
+    final suffix = review == null || review.answered == 0
+        ? ''
+        : selfScore == null
+            ? ' · Tự đánh giá: đã chọn ${review.answered}/${review.criteria.length} mục'
+            : ' · Tự đánh giá $selfScore/${review.criteria.length}';
+    final needsPractice = <String>[
+      if (review != null)
+        for (var i = 0; i < review.criteria.length; i++)
+          if (review.choice(i) == false) review.criteria[i],
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.s12),
       child: DecoratedBox(
@@ -964,7 +973,17 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
                     : Icons.edit_note_rounded)
                 : null,
             title: Text(question.questionText),
-            subtitle: Text(cue ? 'Cue Card · $media$suffix' : 'Câu $partIndex · $media$suffix'),
+            subtitle: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(cue
+                    ? 'Cue Card · $media$suffix'
+                    : 'Câu $partIndex · $media$suffix'),
+                for (final criterion in needsPractice)
+                  Text('Bạn chọn cần luyện: $criterion'),
+              ],
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _openQuestion(index),
           ),
