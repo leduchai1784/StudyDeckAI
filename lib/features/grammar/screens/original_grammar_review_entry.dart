@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/routes/study_time_tracking.dart';
 import '../../../services/original_grammar_review_recommendation.dart';
 import '../../../shared/widgets/app_back_button.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -20,10 +19,11 @@ class OriginalGrammarReviewEntry extends StatefulWidget {
 class _OriginalGrammarReviewEntryState extends State<OriginalGrammarReviewEntry> {
   late final Future<bool> _ready = widget.launch.revalidate();
 
+  // The recommendation route itself is unmarked. Only the validated
+  // exercise publishes its active phase; the loading/denied subtree must not
+  // clear that phase when disposed after the practice mounts.
   Widget _state(LearningStateKind kind, String? title, String? message) =>
-      StudyTimeRoutePhase(
-        active: false,
-        child: Scaffold(
+      Scaffold(
           appBar: AppBar(
             leading: const AppBackButton(),
             title: const Text('Luyện ngữ pháp StudyDeck'),
@@ -32,7 +32,6 @@ class _OriginalGrammarReviewEntryState extends State<OriginalGrammarReviewEntry>
             padding: const EdgeInsets.all(16),
             child: LearningStatePanel(kind: kind, title: title, message: message),
           )),
-        ),
       );
 
   @override

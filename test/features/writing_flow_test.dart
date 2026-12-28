@@ -17,6 +17,7 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_mock_data.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_translation_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_translation_model.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_translation_topics_screen.dart';
@@ -75,7 +76,7 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     Future<void> mount(WidgetTester t, Widget home,
-        {ThemeMode mode = ThemeMode.light}) async {
+        {ThemeMode mode = ThemeMode.light, double? textScale}) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = Size(width, width == 320 ? 640 : 844);
       addTearDown(t.view.reset);
@@ -88,7 +89,7 @@ void main() {
               themeMode: mode,
               builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context).copyWith(
-                      textScaler: TextScaler.linear(width == 320 ? 1.6 : 1)),
+                      textScaler: TextScaler.linear(textScale ?? (width == 320 ? 1.6 : 1))),
                   child: child!),
               home: home)));
     }
@@ -138,6 +139,36 @@ void main() {
     }
 
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('Original Task 1 review requires literal boundaries $width $mode',
+          (t) async {
+        await mount(t, WritingTestsListScreen(
+          loadPrompts: () async => [originalWritingTask1],
+        ), mode: mode, textScale: 1.5);
+        await t.pumpAndSettle();
+        await tap(t, 'Luyện Task 1');
+        final field = find.byType(TextField);
+        await t.enterText(field, 'đ240 390ộ đJan chữvisits');
+        await t.pumpAndSettle();
+        await tap(t, 'Nộp bài');
+        expect(find.text('Xem lại bài viết'), findsOneWidget);
+        expect(find.text('Chưa thấy từ khóa hoặc số liệu khớp trực tiếp.'),
+            findsOneWidget);
+        expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+        await tap(t, 'Sửa bài');
+        await t.enterText(field, 'In January, 240 visits.');
+        await t.pumpAndSettle();
+        await tap(t, 'Nộp bài');
+        expect(find.text('Số liệu: 240'), findsOneWidget);
+        expect(find.text('Nhãn / đối tượng: Jan'), findsOneWidget);
+        expect(find.text('Đơn vị: visits'), findsOneWidget);
+        expect(find.text('Chưa có chấm điểm hay nhận xét AI.'), findsOneWidget);
+        await tap(t, 'Sửa bài');
+        expect(t.widget<TextField>(field).controller!.text,
+            'In January, 240 visits.');
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox.shrink());
+      });
+
       testWidgets('Translation hint, jump and comparison contrast $width $mode',
           (t) async {
         final exercise = WritingTranslationExercise.fromJson({

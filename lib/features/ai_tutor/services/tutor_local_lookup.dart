@@ -271,4 +271,83 @@ class TutorLocalLookup {
     }
     return List.unmodifiable(selected);
   }
+  // Local-only alternate phrasing reviewed against the existing authored notes.
+  // These are bounded whole-token phrases, not generated text or new sources.
+  // The online seven-note exact lookup and parity rules above stay unchanged.
+  static const _relatedAnchors = <String, List<String>>{
+    // Experience with present perfect (second section).
+    'sd-grammar-tense-01': ['have you ever'],
+    // Choose a/an using sound (first section).
+    'sd-grammar-articles-01': ['a an theo am'],
+    // The contrasting temporary transfer directions (both sections).
+    'sd-vocab-contrast-01': ['borrowed vs lent'],
+    // Quantifiers (second section).
+    'sd-grammar-countable-01': ['many vs much', 'a few vs a little'],
+    // Third-person singular verb form (first section).
+    'sd-grammar-agreement-01': ['dong tu them s voi he she it'],
+    // Common make/do collocations (both sections).
+    'sd-vocab-make-do-01': ['made a decision vs did a decision'],
+    // Unreal past condition/result (first section).
+    'sd-grammar-third-conditional-01': ['if had done would have done'],
+    // Activity around the present and present-continuous form (first section).
+    'sd-grammar-present-continuous-01': [
+      'am is are v ing', 'hanh dong dang dien ra o hien tai',
+    ],
+    // Past activity in progress and past-continuous form (first section).
+    'sd-grammar-past-continuous-01': [
+      'was were v ing', 'hanh dong dang dien ra trong qua khu',
+    ],
+    // Contrasting two future forms (both sections).
+    'sd-grammar-future-choice-01': ['will hay going to', 'will versus going to'],
+    // Be + past participle (first section).
+    'sd-grammar-passive-01': ['be v3', 'be plus v3'],
+    // Backshift and statement order in reported questions (second section).
+    'sd-grammar-reported-01': ['reported questions', 'lui thi khi tuong thuat'],
+    // Relative pronouns and defining clauses (first/second sections).
+    'sd-grammar-relative-01': ['dai tu quan he', 'who which that'],
+    // Real possible future conditional (first section).
+    'sd-grammar-first-conditional-01': ['if v1 will v1'],
+    // Unreal present/future conditional (first section).
+    'sd-grammar-second-conditional-01': ['if v2 would v1'],
+    // Longer adjective forms (first section).
+    'sd-grammar-comparison-01': ['more vs most'],
+    // Prohibition vs lack of obligation (second section).
+    'sd-grammar-modals-01': ['must not vs do not have to'],
+    // Common verb/noun contrast (both sections).
+    'sd-vocab-affect-effect-01': ['affects vs effects'],
+    // Starting point and duration (both sections).
+    'sd-vocab-since-for-01': [
+      'since moc thoi gian', 'for khoang thoi gian',
+    ],
+  };
+
+  /// Only when the exact lookup finds nothing, suggest pinned notes sharing an
+  /// alternate grammar/vocabulary phrase. The caller must offer a source
+  /// choice, not answer automatically even when there is one suggestion.
+  /// Manifest order is stable, not a relevance score.
+  List<TutorLocalSource> relatedCandidates(String text) {
+    if (text.trim().isEmpty ||
+        text.trim().length > 2000 ||
+        candidates(text).isNotEmpty) {
+      return const [];
+    }
+    final query = _normalize(text);
+    final learningIntent = _intent.any((phrase) =>
+            phrase != ' which ' && query.contains(phrase)) ||
+        const [
+          ' explain ', ' difference between ', ' what is ',
+          ' when should ', ' how to use ', ' which is correct ', ' khi nao ',
+          ' phan biet ', ' cong thuc ', ' cach dung ',
+        ].any(query.contains);
+    return List.unmodifiable(sources.where((source) {
+      final anchors = _relatedAnchors[source.id];
+      if (anchors == null) return false;
+      return anchors.any((phrase) {
+        final anchor = ' $phrase ';
+        // A bare multiword topic is allowed. Otherwise require learning intent
+        // and the complete token-bound phrase; no fuzzy/partial word matching.
+        return query == anchor || (learningIntent && query.contains(anchor));
+      });
+    }));
+  }
 }

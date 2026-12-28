@@ -85,6 +85,7 @@ class OriginalGrammarReviewRecommendation {
         tied.add(key);
       }
     }
+    GrammarOriginalReceipt? selected;
     for (final entry in latest.entries) {
       final receipt = entry.value;
       if (deadline.expired) return null;
@@ -97,12 +98,20 @@ class OriginalGrammarReviewRecommendation {
       }
       try {
         final verified = GrammarOriginalReceipt.fromJson(receipt.toJson());
-        if (same(verified, receipt) && !deadline.expired) return verified;
+        if (same(verified, receipt) && !deadline.expired) {
+          // Distinct eligible sections at the same latest timestamp do not
+          // establish a unique next target. Never use random attempt IDs to
+          // manufacture a recency ranking.
+          if (selected != null && selected.receivedAt == verified.receivedAt) {
+            return null;
+          }
+          selected ??= verified;
+        }
       } catch (_) {
         // Unverifiable explicit source/answer identity is not a zero score.
       }
     }
-    return null;
+    return deadline.expired ? null : selected;
   }
 
   Future<EntryCheckRecommendation?> resolve(GrammarOriginalReceipt receipt,

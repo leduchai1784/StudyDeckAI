@@ -549,9 +549,9 @@ List<RouteBase> get userRoutes => [
         path: '/grammar/studydeck-practice',
         redirect: (_, state) => state.extra is OriginalGrammarReviewLaunch
             ? null : '/learning',
-        pageBuilder: (_, state) => _studyPage(
-          state,
-          OriginalGrammarReviewEntry(
+        pageBuilder: (_, state) => MaterialPage<void>(
+          key: state.pageKey,
+          child: OriginalGrammarReviewEntry(
             launch: state.extra! as OriginalGrammarReviewLaunch,
           ),
         ),

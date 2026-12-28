@@ -26,6 +26,18 @@ void main() {
     expect(result.units, isEmpty);
   });
 
+  test('Unicode letters, marks, numbers and connector punctuation are boundaries',
+      () {
+    final result = WritingLiteralReview.fromVisual(
+      originalWritingTask1.originalChart!,
+      'đ240 390ộ 270_abc ٢210 320\u0301 \u{10400}360 '
+      'đJan Febộ Mar_foo chữvisits visitsộ',
+    );
+    expect(result.values, isEmpty);
+    expect(result.labels, isEmpty);
+    expect(result.units, isEmpty);
+  });
+
   test('table has independent literal values, years, percent and row labels', () {
     final result = WritingLiteralReview.fromVisual(
       originalWritingTask1Table.originalChart!,
