@@ -47,6 +47,28 @@ void main() {
         if (position != null) audio.positions.add(Duration(seconds: position));
         await tester.pump();
       }
+      void background() {
+        // Flutter models the real platform's ordered lifecycle transitions.
+        // Sending resumed→paused directly asserts in AppLifecycleListener.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      }
+      void foreground() {
+        if (tester.binding.lifecycleState == AppLifecycleState.paused) {
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        }
+        if (tester.binding.lifecycleState == AppLifecycleState.hidden) {
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        }
+        if (tester.binding.lifecycleState != AppLifecycleState.resumed) {
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        }
+      }
       Future<int> total() async => (await tester.runAsync(
           () async => (await ledger.today(goalMinutes: 30)).milliseconds))!;
       Future<void> tap(String tooltip) async {
@@ -100,12 +122,12 @@ void main() {
           expect(await total(), 700000);
           nav.currentState!.pop();
           await tester.pumpAndSettle();
-          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+          background();
           for (var i = 1; i <= 6; i++) {
             await advance(10, position: 660 + i * 10);
           }
           expect(await total(), 700000);
-          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          foreground();
         } else {
           // Even an erroneously advancing plugin stream while paused cannot
           // renew the existing normal idle grace after the pause touch.
@@ -128,7 +150,7 @@ void main() {
             scope: scope, now: () => now).today()))!.milliseconds, prior);
         expect(tester.takeException(), isNull);
       } finally {
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        foreground();
         await tester.pumpWidget(const SizedBox());
         observer.active.dispose();
         observer.revision.dispose();
