@@ -652,6 +652,68 @@ void main() {
     });
   }
 
+
+  for (final (width, sampleId, active, due) in [
+    (320.0, 'SAMPLE_LIBRARY', true, false),
+    (390.0, 'sample_library', false, true),
+    (390.0, 'SAMPLE_LIBRARY', true, true),
+  ]) {
+    testWidgets('retired sample cannot suppress real suggestion at $width active=$active due=$due',
+        (tester) async {
+      await RoadmapPreferencesService().save(
+          goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
+      final progress = FlashcardProgressService();
+      if (active) {
+        await progress.saveDeckProgress(UserDeckProgress(
+          deckId: sampleId, totalCards: 10, completedCards: 1,
+          status: DeckStatus.inProgress,
+        ));
+      }
+      if (due) {
+        await progress.saveCardStats(sampleId, {
+          501: CardLearningStat(wordId: 501, deckId: sampleId, incorrectCount: 1),
+        });
+      }
+      final saved = (await progress.getDeckProgress(sampleId))?.toJson();
+      final stats = (await progress.getCardStats(sampleId))
+          .map((key, value) => MapEntry(key, value.toJson()));
+      expect((await progress.getGlobalDueFlashcardsSummary(strict: true))
+          .totalDueCount, due ? 1 : 0); // historical read remains intact
+      expect((await progress.getGlobalDueFlashcardsSummary(
+        strict: true, excludeRetiredSampleDeck: true)).totalDueCount, 0);
+      var catalogReads = 0;
+      Object? payload;
+      await render(tester, width: width, loader: (lease) =>
+          loadAiRuleSuggestion(lease, recommendationForDecks: (_) =>
+              RecommendationService(recommender: EntryCheckRecommender(
+                catalog: (kind) async {
+                  expect(kind, 'grammar');
+                  catalogReads++;
+                  return [
+                    {
+                      'id': 'eligible-grammar',
+                      'title': 'Grammar eligible',
+                      'durationMinutes': 15,
+                      'review_status': 'approved',
+                    }
+                  ];
+                },
+              ))), onOpen: (value) => payload = value);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsNothing);
+      expect(find.text('Grammar eligible'), findsOneWidget);
+      expect(catalogReads, 1);
+      await tap(tester, 'Mở bài gợi ý');
+      expect(catalogReads, 2);
+      expect(find.text('Bài học fixture'), findsOneWidget);
+      expect((payload! as Map)['lessonId'], 'eligible-grammar');
+      expect((await progress.getDeckProgress(sampleId))?.toJson(), saved);
+      expect((await progress.getCardStats(sampleId))
+          .map((key, value) => MapEntry(key, value.toJson())), stats);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final genuineDue in [false, true]) {
     testWidgets(
         'real resume or due cards remain preferred with a virtual checkpoint (due=$genuineDue)',
