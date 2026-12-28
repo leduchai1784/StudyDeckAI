@@ -527,7 +527,7 @@ void main() {
       expect(spoken, isEmpty);
       expect(find.text('Chưa phát được bản thu của câu này.'), findsOneWidget);
       expect(find.text('Bản thu của bài học'), findsOneWidget);
-      expect(find.byTooltip('Cài đặt giọng đọc'), findsNothing);
+      expect(find.byTooltip('Cài đặt giọng đọc'), findsOneWidget);
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
         await tester.tap(target);

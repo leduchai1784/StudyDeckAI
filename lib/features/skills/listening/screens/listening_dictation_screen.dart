@@ -557,6 +557,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _voiceSettingsOpen = true;
     final sentence = _exercise.sentences[_currentIndex];
     bool currentSentence() => mounted && _current && !_isFinished &&
+        _currentIndex < _exercise.sentences.length &&
         identical(_exercise.sentences[_currentIndex], sentence);
     var dismissed = false;
     void dismiss(BuildContext sheetContext, [String? choice]) {
@@ -569,7 +570,12 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
     try {
       final bundled = _bundledAsset(sentence) != null;
-      final selected = bundled && !_deviceSpeechForOriginal ? 'bundle' : _selectedAccent;
+      final hasRecorded = !bundled && sentence.audioUrl?.trim().isNotEmpty == true;
+      final selected = bundled && !_deviceSpeechForOriginal
+          ? 'bundle'
+          : hasRecorded && !_ttsOverrides.contains(sentence)
+              ? 'recording'
+              : _selectedAccent;
       final next = await showModalBottomSheet<String>(
         context: context,
         showDragHandle: true,
@@ -581,7 +587,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(children: [
-                  Expanded(child: Text('Giọng đọc máy',
+                  Expanded(child: Text(hasRecorded ? 'Nguồn âm thanh' : 'Giọng đọc máy',
                       style: Theme.of(ctx).textTheme.titleLarge)),
                   IconButton(
                       tooltip: 'Đóng',
@@ -590,8 +596,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                 ]),
                 for (final entry in [
                   if (bundled) ('bundle', DictationOriginalPractice.sourceVoice),
-                  ('en-GB', bundled ? 'Giọng đọc hệ thống · Anh–Anh' : 'Anh–Anh'),
-                  ('en-US', bundled ? 'Giọng đọc hệ thống · Anh–Mỹ' : 'Anh–Mỹ'),
+                  if (hasRecorded) ('recording', 'Bản thu của bài học'),
+                  ('en-GB', bundled || hasRecorded
+                      ? 'Giọng đọc hệ thống · Anh–Anh' : 'Anh–Anh'),
+                  ('en-US', bundled || hasRecorded
+                      ? 'Giọng đọc hệ thống · Anh–Mỹ' : 'Anh–Mỹ'),
                 ])
                   ListTile(
                     title: Text(entry.$2),
@@ -609,7 +618,16 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       if (!currentSentence()) return;
       setState(() {
         if (bundled) _deviceSpeechForOriginal = next != 'bundle';
-        if (next != 'bundle') {
+        if (hasRecorded) {
+          if (next == 'recording') {
+            _ttsOverrides.remove(sentence);
+          } else {
+            // A deliberate source choice, never an automatic fallback. Keep
+            // it attached to this exact sentence rather than other URL rows.
+            _ttsOverrides.add(sentence);
+          }
+        }
+        if (next == 'en-GB' || next == 'en-US') {
           _accentChanged = true;
           _selectedAccent = next;
         }
@@ -1248,12 +1266,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
-                          if (_isTts(currentSentence) || _bundledAsset(currentSentence) != null)
-                            IconButton(
-                              tooltip: 'Cài đặt giọng đọc',
-                              onPressed: _showVoiceSettings,
-                              icon: const Icon(Icons.settings_outlined),
-                            ),
+                          IconButton(
+                            tooltip: 'Cài đặt giọng đọc',
+                            onPressed: _showVoiceSettings,
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
                           _DictationHintButton(
                             visible: _showHint,
                             onPressed: () => setState(() => _showHint = !_showHint),
