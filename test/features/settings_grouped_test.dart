@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/app/theme_mode_provider.dart';
 import 'package:studydeck_ai/features/profile/screens/settings_screen.dart';
 
 void main() {
@@ -43,6 +44,71 @@ void main() {
       home: const SettingsScreen(),
     ));
     await tester.pumpAndSettle();
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final doubleOpen in [false, true]) {
+        testWidgets('theme picker rapid taps remain in actual Settings '
+            '$width dark=$dark doubleOpen=$doubleOpen', (tester) async {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final preferences = await SharedPreferences.getInstance();
+          await preferences.setString(
+              ThemeModeController.preferenceKey, ThemeMode.system.name);
+          await tester.pumpWidget(MaterialApp(
+            theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+            builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(1.5)),
+                child: _TestProviderRoot(child: child!)),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const SettingsScreen())),
+                  child: const Text('Mở cài đặt'),
+                ),
+              ),
+            ),
+          ));
+          await tester.tap(find.text('Mở cài đặt'));
+          await tester.pumpAndSettle();
+          expect(find.text('Cài đặt'), findsOneWidget);
+
+          final open = find.widgetWithText(ListTile, 'Giao diện');
+          await tester.tap(open);
+          if (doubleOpen) await tester.tap(open);
+          await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsOneWidget);
+          final choice = find.widgetWithText(ListTile, 'Tối');
+          await tester.tap(choice);
+          // A second pointer arrives before the reverse transition has built
+          // its first frame. The Settings route must not be popped as well.
+          if (!doubleOpen) await tester.tap(choice, warnIfMissed: false);
+          await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsNothing);
+          expect(find.text('Cài đặt'), findsOneWidget);
+          expect(find.text('Tối'), findsOneWidget);
+          expect(preferences.getString(ThemeModeController.preferenceKey),
+              ThemeMode.dark.name);
+          expect(requests, isEmpty);
+          expect(tester.takeException(), isNull);
+
+          // Reopening after the earlier route transition must still work.
+          await tester.tap(open);
+          await tester.pumpAndSettle();
+          expect(find.byType(BottomSheet), findsOneWidget);
+          await tester.tap(find.widgetWithText(ListTile, 'Sáng'));
+          await tester.pumpAndSettle();
+          expect(find.text('Cài đặt'), findsOneWidget);
+          expect(preferences.getString(ThemeModeController.preferenceKey),
+              ThemeMode.light.name);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
   }
 
   for (final width in [320.0, 390.0, 412.0, 800.0]) {
