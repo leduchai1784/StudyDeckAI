@@ -5,27 +5,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
-import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/features/skills/listening/screens/listening_test_screen.dart';
-import 'package:studydeck_ai/services/recommendation_service.dart';
+
 
 void main() {
-  test('explicit Listening selects the bundled script practice without invented time', () async {
-    final result = await RecommendationService().suggest(
-      roadmapSkills: {'listening'}, studyMinutes: 5,
-    );
-    expect(result?.lesson.id, ListeningOriginalPractice.id);
-    expect(result?.lesson.route, '/listening/studydeck-practice');
-    expect(result?.lesson.title, contains('40 câu'));
-    expect(result?.lesson.title, contains('Bản đọc máy'));
-    expect(result?.reason, isNot(contains('5 phút')));
-    expect(result?.reason, isNot(contains('Band')));
-  });
-
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       for (final switchOwner in [false,true]) {
-        testWidgets('original Listening suggestion opens exact source $width dark=$dark switch=$switchOwner',
+        testWidgets('retired Listening suggestion never opens archived source $width dark=$dark switch=$switchOwner',
             (tester) async {
           SharedPreferences.setMockInitialValues({});
           final scope = UserScope.instance..selectForTesting('listener-a');
@@ -33,16 +21,21 @@ void main() {
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
           addTearDown(tester.view.reset);
-          final result = await RecommendationService().suggest(
-            roadmapSkills: {'listening'}, studyMinutes: 5,
-          );
-          final lesson = result!.lesson;
-          final route = userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == lesson.route);
-          final router = GoRouter(routes: [
+          final lease = scope.capture();
+          const path = '/listening/studydeck-practice';
+          final route = userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == path);
+          final observer = StudyTimeNavigatorObserver();
+          final router = GoRouter(observers: [observer], routes: [
             GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Home fixture'))),
             route,
+            GoRoute(path: '/listening', builder: (_, __) => const Scaffold(body: Text('Listening catalog'))),
           ]);
-          addTearDown(router.dispose);
+          addTearDown(() async {
+            await tester.pumpWidget(const SizedBox.shrink());
+            router.dispose();
+            observer.active.dispose();
+            observer.revision.dispose();
+          });
           await tester.pumpWidget(MaterialApp.router(
             theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
             routerConfig: router,
@@ -52,25 +45,14 @@ void main() {
             ),
           ));
           await tester.pumpAndSettle();
-          router.push<void>(lesson.route, extra: lesson.extra);
+          router.push<void>(path, extra: lease);
           if (switchOwner) scope.selectForTesting('listener-b');
           await tester.pumpAndSettle();
-          expect(find.byType(ListeningTestScreen), findsOneWidget);
-          if (switchOwner) {
-            expect(find.text('Phiên đã đổi. Hãy quay lại danh sách đề.'), findsOneWidget);
-            expect(find.text('Bản đọc máy có sẵn'), findsNothing);
-          } else {
-            expect(find.text('Luyện nghe StudyDeck'), findsOneWidget);
-            expect(find.text('Bản đọc máy có sẵn'), findsOneWidget);
-            expect(find.text('Có chấm'), findsOneWidget);
-            // The source must be heard before inputs become available.
-            final field = find.byKey(const ValueKey('reference-answer-0:0'));
-            if (field.evaluate().isEmpty) {
-              await tester.scrollUntilVisible(field, 140,
-                  scrollable: find.byType(Scrollable).first);
-            }
-            expect(tester.widget<TextField>(field).enabled, isFalse);
-          }
+          expect(router.state.uri.path, '/listening');
+          expect(find.text('Listening catalog'), findsOneWidget);
+          expect(find.byType(ListeningTestScreen), findsNothing);
+          expect(find.text('Bản đọc máy có sẵn'), findsNothing);
+          expect(observer.active.value, isFalse);
           expect(tester.takeException(), isNull);
         });
       }
