@@ -3,7 +3,7 @@ on:
   push:
     branches: ['release/rag-account-pilot']
   pull_request:
-    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'test/features/tutor_local_lookup_test.dart', 'test/fixtures/tutor_local_lookup_cases.json', 'assets/data/tutor_local_lookup_v2.json', 'pubspec.yaml', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
+    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'test/features/tutor_local_lookup_test.dart', 'test/features/shared_catalog_tutor_test.dart', 'test/fixtures/tutor_local_lookup_cases.json', 'assets/data/tutor_local_lookup_v2.json', 'pubspec.yaml', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -57,9 +57,11 @@ jobs:
           test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
-      - run: flutter analyze --no-pub lib/features/ai_tutor test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart test/features/tutor_local_lookup_test.dart
+      - run: flutter analyze --no-pub lib/features/ai_tutor test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart test/features/tutor_local_lookup_test.dart test/features/shared_catalog_tutor_test.dart
       - run: flutter test --no-pub test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart
       - run: flutter test --no-pub --dart-define=ENABLE_TUTOR_RAG=true test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart
+      - name: Verify new shared-source Tutor lane (mock transport, default off)
+        run: flutter test --no-pub test/features/shared_catalog_tutor_test.dart
       - name: Verify local lookup parity, guest route, and capture source fixtures
         run: |
           export TUTOR_LOCAL_CAPTURE_DIR="$RUNNER_TEMP/tutor-local-capture"

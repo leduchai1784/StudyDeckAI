@@ -3,6 +3,7 @@ import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
 import '../widgets/tutor_citation_tile.dart';
 import '../widgets/tutor_local_lookup_sheet.dart';
+import '../services/shared_catalog_lookup_service.dart';
 import '../services/ai_error.dart';
 import '../services/ai_gateway.dart';
 import '../services/tutor_local_lookup.dart';
@@ -28,6 +29,9 @@ class AiTutorChatScreen extends StatefulWidget {
   @visibleForTesting
   final Future<TutorLocalLookup> Function()? localLookupLoader;
 
+  @visibleForTesting
+  final SharedCatalogLookupService? sharedLookup;
+
   const AiTutorChatScreen({
     super.key,
     this.initialPrompt,
@@ -36,6 +40,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.ragAccessCheck,
     this.testGateway,
     this.localLookupLoader,
+    this.sharedLookup,
   });
 
   @override

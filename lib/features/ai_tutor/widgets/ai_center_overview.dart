@@ -7,13 +7,22 @@ import '../../../shared/widgets/learning_ui.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../services/ai_gateway.dart';
 import '../services/ai_error.dart';
+import '../services/shared_catalog_lookup_service.dart';
 import '../services/tutor_local_lookup.dart';
 import '../screens/ai_tool_detail_screen.dart';
 import 'ai_navigation_gate.dart';
 import 'tutor_local_lookup_sheet.dart';
 
 class AiCenterOverview extends StatefulWidget {
-  const AiCenterOverview({super.key, this.ragAccessCheck, this.localLookupLoader});
+  const AiCenterOverview({
+    super.key,
+    this.ragAccessCheck,
+    this.localLookupLoader,
+    this.sharedLookup,
+  });
+
+  @visibleForTesting
+  final SharedCatalogLookupService? sharedLookup;
 
   final Future<bool> Function()? ragAccessCheck;
 
