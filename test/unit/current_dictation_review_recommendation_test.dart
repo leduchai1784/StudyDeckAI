@@ -359,7 +359,8 @@ void main() {
           expect(find.byType(ListeningDictationScreen), findsOneWidget);
           final screen = tester.widget<ListeningDictationScreen>(
               find.byType(ListeningDictationScreen));
-          expect(screen.exercise.sentences.first.sourceRowId, 101);
+          expect(screen.exercise, isNotNull);
+          expect(screen.exercise!.sentences.first.sourceRowId, 101);
           expect(screen.launchLease?.isCurrent, isTrue);
           router.pop();
           await tester.pumpAndSettle();
