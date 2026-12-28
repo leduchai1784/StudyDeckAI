@@ -10,6 +10,11 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_card.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_cloze_view.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_listening_view.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_quiz_view.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_settings_bottom_sheet.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_typing_view.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 
 void main() {
@@ -256,4 +261,228 @@ void main() {
       semantics.dispose();
     }
   });
+
+  // Exercise real drag offsets instead of only inspecting ScrollPhysics:
+  // an explicit BouncingScrollPhysics used to expose blank space at an edge,
+  // even after the app-level iOS scrolling behavior had been clamped.
+  Future<void> expectBoundedContent(
+    WidgetTester tester, {
+    bool requireOverflow = false,
+  }) async {
+    final scroll = find.byType(SingleChildScrollView).first;
+    final position = tester
+        .state<ScrollableState>(find.descendant(
+          of: scroll,
+          matching: find.byType(Scrollable),
+        ).first)
+        .position;
+    final min = position.minScrollExtent;
+    final max = position.maxScrollExtent;
+    if (requireOverflow) expect(max, greaterThan(min));
+    position.jumpTo(min);
+    await tester.pump();
+    var gesture = await tester.startGesture(tester.getCenter(scroll));
+    await gesture.moveBy(const Offset(0, 80));
+    await gesture.moveBy(const Offset(0, 80));
+    await tester.pump();
+    final draggedTop = position.pixels;
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(draggedTop, closeTo(min, 0.01),
+        reason: 'content must stay inside its top edge during the drag');
+    if (max > min) {
+      position.jumpTo(min);
+      await tester.pump();
+      gesture = await tester.startGesture(tester.getCenter(scroll));
+      await gesture.moveBy(const Offset(0, -60));
+      await gesture.moveBy(const Offset(0, -60));
+      await tester.pump();
+      final moved = position.pixels;
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(moved, greaterThan(min),
+          reason: 'long content must still be scrollable');
+      position.jumpTo(max);
+      await tester.pump();
+      gesture = await tester.startGesture(tester.getCenter(scroll));
+      await gesture.moveBy(const Offset(0, -80));
+      await gesture.moveBy(const Offset(0, -80));
+      await tester.pump();
+      final draggedBottom = position.pixels;
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(draggedBottom, closeTo(max, 0.01),
+          reason: 'content must stay inside its bottom edge during the drag');
+    }
+    expect(tester.widget<SingleChildScrollView>(scroll).physics,
+        isA<ClampingScrollPhysics>());
+    position.jumpTo(min);
+    await tester.pump();
+  }
+
+  final longFixtureWord = EduWord(
+    id: 81,
+    title: 'spring',
+    viword: 'Mùa xuân',
+    description: List.filled(24, 'Synthetic test explanation.').join(' '),
+    videscription: List.filled(24, 'Giải nghĩa dùng cho kiểm thử.').join(' '),
+    transcription: '/sprɪŋ/',
+    example: 'Flowers bloom in spring. ' +
+        List.filled(12, 'Synthetic test example.').join(' '),
+    exampleVi: 'Ví dụ dùng cho kiểm thử.',
+    level: 'A1',
+    partOfSpeech: 'n.',
+  );
+  final distractors = [
+    for (final (id, title, meaning) in [
+      (82, 'summer', 'Mùa hè'),
+      (83, 'autumn', 'Mùa thu'),
+      (84, 'winter', 'Mùa đông'),
+    ])
+      EduWord(
+        id: id,
+        title: title,
+        viword: meaning,
+        description: '',
+        videscription: '',
+        transcription: '',
+        example: '',
+        level: 'A1',
+      ),
+  ];
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      Future<void> show(WidgetTester tester, Widget body) async {
+        await tester.pumpWidget(MaterialApp(
+          theme: (brightness == Brightness.light
+                  ? AppTheme.lightTheme
+                  : AppTheme.darkTheme)
+              .copyWith(platform: TargetPlatform.iOS),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(body: body),
+        ));
+        await tester.pump();
+      }
+
+      for (final kind in ['typing', 'listening', 'cloze', 'quiz']) {
+        testWidgets('Bounded $kind content both faces $width $brightness',
+            (tester) async {
+          viewport(tester, Size(width, width == 320 ? 640 : 844));
+          final answers = <bool>[];
+          final view = switch (kind) {
+            'typing' => FlashcardTypingView(
+                word: longFixtureWord,
+                cefrLayout: true,
+                onAnswer: answers.add,
+                onSpeak: () {},
+              ),
+            'listening' => FlashcardListeningView(
+                word: longFixtureWord,
+                cefrLayout: true,
+                onAnswer: answers.add,
+                onPlayAudio: (_) async => 'Fixture playback',
+              ),
+            'cloze' => FlashcardClozeView(
+                word: longFixtureWord,
+                cefrLayout: true,
+                onAnswer: answers.add,
+                onSpeak: () {},
+              ),
+            _ => FlashcardQuizView(
+                currentWord: longFixtureWord,
+                allWords: [longFixtureWord, ...distractors],
+                onAnswer: answers.add,
+                onSpeak: () {},
+              ),
+          };
+          await show(tester, view);
+          await expectBoundedContent(tester);
+          if (kind == 'quiz') {
+            final option = find.text(longFixtureWord.viword);
+            await tester.ensureVisible(option);
+            await tester.pump();
+            await tester.tap(option);
+          } else {
+            await tester.enterText(find.byType(TextField), longFixtureWord.title);
+            await tester.pump();
+            await tester.tap(find.text('Kiểm tra'));
+          }
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(answers, isEmpty);
+          await expectBoundedContent(tester, requireOverflow: true);
+          final next = find.text('Tiếp tục');
+          expect(next.hitTestable(), findsOneWidget);
+          await tester.tap(next);
+          await tester.pump();
+          expect(answers, [true]);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      }
+
+      testWidgets('Bounded study card both frames $width $brightness',
+          (tester) async {
+        viewport(tester, Size(width, 640));
+        for (final height in [108.0, 380.0]) {
+          var flipped = false;
+          await show(tester, Center(
+            child: SizedBox(
+              width: width - 36,
+              height: height,
+              child: StatefulBuilder(
+                builder: (context, setState) => FlashcardStudyCard(
+                  word: longFixtureWord,
+                  isStarred: false,
+                  isFlipped: flipped,
+                  flipAnimation: AlwaysStoppedAnimation(flipped ? 1 : 0),
+                  onFlip: () => setState(() => flipped = !flipped),
+                  onSpeak: () {},
+                  onToggleStar: () {},
+                ),
+              ),
+            ),
+          ));
+          await expectBoundedContent(tester);
+          final front = find.text(longFixtureWord.title);
+          await tester.ensureVisible(front);
+          await tester.pump();
+          await tester.tap(front);
+          await tester.pump();
+          expect(flipped, isTrue);
+          await expectBoundedContent(tester, requireOverflow: true);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      });
+
+      testWidgets('Bounded settings scroll $width $brightness', (tester) async {
+        viewport(tester, Size(width, 400));
+        var toggles = 0;
+        await show(tester, FlashcardSettingsBottomSheet(
+          onShuffle: () {},
+          isFrontVietnamese: false,
+          onChangeFrontLanguage: (_) {},
+          showIpa: true,
+          onToggleShowIpa: (_) => toggles++,
+          showExample: true,
+          onToggleShowExample: (_) {},
+        ));
+        await expectBoundedContent(tester, requireOverflow: true);
+        final ipa = find.byType(Switch).first;
+        await tester.ensureVisible(ipa);
+        await tester.pump();
+        await tester.tap(ipa);
+        await tester.pump();
+        expect(toggles, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }
