@@ -103,6 +103,8 @@ try {
       select public.accept_learner_consent('${id}',1,1,'over16_or_guardian_consent'); commit;`);
   }
   await run('phase3_rls_integrity_regressions', read('supabase/tests/phase3.sql'));
+  await run('shared_rag_proposal_empty_registry', read('docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'));
+  await run('shared_rag_exact_caller_rls_fixture', read('supabase/tests/shared_rag_catalog_proposal.sql'));
   const versions = { pglite: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite/package.json')).version,
     pgvector: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite-pgvector/package.json')).version,
     postgres: (await db.query("select current_setting('server_version') as version")).rows[0].version,

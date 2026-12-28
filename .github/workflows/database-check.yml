@@ -6,6 +6,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
+      - 'docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
       - 'tool/test_database.mjs'
@@ -18,6 +19,7 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
+      - 'docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
       - 'tool/test_database.mjs'
