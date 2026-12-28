@@ -186,15 +186,15 @@ void main() {
       () async {
     final f = _FavoriteCatalogFixture();
     addTearDown(f.client.dispose);
-    final sampleId = ReadingSampleWords.words.first.id;
-    final ids = {1, 3, 4, 5, 6, 7, 8, sampleId};
+    final sampleIds = ReadingSampleWords.words.map((word) => word.id);
+    final ids = {1, 3, 4, 5, 6, 7, 8, ...sampleIds};
     await _seedPrivate([
       _word(4, 'Colliding Open'),
       _word(5, 'Colliding expansion'),
       _word(7, 'Private seven'),
       _word(8, 'Private duplicate A'),
       _word(8, 'Private duplicate B'),
-      _word(sampleId, 'Colliding sample'),
+      for (final id in sampleIds) _word(id, 'Colliding sample $id'),
     ]);
     for (final id in ids) {
       await progress.toggleFavoriteWordId(id);
