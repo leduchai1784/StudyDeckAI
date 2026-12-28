@@ -279,4 +279,88 @@ void main() {
     expect(latest.stopped,greaterThan(0));
     expect(tester.takeException(),isNull);
   });
+  for (final width in [320.0,390.0]) {
+    for (final dark in [false,true]) {
+      testWidgets('original Listening confirmation retires duplicate and older dialog actions $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio=1;
+        tester.view.physicalSize=Size(width,844);
+        addTearDown(tester.view.reset);
+        UserScope.instance.selectForTesting('listening-confirmation-owner');
+        final sourceId=dark ? ListeningOriginalPractice.secondId : ListeningOriginalPractice.id;
+        final players=<_AssetAudio>[];
+        await tester.pumpWidget(MaterialApp(
+          theme:dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder:(context,child)=>MediaQuery(
+            data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
+            child:child!,
+          ),
+          home:ListeningHubScreen(
+            originalAudioFactory:(){
+              final audio=_AssetAudio();
+              players.add(audio);
+              return audio;
+            },
+            originalSpeechFactory:()=>throw StateError('Unexpected device speech'),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        await _tap(tester,find.byKey(ValueKey(dark
+            ? 'listening-studydeck-original-02' : 'listening-studydeck-original')));
+        for (var part=0;part<4;part++) {
+          if (part>0) {
+            await _tap(tester,find.byKey(ValueKey('reference-part-$part')),up:true);
+          }
+          await _tap(tester,find.byTooltip('Nghe bản đọc có sẵn'),up:true);
+          players.last.ends.add(null);
+          await tester.pumpAndSettle();
+          if (part==0) {
+            final field=find.byKey(const ValueKey('reference-answer-0:0'));
+            await _seek(tester,field);
+            final source=ListeningOriginalPractice.requireSource(sourceId);
+            await tester.enterText(field,source.sections.first.questions.first.correctAnswer);
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+          }
+        }
+        final submit=find.byKey(const ValueKey('original-listening-submit'));
+        await _tap(tester,submit);
+        expect(find.text('Còn 39 câu bỏ trống.'),findsOneWidget);
+        final oldCancel=tester.widget<TextButton>(
+            find.widgetWithText(TextButton,'Làm tiếp')).onPressed!;
+        final oldConfirm=tester.widget<TextButton>(
+            find.widgetWithText(TextButton,'Nộp bài')).onPressed!;
+        oldCancel();
+        oldCancel(); // second pointer callback captured before dialog redraw
+        await tester.pumpAndSettle();
+        expect(submit,findsOneWidget,reason:'Duplicate cancel must not close exercise');
+        expect(await ListeningOriginalReceipt.loadFirst(
+          UserScope.instance,sourceId:sourceId),isNull);
+        await _seek(tester,find.text('Đã nghe trọn vẹn 4/4 Part'),up:true);
+        expect(find.text('Đã làm: 1/40'),findsOneWidget);
+
+        await _tap(tester,submit);
+        expect(find.text('Còn 39 câu bỏ trống.'),findsOneWidget);
+        oldConfirm(); // a callback from the already dismissed first dialog
+        await tester.pumpAndSettle();
+        expect(find.text('Còn 39 câu bỏ trống.'),findsOneWidget,
+            reason:'Old confirm must not dismiss or submit a newer dialog');
+        expect(await ListeningOriginalReceipt.loadFirst(
+          UserScope.instance,sourceId:sourceId),isNull);
+
+        final currentConfirm=tester.widget<TextButton>(
+            find.widgetWithText(TextButton,'Nộp bài')).onPressed!;
+        currentConfirm();
+        currentConfirm();
+        await tester.pumpAndSettle();
+        expect(find.text('1/40'),findsOneWidget);
+        final receipt=(await ListeningOriginalReceipt.loadFirst(
+          UserScope.instance,sourceId:sourceId))!;
+        expect([receipt.sourceId,receipt.correct,receipt.wrong,receipt.blank],
+            [sourceId,1,0,39]);
+        expect(tester.takeException(),isNull);
+      });
+    }
+  }
+
 }
