@@ -754,7 +754,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   Future<void> _startGrammarResume(
       GrammarStudyCheckpoint checkpoint, int minutes) async {
     if (_opening || !_lease.isCurrent ||
-        !identical(_grammarSession?.checkpoint, checkpoint)) return;
+        !identical(_grammarSession?.checkpoint, checkpoint)) {
+      return;
+    }
     final version = _planVersion;
     setState(() => _opening = true);
     GrammarStudyCheckpoint? fresh;
@@ -767,7 +769,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
       if (!_injectedGrammarPlan && fresh != null &&
           (await RoadmapProgressService().getAllCompletedLessonIds())
-              .contains(checkpoint.lessonId)) fresh = null;
+              .contains(checkpoint.lessonId)) {
+        fresh = null;
+      }
     } catch (_) {
       // A failed capability read is not an available practice or completion.
       fresh = null;
@@ -775,7 +779,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     try {
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
           ModalRoute.of(context)?.isCurrent != true ||
-          !identical(_grammarSession?.checkpoint, checkpoint)) return;
+          !identical(_grammarSession?.checkpoint, checkpoint)) {
+        return;
+      }
       if (fresh == null) {
         setState(_clearStudyPlan);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

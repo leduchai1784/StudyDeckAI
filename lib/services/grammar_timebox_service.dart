@@ -212,7 +212,9 @@ class GrammarTimeboxService {
   Future<GrammarStudyCheckpoint?> revalidateResume(
       GrammarStudyCheckpoint checkpoint) async {
     if (!CloudLearningCatalog.enabled ||
-        _storage.lease.owner == null || !_storage.lease.isCurrent) return null;
+        _storage.lease.owner == null || !_storage.lease.isCurrent) {
+      return null;
+    }
     _storage.lease.validate();
     final repo = GrammarStudyCheckpointRepository(storage: _storage);
     if (!_samePointer(await repo.load(), checkpoint)) return null;
@@ -245,7 +247,9 @@ class GrammarTimeboxService {
     }
     _storage.lease.validate();
     if (!_samePointer(await repo.load(), checkpoint) ||
-        await _readResumeDraft(checkpoint, target) != draft) return null;
+        await _readResumeDraft(checkpoint, target) != draft) {
+      return null;
+    }
     _storage.lease.validate();
     return GrammarStudyCheckpoint(
       lessonId: target.lessonId,
