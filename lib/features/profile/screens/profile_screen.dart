@@ -18,6 +18,7 @@ import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
 import '../widgets/skill_evidence_panel.dart';
+import '../widgets/learning_goal_sheet.dart';
 import '../widgets/study_calendar.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -36,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _visitedOtherTab = false;
   ProfileSnapshot? _data;
   bool _historyRouteOpen = false;
+  bool _goalSheetOpen = false, _goalRefreshPending = false;
   bool _loading = true, _error = false, _saving = false;
   int _version = 0, _completedDeckVersion = 0, _quizHistoryVersion = 0;
   bool _checkingCompletedDecks = false, _quizHistoryRefreshPending = false;
@@ -106,7 +108,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _onStudyTimeChanged() {
     if (mounted && _lease.isCurrent &&
         _router?.routerDelegate.currentConfiguration.uri.path == '/profile') {
-      _load();
+      if (_goalSheetOpen) {
+        _goalRefreshPending = true;
+      } else {
+        _load();
+      }
+    }
+  }
+
+  Future<void> _openLearningGoal() async {
+    if (_goalSheetOpen || !mounted || !_lease.isCurrent ||
+        _lease.owner == null) {
+      return;
+    }
+    _goalSheetOpen = true;
+    LearningGoalResult? result;
+    try {
+      result = await showLearningGoalSheet(context);
+    } finally {
+      final refresh = result != null || _goalRefreshPending;
+      _goalSheetOpen = false;
+      _goalRefreshPending = false;
+      // The shared sheet has already committed local preferences/band.
+      // Refresh once (including deferred notifier), never write again.
+      if (mounted && _lease.isCurrent && refresh) await _load();
     }
   }
 
@@ -197,7 +222,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // foundation rebuilds; competing callbacks cannot stack another route.
     _historyRouteOpen = true;
     try {
-      await context.push(path, extra: path.startsWith('/profile/history')
+      await context.push(path, extra: path.startsWith('/profile/history') ||
+              path == '/profile/activity-history'
           ? {'launchLease': _lease}
           : null);
       return mounted && _lease.isCurrent;
@@ -381,6 +407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 },
                                 onQuizHistoryReturned: _refreshQuizHistory,
                                 onTargetChanged: _setBand,
+                                onEditLearningGoal: _openLearningGoal,
                                 onEdit: () async {
                                   await context.push('/edit-profile');
                                   if (mounted) _load();
@@ -454,6 +481,7 @@ class ProfileFoundation extends StatelessWidget {
       required this.data,
       this.lease,
       this.onTargetChanged,
+      this.onEditLearningGoal,
       this.onEdit,
       this.onActivityReturned,
       this.pushQuizHistory,
@@ -465,7 +493,7 @@ class ProfileFoundation extends StatelessWidget {
   final ProfileSnapshot data;
   final UserLease? lease;
   final ValueChanged<double?>? onTargetChanged;
-  final VoidCallback? onEdit, onStudyHistory;
+  final VoidCallback? onEdit, onEditLearningGoal, onStudyHistory;
   final Future<bool> Function(String path)? pushQuizHistory;
   final Future<void> Function()? onActivityReturned, onQuizHistoryReturned;
   final VoidCallback? onCompletedDeckRetry;
@@ -474,6 +502,12 @@ class ProfileFoundation extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final image = AvatarHelper.imageProvider(data.user.avatar);
+    final VoidCallback? editGoal = saving
+        ? null
+        : onEditLearningGoal ??
+            (onTargetChanged == null
+                ? null
+                : () => _showTargetPicker(context));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(
         margin: EdgeInsets.zero,
@@ -516,9 +550,7 @@ class ProfileFoundation extends StatelessWidget {
         color: AppColors.of(context).surface,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: saving || onTargetChanged == null
-              ? null
-              : () => _showTargetPicker(context),
+          onTap: editGoal,
           child: Padding(
           padding: const EdgeInsets.all(AppSpace.s16),
           child: Column(
@@ -554,9 +586,7 @@ class ProfileFoundation extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Chỉnh sửa mục tiêu',
-                  onPressed: saving || onTargetChanged == null
-                      ? null
-                      : () => _showTargetPicker(context),
+                  onPressed: editGoal,
                   color: AppColors.of(context).primary,
                   icon: const Icon(Icons.edit_outlined,
                       size: AppDimensions.iconSmall),
@@ -604,7 +634,8 @@ class ProfileFoundation extends StatelessWidget {
           }),
           _libraryDivider(),
           _libraryItem(context, Icons.history_rounded, 'Lịch sử bài làm',
-              onTap: () => _openQuizHistory(context, '/profile/history')),
+              onTap: () =>
+                  _openQuizHistory(context, '/profile/activity-history')),
         ]),
       ),
       const SizedBox(height: AppSpace.s12),
@@ -616,17 +647,6 @@ class ProfileFoundation extends StatelessWidget {
               onTap: () async {
             if (lease?.isCurrent == false) return;
             await context.push('/personal-decks');
-            if (context.mounted && lease?.isCurrent != false) {
-              await onActivityReturned?.call();
-            }
-          }),
-          // Keep legacy saved words accessible until the deck hub exposes
-          // the same owner-scoped route. No migration or deletion here.
-          _libraryDivider(),
-          _libraryItem(context, Icons.favorite_border_rounded,
-              'Từ vựng yêu thích', onTap: () async {
-            if (lease?.isCurrent == false) return;
-            await context.push('/profile/favorites');
             if (context.mounted && lease?.isCurrent != false) {
               await onActivityReturned?.call();
             }
@@ -658,6 +678,10 @@ class ProfileFoundation extends StatelessWidget {
             _libraryDivider(),
             _libraryItem(context, Icons.event_note_outlined, 'Lịch sử ngày học',
                 onTap: lease?.isCurrent == false ? null : onStudyHistory),
+            _libraryDivider(),
+            _libraryItem(context, Icons.history_rounded,
+                'Xem tất cả kết quả Quiz',
+                onTap: () => _openQuizHistory(context, '/profile/history')),
             const SizedBox(height: AppSpace.s8),
             _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
                 Icons.task_alt_rounded,

@@ -1,3 +1,5 @@
+import '../support/open_profile_more.dart';
+import 'package:studydeck_ai/features/flashcard/screens/personal_decks_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -168,6 +170,9 @@ void main() {
                           completedDecks: 0,
                           history: const []))))),
       GoRoute(
+          path: '/personal-decks',
+          builder: (_, __) => const PersonalDecksScreen()),
+      GoRoute(
           path: '/profile/favorites',
           builder: (_, __) => const FavoriteWordsScreen()),
       GoRoute(
@@ -184,8 +189,13 @@ void main() {
         child: MaterialApp.router(
             theme: AppTheme.lightTheme, routerConfig: router)));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Từ vựng yêu thích'));
-    await tester.tap(find.text('Từ vựng yêu thích'));
+    await tester.ensureVisible(find.text('Bộ thẻ cá nhân'));
+    await tester.tap(find.text('Bộ thẻ cá nhân'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/personal-decks');
+    final legacy = find.byKey(const ValueKey('personal-decks-legacy-saved'));
+    await tester.ensureVisible(legacy);
+    await tester.tap(legacy);
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/profile/favorites');
     expect(find.byType(FavoriteWordsScreen), findsOneWidget);
@@ -194,8 +204,9 @@ void main() {
     expect(find.text('Mở thư viện từ vựng'), findsOneWidget);
     router.go('/');
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Lịch sử bài làm'));
-    await tester.tap(find.text('Lịch sử bài làm'));
+    await openProfileMore(tester);
+    await tester.ensureVisible(find.text('Xem tất cả kết quả Quiz'));
+    await tester.tap(find.text('Xem tất cả kết quả Quiz'));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
     router.go('/settings');

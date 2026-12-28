@@ -16,6 +16,7 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/models/user_custom_deck.dart';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
+import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
@@ -107,7 +108,7 @@ void main() {
       await tap(find.byIcon(Icons.person_outline));
       await openProfileMore(tester);
       expect(find.text(warning), findsOneWidget);
-      await tap(find.text('Lịch sử bài làm'));
+      await tap(find.text('Xem tất cả kết quả Quiz'));
       expect(find.text('Thử lại'), findsOneWidget);
       // Simulate a transient read failure resolving before the next attempt.
       final storage = UserScopedStorage();
@@ -135,7 +136,7 @@ void main() {
       expect(find.text(warning), findsNothing);
       expect(find.text('8/10'), findsOneWidget);
 
-      await tap(find.text('Lịch sử bài làm'));
+      await tap(find.text('Xem tất cả kết quả Quiz'));
       expect(find.text('Quiz $deck'), findsOneWidget);
       await tester.runAsync(() => signIn('new-$width'));
       await tester.pumpAndSettle();
@@ -149,7 +150,7 @@ void main() {
       await tap(find.byIcon(Icons.person_outline));
       await openProfileMore(tester);
       expect(find.text('Chưa có kết quả luyện Quiz.'), findsOneWidget);
-      await tap(find.text('Lịch sử bài làm'));
+      await tap(find.text('Xem tất cả kết quả Quiz'));
       expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
       expect(find.text('Quiz $deck'), findsNothing);
       await tap(find.byTooltip('Quay lại'));
@@ -268,25 +269,41 @@ void main() {
     expect(find.text('Band 6.5'), findsNothing);
 
     await tap(edit);
-    await tap(find.text('Band 5.5'));
+    await tap(find.widgetWithText(ChoiceChip, '15 phút'));
+    await tap(find.widgetWithText(FilterChip, 'Ngữ pháp'));
+    await tap(find.widgetWithText(FilterChip, 'Đọc'));
+    await tap(find.widgetWithText(ChoiceChip, 'Band 5.5'));
+    // Selection is only a draft until explicit save.
+    expect(await service.getSavedTargetBand(), isNull);
+    await tap(find.text('Lưu mục tiêu'));
     expect(await service.getSavedTargetBand(), 5.5);
     expect(find.text('Band 5.5'), findsOneWidget);
+    expect(find.text('15 phút/ngày'), findsOneWidget);
+    final saved = await RoadmapPreferencesService().load();
+    expect(saved.minutes, 15);
+    expect(saved.savedSkills, {'grammar', 'reading'});
 
     await tap(edit);
-    // Dismissing the sheet is not an explicit clear command.
-    await tester.tapAt(const Offset(10, 10));
+    await tap(find.widgetWithText(ChoiceChip, '30 phút'));
+    await tap(find.widgetWithText(ChoiceChip, 'Band 6.0'));
+    // Dismissing an edited draft is not a save or a clear command.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Bỏ mục tiêu IELTS'), findsNothing);
     expect(await service.getSavedTargetBand(), 5.5);
+    expect((await RoadmapPreferencesService().load()).minutes, 15);
 
     await tap(edit);
     await tap(find.text('Bỏ mục tiêu IELTS'));
+    await tap(find.text('Lưu mục tiêu'));
     expect(await service.getSavedTargetBand(), isNull);
     expect(await service.getTargetBand(), 6.5);
     expect(find.text('Chưa đặt mục tiêu'), findsOneWidget);
+    expect(find.text('15 phút/ngày'), findsOneWidget);
 
     await tap(edit);
-    await tap(find.text('Band 7.0'));
+    await tap(find.widgetWithText(ChoiceChip, 'Band 7.0'));
+    await tap(find.text('Lưu mục tiêu'));
     expect(await service.getSavedTargetBand(), 7.0);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() => signIn('target-owner-b'));
@@ -378,15 +395,22 @@ void main() {
 
       await tester.runAsync(() => signIn('profile-scope-b-$width'));
       await tester.pumpAndSettle();
-      expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+      if (width == 320) {
+        // Shared goal sheet closes itself on stale lease.
+        expect(find.byType(BottomSheet), findsNothing);
+      } else {
+        expect(find.text('Phiên đăng nhập đã thay đổi.'), findsOneWidget);
+      }
       expect(privateSheetData, findsNothing);
       expect(find.byType(ProfileFoundation, skipOffstage: false), findsNothing);
       expect(find.text(oldEmail, skipOffstage: false), findsNothing);
       expect(find.text(oldDate, skipOffstage: false), findsNothing);
       expect(find.text('Quiz $privateDeck', skipOffstage: false), findsNothing);
 
-      await tester.tap(find.text('Đóng'));
-      await tester.pumpAndSettle();
+      if (width == 390) {
+        await tester.tap(find.text('Đóng'));
+        await tester.pumpAndSettle();
+      }
       expect(router.state.uri.path, '/profile');
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
@@ -457,7 +481,7 @@ void main() {
 
       void verifyOtherStats() {
         expect(find.byType(ProfileFoundation), findsOneWidget);
-        expect(find.text('Từ vựng yêu thích'), findsOneWidget);
+        expect(find.text('Bộ thẻ cá nhân'), findsOneWidget);
         expect(find.text('Tuần này'), findsOneWidget);
         expect(find.text('Band 7.0'), findsOneWidget);
         expect(find.text('Quiz $scoreDeck'), findsOneWidget);

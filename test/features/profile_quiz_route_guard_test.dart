@@ -109,7 +109,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         await openProfileMore(tester);
-        final list = find.widgetWithText(ListTile, 'Lịch sử bài làm');
+        final list = find.widgetWithText(ListTile, 'Xem tất cả kết quả Quiz');
         final row = find.text('Quiz FIRST');
         final rowTile = find.widgetWithText(ListTile, 'Quiz FIRST');
         final openList = tester.widget<ListTile>(list).onTap!;

@@ -117,7 +117,7 @@ void main() {
         expect(find.text('8/10 câu đúng'), findsOneWidget);
       } else {
         await openProfileMore(tester);
-        await tap(find.text('Lịch sử bài làm'));
+        await tap(find.text('Xem tất cả kết quả Quiz'));
         expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
       }
 
