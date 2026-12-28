@@ -410,7 +410,13 @@ void main() {
     expect(injected.fail, isFalse);
     final before = (await f.scores(tester)).single.toJson();
     expect(await f.companions(tester), isEmpty);
+    await tester.pumpAndSettle();
     final retry = find.text('Thử lưu tiến độ giọng đọc');
+    // At 320dp + 150% text the result ListView lazily lays out the
+    // lower score-status section. Require the real reachable retry.
+    await tester.scrollUntilVisible(retry.hitTestable(), 120,
+        scrollable: find.descendant(of: find.byType(ListView),
+            matching: find.byType(Scrollable)).first);
     expect(retry, findsOneWidget);
     await f.tap(tester, retry);
     expect(await f.companions(tester), hasLength(1));
