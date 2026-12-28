@@ -54,9 +54,9 @@ void main() {
     UserScope.instance.selectForTesting(null);
   });
 
-  test('all original exact texts and immutable bundled MP3 bytes match manifest', () async {
-    final manifest = jsonDecode(await rootBundle.loadString(
-      'assets/audio/dictation_sd_v1_manifest.json')) as Map<String, dynamic>;
+  test('all original exact texts and archived MP3 bytes match manifest', () async {
+    final manifest = jsonDecode(await File(
+      'assets/audio/dictation_sd_v1_manifest.json').readAsString()) as Map<String, dynamic>;
     expect(manifest['schema'], 1);
     final clips = (manifest['clips'] as List).cast<Map<String, dynamic>>();
     expect(clips, hasLength(15));
@@ -72,9 +72,8 @@ void main() {
         expect(ids.add(row['sentence_id'] as String), isTrue);
         expect(texts.add(sentence.targetText), isTrue);
         expect(row['text_sha256'], sha256.convert(utf8.encode(sentence.targetText)).toString());
-        final loaded = await rootBundle.load('assets/$asset');
-        expect(loaded.lengthInBytes, row['bytes']);
-        final bytes = loaded.buffer.asUint8List(loaded.offsetInBytes, loaded.lengthInBytes);
+        final bytes = await File('assets/$asset').readAsBytes();
+        expect(bytes.length, row['bytes']);
         final hash = sha256.convert(bytes).toString();
         expect(row['audio_sha256'], hash);
         expect(hashes.add(hash), isTrue);
