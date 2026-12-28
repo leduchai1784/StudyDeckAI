@@ -56,6 +56,7 @@ void main() {
   Completer<void>? reviewGate;
   var openReviewLesson = 'ielts_open-0';
   final openPageOffsets = <int>[];
+  var topicDetailReads = 0;
   var reviewOffline = false;
   var testCase = 0;
   var owner = 'navigation-owner';
@@ -266,6 +267,7 @@ void main() {
               openPageOffsets.add(offset);
             }
             if (isGet && params['id'] != null) {
+              topicDetailReads++;
               offset = int.parse((params['id'] as String).split('-').last);
               limit = 1;
             }
@@ -317,6 +319,7 @@ void main() {
     reviewGate = null;
     openReviewLesson = 'ielts_open-0';
     openPageOffsets.clear();
+    topicDetailReads = 0;
     SharedPreferences.setMockInitialValues({});
     // Resolve the shared preferences future in the real zone, before widgets
     // and the SDK can access it from different test clocks.
@@ -1513,11 +1516,43 @@ void main() {
     final queue = await smartReviewQueue(service, UserScope.instance.capture());
     expect(queue.single.id, 99112233);
     expect(queue.single.title, 'private');
-    expect(calls.where((path) => path.endsWith('/lessons')), hasLength(3));
+    // Three original bulk indexes plus the expanded topic page/index. The
+    // fixture's empty expanded CEFR namespace has no lesson rows to request.
+    expect(calls.where((path) => path.endsWith('/lessons')), hasLength(5));
+    expect(topicDetailReads, 0);
     offline = true;
     await expectLater(smartReviewQueue(service, UserScope.instance.capture()),
         throwsA(isA<PostgrestException>()));
     expect(calls.where((path) => path.endsWith('/vocabulary')), isEmpty);
+  });
+
+  test('SM2 expanded approval cannot complete under a switched owner', () async {
+    final service = FlashcardProgressService();
+    await service.recordDeckCardStudied('EXPANDED_TOPIC_TEST', 2, 0, false);
+    await service.updateCardAnswerGlobal(881000, false,
+        targetDeckId: 'EXPANDED_TOPIC_TEST');
+    final before = (await service.getCardStats('EXPANDED_TOPIC_TEST'))[881000]!.toJson();
+    bindExpanded = true;
+    expansionReviews.addAll({
+      'expanded_topic-0-881000': 'approved',
+      'expanded_topic-0-881001': 'approved',
+    });
+    final lease = UserScope.instance.capture();
+    reviewGate = Completer<void>();
+    final request = smartReviewQueue(service, lease);
+    final check = expectLater(request, throwsA(isA<UserScopeException>()));
+    try {
+      for (var i = 0; i < 200 && !calls.contains('/rest/v1/vocabulary'); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(calls, contains('/rest/v1/vocabulary'));
+      expect((await service.getCardStats('EXPANDED_TOPIC_TEST'))[881000]!.toJson(), before);
+      await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+      expect(lease.isCurrent, isFalse);
+    } finally {
+      reviewGate!.complete();
+    }
+    await check;
   });
 
   test('SM2 loses its lease during an approval read', () async {

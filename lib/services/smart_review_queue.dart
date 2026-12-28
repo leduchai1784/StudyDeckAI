@@ -7,6 +7,30 @@ import 'cloud_learning_catalog.dart';
 import 'eduwords_service.dart';
 import 'flashcard_progress_service.dart';
 
+typedef _DueTopicIndex = ({
+  VocabularyCollection collection,
+  int offset,
+  String externalId,
+  Set<int> sourceIds,
+});
+
+Future<List<Map<String, dynamic>>> _dueIndex(
+    CloudLearningCatalog catalog, VocabularyCollection collection,
+    UserLease lease) async {
+  // Preview releases use separate explicit index APIs, including the legitimate
+  // empty release case. Page metadata never unlocks preview lesson content.
+  if (collection == VocabularyCollection.expandedTopic ||
+      collection == VocabularyCollection.expandedCefr) {
+    final page = await catalog.vocabularyPage(collection);
+    lease.validate(writing: true);
+    if (page.totalTopics == 0) return const [];
+    return collection == VocabularyCollection.expandedTopic
+        ? catalog.expandedTopicPreview()
+        : catalog.expandedCefrPreview();
+  }
+  return catalog.load(collection.namespace);
+}
+
 /// Resolve the existing SM2 order without rewriting saved IDs or answers.
 /// A fresh catalog keeps approval decisions local to this opening of the queue.
 Future<List<EduWord>> smartReviewQueue(
@@ -26,62 +50,108 @@ Future<List<EduWord>> smartReviewQueue(
   final ids = due.orderedIds.toSet();
   if (ids.isEmpty) return [];
   final eligible = <int, EduWord>{};
-  // Saved IDs lack a namespace. Any second match invalidates the first,
-  // including private and sample cards and topics that cannot be played.
+  final candidates = <int, _DueTopicIndex>{};
+  // Saved IDs do not carry a source namespace. Any second match invalidates
+  // both, even if one source is archived, private, or not playable.
   final seen = <int>{};
-  for (final word in [
-    ...await progress.getCustomWords(),
-    ...ReadingSampleWords.words
-  ]) {
-    if (!ids.contains(word.id)) continue;
-    if (seen.add(word.id)) {
-      eligible[word.id] = word;
-    } else {
-      eligible.remove(word.id);
-    }
+  bool unique(int id) {
+    if (!ids.contains(id)) return false;
+    if (seen.add(id)) return true;
+    eligible.remove(id);
+    candidates.remove(id);
+    return false;
   }
+
+  final personal = await progress.getCustomWords();
+  lease.validate(writing: true);
+  for (final word in personal) {
+    if (unique(word.id)) eligible[word.id] = word;
+  }
+  for (final word in ReadingSampleWords.words) {
+    // Retired bundled vocabulary is collision evidence only. No new study
+    // session may open it, but historic due IDs remain untouched.
+    unique(word.id);
+  }
+
   final catalog = CloudLearningCatalog();
-  for (final collection in [
-    VocabularyCollection.cefr,
-    VocabularyCollection.ieltsLegacy,
-    VocabularyCollection.ieltsOpen,
-  ]) {
+  // Scan every namespace before resolving any topic detail. An unapproved
+  // sibling in a later collection can still make an old due ID ambiguous.
+  for (final collection in VocabularyCollection.values) {
     lease.validate(writing: true);
-    // The bulk payload is only an index. Never render its text or grant
-    // access from its source review_status or release readiness.
-    final index = await catalog.load(collection.namespace);
+    // The bulk payload is only an ID index. Never render its text or grant
+    // access from a raw review status or release readiness.
+    final index = await _dueIndex(catalog, collection, lease);
+    lease.validate(writing: true);
     for (final (offset, raw) in index.indexed) {
+      final sourceIds = <int>{};
       final matches = <int>{};
       for (final row in raw['words'] as List) {
         final id = row['id'] as int;
-        if (!ids.contains(id)) continue;
-        if (!seen.add(id)) {
-          eligible.remove(id);
+        sourceIds.add(id);
+        if (unique(id)) {
+          matches.add(id);
+        } else {
           matches.remove(id);
-          continue;
         }
-        matches.add(id);
       }
       if (matches.isEmpty) continue;
-      lease.validate(writing: true);
-      final page = await catalog.vocabularyPage(collection, offset: offset);
-      final summary = page.items.first;
-      final topic = await catalog.vocabularyTopic(summary);
-      lease.validate(writing: true);
-      if (topic['id'] != raw['id']) {
-        throw const FormatException('Vocabulary topic changed');
+      final source = (
+        collection: collection,
+        offset: offset,
+        externalId: raw['id'] as String,
+        sourceIds: sourceIds,
+      );
+      for (final id in matches) {
+        candidates[id] = source;
       }
-      // Match topic entry: only preview collections require an explicit
-      // owner grant. Any pending/rejected sibling blocks the whole topic.
-      if ((summary.previewOnly && topic['catalog_owner_approved'] != true) ||
-          isVocabularyTopicPreview(topic)) {
-        continue;
+    }
+  }
+
+  final grouped = <_DueTopicIndex, Set<int>>{};
+  for (final entry in candidates.entries) {
+    grouped.putIfAbsent(entry.value, () => <int>{}).add(entry.key);
+  }
+  for (final entry in grouped.entries) {
+    lease.validate(writing: true);
+    final source = entry.key;
+    final page = await catalog.vocabularyPage(source.collection,
+        offset: source.offset);
+    lease.validate(writing: true);
+    if (page.items.isEmpty) {
+      throw const FormatException('Due topic is unavailable');
+    }
+    final summary = page.items.first;
+    final topic = await catalog.vocabularyTopic(summary);
+    lease.validate(writing: true);
+    if (summary.orderIndex != source.offset ||
+        summary.collection != source.collection ||
+        topic['id'] != source.externalId ||
+        topic['catalog_collection'] != summary.collection.name ||
+        topic['catalog_lesson_id'] != summary.lessonId ||
+        topic['catalog_course_id'] != summary.courseId) {
+      throw const FormatException('Due topic changed');
+    }
+    final words = (topic['words'] as List).cast<Map<String, dynamic>>();
+    final detailIds = <int>{};
+    for (final row in words) {
+      if (row['id'] is! int || !detailIds.add(row['id'] as int)) {
+        throw const FormatException('Due topic has invalid or duplicate IDs');
       }
-      for (final row in (topic['words'] as List).cast<Map<String, dynamic>>()) {
-        if (matches.contains(row['id'])) {
-          final word = EduWord.fromJson(row);
-          eligible[word.id] = word;
-        }
+    }
+    if (detailIds.length != source.sourceIds.length ||
+        !detailIds.containsAll(source.sourceIds)) {
+      throw const FormatException('Due topic membership changed');
+    }
+    // Match topic entry: preview collections require explicit current owner
+    // approval. A pending or rejected sibling blocks the whole topic.
+    if ((summary.previewOnly && topic['catalog_owner_approved'] != true) ||
+        isVocabularyTopicPreview(topic)) {
+      continue;
+    }
+    for (final row in words) {
+      if (entry.value.contains(row['id'])) {
+        final word = EduWord.fromJson(row);
+        eligible[word.id] = word;
       }
     }
   }
