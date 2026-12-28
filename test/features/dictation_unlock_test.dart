@@ -945,7 +945,8 @@ void main() {
           await tester.enterText(input, 'Draft');
           await tester.pumpAndSettle();
 
-          final settings = find.byTooltip('Cài đặt giọng đọc');
+          final settings = find.byWidgetPredicate((widget) =>
+              widget is IconButton && widget.tooltip == 'Cài đặt giọng đọc');
           await tester.ensureVisible(settings);
           await tester.pumpAndSettle();
           final launch = tester.widget<IconButton>(settings).onPressed!;
@@ -958,7 +959,8 @@ void main() {
             await tap(settings);
           }
           expect(find.text('Giọng đọc máy'), findsOneWidget);
-          final close = find.byTooltip('Đóng');
+          final close = find.byWidgetPredicate((widget) =>
+              widget is IconButton && widget.tooltip == 'Đóng');
           expect(close.hitTestable(), findsOneWidget);
           if (action == 'select') {
             final option =
