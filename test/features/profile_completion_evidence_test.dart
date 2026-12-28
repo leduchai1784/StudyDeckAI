@@ -22,6 +22,18 @@ import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/completion_profile_repository.dart';
 
+class _SingleReadShadowingStore extends ShadowingCompletionStore {
+  _SingleReadShadowingStore(UserLease lease) : super(expectedLease: lease);
+  int reads = 0;
+
+  @override
+  Future<List<ShadowingCompletionReceipt>> read() {
+    reads++;
+    if (reads > 1) throw StateError('Unexpected second snapshot');
+    return super.read();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const captureKey = ValueKey('profile-completion-capture');
@@ -212,6 +224,105 @@ void main() {
     expect(malformed.shadowing.completed, 1);
   });
 
+  Future<void> seedFutureWriting() async {
+    final prompt = originalWritingTask1Prompts[1];
+    final future = DateTime.now().toUtc().add(const Duration(days: 7));
+    await WritingOriginalCompletionRepository(
+            lease: UserScope.instance.capture(), clock: () => future)
+        .confirm(prompt, achievedWords: prompt.minWords);
+  }
+
+  Future<void> seedFutureShadowing() async {
+    final first = SpeakingShadowingData.allExercises.first;
+    final exercise = SpeakingShadowingData.allExercises[1];
+    expect(exercise.id, isNot(first.id));
+    final future = DateTime.now().toUtc().add(const Duration(days: 7));
+    expect(
+      await ShadowingCompletionStore(expectedLease: UserScope.instance.capture())
+          .recordExercise(
+              exercise: exercise,
+              recordedSentenceIds: {exercise.sentences.first.id},
+              confirmedAt: future),
+      1,
+    );
+  }
+
+  Future<(String?, String?)> completionBytes() {
+    final storage = UserScopedStorage();
+    return storage.run(() async {
+      final prefs = await storage.open();
+      return (
+        prefs.getString('writing.original_completion.v1'),
+        prefs.getString(ShadowingCompletionStore.storageKey),
+      );
+    });
+  }
+
+  test('Future Writing receipt cannot create progress or poison Shadowing',
+      () async {
+    await seed();
+    await seedFutureWriting();
+    final before = await completionBytes();
+    final repo =
+        CompletionProfileRepository(lease: UserScope.instance.capture());
+    final snapshot = await repo.read();
+    expect(snapshot.writing.state, RoadmapProgressState.readFailed);
+    expect(snapshot.writing.completed, isNull);
+    expect(snapshot.writing.fraction, isNull);
+    expect((await repo.readWriting()).state, RoadmapProgressState.readFailed);
+    expect(snapshot.shadowing.completed, 1);
+    expect(snapshot.shadowing.total, await currentShadowingTotal());
+    expect(snapshot.speaking.completed, 1);
+    expect(await completionBytes(), before);
+  });
+
+  test('Future Shadowing receipt cannot create progress or poison Writing',
+      () async {
+    await seed();
+    await seedFutureShadowing();
+    final before = await completionBytes();
+    final repo =
+        CompletionProfileRepository(lease: UserScope.instance.capture());
+    final snapshot = await repo.read();
+    expect(snapshot.shadowing.state, RoadmapProgressState.readFailed);
+    expect(snapshot.shadowing.completed, isNull);
+    expect(snapshot.shadowing.fraction, isNull);
+    expect((await repo.readShadowing()).state, RoadmapProgressState.readFailed);
+    expect(snapshot.writing.completed, 1);
+    expect(snapshot.writing.total, currentOriginalWritingPromptFingerprints.length);
+    expect(snapshot.speaking.completed, 1);
+    expect(await completionBytes(), before);
+  });
+
+  test('Old Shadowing source keeps historical count without a current denominator',
+      () async {
+    await seed();
+    final storage = UserScopedStorage();
+    await storage.run(() async {
+      final prefs = await storage.open();
+      final raw = jsonDecode(prefs.getString(ShadowingCompletionStore.storageKey)!)
+          as Map<String, dynamic>;
+      final receipt = (raw['receipts'] as List).single as Map<String, dynamic>;
+      receipt['sourceRelease'] =
+          'studydeck.speaking.shadowing.local.v1@${List.filled(64, '0').join()}';
+      await prefs.setString(ShadowingCompletionStore.storageKey, jsonEncode(raw));
+    });
+    final before = await completionBytes();
+    final repo =
+        CompletionProfileRepository(lease: UserScope.instance.capture());
+    final snapshot = await repo.read();
+    expect(snapshot.shadowing.state, RoadmapProgressState.countOnly);
+    expect(snapshot.shadowing.completed, 1);
+    expect(snapshot.shadowing.total, isNull);
+    expect(snapshot.writing.completed, 1);
+    final store = _SingleReadShadowingStore(UserScope.instance.capture());
+    final sameSnapshot = await store.readProfileCoverage();
+    expect(store.reads, 1);
+    expect(sameSnapshot.retainedCount, 1);
+    expect(sameSnapshot.current, isNull);
+    expect(await completionBytes(), before);
+  });
+
   test('Stale owner cannot publish completion evidence', () async {
     await seed();
     final old = CompletionProfileRepository(lease: UserScope.instance.capture());
@@ -273,6 +384,77 @@ void main() {
         UserScope.instance.selectForTesting('completion-b');
         await tester.pumpAndSettle();
         expect(starter, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets(
+          'Future Writing and Shadowing remain unavailable on Profile $width dark=$dark',
+          (tester) async {
+        await tester.runAsync(() async {
+          await seed();
+          await seedFutureWriting();
+          await seedFutureShadowing();
+        });
+        final before = await tester.runAsync(completionBytes);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        final router = GoRouter(
+            initialLocation: '/profile/progress', routes: userRoutes);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        final writing =
+            find.byKey(const ValueKey('learning-progress-Writing tự luyện'));
+        final elapsed = Stopwatch()..start();
+        while (writing.evaluate().isEmpty &&
+            elapsed.elapsed < const Duration(seconds: 6)) {
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        for (final name in ['Shadowing', 'Writing tự luyện']) {
+          final row = find.byKey(ValueKey('learning-progress-$name'));
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          expect(
+              find.descendant(
+                  of: row, matching: find.text('Chưa đọc được dữ liệu')),
+              findsOneWidget);
+          expect(
+              find.descendant(
+                  of: row, matching: find.byType(LinearProgressIndicator)),
+              findsNothing);
+        }
+        final roulette =
+            find.byKey(const ValueKey('learning-progress-Speaking Roulette'));
+        await tester.ensureVisible(roulette);
+        await tester.pumpAndSettle();
+        expect(
+            find.descendant(
+                of: roulette,
+                matching: find.text(
+                    '1/${SpeakingMockData.rouletteCards.length} câu Roulette hiện hành đã xác nhận')),
+            findsOneWidget);
+        expect(await tester.runAsync(completionBytes), before);
+        UserScope.instance.selectForTesting('completion-b');
+        await tester.pumpAndSettle();
+        expect(writing, findsNothing);
+        UserScope.instance.selectForTesting('completion-a');
+        await tester.pumpAndSettle();
+        expect(writing, findsNothing);
         expect(tester.takeException(), isNull);
       });
     }

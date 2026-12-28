@@ -480,6 +480,20 @@ void main() {
       // Unicode word runs, not fragments of the learner's mixed text.
       expect(find.text('Văn bản đã nhập: 15 từ (ước lượng)'), findsOneWidget);
       expect(find.text('0/3 mục đã chọn'), findsOneWidget);
+      // Preserve explicit negative choices independently of an unfinished
+      // checklist; unanswered items are not recommendations or failures.
+      final need = find.byKey(const ValueKey('speaking-content-no-1'));
+      await tester.ensureVisible(need);
+      await tester.tap(need);
+      await tester.pumpAndSettle();
+      await press('Về tổng kết');
+      expect(find.textContaining('Tự đánh giá: đã chọn 1/3 mục'), findsOneWidget);
+      expect(find.text('Bạn chọn cần luyện: Mở rộng câu trả lời bằng lý do hoặc ví dụ'),
+          findsOneWidget);
+      expect(find.textContaining('Bạn chọn cần luyện: Trả lời trực tiếp'), findsNothing);
+      await press(topic.questions.first.questionText);
+      await press('Tự đánh giá nội dung');
+      expect(tester.widget<ChoiceChip>(need).selected, isTrue);
       for (final (index, positive) in [(0, true), (1, false), (2, true)]) {
         final key = find.byKey(ValueKey(
             'speaking-content-${positive ? 'yes' : 'no'}-$index'));
@@ -492,9 +506,18 @@ void main() {
       await frame('09a-content-review');
       await press('Về tổng kết');
       expect(find.textContaining('Đã tự đánh giá nội dung 1/'), findsOneWidget);
+      expect(find.text('Bạn chọn cần luyện: Mở rộng câu trả lời bằng lý do hoặc ví dụ'),
+          findsOneWidget);
       await press(topic.questions.first.questionText);
       expect(find.text('Tự đánh giá: 2/3 mục đạt'), findsOneWidget);
+      await press('Tự đánh giá nội dung');
+      final corrected = find.byKey(const ValueKey('speaking-content-yes-1'));
+      await tester.ensureVisible(corrected);
+      await tester.tap(corrected);
+      await tester.pumpAndSettle();
       await press('Về tổng kết');
+      expect(find.textContaining('Tự đánh giá 3/3'), findsOneWidget);
+      expect(find.textContaining('Bạn chọn cần luyện:'), findsNothing);
       await press('Về danh sách chủ đề');
       await expectCatalogProgress(topic, SpeakingPart.part1, 1);
       await frame('09a-catalog-progress');
