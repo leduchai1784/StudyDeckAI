@@ -129,7 +129,7 @@ begin
     'releaseState','ready','active',true,'withdrawn',false,'checkedForRequest',true,'accessAllowed',true)
     order by e.chunk_id),'[]'::jsonb) into result from exact e;
   if jsonb_array_length(result)<>jsonb_array_length(p_bindings) then return '[]'::jsonb; end if;
-  return '[]'::jsonb; -- RED scaffold
+  return result;
 exception when others then
   -- Invalid/malformed source metadata cannot disclose raw payload or errors.
   return '[]'::jsonb;
