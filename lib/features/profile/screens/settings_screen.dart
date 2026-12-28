@@ -24,6 +24,11 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _isSigningOut = false;
   final _lease = UserScope.instance.capture();
   final _reminders = StudyReminderService.instance;
+  // A slow passive read must not hold the shared service's synchronization
+  // future hostage when opening the full reminder route. Writes and owner
+  // changes stay on the application singleton.
+  final _reader = StudyReminderService();
+  int _request = 0;
   StudyReminderStatus? _status;
   bool _busy = false;
   bool _detailsOpen = false;
@@ -67,6 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         _detailsOpen || (enable != null && _status == null)) {
       return;
     }
+    final request = ++_request;
     setState(() {
       _busy = true;
       _notice = null;
@@ -76,11 +82,11 @@ class _SettingsScreenState extends State<SettingsScreen>
       // Use the same initial local time as StudyReminderScreen. Only an
       // explicit switch action may request notification permission.
       final result = await (switch (enable) {
-        null => _reminders.status(_lease),
+        null => _reader.status(_lease),
         true => _reminders.enableAt(_lease, 19 * 60),
         false => _reminders.disable(_lease),
       });
-      if (!mounted || !_current) return;
+      if (!mounted || !_current || request != _request) return;
       setState(() {
         _status = result;
         if (enable == true && !result.enabled) {
@@ -88,18 +94,25 @@ class _SettingsScreenState extends State<SettingsScreen>
         }
       });
     } catch (_) {
-      if (!mounted || !_current) return;
+      if (!mounted || !_current || request != _request) return;
       setState(() {
         _status = null;
         _notice = 'Chưa xác nhận được trạng thái nhắc nhở.';
       });
     } finally {
-      if (mounted && _current) setState(() => _busy = false);
+      if (mounted && _current && request == _request) {
+        setState(() => _busy = false);
+      }
     }
   }
 
   Future<void> _openReminder() async {
-    if (!mounted || !_current || _busy || _detailsOpen || kIsWeb) return;
+    // A passive status read must not block the detail route. A pending
+    // switch write still owns the controls until Android confirms it.
+    if (!mounted || !_current || (_busy && _status != null) ||
+        _detailsOpen || kIsWeb) return;
+    ++_request;
+    _busy = false;
     _detailsOpen = true;
     try {
       await context.push('/settings/reminders');
@@ -127,7 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       return [
         _row(icon, title,
             status: _busy ? 'Đang kiểm tra…' : _notice,
-            onTap: _busy ? null : _openReminder),
+            onTap: _openReminder),
         if (!_busy)
           TextButton(onPressed: _refresh, child: const Text('Thử lại')),
       ];
@@ -219,9 +232,11 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   String get _version {
-    final name = appBuildName;
-    final number = appBuildNumber;
-    if (name == null || name.isEmpty) return 'StudyDeck AI';
+    const name = appBuildName;
+    const number = appBuildNumber;
+    // Flutter tests may omit both build defines. The fixture checks this
+    // fallback against pubspec.yaml so a release bump cannot silently drift.
+    if (name == null || name.isEmpty) return 'StudyDeck AI · Phiên bản 1.0.0+1';
     final suffix = number == null || number.isEmpty ? '' : '+$number';
     return 'StudyDeck AI · Phiên bản $name$suffix';
   }
@@ -240,8 +255,17 @@ class _SettingsScreenState extends State<SettingsScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Điều khoản & chính sách',
-                    style: Theme.of(sheetContext).textTheme.titleLarge),
+                Row(children: [
+                  Expanded(
+                    child: Text('Điều khoản & chính sách',
+                        style: Theme.of(sheetContext).textTheme.titleLarge),
+                  ),
+                  IconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close),
+                  ),
+                ]),
                 const SizedBox(height: AppSpace.s16),
                 _group([
                   _row(Icons.article_outlined, StudyDeckPolicy.terms.label,
@@ -253,10 +277,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                   _row(Icons.person_remove_outlined, 'Xóa tài khoản',
                       status: 'Chưa hỗ trợ', destructive: true),
                 ]),
-                const SizedBox(height: AppSpace.s12),
-                TextButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    child: const Text('Đóng')),
               ]),
         ),
       ),
@@ -270,25 +290,19 @@ class _SettingsScreenState extends State<SettingsScreen>
           title: 'Cài đặt',
           showBackButton: true,
           children: [
-            _heading('Tùy chọn học tập', first: true),
-            _group(_reminderRows()),
-            _heading('Ứng dụng'),
+            _heading('Tùy chỉnh', first: true),
             _group([
-              _row(Icons.language_outlined, 'Ngôn ngữ giao diện',
-                  status: 'Tiếng Việt · cố định'),
               const ThemeModePicker(),
               _row(Icons.volume_up_outlined, 'Âm thanh học tập',
                   onTap: () => context.push('/settings/audio')),
+              ..._reminderRows(),
             ]),
-            _heading('Hỗ trợ & pháp lý'),
+            _heading('Tài khoản & hỗ trợ'),
             _group([
               _row(Icons.help_outline_rounded, 'Trợ giúp & góp ý',
                   onTap: () => context.push('/settings/help')),
               _row(Icons.shield_outlined, 'Điều khoản & chính sách',
                   onTap: _showPolicies),
-            ]),
-            const SizedBox(height: AppSpace.s20),
-            _group([
               _row(Icons.logout_rounded,
                   _isSigningOut ? 'Đang đăng xuất…' : 'Đăng xuất',
                   onTap: _isSigningOut ? null : _handleSignOut,

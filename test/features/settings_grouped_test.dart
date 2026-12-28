@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
@@ -23,6 +25,10 @@ void main() {
       }),
     );
   });
+  test('Settings fallback matches the release manifest', () {
+    expect(File('pubspec.yaml').readAsLinesSync(), contains('version: 1.0.0+1'));
+  });
+
   setUp(requests.clear);
   tearDownAll(() => Supabase.instance.dispose());
 
@@ -57,19 +63,19 @@ void main() {
         expect(find.text('Điều khoản & chính sách'), findsOneWidget);
         expect(find.text('Điều khoản sử dụng'), findsNothing);
         expect(find.text('Chính sách bảo mật'), findsNothing);
-        expect(find.text('Tùy chọn học tập'), findsOneWidget);
-        expect(find.text('Ứng dụng'), findsOneWidget);
-        expect(find.text('Hỗ trợ & pháp lý'), findsOneWidget);
+        expect(find.text('Tùy chỉnh'), findsOneWidget);
+        expect(find.text('Ngôn ngữ giao diện'), findsNothing);
+        expect(find.text('Tài khoản & hỗ trợ'), findsOneWidget);
         final version = find.byKey(const ValueKey('settings-build-version'));
         await tester.ensureVisible(version);
         await tester.pumpAndSettle();
         expect(version.hitTestable(), findsOneWidget);
-        final name = appBuildName;
-        final number = appBuildNumber;
+        const name = appBuildName;
+        const number = appBuildNumber;
         final suffix = number == null || number.isEmpty ? '' : '+$number';
         expect(tester.widget<Text>(version).data,
             name == null || name.isEmpty
-                ? 'StudyDeck AI'
+                ? 'StudyDeck AI · Phiên bản 1.0.0+1'
                 : 'StudyDeck AI · Phiên bản $name$suffix');
         expect(tester.getTopLeft(version).dy,
             greaterThan(tester.getBottomLeft(find.text('Đăng xuất')).dy));
@@ -121,7 +127,7 @@ void main() {
       expect(tester.widget<InkWell>(tile).onTap, isNull);
     }
     expect(find.text('Chưa hỗ trợ'), findsWidgets);
-    await tester.tap(find.text('Đóng'));
+    await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(requests, isEmpty);
@@ -145,8 +151,8 @@ void main() {
       await tester.tap(find.text('Đã hiểu'));
       await tester.pumpAndSettle();
     }
-    await tester.ensureVisible(find.text('Đóng'));
-    await tester.tap(find.text('Đóng'));
+    await tester.ensureVisible(find.byTooltip('Đóng'));
+    await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Đăng xuất'));
     await tester.tap(find.text('Đăng xuất'));
