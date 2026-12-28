@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
@@ -11,12 +12,26 @@ typedef LearningGoalResult = ({double? band, int minutes, Set<String> skills});
 Future<LearningGoalResult?> showLearningGoalSheet(BuildContext context) async {
   final lease = UserScope.instance.capture();
   if (lease.owner == null) return null;
+  final hasRouter = GoRouter.maybeOf(context) != null;
   final result = await showModalBottomSheet<LearningGoalResult>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => _GoalSheet(lease));
+      builder: (sheetContext) {
+        final sheet = _GoalSheet(lease);
+        // A system Back in the tab shell must dismiss the modal rather
+        // than switch tabs. maybePop also respects the saving PopScope.
+        if (!hasRouter) return sheet;
+        return BackButtonListener(
+          onBackButtonPressed: () async {
+            if (ModalRoute.of(sheetContext)?.isCurrent != true) return false;
+            return Navigator.of(sheetContext).maybePop();
+          },
+          child: sheet,
+        );
+      });
   return lease.isCurrent ? result : null;
 }
 
