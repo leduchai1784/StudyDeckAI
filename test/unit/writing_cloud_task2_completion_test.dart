@@ -120,6 +120,9 @@ void main() {
 
   test('changed catalogue prompt retires old current identity but preserves its receipt', () async {
     final before = WritingPrompt.fromJson(_source(source));
+    // Populate the regular screen cache explicitly; fresh confirm never does.
+    expect(await repository.verifiedFingerprint(before),
+        writingTask2PromptFingerprint(before));
     final old = await repository.confirm(before, essay: essay);
     source = 'Revised current prompt.';
     // Do not clear the shared screen catalogue cache.
