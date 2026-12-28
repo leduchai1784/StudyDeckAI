@@ -197,7 +197,13 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         // Bind the original owner only to the transient route payload.
         // The recommendation itself retains its raw catalog identity so
         // eligibility/identity rechecks never compare or persist a lease.
-        final extra = lesson.route == '/grammar/lesson' &&
+        final extra = const {
+                  '/grammar/lesson',
+                  '/writing/practice',
+                  '/writing/translation/practice',
+                  '/listening/suggested',
+                  '/speaking/practice',
+                }.contains(lesson.route) &&
                 launch is Map<String, dynamic>
             ? {...launch, 'launchLease': _lease}
             : lesson.route == '/ielts-topic' && launch is VocabularyTopicSummary
