@@ -1019,7 +1019,11 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     ];
     return LayoutBuilder(builder: (context, constraints) {
       final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      if (constraints.maxHeight < 470 || scale > 1.3) {
+      // On a 640dp viewport, the full player/progress header alone can
+      // exceed the available body. Keep the existing single scroll view
+      // whenever there is not enough room to pin it and show questions.
+      final minPinnedBodyHeight = 600 * scale.clamp(1.0, 1.3);
+      if (constraints.maxHeight < minPinnedBodyHeight || scale > 1.3) {
         return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           children: [header, ...questions]);
       }
