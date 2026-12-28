@@ -28,7 +28,69 @@ class _SnapshotCountingStore extends SpeakingCompletionStore {
 }
 
 void main() {
-  useSpeakingFixture();
+  var sourceFault = 'none';
+  void Function()? onSourceResponse;
+  useSpeakingFixture(fault: () {
+    final hook = onSourceResponse;
+    onSourceResponse = null;
+    hook?.call();
+    return sourceFault;
+  });
+  setUp(() {
+    sourceFault = 'none';
+    onSourceResponse = null;
+  });
+
+  test('Fresh Profile reference progress is exact on cold app and survives revocation safely', () async {
+    SharedPreferences.setMockInitialValues({});
+    SpeakingForecastRepository.clearCache();
+    final scope = UserScope.forTesting()..selectForTesting('fresh-speaking');
+    addTearDown(scope.dispose);
+    final lease = scope.capture();
+    final repo = CompletionProfileRepository(lease: lease);
+    final empty = await repo.readCurrentSpeaking(refreshCatalog: true);
+    expect(empty.state, RoadmapProgressState.measured);
+    expect(empty.completed, 0);
+    expect(empty.total, 576);
+    expect(SpeakingForecastRepository.getAllTopics(), isEmpty);
+    final store = SpeakingCompletionStore(expectedLease: lease);
+    await SpeakingForecastRepository.ensureLoaded();
+    final topic = SpeakingForecastRepository.getAllTopics().first;
+    expect(await store.record(topic: topic, question: topic.questions.first,
+        typed: true, recorded: false,
+        confirmedAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1))),
+        SpeakingCompletionWrite.saved);
+    final receipts = (await store.read()).map((row) => row.toJson()).toList();
+    // Do not clear the already populated Learning cache: current Profile
+    // must not use its former ready source when publication is withdrawn.
+    sourceFault = 'unready';
+    final revoked = await repo.readCurrentSpeaking(refreshCatalog: true);
+    expect(revoked.state, RoadmapProgressState.countOnly);
+    expect(revoked.completed, 1);
+    expect(revoked.total, isNull);
+    expect(SpeakingForecastRepository.getAllTopics(), isNotEmpty);
+    expect((await store.read()).map((row) => row.toJson()).toList(), receipts);
+    sourceFault = 'changed-prompt';
+    final revised = await repo.readCurrentSpeaking(refreshCatalog: true);
+    expect(revised.state, RoadmapProgressState.countOnly);
+    expect(revised.completed, 1);
+    expect(revised.total, isNull);
+    expect((await store.read()).map((row) => row.toJson()).toList(), receipts);
+    sourceFault = 'none';
+    SpeakingForecastRepository.clearCache();
+    final current = await repo.readCurrentSpeaking(refreshCatalog: true);
+    expect(current.state, RoadmapProgressState.measured);
+    expect(current.completed, 1);
+    expect(current.total, 576);
+    expect(SpeakingForecastRepository.getAllTopics(), isEmpty);
+    onSourceResponse = () {
+      scope.selectForTesting('fresh-speaking-other');
+      scope.selectForTesting('fresh-speaking');
+    };
+    await expectLater(repo.readCurrentSpeaking(refreshCatalog: true),
+        throwsA(isA<UserScopeException>()));
+    expect(onSourceResponse, isNull);
+  });
 
   test('Combined Speaking measured only for two exact current source cohorts',
       () async {

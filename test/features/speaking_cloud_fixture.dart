@@ -80,6 +80,11 @@ http.Client speakingFixture(
           .toList();
       if (mode == 'missing') page = page.take(1).toList();
       if (offset == 0 && mode == 'order') page[0]['order_index'] = 99;
+      if (offset == 0 && mode == 'changed-prompt') {
+        final envelope = jsonDecode(page[0]['content']) as Map;
+        envelope['payload']['questions'][0] = 'Updated reference question.';
+        page[0]['content'] = jsonEncode(envelope);
+      }
       if (offset == 0 && mode == 'duplicate') {
         page[1]['content'] = page[0]['content'];
       }

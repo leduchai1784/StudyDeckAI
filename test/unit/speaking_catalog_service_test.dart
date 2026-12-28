@@ -27,6 +27,43 @@ void main() {
     expect(requests.length, 7);
     await client.dispose();
   });
+  test('Fresh reference projection bypasses cached data and rechecks publication', () async {
+    final requests = <http.Request>[];
+    var mode = 'none';
+    final client = SupabaseClient('https://speaking.invalid', 'public-test',
+        httpClient: speakingFixture(fault: () => mode, requests: requests));
+    addTearDown(client.dispose);
+    final service = SpeakingService(client: client);
+    final cached = await service.loadForecast();
+    expect(requests.length, 7);
+    final fresh = await service.loadFreshReferenceForecast();
+    expect(fresh.values.fold<int>(0, (sum, rows) => sum + rows.length), 112);
+    expect(identical(cached, fresh), isFalse);
+    expect(requests.length, 15);
+    expect(requests.sublist(7).where((r) =>
+        r.url.path.endsWith('/courses')).length, 2);
+    expect(identical(await service.loadForecast(), cached), isTrue);
+    expect(requests.length, 15);
+    for (final fault in ['wrong-scope', 'wrong-authorization',
+        'invalid-source-hashes', 'unready']) {
+      mode = fault;
+      await expectLater(service.loadFreshReferenceForecast(), throwsFormatException);
+      expect(identical(await service.loadForecast(), cached), isTrue);
+    }
+  });
+
+  test('Publication changed mid-read fails closed and fresh retry works', () async {
+    var mode = 'changed-release';
+    final client = SupabaseClient('https://speaking.invalid', 'public-test',
+        httpClient: speakingFixture(fault: () => mode));
+    addTearDown(client.dispose);
+    final service = SpeakingService(client: client);
+    await expectLater(service.loadFreshReferenceForecast(), throwsFormatException);
+    mode = 'none';
+    final fresh = await service.loadFreshReferenceForecast();
+    expect(fresh.values.fold<int>(0, (sum, rows) => sum + rows.length), 112);
+  });
+
   for (final mode in [
     'network',
     'unready',
