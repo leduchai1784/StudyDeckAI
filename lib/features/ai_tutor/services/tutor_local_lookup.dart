@@ -271,4 +271,6 @@ class TutorLocalLookup {
     }
     return List.unmodifiable(selected);
   }
+  // Reproduction stub: implemented once the predeclared cases are verified RED.
+  List<TutorLocalSource> relatedCandidates(String text) => const [];
 }

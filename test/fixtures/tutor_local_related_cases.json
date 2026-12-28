@@ -1,0 +1,507 @@
+{
+  "schemaVersion": "local-related-anchor-fixtures.v1",
+  "description": "Authored query cases declared before fallback implementation; not learner traffic; variants use new surrounding text or orthography. No generated content or external data.",
+  "cases": [
+    {
+      "group": "coverage",
+      "query": "Khi nào dùng have you ever?",
+      "expected": [
+        "sd-grammar-tense-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Tại sao a/an theo âm đầu?",
+      "expected": [
+        "sd-grammar-articles-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Which is correct: borrowed vs lent?",
+      "expected": [
+        "sd-vocab-contrast-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Dùng many vs much thế nào?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Why use a few vs a little?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Giải thích động từ thêm s với he she it",
+      "expected": [
+        "sd-grammar-agreement-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Which is correct: made a decision vs did a decision?",
+      "expected": [
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Explain if had done would have done",
+      "expected": [
+        "sd-grammar-third-conditional-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Tại sao dùng am is are V-ing?",
+      "expected": [
+        "sd-grammar-present-continuous-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Khi nào dùng hành động đang diễn ra ở hiện tại?",
+      "expected": [
+        "sd-grammar-present-continuous-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "When do I use was/were + V-ing?",
+      "expected": [
+        "sd-grammar-past-continuous-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Giải thích hành động đang diễn ra trong quá khứ",
+      "expected": [
+        "sd-grammar-past-continuous-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Dùng will hay going to?",
+      "expected": [
+        "sd-grammar-future-choice-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "How do I use will versus going to?",
+      "expected": [
+        "sd-grammar-future-choice-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Why do we use be + V3?",
+      "expected": [
+        "sd-grammar-passive-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Giải thích be plus V3",
+      "expected": [
+        "sd-grammar-passive-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Why do reported questions have no inversion?",
+      "expected": [
+        "sd-grammar-reported-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Giải thích lùi thì khi tường thuật",
+      "expected": [
+        "sd-grammar-reported-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Dùng đại từ quan hệ thế nào?",
+      "expected": [
+        "sd-grammar-relative-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "How do I use who, which, that?",
+      "expected": [
+        "sd-grammar-relative-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Vì sao dùng if V1 will V1?",
+      "expected": [
+        "sd-grammar-first-conditional-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Tại sao dùng if V2 would V1?",
+      "expected": [
+        "sd-grammar-second-conditional-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Which is correct: more vs most?",
+      "expected": [
+        "sd-grammar-comparison-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Why use must not vs do not have to?",
+      "expected": [
+        "sd-grammar-modals-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Dùng affects vs effects?",
+      "expected": [
+        "sd-vocab-affect-effect-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Vì sao dùng since mốc thời gian?",
+      "expected": [
+        "sd-vocab-since-for-01"
+      ]
+    },
+    {
+      "group": "coverage",
+      "query": "Dùng for khoảng thời gian thế nào?",
+      "expected": [
+        "sd-vocab-since-for-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "How do I use HAVE YOU EVER in a question about experience?",
+      "expected": [
+        "sd-grammar-tense-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Giải thích a/an THEO ÂM thay vì chữ cái",
+      "expected": [
+        "sd-grammar-articles-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Difference between BORROWED VS LENT in a sentence?",
+      "expected": [
+        "sd-vocab-contrast-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Khi nào dùng A FEW VS A LITTLE với milk?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Tại sao động từ thêm S với HE, SHE, IT?",
+      "expected": [
+        "sd-grammar-agreement-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Why is made a decision vs did a decision relevant to word combinations?",
+      "expected": [
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "What is the structure if HAD DONE, WOULD HAVE DONE?",
+      "expected": [
+        "sd-grammar-third-conditional-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Công thức AM/IS/ARE + V-ING là gì?",
+      "expected": [
+        "sd-grammar-present-continuous-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Which grammar pattern is WAS/WERE + v-ing?",
+      "expected": [
+        "sd-grammar-past-continuous-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Phân biệt will hay going to trong dự định",
+      "expected": [
+        "sd-grammar-future-choice-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Công thức BE + v3 là gì?",
+      "expected": [
+        "sd-grammar-passive-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Khi nào dùng lùi thì khi tường thuật?",
+      "expected": [
+        "sd-grammar-reported-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Đại từ quan hệ",
+      "expected": [
+        "sd-grammar-relative-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Công thức IF V1, WILL V1",
+      "expected": [
+        "sd-grammar-first-conditional-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Công thức IF V2, WOULD V1",
+      "expected": [
+        "sd-grammar-second-conditional-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Difference between MORE vs MOST in comparison",
+      "expected": [
+        "sd-grammar-comparison-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Phân biệt MUST NOT vs DO NOT HAVE TO",
+      "expected": [
+        "sd-grammar-modals-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "What is the difference between affects vs effects?",
+      "expected": [
+        "sd-vocab-affect-effect-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Giải thích FOR khoảng thời gian với ví dụ khác",
+      "expected": [
+        "sd-vocab-since-for-01"
+      ]
+    },
+    {
+      "group": "near-negative",
+      "query": "Tell me the population of Mars",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Explain quantum entanglement",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Python: how do I use V3 API?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Why use more milk and the most sugar?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Why do I use many books and much milk?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "How many vs how much does this item cost?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Vì sao từ 'borrowed' và 'lent' trong tiêu đề bài hát?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "How do I use is and are with nouns?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Where were the v-ing files stored?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Explain v3 AWS SDK",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Looking at the words be, have, V3",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Explain which ones did the decision depend on?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "I asked a question about reporting",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "How do I fix a typo in my report?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Vì sao dùng điều kiện ternary trong Dart?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Must you use the train or not?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Explain why the effects of pollution are severe",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "What are the effects of inflation?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Since Monday I ate bread",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "How to calculate time intervals for Monday",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Giải thích khoảng thời gian học",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Will there be rain tomorrow?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "We are going to a conference",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "I discussed many vs much yesterday",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "We had a discussion of who, which, that at lunch",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "   ",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Many vsmuch",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Điều kiện thời tiết thay đổi",
+      "expected": []
+    },
+    {
+      "group": "ambiguity",
+      "query": "Why use BE + V3 or WAS/WERE + V-ing?",
+      "expected": [
+        "sd-grammar-past-continuous-01",
+        "sd-grammar-passive-01"
+      ]
+    },
+    {
+      "group": "ambiguity",
+      "query": "Phân biệt many vs much, a few vs a little và đại từ quan hệ?",
+      "expected": [
+        "sd-grammar-countable-01",
+        "sd-grammar-relative-01"
+      ]
+    },
+    {
+      "group": "ambiguity",
+      "query": "Công thức IF V1 WILL V1 và IF V2 WOULD V1",
+      "expected": [
+        "sd-grammar-first-conditional-01",
+        "sd-grammar-second-conditional-01"
+      ]
+    },
+    {
+      "group": "exact-first",
+      "query": "What are countable nouns? Also many vs much",
+      "expected": []
+    },
+    {
+      "group": "exact-first",
+      "query": "Compare passive voice and reported speech, be V3",
+      "expected": []
+    },
+    {
+      "group": "exact-first",
+      "query": "How do I use present perfect and since mốc thời gian?",
+      "expected": []
+    }
+  ]
+}

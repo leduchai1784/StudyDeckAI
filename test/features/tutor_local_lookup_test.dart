@@ -136,6 +136,44 @@ void main() {
     expect(exact.single, same(lookup.lookup('What are countable nouns?')));
   });
 
+  test('predeclared local synonym anchor fixtures preserve exact sources and abstentions', () async {
+    final lookup = await TutorLocalLookup.load();
+    final raw = jsonDecode(await File('test/fixtures/tutor_local_related_cases.json')
+        .readAsString()) as Map<String, dynamic>;
+    expect(raw['schemaVersion'], 'local-related-anchor-fixtures.v1');
+    final cases = (raw['cases'] as List).cast<Map<String, dynamic>>();
+    expect(cases.length, 80);
+    final byGroup = <String, int>{};
+    for (final item in cases) {
+      final query = item['query'] as String;
+      final group = item['group'] as String;
+      final expected = (item['expected'] as List).cast<String>();
+      final previous = lookup.candidates(query);
+      if (group == 'exact-first') {
+        expect(previous, isNotEmpty, reason: query);
+      } else {
+        expect(previous, isEmpty, reason: query);
+        expect(lookup.lookup(query), isNull, reason: query);
+      }
+      final actual = lookup.relatedCandidates(query);
+      expect(actual.map((source) => source.id), expected, reason: query);
+      for (final source in actual) {
+        expect(source, same(lookup.sources.singleWhere((s) => s.id == source.id)));
+        expect(source.revision, 1);
+        expect(source.sections, hasLength(2));
+      }
+      byGroup.update(group, (count) => count + 1, ifAbsent: () => 1);
+    }
+    expect(byGroup, {'coverage': 27, 'variant': 19, 'near-negative': 28,
+      'ambiguity': 3, 'exact-first': 3});
+    expect(lookup.relatedCandidates(List.filled(2001, 'x').join()), isEmpty);
+    expect(() => lookup.relatedCandidates('Dùng many vs much').clear(),
+        throwsUnsupportedError);
+    final base = TutorLocalLookup.fromAssetText(
+        await rootBundle.loadString(TutorLocalLookup.assetPath));
+    expect(base.relatedCandidates('Why use be + V3?'), isEmpty);
+  });
+
   test('extension is pinned and cannot overwrite base or be appended twice', () async {
     final base = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
     final text = await rootBundle.loadString(TutorLocalLookup.extensionAssetPath);
@@ -314,6 +352,38 @@ void main() {
         await tester.tap(passive);
         await tester.pumpAndSettle();
         expect(newCite.hitTestable(), findsOneWidget);
+        await tester.ensureVisible(query);
+        await tester.enterText(query, 'Dùng many vs much thế nào?');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text('Gợi ý chủ đề theo cụm từ.'), findsOneWidget);
+        expect(cite, findsNothing);
+        final suggested = find.byKey(const ValueKey('local-match-sd-grammar-countable-01'));
+        expect(suggested, findsOneWidget);
+        expect(find.byKey(const ValueKey('local-match-sd-grammar-passive-01')), findsNothing);
+        await tester.ensureVisible(suggested);
+        await capture('local-related');
+        await tester.tap(suggested);
+        await tester.pumpAndSettle();
+        expect(cite.hitTestable(), findsOneWidget);
+        expect(tester.widget<TextField>(query).controller!.text,
+            'Dùng many vs much thế nào?');
+        await tester.tap(cite);
+        await tester.pumpAndSettle();
+        expect(excerpt, findsOneWidget);
+        await tester.ensureVisible(query);
+        await tester.enterText(query, 'Why use BE + V3 or WAS/WERE + V-ing?');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text('Gợi ý chủ đề theo cụm từ.'), findsOneWidget);
+        expect(passive, findsOneWidget);
+        final past = find.byKey(const ValueKey('local-match-sd-grammar-past-continuous-01'));
+        expect(past, findsOneWidget);
+        expect(newCite, findsNothing);
         await tester.ensureVisible(query);
         await tester.enterText(query, 'Explain quantum entanglement.');
         await tester.pumpAndSettle();
