@@ -705,4 +705,102 @@ void main() {
     UserScope.instance.selectForTesting('other-synthetic-user');
     await expectLater(repository.evidence(),throwsA(isA<UserScopeException>()));
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final repeatLaunch in [false, true]) {
+        testWidgets(
+            'Scored Listening settings callback is single-flight $width dark=$dark launch=$repeatLaunch',
+            (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 844);
+          addTearDown(tester.view.reset);
+          tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await open(tester, dark: dark);
+
+          Future<void> tap(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.pumpAndSettle();
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          final entry = find.text('Làm bài chấm điểm (40 câu)');
+          await waitFor(tester, () => entry.evaluate().isNotEmpty);
+          await tester.ensureVisible(entry);
+          await tester.tap(entry);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 350));
+          await waitFor(tester, () => find.text('Part 1').evaluate().isNotEmpty);
+          expect(find.byType(ListeningFullExamScreen), findsOneWidget);
+          final field = find.byKey(const ValueKey('listening-full-answer-1'));
+          if (field.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(field, 150,
+                scrollable: find.byType(Scrollable).first);
+          }
+          await tester.ensureVisible(field);
+          await tester.enterText(field, 'Scored draft');
+          tester.testTextInput.hide();
+          await tester.pumpAndSettle();
+
+          final settings = find.byWidgetPredicate((widget) =>
+              widget is IconButton && widget.tooltip == 'Cài đặt âm thanh');
+          if (settings.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(settings, -150,
+                scrollable: find.byType(Scrollable).first);
+          }
+          await tester.ensureVisible(settings);
+          await tester.pumpAndSettle();
+          if (repeatLaunch) {
+            final launch = tester.widget<IconButton>(settings).onPressed!;
+            launch();
+            launch();
+            await tester.pumpAndSettle();
+          } else {
+            await tap(settings);
+          }
+          expect(find.text('Cài đặt âm thanh'), findsOneWidget);
+          expect(find.text('Giọng đọc máy'), findsNothing);
+          final speed = find.widgetWithText(ChoiceChip, '1.25x');
+          await tap(speed);
+          expect(tester.widget<ChoiceChip>(speed).selected, isTrue);
+          final close = find.byWidgetPredicate((widget) =>
+              widget is IconButton && widget.tooltip == 'Đóng');
+          if (repeatLaunch) {
+            await tap(close);
+          } else {
+            final dismiss = tester.widget<IconButton>(close).onPressed!;
+            dismiss();
+            dismiss();
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Cài đặt âm thanh'), findsNothing);
+          expect(find.byType(ListeningFullExamScreen), findsOneWidget,
+              reason: 'settings callbacks must never close the exam');
+          if (field.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(field, 150,
+                scrollable: find.byType(Scrollable).first);
+          }
+          expect(tester.widget<TextField>(field).controller!.text,
+              'Scored draft');
+          expect(server.submissions, isEmpty);
+          final calls = List.of(server.calls);
+          if (settings.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(settings, -150,
+                scrollable: find.byType(Scrollable).first);
+          }
+          await tap(settings);
+          expect(tester.widget<ChoiceChip>(speed).selected, isTrue);
+          await tap(close);
+          expect(find.byType(ListeningFullExamScreen), findsOneWidget);
+          expect(server.calls, calls);
+          expect(server.submissions, isEmpty);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+      }
+    }
+  }
 }
