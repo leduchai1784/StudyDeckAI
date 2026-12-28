@@ -211,6 +211,15 @@ class _FailReceiptOnce extends InMemorySharedPreferencesStore {
   }
 }
 
+class _PopObserver extends NavigatorObserver {
+  final popped = <Route<dynamic>>[];
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    popped.add(route);
+  }
+}
+
 void main() {
   late _Server server;
   // The client owns a real decode isolate. Do not create/dispose it in the
@@ -236,8 +245,10 @@ void main() {
     expect(finder, findsWidgets);
   }
 
-  Future<void> open(WidgetTester tester, {bool dark = false, double scale = 1}) async {
+  Future<void> open(WidgetTester tester,
+      {bool dark = false, double scale = 1, NavigatorObserver? observer}) async {
     await tester.pumpWidget(MaterialApp(
+        navigatorObservers: [if (observer != null) observer],
         theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
@@ -611,7 +622,8 @@ void main() {
           tester.view.physicalSize = Size(width, 740);
           addTearDown(tester.view.reset);
 
-          await open(tester, dark: dark, scale: 1.5);
+          final observer = _PopObserver();
+          await open(tester, dark: dark, scale: 1.5, observer: observer);
           await waitFor(tester, find.text('Làm đề 40 câu'));
           await tester.tap(find.text('Làm đề 40 câu'));
           await tester.pump();
@@ -643,6 +655,8 @@ void main() {
           }
 
           await openConfirmation();
+          final dialogRoute = ModalRoute.of(tester.element(dialog))!;
+          final editorRoute = ModalRoute.of(tester.element(editor))!;
           final firstAction = tester.widget<TextButton>(action(first)).onPressed!;
           final secondAction = tester.widget<TextButton>(action(second)).onPressed!;
           final confirmation = Completer<void>();
@@ -651,6 +665,9 @@ void main() {
             // Model callbacks already queued before the dialog can rebuild.
             firstAction();
             secondAction();
+            expect(observer.popped, [dialogRoute],
+                reason: 'The queued action must not pop the scored editor.');
+            expect(editorRoute.isCurrent, isTrue);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 350));
             expect(editor, findsOneWidget,
