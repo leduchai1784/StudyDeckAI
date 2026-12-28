@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_original_practice.dart';
@@ -13,6 +15,20 @@ import 'package:studydeck_ai/features/grammar/screens/grammar_original_practice_
 import 'package:studydeck_ai/services/grammar_original_receipts.dart';
 import 'package:studydeck_ai/services/grammar_remaining_assessment_service.dart';
 import 'package:studydeck_ai/services/grammar_score_repository.dart';
+
+class _FailFirstGrammarWrite extends InMemorySharedPreferencesStore {
+  _FailFirstGrammarWrite() : super.empty();
+  final writes = <Object>[];
+
+  @override
+  Future<bool> setValue(String type, String key, Object value) async {
+    if (key == 'flutter.user:grammar-pending:private:v1') {
+      writes.add(value);
+      if (writes.length == 1) return false;
+    }
+    return super.setValue(type, key, value);
+  }
+}
 
 void main() {
   const captureKey = ValueKey('grammar-original-capture');
@@ -219,6 +235,131 @@ void main() {
       });
     }
   }
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      Future<void> openPractice(WidgetTester tester, UserScope scope) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (_, child) => MediaQuery(
+            data: MediaQueryData.fromView(tester.view).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+            ),
+            child: child!,
+          ),
+          home: Builder(builder: (context) => Scaffold(
+            body: Center(child: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => GrammarOriginalPracticeScreen(
+                  lessonId: lesson, sectionId: section, title: 'Word Forms',
+                  lease: scope.capture(),
+                ),
+              )),
+              child: const Text('Mở bài luyện'),
+            )),
+          )),
+        ));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mở bài luyện'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tap(WidgetTester tester, Finder finder) async {
+        await tester.pumpAndSettle();
+        for (var i = 0; finder.hitTestable().evaluate().isEmpty && i < 12; i++) {
+          final lists = find.byType(ListView);
+          if (lists.evaluate().isEmpty) break;
+          await tester.drag(lists.last, const Offset(0, -110));
+          await tester.pumpAndSettle();
+        }
+        expect(finder.hitTestable(), findsOneWidget);
+        await tester.tap(finder.hitTestable());
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> doubleDialogAction(WidgetTester tester, String label) async {
+        final action = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, label),
+        );
+        expect(action, findsOneWidget);
+        final callback = tester.widget<TextButton>(action).onPressed!;
+        callback();
+        callback();
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Grammar blank submit dialog resolves once at $width dark=$dark',
+          (tester) async {
+        final scope = UserScope.forTesting()..selectForTesting('grammar-dialog');
+        addTearDown(scope.dispose);
+        await openPractice(tester, scope);
+        await tap(tester, find.byKey(const ValueKey('grammar-original-answer-0-0')));
+        await tap(tester, find.text('Câu tiếp'));
+        await tap(tester, find.text('Nộp bài'));
+        expect(find.text('Còn 1 câu bỏ trống.'), findsOneWidget);
+        await doubleDialogAction(tester, 'Làm tiếp');
+        expect(find.text('Mở bài luyện'), findsNothing);
+        expect(find.byKey(const ValueKey('grammar-original-question-1')), findsOneWidget);
+        expect(await GrammarOriginalReceipts(scope: scope).read(), isEmpty);
+        await tap(tester, find.text('Nộp bài'));
+        await doubleDialogAction(tester, 'Nộp bài');
+        expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+        expect((await GrammarOriginalReceipts(scope: scope).read()).single.blank, 1);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Grammar pending result survives cancel and retries receipt at $width dark=$dark',
+          (tester) async {
+        final scope = UserScope.forTesting()..selectForTesting('grammar-pending');
+        addTearDown(scope.dispose);
+        final original = SharedPreferencesStorePlatform.instance;
+        final store = _FailFirstGrammarWrite();
+        SharedPreferencesStorePlatform.instance = store;
+        addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+        await openPractice(tester, scope);
+        await tap(tester, find.byKey(const ValueKey('grammar-original-answer-0-0')));
+        await tap(tester, find.text('Câu tiếp'));
+        await tap(tester, find.text('Nộp bài'));
+        await tap(tester, find.descendant(
+            of: find.byType(AlertDialog), matching: find.text('Nộp bài')));
+        expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+        expect(find.text('Chưa lưu được kết quả trên thiết bị.'), findsOneWidget);
+        expect(store.writes, hasLength(1));
+        expect(await GrammarOriginalReceipts(scope: scope).read(), isEmpty);
+
+        await tap(tester, find.text('Luyện lại'));
+        expect(find.text('Điểm chưa được lưu'), findsOneWidget);
+        await doubleDialogAction(tester, 'Ở lại');
+        expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Quay lại'));
+        await tester.pumpAndSettle();
+        expect(find.text('Điểm chưa được lưu'), findsOneWidget);
+        await doubleDialogAction(tester, 'Ở lại');
+        expect(find.text('Đúng 1/2 câu'), findsOneWidget);
+
+        // After cancelling exits, explicit Retry writes the same receipt,
+        // with the first attempt ID, timestamp and answers unmodified.
+        expect(store.writes, hasLength(1));
+        await tester.drag(find.byType(ListView).last, const Offset(0, 500));
+        await tester.pumpAndSettle();
+        await tap(tester, find.text('Thử lưu lại'));
+        expect(find.text('Đã lưu kết quả trên thiết bị này.'), findsOneWidget);
+        expect(store.writes, hasLength(2));
+        expect(store.writes.last, store.writes.first);
+        final retained = await GrammarOriginalReceipts(scope: scope).read();
+        expect(retained, hasLength(1));
+        expect((retained.single.correct, retained.single.blank), (1, 1));
+        await tap(tester, find.text('Về bài học'));
+        expect(find.text('Mở bài luyện'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('account change masks original Grammar submit dialog', (tester) async {
     final scope = UserScope.forTesting()..selectForTesting('a');
     addTearDown(scope.dispose);
