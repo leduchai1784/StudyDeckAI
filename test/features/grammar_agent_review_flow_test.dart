@@ -167,6 +167,36 @@ void main() {
     });
   }
 
+
+  testWidgets('An approved whole lesson remains first; exact Grammar review uses only leftover minutes',
+      (tester) async {
+    await RoadmapPreferencesService().save(minutes: 10, skills: {'grammar'});
+    await GrammarOriginalReceipts().record(result(DateTime.now().toUtc().subtract(const Duration(minutes: 4))));
+    await mountPlan(tester, 390, false, catalog: const [
+      StudyPlanLesson(id: 'whole-lesson', title: 'Published grammar lesson', skill: 'grammar', minutes: 5),
+    ]);
+    await tap(tester, find.text('Xem gợi ý hôm nay'));
+    expect(find.text('Published grammar lesson'), findsOneWidget);
+    expect(find.text('Dành 5 phút luyện lại ngữ pháp'), findsOneWidget);
+    expect(find.text('10/10 phút đề xuất'), findsOneWidget);
+  });
+
+  testWidgets('A newer blank or clean latest source cannot revive older Grammar wrong evidence',
+      (tester) async {
+    await RoadmapPreferencesService().save(minutes: 10, skills: {'grammar'});
+    final repo = GrammarOriginalReceipts();
+    final stamp = DateTime.now().toUtc();
+    await repo.record(result(stamp.subtract(const Duration(minutes: 4))));
+    await repo.record(GrammarOriginalReceipt.fromAnswers(
+      attemptId: GrammarOriginalReceipt.newAttemptId(),
+      lessonId: lesson, sectionId: section,
+      receivedAt: stamp, answers: {},
+    ));
+    await mountPlan(tester, 390, false);
+    await tap(tester, find.text('Xem gợi ý hôm nay'));
+    expect(find.textContaining('phút luyện lại ngữ pháp'), findsNothing);
+  });
+
   test('Equal latest wrong timestamps across distinct exact Grammar sections abstain', () async {
     final now = DateTime.utc(2026, 12, 28, 4);
     final service = OriginalGrammarReviewRecommendation(now: () => now,

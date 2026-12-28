@@ -23,6 +23,7 @@ import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/original_dictation_review_recommendation.dart';
+import '../../../services/original_grammar_review_recommendation.dart';
 import '../../../services/original_listening_review_recommendation.dart';
 import '../../../services/original_reading_typed_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
@@ -424,6 +425,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
     final listeningReview = launch is OriginalListeningReviewLaunch ? launch : null;
     final typedReadingReview = launch is OriginalReadingTypedReviewLaunch ? launch : null;
     final dictationReview = launch is OriginalDictationReviewLaunch ? launch : null;
+    final grammarReview = launch is OriginalGrammarReviewLaunch ? launch : null;
     final primaryAction = hasContinuing
         ? 'Học tiếp'
         : hasReview
@@ -434,6 +436,8 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ? (_openingReadingReview ? 'Đang kiểm tra…' : 'Luyện lại đề')
                     : typedReadingReview != null
                         ? 'Luyện lại bài đọc'
+                    : grammarReview != null
+                        ? 'Luyện lại ngữ pháp'
                     : dictationReview != null
                         ? 'Chép chính tả lại'
                     : listeningReview != null
@@ -585,6 +589,23 @@ class _HomeFoundationState extends State<HomeFoundation> {
         if (context.mounted && lessonOwner.isCurrent) {
           await onActivityReturned?.call();
         }
+      } else if (firstLesson != null && grammarReview != null) {
+        if (!lessonOwner.isCurrent || !grammarReview.isCurrent ||
+            !identical(lessonOwner.scope, grammarReview.lease.scope) ||
+            lessonOwner.owner != grammarReview.lease.owner ||
+            lessonOwner.generation != grammarReview.lease.generation ||
+            firstLesson.id != grammarReview.sectionId ||
+            firstLesson.route != '/grammar/studydeck-practice' ||
+            !identical(data.firstLesson, firstLesson) ||
+            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
+            data.personalChoiceRequired ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
+          return;
+        }
+        await context.push(firstLesson.route, extra: grammarReview);
+        if (context.mounted && lessonOwner.isCurrent) {
+          await onActivityReturned?.call();
+        }
       } else if (firstLesson != null && dictationReview != null) {
         if (!lessonOwner.isCurrent || !dictationReview.isCurrent ||
             !identical(lessonOwner.scope, dictationReview.lease.scope) ||
@@ -716,7 +737,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                               ? 'Tiếp tục một bộ thẻ cá nhân'
                               : firstLesson != null && data.warmup &&
                                       readingReview == null && typedReadingReview == null &&
-                                      dictationReview == null
+                                      dictationReview == null && grammarReview == null
                                   ? 'Thử một bài khởi động'
                                   : firstLesson?.title ??
                                       'Tự chọn bài trong Học tập',
