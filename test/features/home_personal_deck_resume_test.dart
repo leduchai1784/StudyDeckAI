@@ -259,7 +259,7 @@ void main() {
           .map((key, value) => MapEntry(key, value.toJson()));
       await tap(find.byIcon(Icons.home_outlined));
       expect(find.text('Học tiếp'), findsOneWidget);
-      expect(find.textContaining('Deck B · Tiếp nối'), findsOneWidget);
+      expect(find.text('Deck B'), findsOneWidget);
       await tap(find.text('Học tiếp'));
       final screen = tester.widget<FlashcardReviewScreen>(
           find.byType(FlashcardReviewScreen));
