@@ -673,6 +673,7 @@ void main() {
             'get_reading_full_exam',
             'begin_reading_full_exam',
             'submit_reading_full_exam',
+            'get_reading_full_exam_review',
           ]);
           expect(server.answers, {_id(1): 'TRUE'});
           final receipts = await tester.runAsync(
