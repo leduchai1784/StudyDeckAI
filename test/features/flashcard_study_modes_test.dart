@@ -340,6 +340,9 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.getRect(title), top);
             expect(tester.getRect(button), bottom);
+            for (final mode in FlashcardStudyMode.values) {
+              expect(find.byKey(ValueKey('flashcard-mode-${mode.name}')), findsOneWidget);
+            }
             final mixed = find.text('Tổng hợp');
             await tester.ensureVisible(mixed);
             await tester.pumpAndSettle();
@@ -353,6 +356,12 @@ void main() {
             await tester.tap(start);
             await tester.pumpAndSettle();
             expect(returned, FlashcardStudyMode.mixed);
+            expect(selected, [FlashcardStudyMode.mixed]);
+            await tester.tap(find.text('Open study modes'));
+            await tester.pumpAndSettle();
+            await tester.drag(find.text('Chế độ luyện tập'), const Offset(0, 600));
+            await tester.pumpAndSettle();
+            expect(returned, isNull);
             expect(selected, [FlashcardStudyMode.mixed]);
             expect(tester.takeException(), isNull);
           });

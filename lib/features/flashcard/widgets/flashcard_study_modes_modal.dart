@@ -56,119 +56,126 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
     _selectedMode = widget.currentMode;
   }
 
-  String _title(FlashcardStudyMode mode) =>
-      widget.cefrPractice ? mode.cefrTitle : mode.title;
+  String _title(FlashcardStudyMode mode) => widget.cefrPractice
+      ? mode.cefrTitle
+      : kIsWeb && mode == FlashcardStudyMode.pronunciation
+          ? 'Phát âm'
+          : mode.title;
+
+  bool _committing = false;
+
+  void _commit() {
+    if (_committing) return;
+    // The confirmation callback and modal pop are one action.
+    _committing = true;
+    widget.onSelectMode(_selectedMode);
+    if (mounted) Navigator.of(context).pop(_selectedMode);
+  }
+
+  Widget _startButton(BuildContext context, {required Key key}) {
+    final colors = AppColors.of(context);
+    return ElevatedButton(
+      key: key,
+      onPressed: _committing ? null : _commit,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+        elevation: 0,
+        alignment: Alignment.center,
+      ),
+      child: Text(
+        'Bắt đầu với ${_title(_selectedMode)}',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleMedium!.copyWith(
+          fontWeight: FontWeight.bold,
+          height: 1.2,
+          color: colors.onPrimary,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     if (widget.cefrPractice) return _buildCefrSheet(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.of(context).surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadius.hero),
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 1. Drag handle
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 3.5,
-                  decoration: BoxDecoration(
-                    color: AppColors.of(context).outlineVariant,
-                    borderRadius: BorderRadius.circular(2),
+    // The sheet itself has a bounded frame. Only the mode list scrolls;
+    // header and primary button never travel with the content.
+    return LayoutBuilder(builder: (context, constraints) {
+      final viewport = MediaQuery.sizeOf(context).height;
+      final available = constraints.maxHeight.isFinite
+          ? constraints.maxHeight
+          : viewport;
+      final height = (viewport * .88).clamp(0.0, available).toDouble();
+      return SizedBox(
+        key: const ValueKey('flashcard-mode-sheet'),
+        height: height,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.of(context).surface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.hero),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 32,
+                    height: 3.5,
+                    decoration: BoxDecoration(
+                      color: AppColors.of(context).outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpace.s8),
-
-              // 2. Header: Tiêu đề + Nút đóng
-              Wrap(
-                runSpacing: AppSpace.s8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+                const SizedBox(height: AppSpace.s8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         'Chế độ luyện tập',
                         style: Theme.of(context).textTheme.titleLarge!.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.of(context).onSurface,
-                              letterSpacing: -0.3,
-                            ),
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.of(context).onSurface,
+                        ),
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        'Chọn phương pháp học bạn muốn',
-                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                              color: AppColors.of(context).onSurfaceVariant,
-                            ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
+                    ),
+                    IconButton(
                       tooltip: 'Đóng',
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded,
-                          size: AppDimensions.iconSmall)),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // 3. Grid 2 cột: 7 chế độ học đồng đều, gọn gàng và cân đối màn hình
-              LearningGrid(
-                compact: true,
-                children: FlashcardStudyMode.values.map((mode) {
-                  final isSelected = _selectedMode == mode;
-                  return _buildModeGridItem(mode, isSelected);
-                }).toList(),
-              ),
-              const SizedBox(height: 10),
-
-              // 4. Primary Button ở đáy
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    widget.onSelectMode(_selectedMode);
-                    Navigator.of(context).pop(_selectedMode);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: AppColors.of(context).surface,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppRadius.button), // 8px
+                      icon: const Icon(Icons.close_rounded),
                     ),
-                    elevation: 0,
-                    alignment: Alignment.center,
-                  ),
-                  child: Text(
-                    'Bắt đầu với ${_title(_selectedMode)}',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          height: 1.2,
-                        ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('flashcard-mode-scroll'),
+                    physics: const ClampingScrollPhysics(),
+                    child: LearningGrid(
+                      compact: true,
+                      children: FlashcardStudyMode.values.map((mode) {
+                        return _buildModeGridItem(mode, _selectedMode == mode);
+                      }).toList(),
+                    ),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: AppSpace.s12),
+                _startButton(context, key: const ValueKey('flashcard-mode-start')),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   /// Keep the title and primary action visible while the equal mode tiles
@@ -220,6 +227,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                 Flexible(
                   child: SingleChildScrollView(
                     key: const ValueKey('cefr-mode-scroll'),
+                    physics: const ClampingScrollPhysics(),
                     child: Column(
                       children: [
                         for (var start = 0;
@@ -254,30 +262,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   ),
                 ),
                 const SizedBox(height: AppSpace.s12),
-                ElevatedButton(
-                  key: const ValueKey('cefr-mode-start'),
-                  onPressed: () {
-                    widget.onSelectMode(_selectedMode);
-                    Navigator.of(context).pop(_selectedMode);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.of(context).primary,
-                    foregroundColor: AppColors.of(context).onPrimary,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                    elevation: 0,
-                    alignment: Alignment.center,
-                  ),
-                  child: Text('Bắt đầu với ${_title(_selectedMode)}',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          height: 1.2,
-                          color: AppColors.of(context).onPrimary)),
-                ),
+                _startButton(context, key: const ValueKey('cefr-mode-start')),
               ],
             );
           }),
@@ -342,8 +327,13 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
   }
 
   Widget _buildModeGridItem(FlashcardStudyMode mode, bool isSelected) {
-    return InkWell(
+    return Semantics(
+      key: ValueKey('flashcard-mode-${mode.name}'),
+      button: true,
+      selected: isSelected,
+      child: InkWell(
       onTap: () {
+        if (_committing) return;
         setState(() {
           _selectedMode = mode;
         });
@@ -425,9 +415,11 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  widget.cefrPractice && mode == FlashcardStudyMode.quiz
-                      ? 'Chọn nghĩa và kiểm tra từng câu'
-                      : mode.subtitle,
+                  mode == FlashcardStudyMode.pronunciation
+                      ? mode.cefrDescription(web: kIsWeb)
+                      : widget.ieltsPractice && mode == FlashcardStudyMode.quiz
+                          ? 'Chọn định nghĩa tiếng Anh'
+                          : mode.subtitle,
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
                         color: AppColors.of(context).onSurfaceVariant,
                         height: 1.15,
@@ -436,24 +428,9 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
               ],
             ),
 
-            if (!widget.cefrPractice || mode == widget.currentMode) ...[
-              const SizedBox(height: AppSpace.s8),
-              Text(
-                widget.ieltsPractice && mode == FlashcardStudyMode.quiz
-                    ? '2–4 đáp án'
-                    : widget.cefrPractice
-                        ? 'Đang dùng'
-                        : mode.badgeText,
-                style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? mode.color
-                          : AppColors.of(context).onSurfaceVariant,
-                    ),
-              ),
-            ],
           ],
         ),
+      ),
       ),
     );
   }
