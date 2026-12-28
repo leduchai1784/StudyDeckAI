@@ -3,6 +3,8 @@ import '../../../shared/responsive/responsive_builder.dart';
 import '../widgets/ai_center_overview.dart';
 import '../widgets/tutor_citation_tile.dart';
 import '../widgets/tutor_local_lookup_sheet.dart';
+import '../widgets/shared_catalog_lookup_pane.dart';
+import '../services/shared_catalog_lookup_service.dart';
 import '../services/ai_error.dart';
 import '../services/ai_gateway.dart';
 import '../services/tutor_local_lookup.dart';
@@ -28,6 +30,9 @@ class AiTutorChatScreen extends StatefulWidget {
   @visibleForTesting
   final Future<TutorLocalLookup> Function()? localLookupLoader;
 
+  @visibleForTesting
+  final SharedCatalogLookupService? sharedLookup;
+
   const AiTutorChatScreen({
     super.key,
     this.initialPrompt,
@@ -36,6 +41,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.ragAccessCheck,
     this.testGateway,
     this.localLookupLoader,
+    this.sharedLookup,
   });
 
   @override
@@ -47,6 +53,12 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       ? GeminiAiTutorService()
       : GeminiAiTutorService.forTesting(widget.testGateway!);
   late GeminiAiTutorService _aiService = _createService();
+  late final SharedCatalogLookupService? _sharedLookup =
+      widget.sharedLookup ?? SharedCatalogLookupService.maybeProduction();
+  bool get _sharedMaterials =>
+      _sharedLookup != null && _selectedMode == 'studydeck_materials';
+  bool _ordinaryHistoryStarted = false;
+  String? _sharedInitialPrompt;
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
@@ -78,7 +90,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _selectedMode = widget.initialMode ?? 'all';
     _draftLease = UserScope.instance.capture();
     final initialPrompt = widget.initialPrompt?.trim();
-    if (initialPrompt != null && initialPrompt.isNotEmpty) {
+    if (_sharedMaterials) {
+      _initialPromptApplied = true;
+      _sharedInitialPrompt = initialPrompt;
+    } else if (initialPrompt != null && initialPrompt.isNotEmpty) {
       // Present the entry draft before async history/capability work, so
       // history completion never replaces an edit made while loading.
       _initialPromptApplied = _selectedMode == 'studydeck_materials';
@@ -87,7 +102,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         selection: TextSelection.collapsed(offset: initialPrompt.length),
       );
     }
-    _initChat();
+    if (!_sharedMaterials) {
+      _ordinaryHistoryStarted = true;
+      _initChat();
+    }
     UserScope.instance.addListener(_onUserChanged);
     _refreshRagAccess();
   }
@@ -96,13 +114,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if (!mounted || widget.centerOverview) return;
     final lease = UserScope.instance.capture();
     final probe = ++_ragProbeId;
+    final check = _sharedLookup?.isAvailable ?? widget.ragAccessCheck;
     setState(() {
       _ragLease = null;
-      _ragChecking = lease.owner != null && widget.ragAccessCheck != null;
+      _ragChecking = lease.owner != null && check != null;
     });
-    // A legacy compile flag would expose the fixed original-note corpus.
-    // No production materials mode until a verified Supabase source exists.
-    final check = widget.ragAccessCheck;
+    // Only the distinct Supabase source-only service is eligible in production.
+    // The archived local-note pilot remains restricted to explicit test fixtures.
     if (lease.owner == null || check == null) return;
     var granted = false;
     try {
@@ -205,7 +223,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   Future<void> _sendMessage(String text, {String? mode}) async {
-    if (!_canCompose ||
+    if (_sharedMaterials ||
+        !_canCompose ||
         text.trim().isEmpty ||
         aiTutorPromptTooLong(text) ||
         _isLoading ||
@@ -300,6 +319,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _aiService = _createService();
     _initialPromptApplied = true;
     _selectedMode = 'all';
+    _ordinaryHistoryStarted = true;
+    _sharedInitialPrompt = null;
     _inactiveDraft = '';
     _textController.clear();
     _lastError = null;
@@ -320,6 +341,20 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _initialPromptApplied = true;
     if (mode != _selectedMode) _invalidateRequest();
     final switching = (_selectedMode == materials) != (mode == materials);
+    if (_sharedLookup != null && switching) {
+      // The source-only pane has an independent, ephemeral input/result. Never
+      // copy its question or excerpt into ordinary chat or saved history.
+      setState(() {
+        _selectedMode = mode;
+        _sharedInitialPrompt = null;
+        _lastError = _failedPrompt = _failedMode = null;
+      });
+      if (mode != materials && !_ordinaryHistoryStarted) {
+        _ordinaryHistoryStarted = true;
+        _initChat();
+      }
+      return;
+    }
     var text = suggestion;
     if (switching) {
       if (_inactiveDraft.isNotEmpty) {
@@ -450,11 +485,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.centerOverview) return const AiCenterOverview();
-    final messages = [
-      ..._aiService.messages,
-      if (_draftLease.isCurrent && _pendingMessage != null) _pendingMessage!,
-    ];
+    if (widget.centerOverview) {
+      return AiCenterOverview(sharedLookup: widget.sharedLookup);
+    }
+    final messages = _sharedMaterials
+        ? <ChatMessageModel>[]
+        : [
+            ..._aiService.messages,
+            if (_draftLease.isCurrent && _pendingMessage != null) _pendingMessage!,
+          ];
     // The composer must remain reachable when the keyboard consumes almost
     // all of a small/large-text viewport. Restore mode controls on dismissal.
     final compactKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0 &&
@@ -475,29 +514,31 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               Divider(height: 1, color: AppColors.of(context).outlineVariant),
         ),
         actions: [
-          if (widget.localLookupLoader != null)
+          if (!_sharedMaterials) ...[
+            if (widget.localLookupLoader != null)
+              IconButton(
+                tooltip: 'Tra cứu học liệu (không gọi AI)',
+                onPressed: _openLocalLookup,
+                icon: const Icon(Icons.library_books_outlined)),
             IconButton(
-              tooltip: 'Tra cứu học liệu (không gọi AI)',
-              onPressed: _openLocalLookup,
-              icon: const Icon(Icons.library_books_outlined)),
-          IconButton(
-              tooltip: 'Lịch sử hội thoại',
-              onPressed: !_hasOwner || _historyLoading || _historyLoadFailed
-                  ? null
-                  : _showHistory,
-              icon: const Icon(Icons.history_rounded)),
-          IconButton(
-              tooltip: 'Hội thoại mới',
-              onPressed: !_hasOwner || _isLoading || _historyLoading
-                  ? null
-                  : messages.isEmpty && !_historyLoadFailed
-                      ? () => _textController.clear()
-                      : _confirmClearHistory,
-              style: IconButton.styleFrom(
-                  foregroundColor: AppColors.of(context).primary,
-                  disabledForegroundColor:
-                      AppColors.of(context).onSurfaceVariant),
-              icon: const Icon(Icons.add_comment_outlined)),
+                tooltip: 'Lịch sử hội thoại',
+                onPressed: !_hasOwner || _historyLoading || _historyLoadFailed
+                    ? null
+                    : _showHistory,
+                icon: const Icon(Icons.history_rounded)),
+            IconButton(
+                tooltip: 'Hội thoại mới',
+                onPressed: !_hasOwner || _isLoading || _historyLoading
+                    ? null
+                    : messages.isEmpty && !_historyLoadFailed
+                        ? () => _textController.clear()
+                        : _confirmClearHistory,
+                style: IconButton.styleFrom(
+                    foregroundColor: AppColors.of(context).primary,
+                    disabledForegroundColor:
+                        AppColors.of(context).onSurfaceVariant),
+                icon: const Icon(Icons.add_comment_outlined)),
+          ],
         ],
       ),
       body: ResponsiveContent(
@@ -505,37 +546,51 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         child: Column(
           children: [
             if (!compactKeyboard) _buildModeSwitch(),
-            // Chat Messages Area
-            Expanded(
-              child: _historyLoading
-                  ? const Center(child: CustomLoading())
-                  : _historyLoadFailed
-                      ? SingleChildScrollView(
-                          child: LearningStatePanel(
-                              kind: LearningStateKind.error,
-                              message: _lastError,
-                              onRetry: _retryHistory))
-                      : messages.isEmpty && !_isLoading
-                          ? _buildEmptyState()
-                          : ListView.builder(
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              controller: _scrollController,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 16),
-                              itemCount: messages.length + (_isLoading ? 1 : 0),
-                              itemBuilder: (context, index) {
-                                if (index == messages.length && _isLoading) {
-                                  return _buildLoadingBubble();
-                                }
-                                final message = messages[index];
-                                return _buildMessageBubble(message);
-                              },
-                            ),
-            ),
+            if (_sharedMaterials)
+              Expanded(
+                child: SharedCatalogLookupPane(
+                  key: ValueKey('shared-tutor-${_draftLease.generation}'),
+                  service: _sharedLookup!,
+                  scope: UserScope.instance,
+                  accessLease: _ragLease,
+                  checking: _ragChecking,
+                  onRetryAccess: _refreshRagAccess,
+                  initialPrompt: _sharedInitialPrompt,
+                ),
+              )
+            else ...[
+              // Chat Messages Area
+              Expanded(
+                child: _historyLoading
+                    ? const Center(child: CustomLoading())
+                    : _historyLoadFailed
+                        ? SingleChildScrollView(
+                            child: LearningStatePanel(
+                                kind: LearningStateKind.error,
+                                message: _lastError,
+                                onRetry: _retryHistory))
+                        : messages.isEmpty && !_isLoading
+                            ? _buildEmptyState()
+                            : ListView.builder(
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                controller: _scrollController,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 16),
+                                itemCount: messages.length + (_isLoading ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index == messages.length && _isLoading) {
+                                    return _buildLoadingBubble();
+                                  }
+                                  final message = messages[index];
+                                  return _buildMessageBubble(message);
+                                },
+                              ),
+              ),
 
-            // Bottom Input Bar
-            _buildInputBar(),
+              // Bottom Input Bar
+              _buildInputBar(),
+            ],
           ],
         ),
       )),
@@ -673,7 +728,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               ),
             ),
           ]),
-          if (!keyboardOpen && (materials || !_ragAvailable))
+          if (!keyboardOpen && !_sharedMaterials && (materials || !_ragAvailable))
             Row(
               children: [
                 Expanded(
@@ -682,7 +737,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     child: Text(
                       materials
                           ? _ragAvailable
-                              ? 'Đang hỏi theo học liệu StudyDeck'
+                              ? _sharedMaterials
+                                  ? 'Đang tra cứu học liệu StudyDeck'
+                                  : 'Đang hỏi theo học liệu StudyDeck'
                               : _ragChecking
                                   ? 'Đang kiểm tra quyền học liệu…'
                                   : 'Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'
@@ -691,7 +748,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     ),
                   ),
                 ),
-                if (widget.ragAccessCheck != null && !_ragAvailable &&
+                if ((widget.ragAccessCheck != null || _sharedLookup != null) &&
+                    !_ragAvailable &&
                     !_ragChecking && _hasOwner && !_isLoading)
                   IconButton(
                     tooltip: 'Kiểm tra quyền',

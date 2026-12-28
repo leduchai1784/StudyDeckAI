@@ -1,0 +1,426 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_lookup_service.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+
+const _chunk = 'a5000000-0000-4000-8000-000000000001';
+const _quote = 'Fixture-only source excerpt.';
+String _digest(String value) => sha256.convert(utf8.encode(value)).toString();
+
+Map<String, Object?> _citation({String quote = _quote}) => {
+      'chunkId': _chunk,
+      'sourceId': 'fixture-only',
+      'sourceRevision': 'rev1',
+      'payloadSha256': List.filled(64, 'a').join(),
+      'excerptSha256': _digest(quote),
+      'namespace': 'studydeck.catalog.v1.cefr',
+      'courseId': 'a2000000-0000-4000-8000-000000000001',
+      'lessonId': 'a3000000-0000-4000-8000-000000000001',
+      'vocabularyId': 'a4000000-0000-4000-8000-000000000001',
+      'locator': 'meaning',
+      'title': 'Fixture source',
+      'excerpt': quote,
+      'sourceUrl': 'https://example.test/source',
+      'licenseId': 'FAKE_TEST_ONLY',
+      'licenseUrl': 'https://example.test/license',
+      'attribution': 'Fixture-only attribution',
+    };
+
+Map<String, Object?> _hit({String quote = _quote}) => {
+      'output': {
+        'grounding': 'reference_used',
+        'text': 'Related excerpt only.',
+        'citations': [_citation(quote: quote)],
+      },
+    };
+const _miss = {
+  'output': {
+    'grounding': 'insufficient_evidence',
+    'text': 'No source.',
+    'citations': [],
+  },
+};
+const _available = {
+  'output': {'available': true},
+};
+
+Finder get _materials => find.byKey(const ValueKey('ai-tutor-mode-materials'));
+Finder get _ordinary => find.byKey(const ValueKey('ai-tutor-mode-chat'));
+Finder get _query => find.byKey(const ValueKey('shared-rag-query'));
+Finder get _submit => find.byKey(const ValueKey('shared-rag-submit'));
+Finder get _citationButton => find.byKey(const ValueKey('shared-rag-citation-$_chunk'));
+Finder get _retry => find.byKey(const ValueKey('shared-rag-retry'));
+
+Future<void> _mount(
+  WidgetTester tester, double width, GoRouter router,
+) async {
+  await tester.binding.setSurfaceSize(Size(width, 800));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  addTearDown(router.dispose);
+  await tester.pumpWidget(MaterialApp.router(
+    theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+    routerConfig: router,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+      child: child!,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('default-off service and unauthenticated caller never invoke transport', () async {
+    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL')) {
+      expect(SharedCatalogLookupService.maybeProduction(), isNull);
+    }
+    final canonical = Uri.parse('https://studydeck-ai-omega.vercel.app');
+    expect(sharedCatalogRouteEnabled(optedIn: false, web: true,
+        platform: TargetPlatform.android, origin: canonical), isFalse);
+    expect(sharedCatalogRouteEnabled(optedIn: true, web: true,
+        platform: TargetPlatform.iOS, origin: canonical), isTrue);
+    for (final uri in ['http://studydeck-ai-omega.vercel.app',
+      'https://studydeck-ai-omega.vercel.app:8443', 'https://preview.vercel.app']) {
+      expect(sharedCatalogRouteEnabled(optedIn: true, web: true,
+          platform: TargetPlatform.android, origin: Uri.parse(uri)), isFalse);
+    }
+    expect(sharedCatalogRouteEnabled(optedIn: true, web: false,
+        platform: TargetPlatform.android, origin: Uri()), isTrue);
+    expect(sharedCatalogRouteEnabled(optedIn: true, web: false,
+        platform: TargetPlatform.iOS, origin: Uri()), isFalse);
+    final scope = UserScope.forTesting();
+    addTearDown(scope.dispose);
+    var calls = 0;
+    final service = SharedCatalogLookupService.forTesting((_) async {
+      calls++;
+      return _available;
+    }, scope);
+    expect(await service.isAvailable(), isFalse);
+    await expectLater(service.lookup('fixture'), throwsA(isA<SharedCatalogLookupException>()));
+    expect(calls, 0);
+  });
+
+  test('exact quote hash, known namespace, safe citation and revision checked', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    Object? response = _hit();
+    final service = SharedCatalogLookupService.forTesting((_) async => response, scope);
+    final valid = await service.lookup('fixture');
+    expect(valid.citations.single.excerpt, _quote);
+    for (final mutation in [
+      {'excerpt': 'altered quote'},
+      {'sourceUrl': 'https://theieltsdictionary.com/entry'},
+      {'sourceUrl': 'https://name:pw@example.test/source'},
+      {'namespace': 'private'},
+      {'unexpected': 'data'},
+    ]) {
+      response = {
+        'output': {
+          'grounding': 'reference_used',
+          'text': 'fixture',
+          'citations': [{..._citation(), ...mutation}],
+        },
+      };
+      await expectLater(service.lookup('fixture'), throwsA(isA<SharedCatalogLookupException>()));
+    }
+    response = {
+      'output': {
+        'citation': {..._citation(), 'sourceRevision': 'different'}
+      },
+    };
+    await expectLater(service.openCitation(valid.citations.single.reference),
+        throwsA(isA<SharedCatalogLookupException>()));
+  });
+
+  test('A-B-A owner epoch invalidates pending lookup', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    final pending = Completer<Object?>();
+    final service =
+        SharedCatalogLookupService.forTesting((_) => pending.future, scope);
+    final future = service.lookup('fixture');
+    final rejected = expectLater(future, throwsA(isA<SharedCatalogLookupException>()));
+    scope.selectForTesting('B');
+    scope.selectForTesting('A');
+    pending.complete(_hit());
+    await rejected;
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Shared Tutor lookup retry/read/revoke/no hit at $width, ordinary draft isolated',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final scope = UserScope.instance..selectForTesting('source-$width');
+      final pending = Completer<Object?>();
+      final calls = <Map<String, Object?>>[];
+      var attempts = 0, opens = 0;
+      final service = SharedCatalogLookupService.forTesting((body) {
+        calls.add(Map.of(body));
+        switch (body['operation']) {
+          case 'availability':
+            return Future.value(_available);
+          case 'lookup':
+            attempts++;
+            if (attempts == 1) return pending.future;
+            return Future.value(attempts == 2 ? _hit() : _miss);
+          case 'open_citation':
+            opens++;
+            return Future.value({
+              'output': {'citation': opens == 1 ? _citation() : null},
+            });
+        }
+        throw StateError('Unexpected transport');
+      }, scope);
+      final ordinaryCalls = <String>[];
+      final gateway = AiGateway.forTesting(
+        userId: () => scope.owner,
+        transport: (operation, input) async {
+          ordinaryCalls.add(operation);
+          return const AiGatewayReply(200, {'output': {'text': 'Gemini reply'}});
+        },
+      );
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => AiTutorChatScreen(
+            sharedLookup: service,
+            testGateway: gateway,
+          ),
+        ),
+      ]);
+      await _mount(tester, width, router);
+      await tester.enterText(find.byType(TextField), 'Ordinary draft');
+      await tester.tap(_materials);
+      await tester.pumpAndSettle();
+      expect(_query, findsOneWidget);
+      expect(tester.widget<TextField>(_query).controller!.text, isEmpty);
+      await tester.enterText(_query, 'fixture query');
+      await tester.pump();
+      expect(tester.widget<IconButton>(_submit).onPressed, isNotNull);
+      await tester.tap(_submit);
+      await tester.pump();
+      expect(tester.widget<IconButton>(_submit).onPressed, isNull);
+      expect(attempts, 1);
+      pending.completeError(StateError('backend fixture failure'));
+      await tester.pumpAndSettle();
+      expect(_retry, findsOneWidget);
+      expect(tester.widget<TextField>(_query).controller!.text, 'fixture query');
+      await tester.tap(_retry);
+      await tester.pumpAndSettle();
+      expect(find.text(_quote), findsOneWidget);
+      expect(attempts, 2);
+      await tester.ensureVisible(_citationButton);
+      await tester.tap(_citationButton);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shared-rag-opened-excerpt')), findsOneWidget);
+      expect(find.text('Fixture-only attribution'), findsOneWidget);
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
+      await tester.tap(_citationButton);
+      await tester.pumpAndSettle();
+      expect(find.text(_quote), findsNothing);
+      expect(find.text('Nguồn học liệu không còn khả dụng.'), findsOneWidget);
+      await tester.tap(_retry);
+      await tester.pumpAndSettle();
+      expect(find.text('Chưa tìm thấy học liệu phù hợp.'), findsOneWidget);
+      expect(calls.where((body) => body['operation'] == 'open_citation').length, 2);
+      final citationCalls = calls.where((body) => body['operation'] == 'open_citation');
+      for (final body in citationCalls) {
+        expect(body.keys.toSet(), {'operation', 'reference'});
+        expect((body['reference']! as Map).keys.toSet(), SharedCatalogCitationRef.keys);
+      }
+      await tester.tap(_ordinary);
+      await tester.pumpAndSettle();
+      expect(_query, findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+          'Ordinary draft');
+      expect(ordinaryCalls, isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().map((key) => prefs.get(key)).toString(), isNot(contains(_quote)));
+      expect(prefs.getKeys().map((key) => prefs.get(key)).toString(),
+          isNot(contains('fixture query')));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Late shared source neither visible nor sent after A-B-A at $width',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final scope = UserScope.instance..selectForTesting('source-A-$width');
+      final pending = Completer<Object?>();
+      final calls = <Map<String, Object?>>[];
+      final service = SharedCatalogLookupService.forTesting((body) {
+        calls.add(Map.of(body));
+        if (body['operation'] == 'availability') return Future.value(_available);
+        return pending.future;
+      }, scope);
+      final gateway = AiGateway.forTesting(
+        userId: () => scope.owner,
+        transport: (_, __) async => throw StateError('Ordinary provider must not run'),
+      );
+      final router = GoRouter(routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) =>
+              AiTutorChatScreen(sharedLookup: service, testGateway: gateway),
+        ),
+      ]);
+      await _mount(tester, width, router);
+      await tester.tap(_materials);
+      await tester.pumpAndSettle();
+      await tester.enterText(_query, 'old account question');
+      await tester.pump();
+      expect(tester.widget<IconButton>(_submit).onPressed, isNotNull);
+      await tester.tap(_submit);
+      await tester.pump();
+      scope.selectForTesting('source-B-$width');
+      await tester.pumpAndSettle();
+      scope.selectForTesting('source-A-$width');
+      await tester.pumpAndSettle();
+      pending.complete(_hit());
+      await tester.pumpAndSettle();
+      expect(find.text(_quote), findsNothing);
+      expect(_query, findsNothing);
+      await tester.tap(_materials);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(_query).controller!.text, isEmpty);
+      expect(calls.where((b) => b['operation'] == 'lookup').length, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Unauthorized Tutor never calls shared endpoint, locked mode', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting(null);
+    var calls = 0;
+    final service = SharedCatalogLookupService.forTesting((_) async {
+      calls++;
+      return _available;
+    }, scope);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(sharedLookup: service)),
+    ]);
+    await _mount(tester, 320, router);
+    expect(tester.widget<OutlinedButton>(_materials).onPressed, isNull);
+    expect(calls, 0);
+    expect(_query, findsNothing);
+  });
+
+  testWidgets('Overview source entry independently rechecks and never auto-submits',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('source-overview');
+    final calls = <Map<String, Object?>>[];
+    final service = SharedCatalogLookupService.forTesting((body) async {
+      calls.add(Map.of(body));
+      return _available;
+    }, scope);
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => AiCenterOverview(sharedLookup: service),
+      ),
+      GoRoute(
+        path: '/ai-tutor/chat',
+        builder: (_, state) => AiTutorChatScreen(
+          initialMode: (state.extra as Map)['initialMode'] as String,
+          sharedLookup: service,
+        ),
+      ),
+    ]);
+    await _mount(tester, 390, router);
+    final target = find.byKey(const ValueKey('ai-overview-rag'));
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+    expect(_query, findsOneWidget);
+    expect(calls.map((body) => body['operation']).toList(),
+        ['availability', 'availability']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Unavailable source retries capability, then explicit submit at 320', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('source-capability');
+    final first = Completer<Object?>();
+    final calls = <String>[];
+    final service = SharedCatalogLookupService.forTesting((body) {
+      final op = body['operation']! as String;
+      calls.add(op);
+      if (calls.length == 1) return first.future;
+      return Future.value(op == 'availability' ? _available : _miss);
+    }, scope);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+        sharedLookup: service, initialMode: 'studydeck_materials',
+        initialPrompt: 'keep draft',
+      )),
+    ]);
+    await tester.binding.setSurfaceSize(const Size(320, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
+    await tester.pump();
+    expect(tester.widget<TextField>(_query).enabled, isFalse);
+    first.complete({'output': {'available': false}});
+    await tester.pumpAndSettle();
+    expect(find.text('Học liệu chưa khả dụng.'), findsOneWidget);
+    expect(tester.widget<TextField>(_query).controller!.text, 'keep draft');
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(calls, ['availability', 'availability']);
+    expect(tester.widget<TextField>(_query).enabled, isTrue);
+    await tester.tap(_submit);
+    await tester.pumpAndSettle();
+    expect(calls, ['availability', 'availability', 'lookup']);
+    expect(find.text('Chưa tìm thấy học liệu phù hợp.'), findsOneWidget);
+  });
+
+  testWidgets('Direct source entry does not read corrupt ordinary history',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('source-direct');
+    final history = UserScopedStorage();
+    await history.run(() async =>
+        (await history.open()).setString('studydeck_ai_tutor_chat_history_v1', '{bad'));
+    final calls = <Map<String, Object?>>[];
+    final service = SharedCatalogLookupService.forTesting((body) async {
+      calls.add(Map.of(body));
+      return body['operation'] == 'availability' ? _available : _miss;
+    }, scope);
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => AiTutorChatScreen(
+          initialMode: 'studydeck_materials',
+          initialPrompt: 'source entry draft',
+          sharedLookup: service,
+        ),
+      ),
+    ]);
+    await _mount(tester, 320, router);
+    expect(_query, findsOneWidget);
+    expect(tester.widget<TextField>(_query).controller!.text, 'source entry draft');
+    expect(calls.map((body) => body['operation']), ['availability']);
+    await tester.tap(_submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa tìm thấy học liệu phù hợp.'), findsOneWidget);
+    await tester.tap(_ordinary);
+    await tester.pumpAndSettle();
+    expect(_query, findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.text('Thử lại'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
