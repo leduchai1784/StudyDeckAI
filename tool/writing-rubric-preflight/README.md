@@ -56,7 +56,9 @@ python3 prepare.py /private/batch.json /private/catalog-pin.json \
 Unknown quota defaults to **hold all**. Only if an authorized operator has read
 the remaining reservation counts, pass both `--account-remaining 0..2` and
 `--global-remaining 0..6`. Output is a private inventory of case IDs, exact
-digests, word counts, estimated request size, eligible/no-call/held cases and
+digests, both the original whitespace wire `normalized_word_count` and the
+letter-containing token `practice_word_count` used by the UI/server minimum,
+estimated request size, eligible/no-call/held cases and
 quota boundary. No raw inputs or scores are emitted; use private output only.
 Exit 3 means declared case expectations did not match structural classification;
 selection is empty. Exit 2 means invalid structure. Selection is never permission
@@ -100,7 +102,7 @@ The closed schema is `writing-rubric-metadata-inventory-v1`, with
 `cases` (`case_alias`, `word_count`), `human_reference: not_provided`,
 `provider_execution: not_authorized`. The tool reports only the observed
 metadata and maps the declared order to generic case IDs. Hashes are caller
-attestations, **not recomputed**; reported counts meeting >=250 are not proof
+attestations, **not recomputed**; reported whitespace counts meeting >=250 are not proof
 of an exact available prompt or eligible essay. It holds all four, does not
 propose a call without input validation, and leaves references and eligibility
 unknown. A conditional ceiling of two is not a quota check or authorization.
