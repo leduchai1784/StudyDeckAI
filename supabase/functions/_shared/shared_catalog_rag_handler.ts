@@ -3,8 +3,7 @@
  * Caller JWT is authenticated by the existing project; invoker RPC RLS
  * checks current consent and exact grants on each request.
  */
-import { type SharedCatalogCallerRpc } from "./shared_catalog_rag_supabase.ts";
-import { createSharedCatalogRetriever } from "./shared_catalog_rag.ts";
+import { createSupabaseSharedCatalogRetriever, type SharedCatalogCallerRpc } from "./shared_catalog_rag_supabase.ts";
 
 const PROJECT = "https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const WEB_ORIGIN = "https://studydeck-ai-omega.vercel.app";
@@ -109,8 +108,7 @@ export function createSharedCatalogLookupHandler({
         catch{return {data:null,error:true};}
       },
     };
-    // RED: valid request is still disconnected from exact caller transport.
-    const retriever=createSharedCatalogRetriever();
+    const retriever=createSupabaseSharedCatalogRetriever(transport);
     if(op==="availability")return reply(200,{output:{available:await retriever.isAvailable()}});
     if(op==="lookup")return reply(200,{output:await retriever.retrieve(input.query)});
     return reply(200,{output:{citation:await retriever.openCitation(input.reference)}});

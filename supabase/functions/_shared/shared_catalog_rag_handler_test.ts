@@ -3,7 +3,8 @@ import {type ApprovedSharedChunk,type CurrentSharedChunk,sha256Utf8,vocabularyPa
 const PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const WEB="https://studydeck-ai-omega.vercel.app";
 const uid="a1000000-0000-4000-8000-000000000001";
-const auth="Bearer fixture.jwt.only";
+// Synthetic token, same short noncredential fixture used by existing gateway tests.
+const auth="Bearer test-session";
 const anon="fixture-public-anon-key";
 const env=(name:string)=>({ENABLE_SHARED_RAG_RETRIEVAL:"true",SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:anon} as Record<string,string>)[name];
 function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("Expected "+JSON.stringify(b)+" got "+JSON.stringify(a));}
