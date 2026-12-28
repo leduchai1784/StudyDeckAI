@@ -16,7 +16,7 @@ import 'reading_full_score_repository.dart';
 typedef ReadingReviewHistoryReader = Future<List<ReadingFullPracticeScore>>
     Function();
 
-/// In-memory Home action tied to the originating learner and exact public view.
+/// In-memory Reading action tied to the originating learner and exact public view.
 /// It is not a route authorization or a release token. The destination still
 /// performs its regular fresh catalog/scoring checks before offering Start.
 class ReadingReviewLaunch {
@@ -184,6 +184,40 @@ class ReadingReviewRecommendation {
       return null;
     }
     return item;
+  }
+
+  /// An exact currently scoreable public Reading starter, independent of any
+  /// retained receipt. Read-only and scoped to the initiating owner; the same
+  /// capability check is repeated at tap time. No duration, score or band
+  /// is inferred from the catalog or the learner's preferences.
+  Future<FirstLessonSuggestion?> starter() async {
+    if (_lease.owner == null || !_lease.isCurrent) return null;
+    final deadline = PracticeReviewDeadline(const Duration(seconds: 6));
+    try {
+      final item = await _target(deadline);
+      if (item == null) return null;
+      final initial = await _check(item, deadline);
+      _lease.validate(writing: true);
+      if (deadline.expired) return null;
+      final launch = ReadingReviewLaunch._(_lease, () async {
+        final tap = PracticeReviewDeadline(tapMaxWait);
+        final target = await _target(tap);
+        if (target == null || target.title != item.title) return false;
+        final current = await _check(target, tap);
+        _lease.validate(writing: true);
+        return !tap.expired &&
+            current.viewFingerprint == initial.viewFingerprint;
+      });
+      return FirstLessonSuggestion(
+        id: item.id,
+        title: initial.exam.title,
+        route: Uri(path: '/reading', queryParameters: {'test': item.id})
+            .toString(),
+        extra: launch,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<EntryCheckRecommendation?> resolve(

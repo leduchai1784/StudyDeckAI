@@ -9,6 +9,7 @@ import '../features/skills/writing/models/writing_model.dart';
 import 'cloud_learning_catalog.dart';
 import 'grammar_recommendation_source.dart';
 import 'practice_review_deadline.dart';
+import 'reading_review_recommendation.dart';
 
 class FirstLessonSuggestion {
   const FirstLessonSuggestion(
@@ -118,9 +119,12 @@ class FirstLessonService {
         }
         return null;
       case PracticePriority.reading:
+        // Only the exact current consent/access-bound scoreable source may
+        // become a starter; no generic preview or retired bundled lesson.
+        return ReadingReviewRecommendation().starter();
       case PracticePriority.listening:
-        // A bundled exercise is not a Supabase lesson. Neither preview-only
-        // imported catalog can establish a fresh playable starter here.
+        // A bundled exercise is not a Supabase lesson. A preview-only
+        // imported catalog cannot establish a fresh playable starter.
         // Keep the learner's preference; the catalog is a separate action.
         return null;
       case PracticePriority.speaking:
