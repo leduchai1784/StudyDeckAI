@@ -11,6 +11,7 @@ class DictationPracticeEvidence {
   final Set<int> _verifiedSystemTtsFirstChecks = {};
   int _latestPlaybackGeneration = -1;
   int? _activePlaybackIndex;
+  int? _latestPlaybackIndex;
   bool _activeSystemTts = false;
 
   /// Record a started attempt, not playback proof. A non-system source
@@ -20,6 +21,7 @@ class DictationPracticeEvidence {
     if (index < 0 || generation <= _latestPlaybackGeneration) return;
     _latestPlaybackGeneration = generation;
     _activePlaybackIndex = index;
+    _latestPlaybackIndex = index;
     _activeSystemTts = systemTts;
     if (_seenReference.contains(index)) return;
     _confirmedSystemTts.remove(index);
@@ -46,6 +48,16 @@ class DictationPracticeEvidence {
     if (generation != _latestPlaybackGeneration) return;
     _activePlaybackIndex = null;
     _activeSystemTts = false;
+  }
+
+  /// A matching current playback error invalidates uncommitted proof even
+  /// if an asynchronous completion callback was delivered first.
+  void markPlaybackFailed(int index, int generation) {
+    if (generation != _latestPlaybackGeneration || _latestPlaybackIndex != index) {
+      return;
+    }
+    if (!_seenReference.contains(index)) _confirmedSystemTts.remove(index);
+    cancelPlayback(generation);
   }
 
   /// A companion may only describe *all* original checked responses; a
@@ -119,6 +131,7 @@ class DictationPracticeEvidence {
     _confirmedSystemTts.clear();
     _verifiedSystemTtsFirstChecks.clear();
     _activePlaybackIndex = null;
+    _latestPlaybackIndex = null;
     _activeSystemTts = false;
     // Keep the generation watermark across the lifetime of this instance.
     // A queued callback after clear must never authorize a new session.

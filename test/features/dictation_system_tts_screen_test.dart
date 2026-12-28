@@ -245,8 +245,7 @@ void main() {
     final evidence = DictationPracticeEvidence();
     evidence.beginPlayback(0, 1, systemTts: true);
     evidence.confirmSystemTtsCompletion(0, 1, confirmedByPlugin: true);
-    final dynamic api = evidence;
-    api.markPlaybackFailed(0, 1);
+    evidence.markPlaybackFailed(0, 1);
     expect(evidence.checked(0, _answer, selectedSystemTts: true), isTrue);
     expect(evidence.verifiedSystemTtsFirstCheckIndices, isNull);
   });

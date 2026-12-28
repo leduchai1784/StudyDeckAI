@@ -2,7 +2,7 @@ import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,6 +113,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   late final UserLease _lease = widget.launchLease ?? UserScope.instance.capture();
   late final DictationScoreRepository _scores = DictationScoreRepository();
   DictationPracticeScore? _originalScore;
+  DictationTextSnapshot? _systemTtsSnapshot, _originalSystemTtsSnapshot;
+  DictationExercise? _systemTtsSnapshotRequest;
+  int _systemTtsSnapshotRevision = 0;
+  bool _nativeCompletionUnavailable = false;
+  bool _savingSystemTts = false, _systemTtsSaveFailed = false;
   bool _expired = false;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
   bool get _current => !_expired && _lease.isCurrent;
@@ -142,6 +147,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _initTts();
 
     if (_exercise.sentences.isNotEmpty) {
+      _prepareSystemTtsSnapshot(_exercise);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _bundledAsset(_exercise.sentences.first) == null) {
           _playCurrentSentence(isSlow: _isSlow);
@@ -149,6 +155,47 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       });
     } else {
       _loadExerciseDetail();
+    }
+  }
+
+  void _discardSystemTtsSnapshot() {
+    ++_systemTtsSnapshotRevision;
+    _systemTtsSnapshot = null;
+    _systemTtsSnapshotRequest = null;
+  }
+
+  /// Optional current-source proof must never delay ordinary practice. One
+  /// bounded exact lookup per materialized exercise; archive/wrong-only,
+  /// missing row identity and guest sessions have no companion source.
+  void _prepareSystemTtsSnapshot(DictationExercise exercise) {
+    if (!_current || _lease.owner == null || widget.isWrongReview ||
+        _isFinished || identical(_systemTtsSnapshotRequest, exercise) ||
+        exercise.id.isEmpty ||
+        exercise.declaredTotalSentences != exercise.sentences.length ||
+        exercise.sentences.isEmpty ||
+        exercise.sentences.any((sentence) =>
+            sentence.sourceRowId == null || sentence.sourceRowId! <= 0 ||
+            sentence.sourceExerciseId != exercise.id ||
+            _bundledAsset(sentence) != null)) {
+      return;
+    }
+    _systemTtsSnapshotRequest = exercise;
+    final revision = ++_systemTtsSnapshotRevision;
+    unawaited(_fetchSystemTtsSnapshot(exercise, revision));
+  }
+
+  Future<void> _fetchSystemTtsSnapshot(DictationExercise exercise, int revision) async {
+    try {
+      final snapshot = await ListeningService.effective
+          .fetchCurrentDictationTextSnapshot(exercise.id, _lease);
+      if (mounted && _current && !_isFinished &&
+          revision == _systemTtsSnapshotRevision &&
+          identical(_exercise, exercise) && snapshot.matchesExercise(exercise)) {
+        _systemTtsSnapshot = snapshot;
+      }
+    } catch (_) {
+      // Source evidence is optional. A failed/unavailable source lookup does
+      // not invent progress or block the independent existing first score.
     }
   }
 
@@ -173,9 +220,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           .timeout(const Duration(seconds: 30));
       if (!mounted || !_current) return;
       setState(() {
+        _discardSystemTtsSnapshot();
         _exercise = detailed;
         _isLoadingDetail = false;
       });
+      _prepareSystemTtsSnapshot(detailed);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _current && _exercise.sentences.isNotEmpty) {
           _playCurrentSentence(isSlow: false);
@@ -200,6 +249,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _revealedIndices.clear();
       _evidence.clear();
       _originalScore = null;
+      _originalSystemTtsSnapshot = null;
+      _discardSystemTtsSnapshot();
+      _savingSystemTts = false;
+      _systemTtsSaveFailed = false;
       _audioError = null;
       _failedSentence = null;
       _ttsOverrides.clear();
@@ -283,6 +336,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   Future<void> _stopAllAudio({int? generation}) async {
+    if (generation == null) _evidence.cancelPlayback(_playbackGeneration);
     final request = generation ?? ++_playbackGeneration;
     if (_bundledPlayer != null || _bundledCompletion != null) {
       await _stopBundledPlayback();
@@ -322,10 +376,18 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
 
   Future<void> _playSentence(DictationSentence sentence,
       {required bool isSlow}) async {
+    _evidence.cancelPlayback(_playbackGeneration);
     final generation = ++_playbackGeneration;
     final speed = isSlow ? 0.75 : 1.0;
     final useTts = _isTts(sentence);
     final bundled = _usesBundled(sentence) ? _bundledAsset(sentence) : null;
+    final index = _exercise.sentences.indexOf(sentence);
+    // Capture before any playback awaits. A later source response must not
+    // retrospectively qualify an already started utterance/first check.
+    final candidateSource = _systemTtsSnapshot;
+    final proofSource = !_isFinished && !widget.isWrongReview &&
+            candidateSource?.matchesExercise(_exercise) == true
+        ? candidateSource : null;
     if (mounted && _current) {
       setState(() {
         _audioError = null;
@@ -334,6 +396,9 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
     await _stopAllAudio(generation: generation);
     if (!_isActivePlayback(generation)) return;
+    if (!_isFinished && !widget.isWrongReview && index >= 0) {
+      _evidence.beginPlayback(index, generation, systemTts: useTts && bundled == null);
+    }
 
     if (bundled != null) {
       await _playBundledSentence(sentence, bundled, speed,
@@ -368,7 +433,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
 
     if (_isActivePlayback(generation)) {
-      await _speakTts(sentence, isSlow: isSlow, generation: generation);
+      await _speakTts(sentence, isSlow: isSlow, generation: generation,
+          index: index, proofSource: proofSource);
     }
   }
 
@@ -443,6 +509,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     required int generation,
   }) {
     if (!_isActivePlayback(generation)) return;
+    _evidence.markPlaybackFailed(_exercise.sentences.indexOf(sentence), generation);
     setState(() {
       _isPlaying = false;
       _audioError = wasTts
@@ -462,8 +529,10 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   Future<void> _speakTts(DictationSentence sentence,
-      {required bool isSlow, required int generation}) async {
+      {required bool isSlow, required int generation, required int index,
+      DictationTextSnapshot? proofSource}) async {
     if (!_isActivePlayback(generation)) return;
+    var nativeCompletionConfirmed = false;
     try {
       // _playSentence already stopped the old backend for this generation.
       final available = await _flutterTts.isLanguageAvailable(_selectedAccent);
@@ -478,15 +547,41 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       }
       await _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46);
       if (!_isActivePlayback(generation)) return;
-      final completionEnabled = await _flutterTts.awaitSpeakCompletion(kIsWeb);
-      if (!_isActivePlayback(generation)) return;
-      if (kIsWeb && completionEnabled != 1) {
-        throw StateError('Browser speech unavailable');
+      // Existing Web contract already awaits the utterance's onEnd. On
+      // Android, pinned flutter_tts uses 1 for completion only after the
+      // explicit awaitSpeakCompletion(true) ACK and language selection ACK.
+      // Dispatch alone (or an unsupported native platform) stays base-only.
+      final wantsAndroidProof = !kIsWeb && proofSource != null &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          !_nativeCompletionUnavailable &&
+          (available == true || available == 1) && language == 1;
+      if (wantsAndroidProof) {
+        try {
+          nativeCompletionConfirmed = await _flutterTts.awaitSpeakCompletion(true)
+              .timeout(const Duration(seconds: 2)) == 1;
+        } catch (_) {
+          nativeCompletionConfirmed = false;
+        }
+        if (!_isActivePlayback(generation)) return;
+        if (!nativeCompletionConfirmed) {
+          _nativeCompletionUnavailable = true;
+          // Preserve existing ordinary native behavior; not a completion ACK.
+          await _flutterTts.awaitSpeakCompletion(false);
+        }
+      } else {
+        final completionEnabled = await _flutterTts.awaitSpeakCompletion(kIsWeb);
+        if (!_isActivePlayback(generation)) return;
+        if (kIsWeb && completionEnabled != 1) {
+          throw StateError('Browser speech unavailable');
+        }
       }
+      if (!_isActivePlayback(generation)) return;
       setState(() => _isPlaying = true);
       _flutterTts.setErrorHandler((_) => _markAudioFailure(
           sentence, isSlow: isSlow, wasTts: true, generation: generation));
-      final result = await _flutterTts.speak(sentence.targetText);
+      final speech = _flutterTts.speak(sentence.targetText);
+      final result = nativeCompletionConfirmed
+          ? await speech.timeout(const Duration(seconds: 30)) : await speech;
       // flutter_tts Web returns null on utterance completion only after
       // language availability and awaitSpeakCompletion acknowledged above.
       if (result != 1 && !(kIsWeb && result == null)) {
@@ -494,8 +589,22 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
             generation: generation);
       } else if (_isActivePlayback(generation) &&
           _failedSentence != sentence) {
-        setState(() => _heardGeneration.putIfAbsent(sentence, () => generation));
+        setState(() {
+          _heardGeneration.putIfAbsent(sentence, () => generation);
+          if (kIsWeb || nativeCompletionConfirmed) _isPlaying = false;
+        });
+        if (proofSource?.matchesExercise(_exercise) == true &&
+            index >= 0 && !_isFinished && !widget.isWrongReview) {
+          _evidence.confirmSystemTtsCompletion(index, generation,
+              confirmedByPlugin: kIsWeb || nativeCompletionConfirmed);
+        }
       }
+    } on TimeoutException {
+      if (_isActivePlayback(generation) && nativeCompletionConfirmed) {
+        _nativeCompletionUnavailable = true;
+      }
+      _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
+          generation: generation);
     } catch (_) {
       _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
           generation: generation);
@@ -658,7 +767,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     _userAnswers[_currentIndex] = text;
     _feedbackAnswers[_currentIndex] = text;
     _revealedIndices.remove(_currentIndex);
-    if (_evidence.checked(_currentIndex, text)) {
+    if (_evidence.checked(_currentIndex, text,
+        selectedSystemTts: _isTts(current))) {
       _originalFeedback.add(_currentIndex);
     } else {
       _originalFeedback.remove(_currentIndex);
@@ -918,6 +1028,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     }
     try {
       _originalScore ??= DictationPracticeScore.fromEvidence(_exercise, _evidence);
+      final snapshot = _systemTtsSnapshot;
+      if (_evidence.verifiedSystemTtsFirstCheckIndices != null &&
+          snapshot?.matchesExercise(_exercise) == true) {
+        _originalSystemTtsSnapshot ??= snapshot;
+      }
       unawaited(_saveOriginalScore());
     } catch (_) {
       if (mounted && _current) setState(() => _saveFailed = true);
@@ -933,11 +1048,34 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     });
     try {
       await _scores.record(receipt);
-      if (mounted && _current) setState(() => _scoreSaved = true);
+      if (mounted && _current) {
+        setState(() => _scoreSaved = true);
+        await _saveSystemTtsEvidence();
+      }
     } catch (_) {
       if (mounted && _current) setState(() => _saveFailed = true);
     } finally {
       if (mounted && _current) setState(() => _savingScore = false);
+    }
+  }
+
+  Future<void> _saveSystemTtsEvidence() async {
+    final snapshot = _originalSystemTtsSnapshot;
+    final receipt = _originalScore;
+    if (!mounted || !_current || !_scoreSaved || _savingSystemTts ||
+        snapshot == null || receipt == null) return;
+    setState(() {
+      _savingSystemTts = true;
+      _systemTtsSaveFailed = false;
+    });
+    try {
+      await _scores.recordSystemTtsEvidence(receipt, _exercise, _evidence, snapshot);
+    } catch (_) {
+      // The independent V1 score has already saved. Retry companion with
+      // the same immutable attempt; never label the base result unsaved.
+      if (mounted && _current) setState(() => _systemTtsSaveFailed = true);
+    } finally {
+      if (mounted && _current) setState(() => _savingSystemTts = false);
     }
   }
 
@@ -960,13 +1098,22 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
               onPressed: _saveOriginalScore,
               child: const Text('Thử lưu lại'),
             ),
+          if (_scoreSaved && _systemTtsSaveFailed)
+            TextButton(
+              onPressed: _savingSystemTts ? null : _saveSystemTtsEvidence,
+              child: const Text('Thử lưu tiến độ giọng đọc'),
+            ),
         ],
       );
 
   void _resetExercise() {
-    if (!_current || _savingScore) return;
+    if (!_current || _savingScore || _savingSystemTts) return;
     setState(() {
       _originalScore = null;
+      _originalSystemTtsSnapshot = null;
+      _discardSystemTtsSnapshot();
+      _nativeCompletionUnavailable = false;
+      _systemTtsSaveFailed = false;
       _scoreSaved = false;
       _saveFailed = false;
       _currentIndex = 0;
@@ -983,6 +1130,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _evidence.clear();
       _heardGeneration.clear();
     });
+    _prepareSystemTtsSnapshot(_exercise);
     _autoPlayOrStopOriginal(isSlow: false);
     _unfocus();
   }
@@ -1995,7 +2143,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _savingScore ? null : _resetExercise,
+                  onPressed: _savingScore || _savingSystemTts ? null : _resetExercise,
                   icon: const Icon(Icons.replay_rounded,
                       size: AppDimensions.iconExtraSmall),
                   label: const Text('Làm lại từ đầu'),
