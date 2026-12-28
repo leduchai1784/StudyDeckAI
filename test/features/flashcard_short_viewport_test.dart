@@ -10,6 +10,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_card.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_mode_bottom_bar.dart';
+import 'package:studydeck_ai/features/flashcard/widgets/flashcard_study_modes_modal.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_cloze_view.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_listening_view.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/flashcard_quiz_view.dart';
@@ -482,6 +484,122 @@ void main() {
         expect(toggles, 1);
         expect(tester.takeException(), isNull);
       });
+    }
+  }
+
+  // IELTS and personal Flashcard use the non-CEFR grid. Inspect the actual
+  // rendered glyph, its fill, the selected mark and the selected border.
+  double contrast(Color first, Color second) {
+    final luminance = [first.computeLuminance(), second.computeLuminance()]
+      ..sort();
+    return (luminance.last + .05) / (luminance.first + .05);
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      for (final ielts in [false, true]) {
+        testWidgets(
+            'Mode grid seven icon/check/border contrasts $width $brightness ielts=$ielts',
+            (tester) async {
+          viewport(tester, Size(width, width == 320 ? 640 : 844));
+          final theme = brightness == Brightness.dark
+              ? AppTheme.darkTheme
+              : AppTheme.lightTheme;
+          final selected = <FlashcardStudyMode>[];
+          FlashcardStudyMode? returned;
+          await tester.pumpWidget(MaterialApp(
+            theme: theme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                  textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+            home: Builder(builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  returned = await FlashcardStudyModesModal.show(
+                    context: context,
+                    currentMode: FlashcardStudyMode.flipCard,
+                    ieltsPractice: ielts,
+                    onSelectMode: selected.add,
+                  );
+                },
+                child: const Text('Open mode chooser'),
+              ),
+            )),
+          ));
+          await tester.tap(find.text('Open mode chooser'));
+          await tester.pumpAndSettle();
+
+          final failures = <String>[];
+          void check(String label, Color ink, Color fill,
+              {double minimum = 3}) {
+            final ratio = contrast(ink, fill);
+            if (ratio < minimum) {
+              failures.add('$label: ${ratio.toStringAsFixed(2)} < $minimum');
+            }
+          }
+
+          Color actualIconFill(Finder glyph, Color expected) {
+            final parent = find.ancestor(
+              of: glyph,
+              matching: find.byWidgetPredicate((widget) =>
+                  widget is Container &&
+                  widget.decoration is BoxDecoration &&
+                  (widget.decoration! as BoxDecoration).color == expected),
+            );
+            expect(parent, findsOneWidget);
+            return (tester.widget<Container>(parent).decoration!
+                    as BoxDecoration)
+                .color!;
+          }
+
+          for (final mode in FlashcardStudyMode.values) {
+            final tile = find.byKey(ValueKey('flashcard-mode-${mode.name}'));
+            await tester.ensureVisible(tile);
+            await tester.pumpAndSettle();
+            expect(tile.hitTestable(), findsOneWidget);
+            final glyph = find.descendant(
+                of: tile, matching: find.byIcon(mode.icon));
+            expect(glyph, findsOneWidget);
+            final fill = actualIconFill(glyph, mode.color);
+            check('${mode.name} icon', tester.widget<Icon>(glyph).color!, fill);
+
+            await tester.tap(tile);
+            await tester.pumpAndSettle();
+            final mark = find.descendant(
+                of: tile, matching: find.byIcon(Icons.check));
+            expect(mark, findsOneWidget);
+            check('${mode.name} selected mark',
+                tester.widget<Icon>(mark).color!,
+                actualIconFill(mark, mode.color));
+            final decoration = tester.widget<AnimatedContainer>(
+                find.descendant(
+                    of: tile, matching: find.byType(AnimatedContainer)))
+                .decoration! as BoxDecoration;
+            final effectiveFill = Color.alphaBlend(
+                decoration.color!, theme.colorScheme.surface);
+            check('${mode.name} selected outline',
+                decoration.border!.top.color, effectiveFill);
+            expect(selected, isEmpty,
+                reason: 'selection alone is not confirmation');
+          }
+          final start = find.byKey(const ValueKey('flashcard-mode-start'));
+          expect(start.hitTestable(), findsOneWidget);
+          final button = tester.widget<ElevatedButton>(start);
+          final label = tester.widget<Text>(
+              find.descendant(of: start, matching: find.byType(Text)));
+          check('primary action label', label.style!.color!,
+              button.style!.backgroundColor!.resolve({})!, minimum: 4.5);
+          await tester.tap(start);
+          await tester.pumpAndSettle();
+          expect(selected, [FlashcardStudyMode.mixed]);
+          expect(returned, FlashcardStudyMode.mixed);
+          expect(tester.takeException(), isNull);
+          expect(failures, isEmpty,
+              reason: 'rendered non-text contrast and CTA readability');
+        });
+      }
     }
   }
 }
