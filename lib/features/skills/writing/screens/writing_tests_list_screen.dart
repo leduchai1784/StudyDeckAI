@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import '../../../../app/theme.dart';
 import '../data/writing_catalog_repository.dart';
 import '../data/writing_original_completion.dart';
+import '../data/writing_task2_completion.dart';
 import '../models/writing_model.dart';
 import 'writing_practice_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
@@ -41,6 +42,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
   Set<String> _completedOriginalIds = const {};
   int _completionRequest = 0;
   UserLease? _completionLease;
+  Map<String, String> _completedCloudTask2 = const {};
+  UserLease? _cloudCompletionLease;
+  int _cloudCompletionRequest = 0;
 
   _OriginalCompletionView get _visibleCompletionView =>
       _completionLease?.isCurrent == true ? _completionView
@@ -65,6 +69,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     UserScope.instance.removeListener(_syncDraftScope);
     _drafts.clear();
     _completionRequest++;
+    _cloudCompletionRequest++;
     _searchController.dispose();
     super.dispose();
   }
@@ -93,9 +98,41 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
           _completedOriginalIds = const {};
           _completionLease = null;
           _completionView = _OriginalCompletionView.loading;
+          _completedCloudTask2 = const {};
+          _cloudCompletionLease = null;
         });
         unawaited(_refreshOriginalCompletion());
+        unawaited(_refreshCloudTask2Completion());
       }
+    }
+  }
+
+  Future<void> _refreshCloudTask2Completion() async {
+    // The injected catalog fixture is not evidence of Cloud publication.
+    final request = ++_cloudCompletionRequest;
+    if (!mounted || widget.loadPrompts != null || _loading || _failed) return;
+    final lease = UserScope.instance.capture();
+    setState(() {
+      _completedCloudTask2 = const {};
+      _cloudCompletionLease = lease;
+    });
+    if (lease.owner == null) return;
+    try {
+      final repository = WritingTask2CompletionRepository(lease: lease);
+      final current = await repository.currentCatalogueFingerprints();
+      final receipts = await repository.read();
+      if (!mounted || !lease.isCurrent || request != _cloudCompletionRequest) return;
+      setState(() {
+        _completedCloudTask2 = {
+          for (final receipt in receipts)
+            if (current[receipt.promptId] == receipt.contentFingerprint)
+              receipt.promptId: receipt.contentFingerprint,
+        };
+      });
+    } catch (_) {
+      // No completion badge is shown for unverified or unavailable evidence.
+      if (!mounted || !lease.isCurrent || request != _cloudCompletionRequest) return;
+      setState(() => _completedCloudTask2 = const {});
     }
   }
 
@@ -171,6 +208,10 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
           ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
           unawaited(_refreshOriginalCompletion());
         }
+        if (prompt.taskType == WritingTaskType.task2) {
+          ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+          unawaited(_refreshCloudTask2Completion());
+        }
       }
     }
   }
@@ -179,6 +220,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     setState(() {
       _loading = true;
       _failed = false;
+      _cloudCompletionRequest++;
+      _completedCloudTask2 = const {};
     });
     try {
       final prompts = await (widget.loadPrompts ??
@@ -195,6 +238,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
           _loading = false;
         });
         unawaited(_refreshOriginalCompletion());
+        unawaited(_refreshCloudTask2Completion());
       }
     } catch (_) {
       if (mounted) {
@@ -738,6 +782,14 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               ),
             if (isCurrentOriginalWritingPrompt(prompt))
               _buildOriginalCompletionLabel(prompt),
+            if (_cloudCompletionLease?.isCurrent == true &&
+                _completedCloudTask2.containsKey(prompt.id) &&
+                _completedCloudTask2[prompt.id] == writingTask2PromptFingerprint(prompt))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('Đã xác nhận trên thiết bị',
+                    style: Theme.of(context).textTheme.labelMedium),
+              ),
             if (preview)
               const Padding(
                   padding: EdgeInsets.only(top: 8),
