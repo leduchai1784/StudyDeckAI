@@ -18,6 +18,18 @@ class WritingCatalogRepository {
   Future<List<WritingPrompt>> getPrompts() async =>
       (await load('writing_prompts')).map(WritingPrompt.fromJson).toList();
 
+  /// A completion or current progress decision must not trust the catalogue
+  /// cached at screen entry. Bypass shared pending/cache state and confirm
+  /// the same publication descriptor after all bounded pages are read.
+  Future<List<WritingPrompt>> getFreshPrompts() async {
+    if (pageSize < 1 || pageSize > 50) {
+      throw ArgumentError.value(pageSize, 'pageSize');
+    }
+    return (await _download('writing_prompts',
+            cacheResult: false, verifyPublication: true))
+        .map(WritingPrompt.fromJson).toList();
+  }
+
   Future<List<Map<String, dynamic>>> load(String namespace) async {
     if (!const {'writing_prompts', 'writing_translation'}.contains(namespace)) {
       throw ArgumentError.value(namespace, 'namespace');
@@ -36,7 +48,8 @@ class WritingCatalogRepository {
     }
   }
 
-  Future<List<Map<String, dynamic>>> _download(String namespace) async {
+  Future<List<Map<String, dynamic>>> _download(String namespace,
+      {bool cacheResult = true, bool verifyPublication = false}) async {
     final courses = await client
         .from('courses')
         .select('id,description')
@@ -87,6 +100,18 @@ class WritingCatalogRepository {
     if (result.length != count) {
       throw const FormatException('Incomplete Writing release.');
     }
-    return _cache[namespace] = result;
+    if (verifyPublication) {
+      final current = await client.from('courses')
+          .select('id,description')
+          .eq('topic', 'studydeck.catalog.v1.$namespace')
+          .limit(2);
+      if (current.length != 1 ||
+          current.single['id'] != courses.single['id'] ||
+          current.single['description'] != courses.single['description']) {
+        throw const FormatException('Writing publication changed during verification.');
+      }
+    }
+    if (cacheResult) _cache[namespace] = result;
+    return result;
   }
 }

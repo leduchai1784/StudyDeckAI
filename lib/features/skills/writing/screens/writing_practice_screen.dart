@@ -85,6 +85,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   bool _task2CompletionConfirmed = false;
   int _task2LoadRequest = 0;
   bool _task2Loading = false;
+  bool _task2RefreshRequired = false;
   int get _task2PracticeWords =>
       countCloudTask2PracticeWords(_textController.text);
   bool get _canConfirmCloudTask2 => _task2Fingerprint != null &&
@@ -139,13 +140,15 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     final request = ++_task2LoadRequest;
     String? fingerprint;
     try {
-      fingerprint = await _task2Completion.verifiedFingerprint(widget.prompt);
+      fingerprint = await _task2Completion.verifiedFingerprint(widget.prompt,
+          refresh: _task2RefreshRequired);
       final receipts = fingerprint == null || _lease.owner == null
           ? const <WritingTask2CompletionReceipt>[]
           : await _task2Completion.read();
       if (!mounted || !_lease.isCurrent || request != _task2LoadRequest) return;
       setState(() {
         _task2Fingerprint = fingerprint;
+        _task2RefreshRequired = fingerprint == null;
         _task2StatusKnown = fingerprint != null;
         _task2CompletionConfirmed = receipts.any((receipt) =>
             receipt.promptId == widget.prompt.id &&
@@ -155,6 +158,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       if (!mounted || !_lease.isCurrent || request != _task2LoadRequest) return;
       setState(() {
         _task2Fingerprint = fingerprint;
+        _task2RefreshRequired = fingerprint == null;
         _task2StatusKnown = false;
         _task2CompletionConfirmed = false;
       });
@@ -173,6 +177,18 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Đã lưu xác nhận hoàn thành trên thiết bị này. '
               'Không chấm điểm.')));
+    } on WritingTask2SourceUnavailable {
+      if (!mounted || !_lease.isCurrent) return;
+      _task2LoadRequest++;
+      setState(() {
+        _task2Fingerprint = null;
+        _task2StatusKnown = false;
+        _task2CompletionConfirmed = false;
+        _task2RefreshRequired = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa xác minh được học liệu hiện tại. '
+              'Bản nháp vẫn còn; mở Nộp bài để thử lại.')));
     } catch (_) {
       if (!mounted || !_lease.isCurrent) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -240,6 +256,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _task2Fingerprint = null;
       _task2StatusKnown = false;
       _task2CompletionConfirmed = false;
+      _task2RefreshRequired = false;
       _evaluationResult = null;
       _rubricError = null;
       _rubricGranted = false;

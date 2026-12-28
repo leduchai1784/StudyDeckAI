@@ -34,6 +34,8 @@ void main() {
   late WritingTask2CompletionRepository repository;
   late String source;
   late bool offline;
+  late bool changePublicationDuringLessons;
+  late bool releaseReady;
   late DateTime now;
   final essay = List.filled(250, 'English').join(' ');
 
@@ -42,6 +44,8 @@ void main() {
     scope = UserScope.forTesting()..selectForTesting('writer-a');
     source = 'Exact source prompt.';
     offline = false;
+    changePublicationDuringLessons = false;
+    releaseReady = true;
     now = DateTime.utc(2026, 12, 28, 15);
     client = SupabaseClient('https://task2-fixture.invalid', 'test-public',
         httpClient: MockClient((request) async {
@@ -55,12 +59,13 @@ void main() {
           'id': 'fixture',
           'description': jsonEncode({
             'format': 'studydeck.catalog.release.v1',
-            'state': 'ready',
+            'state': releaseReady ? 'ready' : 'revoked',
             'usage': 'reference_study',
             'lesson_count': 1,
           }),
         }];
       } else {
+        if (changePublicationDuringLessons) releaseReady = false;
         body = [{
           'id': 'row',
           'order_index': 0,
@@ -95,7 +100,8 @@ void main() {
     expect(await repository.verifiedFingerprint(altered), isNull);
     expect(await repository.verifiedFingerprint(canonical),
         writingTask2PromptFingerprint(canonical));
-    await expectLater(repository.confirm(altered, essay: essay), throwsArgumentError);
+    await expectLater(repository.confirm(altered, essay: essay),
+        throwsA(isA<WritingTask2SourceUnavailable>()));
     await expectLater(repository.confirm(canonical, essay: List.filled(260, '!').join(' ')),
         throwsArgumentError);
     expect(await repository.read(), isEmpty);
@@ -116,10 +122,12 @@ void main() {
     final before = WritingPrompt.fromJson(_source(source));
     final old = await repository.confirm(before, essay: essay);
     source = 'Revised current prompt.';
-    catalog.clearCache();
-    expect(await repository.verifiedFingerprint(before), isNull);
+    // Do not clear the shared screen catalogue cache.
+    expect(await repository.verifiedFingerprint(before), old.contentFingerprint);
+    await expectLater(repository.confirm(before, essay: essay),
+        throwsA(isA<WritingTask2SourceUnavailable>()));
     final after = WritingPrompt.fromJson(_source(source));
-    final current = await repository.currentCatalogueFingerprints();
+    final current = await repository.currentCatalogueFingerprints(refresh: true);
     expect(current[_id], isNot(old.contentFingerprint));
     expect(await repository.read(), hasLength(1));
     final updated = await repository.confirm(after, essay: essay);
@@ -131,7 +139,7 @@ void main() {
     final canonical = WritingPrompt.fromJson(_source(source));
     offline = true;
     await expectLater(repository.confirm(canonical, essay: essay),
-        throwsA(isA<PostgrestException>()));
+        throwsA(isA<WritingTask2SourceUnavailable>()));
     expect(await repository.read(), isEmpty);
     offline = false;
     scope.selectForTesting('writer-b');
@@ -151,6 +159,20 @@ void main() {
     );
     await expectLater(guest.confirm(canonical, essay: essay),
         throwsA(isA<UserScopeException>()));
+  });
+
+  test('fresh publication changes during paged read cannot leave a receipt', () async {
+    final canonical = WritingPrompt.fromJson(_source(source));
+    final initial = await repository.verifiedFingerprint(canonical);
+    expect(initial, isNotNull);
+    changePublicationDuringLessons = true;
+    await expectLater(repository.confirm(canonical, essay: essay),
+        throwsA(isA<WritingTask2SourceUnavailable>()));
+    expect(await repository.read(), isEmpty);
+    // A fresh decision must not overwrite or reuse the screen cache.
+    expect(await repository.verifiedFingerprint(canonical), initial);
+    await expectLater(repository.verifiedFingerprint(canonical, refresh: true),
+        throwsFormatException);
   });
 
   test('malformed receipt data fails closed, never silently overwritten', () async {

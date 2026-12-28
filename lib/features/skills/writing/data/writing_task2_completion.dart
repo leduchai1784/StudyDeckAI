@@ -39,6 +39,12 @@ String? writingTask2PromptFingerprint(WritingPrompt prompt) {
   }))).toString();
 }
 
+/// No fresh verifiable publication; a local review can continue but a
+/// current source completion cannot be claimed or persisted.
+class WritingTask2SourceUnavailable implements Exception {
+  const WritingTask2SourceUnavailable();
+}
+
 class WritingTask2CompletionReceipt {
   final String promptId;
   final String contentFingerprint;
@@ -82,9 +88,10 @@ class WritingTask2CompletionRepository {
 
   /// Returns only the currently loaded, ready reference-study text prompts.
   /// Offline/invalid catalogue failures propagate rather than inventing zero.
-  Future<Map<String, String>> currentCatalogueFingerprints() async {
+  Future<Map<String, String>> currentCatalogueFingerprints(
+      {bool refresh = false}) async {
     lease.validate();
-    final prompts = await _catalogue.getPrompts();
+    final prompts = await (refresh ? _catalogue.getFreshPrompts() : _catalogue.getPrompts());
     lease.validate();
     final result = <String, String>{};
     for (final prompt in prompts) {
@@ -94,11 +101,12 @@ class WritingTask2CompletionRepository {
     return Map.unmodifiable(result);
   }
 
-  Future<String?> verifiedFingerprint(WritingPrompt prompt) async {
+  Future<String?> verifiedFingerprint(WritingPrompt prompt,
+      {bool refresh = false}) async {
     lease.validate();
     final fingerprint = writingTask2PromptFingerprint(prompt);
     if (fingerprint == null) return null;
-    final available = await currentCatalogueFingerprints();
+    final available = await currentCatalogueFingerprints(refresh: refresh);
     lease.validate();
     return available[prompt.id] == fingerprint ? fingerprint : null;
   }
@@ -161,10 +169,18 @@ class WritingTask2CompletionRepository {
     if (countCloudTask2PracticeWords(essay) < prompt.minWords) {
       throw ArgumentError('Task 2 practice word target not reached.');
     }
-    final fingerprint = await verifiedFingerprint(prompt);
+    final String? fingerprint;
+    try {
+      fingerprint = await verifiedFingerprint(prompt, refresh: true);
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      lease.validate(writing: true);
+      throw const WritingTask2SourceUnavailable();
+    }
     lease.validate(writing: true);
     if (fingerprint == null) {
-      throw ArgumentError('Not a current published Task 2 prompt.');
+      throw const WritingTask2SourceUnavailable();
     }
     final storage = _storage(writing: true);
     return storage.run(() async {
