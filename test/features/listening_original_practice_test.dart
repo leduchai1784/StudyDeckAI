@@ -25,10 +25,18 @@ class _SpeechFixture implements ListeningReferenceSpeech {
   final ends = StreamController<void>.broadcast(sync: true);
   final errors = StreamController<void>.broadcast(sync: true);
   final spoken = <String>[];
+  Completer<void>? pendingPrepare, pendingSpeak;
+  bool completeDuringSpeak = false;
   @override Stream<void> get completed => ends.stream;
   @override Stream<void> get failed => errors.stream;
-  @override Future<void> prepare(String language, double speed) async {}
-  @override Future<void> speak(String text) async => spoken.add(text);
+  @override Future<void> prepare(String language, double speed) async {
+    await pendingPrepare?.future;
+  }
+  @override Future<void> speak(String text) async {
+    spoken.add(text);
+    if (completeDuringSpeak) ends.add(null);
+    await pendingSpeak?.future;
+  }
   @override Future<void> stop() async {}
   @override Future<void> dispose() async {}
 }
@@ -369,4 +377,104 @@ void main() {
     expect(await ListeningOriginalReceipt.loadLatestAll(UserScope.instance),isEmpty);
     expect(tester.takeException(),isNull);
   });
+  for (final width in [320.0,390.0]) {
+    for (final dark in [false,true]) {
+      testWidgets('device speech completion must follow actual utterance dispatch $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio=1;
+        tester.view.physicalSize=Size(width,844);
+        addTearDown(tester.view.reset);
+        UserScope.instance.selectForTesting('listening-speech-gate-owner');
+        final speeches=<_SpeechFixture>[];
+        await tester.pumpWidget(MaterialApp(
+          theme:dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder:(context,child)=>MediaQuery(
+            data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
+            child:child!,
+          ),
+          home:ListeningHubScreen(
+            originalSpeechFactory:(){
+              final speech=_SpeechFixture();
+              if (speeches.isEmpty) {
+                speech.pendingPrepare=Completer<void>();
+              } else if (speeches.length==1 || speeches.length==2) {
+                speech.pendingSpeak=Completer<void>();
+                speech.completeDuringSpeak=true;
+              }
+              speeches.add(speech);
+              return speech;
+            },
+            originalAudioFactory:()=>throw StateError('Unexpected bundled playback'),
+          ),
+        ));
+        await tester.pumpAndSettle();
+        await tap(tester,find.byKey(ValueKey(dark
+            ? 'listening-studydeck-original-02' : 'listening-studydeck-original')));
+        await tap(tester,find.text('Chọn giọng đọc thiết bị'),up:true);
+        final play=find.byTooltip('Nghe bản đọc máy');
+        Future<void> heard(int parts) async {
+          await show(tester,find.byKey(const ValueKey('original-listening-heard')),up:true);
+          expect(find.text('Đã nghe trọn vẹn $parts/4 Part'),findsOneWidget);
+        }
+
+        await tap(tester,play,up:true);
+        final first=speeches.single;
+        expect(first.spoken,isEmpty);
+        first.ends.add(null); // stray completion before the request to speak
+        await tester.pumpAndSettle();
+        await heard(0);
+        first.pendingPrepare!.complete();
+        await tester.pumpAndSettle();
+        expect(first.spoken,hasLength(1));
+        // Accepting dispatch does not turn an earlier, unrelated end into
+        // evidence. Real speech is active; completion is still required.
+        await heard(0);
+        expect(find.byTooltip('Tạm dừng'),findsOneWidget);
+
+        await tap(tester,find.byKey(const ValueKey('reference-part-1')),up:true);
+        await tap(tester,play,up:true);
+        final second=speeches.last;
+        expect(second.spoken,hasLength(1));
+        // Synchronous end during an issued speak is buffered until it succeeds.
+        await heard(0);
+        second.pendingSpeak!.complete();
+        await tester.pumpAndSettle();
+        await heard(1);
+
+        await tap(tester,find.byKey(const ValueKey('reference-part-2')),up:true);
+        await tap(tester,play,up:true);
+        final rejected=speeches.last;
+        expect(rejected.spoken,hasLength(1));
+        rejected.pendingSpeak!.completeError(StateError('fixture dispatch rejected'));
+        await tester.pumpAndSettle();
+        await heard(1); // even an end during speak cannot rescue a rejected request
+        await tap(tester,find.text('Thử lại'),up:true);
+        speeches.last.ends.add(null);
+        await tester.pumpAndSettle();
+        await heard(2);
+
+        await tap(tester,find.byKey(const ValueKey('reference-part-3')),up:true);
+        await tap(tester,play,up:true);
+        speeches.last.ends.add(null);
+        await tester.pumpAndSettle();
+        await heard(3);
+        final submit=find.byKey(const ValueKey('original-listening-submit'));
+        expect(tester.widget<FilledButton>(submit).onPressed,isNull,
+            reason:'First Part had no accepted actual end, so no submission');
+
+        await tap(tester,find.byKey(const ValueKey('reference-part-0')),up:true);
+        await tap(tester,play,up:true);
+        speeches.last.ends.add(null);
+        await tester.pumpAndSettle();
+        await heard(4);
+        await tap(tester,find.byKey(const ValueKey('reference-part-3')),up:true);
+        expect(tester.widget<FilledButton>(submit).onPressed,isNotNull);
+        expect(await ListeningOriginalReceipt.loadFirst(
+          UserScope.instance,sourceId:dark ? ListeningOriginalPractice.secondId : ListeningOriginalPractice.id),
+          isNull); // this gate exercise does not submit or write a score
+        expect(tester.takeException(),isNull);
+      });
+    }
+  }
+
 }
