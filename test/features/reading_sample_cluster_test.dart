@@ -71,7 +71,7 @@ void main() {
         targetDeckId: 'SAMPLE_LIBRARY');
     final grouped =
         await tester.runAsync(() => EduwordsService().fetchWordsByLevel());
-    final active = !CloudLearningCatalog.enabled;
+    const active = !CloudLearningCatalog.enabled;
     // Debug/archive fixture can still exercise the original content, but
     // Cloud learners must not be offered retired locally authored words.
     expect(grouped!['PERSONAL']!.any((item) => item.id == word.id), active);

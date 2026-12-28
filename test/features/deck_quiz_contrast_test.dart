@@ -111,14 +111,10 @@ void main() {
           (word) => find.text(word).evaluate().isNotEmpty);
       final first = currentWord();
       final correct = _meanings[first]!;
-      // Only current private meanings may be used. Select the actually
-      // rendered wrong option rather than depending on shuffle order.
-      final optionRows = find.descendant(
-          of: find.byType(ListView), matching: find.byType(InkWell));
-      final wrong = tester.widgetList<InkWell>(optionRows).map((ink) {
-        final row = (ink.child! as Container).child! as Row;
-        return (row.children.whereType<Expanded>().single.child as Text).data!;
-      }).firstWhere((value) => value != correct);
+      // The private quiz has precisely these two currently saved meanings;
+      // assert the other one is actually rendered, independent of ordering.
+      final wrong = _meanings.values.singleWhere((value) => value != correct);
+      expect(find.text(wrong), findsOneWidget);
       _checkOption(tester, correct, theme.colorScheme.surface);
       await tester.ensureVisible(find.text(wrong));
       await tester.tap(find.text(wrong));
@@ -126,12 +122,16 @@ void main() {
       final context = tester.element(find.text(correct));
       _checkOption(tester, correct, LearningArea.vocabulary.backgroundFor(context));
       _checkOption(tester, wrong, theme.colorScheme.errorContainer);
-      final next = find.widgetWithText(ElevatedButton, 'Câu tiếp theo');
-      final nextButton = tester.widget<ElevatedButton>(next);
-      final nextLabel = nextButton.child! as Text;
-      expect(_contrast(nextLabel.style!.color!,
-          nextButton.style!.backgroundColor!.resolve({})!),
-          greaterThanOrEqualTo(4.5));
+      // Private quiz uses its fixed FilledButton rather than the obsolete
+      // public quiz ElevatedButton. Read the actual rendered Material and
+      // inherited button-label foreground after its state transition.
+      await tester.pumpAndSettle();
+      final next = find.widgetWithText(FilledButton, 'Câu tiếp theo');
+      final nextLabel = tester.element(find.text('Câu tiếp theo'));
+      final fill = tester.widget<Material>(find.descendant(
+          of: next, matching: find.byType(Material)).first).color!;
+      final foreground = DefaultTextStyle.of(nextLabel).style.color!;
+      expect(_contrast(foreground, fill), greaterThanOrEqualTo(4.5));
       await tester.tap(next);
       await tester.pump();
       expect(find.text('Câu 2 / 2'), findsOneWidget);
@@ -142,8 +142,15 @@ void main() {
       await tester.tap(find.text('Xem kết quả kiểm tra'));
       await tester.pumpAndSettle();
       expect(find.text('Điểm số / 100'), findsOneWidget);
-      for (final label in ['50', '1 / 2', '1']) {
-        final text = tester.widget<Text>(find.text(label));
+      for (final metric in [
+        ('personal-quiz-score', '50'),
+        ('personal-quiz-correct', '1 / 2'),
+        ('personal-quiz-wrong', '1'),
+      ]) {
+        final label = find.descendant(
+            of: find.byKey(ValueKey(metric.$1)), matching: find.text(metric.$2));
+        expect(label, findsOneWidget);
+        final text = tester.widget<Text>(label);
         expect(_contrast(text.style!.color!, theme.colorScheme.surface),
             greaterThanOrEqualTo(4.5));
       }
