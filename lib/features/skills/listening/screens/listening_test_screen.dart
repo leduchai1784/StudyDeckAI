@@ -698,19 +698,35 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
     try {
       final blank = _test.totalQuestions - _answered;
       if (blank > 0) {
+        var decisionTaken = false;
         final confirmed = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Nộp bài nghe?'),
-            content: Text('Còn $blank câu bỏ trống.'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Làm tiếp')),
-              TextButton(onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Nộp bài')),
-            ],
-          ),
+          builder: (dialogContext) {
+            void decide(bool value) {
+              // Both callbacks belong to this exact dialog, not the exercise
+              // or a later submission confirmation. Retire before popping.
+              if (decisionTaken || !dialogContext.mounted ||
+                  ModalRoute.isCurrentOf(dialogContext) != true) {
+                return;
+              }
+              decisionTaken = true;
+              Navigator.pop(dialogContext, value);
+            }
+
+            return AlertDialog(
+              title: const Text('Nộp bài nghe?'),
+              content: Text('Còn $blank câu bỏ trống.'),
+              actions: [
+                TextButton(onPressed: () => decide(false),
+                    child: const Text('Làm tiếp')),
+                TextButton(onPressed: () => decide(true),
+                    child: const Text('Nộp bài')),
+              ],
+            );
+          },
         );
+        // Back/barrier dismissal retires these actions as well.
+        decisionTaken = true;
         if (confirmed != true) return;
       }
       if (!_current) return;
