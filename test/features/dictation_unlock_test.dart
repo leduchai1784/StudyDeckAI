@@ -875,4 +875,138 @@ void main() {
     });
     }
   }
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      for (final action in ['launch', 'close', 'select']) {
+        testWidgets(
+            'Dictation voice settings callback is single-flight $width $brightness $action',
+            (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          UserScope.instance.selectForTesting('dictation-voice-settings-owner');
+          addTearDown(() => UserScope.instance.selectForTesting(null));
+          final messenger =
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('flutter_tts'), (_) async => 1);
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('xyz.luan/audioplayers.global'),
+              (_) async => null);
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('xyz.luan/audioplayers.global/events'),
+              (_) async => null);
+          messenger.setMockMethodCallHandler(
+              const MethodChannel('xyz.luan/audioplayers'), (call) async {
+            if (call.method == 'create') {
+              final id = (call.arguments as Map)['playerId'];
+              messenger.setMockMethodCallHandler(
+                  MethodChannel('xyz.luan/audioplayers/events/$id'),
+                  (_) async => null);
+            }
+            return null;
+          });
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, 844);
+          addTearDown(tester.view.reset);
+          await tester.runAsync(() => service.fetchDictationExercises());
+          final router = GoRouter(
+            initialLocation: '/dictation',
+            routes: [
+              userRoutes.whereType<GoRoute>().singleWhere(
+                    (route) => route.path == '/dictation',
+                  ),
+            ],
+          );
+          addTearDown(router.dispose);
+          await tester.pumpWidget(MaterialApp.router(
+            theme: brightness == Brightness.dark
+                ? AppTheme.darkTheme
+                : AppTheme.lightTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!,
+            ),
+          ));
+          await tester.pumpAndSettle();
+
+          Future<void> tap(Finder target) async {
+            await tester.ensureVisible(target);
+            await tester.tap(target);
+            await tester.pumpAndSettle();
+          }
+
+          // Actual Cloud catalogue route with injected test responses only.
+          await tap(find.text('Higher band'));
+          expect(find.byType(ListeningDictationScreen), findsOneWidget);
+          final input = find.byType(TextField);
+          await tester.ensureVisible(input);
+          await tester.enterText(input, 'Draft');
+          await tester.pumpAndSettle();
+
+          final settings = find.byTooltip('Cài đặt giọng đọc');
+          await tester.ensureVisible(settings);
+          await tester.pumpAndSettle();
+          final launch = tester.widget<IconButton>(settings).onPressed!;
+          if (action == 'launch') {
+            // Both queued taps still point to the same displayed button.
+            launch();
+            launch();
+            await tester.pumpAndSettle();
+          } else {
+            await tap(settings);
+          }
+          expect(find.text('Giọng đọc máy'), findsOneWidget);
+          final close = find.byTooltip('Đóng');
+          expect(close.hitTestable(), findsOneWidget);
+          if (action == 'select') {
+            final option =
+                find.widgetWithText(ListTile, 'Anh–Mỹ');
+            expect(option.hitTestable(), findsOneWidget);
+            final select = tester.widget<ListTile>(option).onTap!;
+            select();
+            select();
+          } else if (action == 'close') {
+            final dismiss = tester.widget<IconButton>(close).onPressed!;
+            dismiss();
+            dismiss();
+          } else {
+            await tester.tap(close);
+          }
+          await tester.pumpAndSettle();
+
+          expect(find.text('Giọng đọc máy'), findsNothing,
+              reason: 'one dismissal closes the one settings sheet');
+          expect(find.byType(ListeningDictationScreen), findsOneWidget,
+              reason: 'settings callbacks must never pop the lesson');
+          expect(find.text('Câu 1/2'), findsOneWidget);
+          expect(tester.widget<TextField>(input).controller!.text, 'Draft');
+          expect(find.text(action == 'select'
+                  ? 'Giọng đọc hệ thống · Anh–Mỹ'
+                  : 'Giọng đọc hệ thống · Anh–Anh'),
+              findsOneWidget);
+          expect(await tester.runAsync(
+                  () => DictationScoreRepository().readHistory()),
+              isEmpty);
+
+          // A fresh intentional open still works after the original route
+          // dismisses; repeated callbacks must not lock the feature.
+          await tap(settings);
+          expect(find.text('Giọng đọc máy'), findsOneWidget);
+          final selected = find.widgetWithText(
+              ListTile, action == 'select' ? 'Anh–Mỹ' : 'Anh–Anh');
+          expect(tester.widget<ListTile>(selected).trailing, isA<Icon>());
+          await tap(find.byTooltip('Đóng'));
+          expect(find.text('Giọng đọc máy'), findsNothing);
+          expect(find.byType(ListeningDictationScreen), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tap(find.byTooltip('Quay lại'));
+          expect(find.byType(DictationLibraryScreen), findsOneWidget);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        });
+      }
+    }
+  }
 }
