@@ -111,14 +111,12 @@ void main() {
 
       expect(snapshot().historyUnavailable, isFalse);
       expect(snapshot().history.map((s) => s.id), directDetail ? ['first'] : []);
+      await tapProfileDestination(tester, 'Lịch sử bài làm');
       if (directDetail) {
-        await openProfileMore(tester);
         await tap(find.text('Quiz $firstDeck'));
         expect(find.text('8/10 câu đúng'), findsOneWidget);
       } else {
-        await openProfileMore(tester);
-        await tap(find.text('Xem tất cả kết quả Quiz'));
-        expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
+        expect(find.text('Chưa có kết quả đã lưu'), findsOneWidget);
       }
 
       // A completed, valid result reaches the same owner's storage while
@@ -126,12 +124,16 @@ void main() {
       await tester.runAsync(() async {
         await saveAttempt(nextDeck, 'second', 9, DateTime.utc(2026, 1, 2));
       });
-      await tap(find.byTooltip('Tải lại lịch sử Quiz'));
       if (directDetail) {
+        await tap(find.byTooltip('Tải lại lịch sử Quiz'));
         expect(find.text('8/10 câu đúng'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
       } else {
-        expect(find.text('Quiz $nextDeck'), findsOneWidget);
+        await tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).onRefresh();
+        await tester.pumpAndSettle();
       }
+      expect(find.text('Quiz $nextDeck'), findsOneWidget);
       final requestsBeforeBack = requests;
       router.pop();
       await tester.pumpAndSettle();
@@ -142,10 +144,10 @@ void main() {
         snapshot().history.map((s) => s.id),
         directDetail ? ['second', 'first'] : ['second'],
       );
-      await openProfileMore(tester);
-      expect(find.text('Quiz $nextDeck'), findsOneWidget);
-      expect(find.text('Chưa có kết quả luyện Quiz.'), findsNothing);
+      expect(find.text('Quiz $nextDeck'), findsNothing);
       expect(requests, requestsBeforeBack);
+      await tapProfileDestination(tester, 'Lịch sử bài làm');
+      expect(find.text('Quiz $nextDeck'), findsOneWidget);
       expect(
         (await FlashcardProgressService().getAllQuizSessions()).length,
         directDetail ? 2 : 1,

@@ -18,9 +18,6 @@ import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart'
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
-import 'package:studydeck_ai/features/home/widgets/home_daily_challenge_card.dart';
-import 'package:studydeck_ai/features/skills/reading/screens/reading_original_practice_screen.dart';
-import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
 import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
@@ -440,7 +437,7 @@ void main() {
       await service.toggleFavoriteWordId(1081683338144);
       final before = (await service.getDeckProgress(id))!;
       final router = await open(tester, '/');
-      expect(find.textContaining('Bộ $id ·'), findsOneWidget);
+      expect(find.text('Bộ $id'), findsOneWidget);
       final start = find.text('Học tiếp');
       await tester.ensureVisible(start);
       await tester.tap(start);
@@ -481,85 +478,7 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
-    for (final challengeFirst in [false, true]) {
-      testWidgets(
-          'Home challenge and resume share one launch at $width, '
-          'challengeFirst=$challengeFirst', (tester) async {
-        final service = FlashcardProgressService();
-        await service.saveDeckProgress(UserDeckProgress(
-          deckId: 'A2',
-          totalCards: 3,
-          status: DeckStatus.inProgress,
-          lastStudiedIndex: 1,
-          lastStudiedAt: DateTime.now(),
-        ));
-        final router = await open(tester, '/');
-        tester.view.physicalSize = Size(width, 844);
-        await tester.pumpAndSettle();
-        Future<void> race() async {
-          final primary = tester.widget<HubAction>(
-            find.byWidgetPredicate((w) => w is HubAction && w.label == 'Học tiếp'),
-          );
-          final challengeWidget = find.byType(HomeDailyChallengeCard);
-          await tester.ensureVisible(challengeWidget);
-          final challenge = tester.widget<PrimaryButton>(
-            find.descendant(
-              of: challengeWidget, matching: find.byType(PrimaryButton),
-            ),
-          );
-          // A second pointer/assistive action can be queued before the
-          // first route transition paints, just as with Home's other CTAs.
-          if (challengeFirst) {
-            challenge.onPressed!();
-            primary.onPressed();
-          } else {
-            primary.onPressed();
-            challenge.onPressed!();
-          }
-          await settle(tester);
-        }
-
-        await race();
-        final active = challengeFirst
-            ? find.byType(ReadingOriginalPracticeScreen)
-            : find.byType(FlashcardReviewScreen);
-        final competing = challengeFirst
-            ? find.byType(FlashcardReviewScreen)
-            : find.byType(ReadingOriginalPracticeScreen);
-        expect(active, findsOneWidget);
-        expect(competing, findsNothing);
-        Navigator.of(tester.element(active), rootNavigator: true).pop();
-        await settle(tester);
-        expect(find.byType(HomeFoundation), findsOneWidget);
-        expect(active, findsNothing);
-        expect(competing, findsNothing);
-        expect(router.canPop(), isFalse);
-
-        // A later, intentional challenge launch must remain available.
-        final start = find.descendant(
-          of: find.byType(HomeDailyChallengeCard),
-          matching: find.text('Bắt đầu'),
-        );
-        await tester.ensureVisible(start);
-        await tester.tap(start);
-        await settle(tester);
-        expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
-        Navigator.of(
-          tester.element(find.byType(ReadingOriginalPracticeScreen)),
-          rootNavigator: true,
-        ).pop();
-        await settle(tester);
-        expect(find.byType(HomeFoundation), findsOneWidget);
-        expect(router.canPop(), isFalse);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump();
-      });
-    }
-  }
-
-  for (final width in [320.0, 390.0]) {
-    testWidgets('Home holds challenge launch through summary and retry at $width',
+    testWidgets('Home resumes published vocabulary without local lesson CTAs at $width',
         (tester) async {
       await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
         deckId: 'A2',
@@ -571,67 +490,19 @@ void main() {
       final router = await open(tester, '/');
       tester.view.physicalSize = Size(width, 844);
       await tester.pumpAndSettle();
-      final primary = tester.widget<HubAction>(
-        find.byWidgetPredicate((w) => w is HubAction && w.label == 'Học tiếp'),
-      );
-      Future<void> tap(Finder finder) async {
-        await tester.ensureVisible(finder);
-        await tester.tap(finder);
-        await settle(tester);
-      }
-
-      await tap(find.descendant(
-        of: find.byType(HomeDailyChallengeCard),
-        matching: find.text('Bắt đầu'),
-      ));
-      await tap(find.byKey(const ValueKey('reading-original-questions')));
-      for (var i = 0; i < 5; i++) {
-        await tap(find.text('Câu tiếp'));
-      }
-      await tap(find.text('Nộp bài'));
-      expect(find.text('Còn 6 câu bỏ trống.'), findsOneWidget);
-      await tap(find.descendant(
-        of: find.byType(AlertDialog), matching: find.text('Nộp bài'),
-      ));
-      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
-      expect(find.text('Đúng 0/6 câu'), findsOneWidget);
-
-      // The challenge replaces its initial route with the summary. That
-      // replacement cannot release Home's shared guard for a stale callback.
-      primary.onPressed();
+      expect(find.text('Thử thách hôm nay'), findsNothing);
+      expect(find.text('Luyện tình huống'), findsNothing);
+      final primary = find.widgetWithText(HubAction, 'Học tiếp');
+      await tester.ensureVisible(primary);
+      await tester.tap(primary);
       await settle(tester);
-      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
-      expect(find.byType(FlashcardReviewScreen), findsNothing);
-
-      final retry = find.text('Luyện lại');
-      await tester.scrollUntilVisible(
-        retry,
-        150,
-        scrollable: find.descendant(
-          of: find.byKey(const PageStorageKey('reading-original-summary')),
-          matching: find.byType(Scrollable),
-        ).first,
-      );
-      await tap(retry);
-      expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
-      primary.onPressed();
-      await settle(tester);
-      expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
-      expect(find.byType(FlashcardReviewScreen), findsNothing);
-
-      Navigator.of(
-        tester.element(find.byType(ReadingOriginalPracticeScreen)),
-        rootNavigator: true,
-      ).pop();
-      await settle(tester);
-      expect(find.byType(HomeFoundation), findsOneWidget);
-      expect(router.canPop(), isFalse);
-      await tap(find.text('Học tiếp'));
       expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      expect(find.textContaining('A2 word'), findsWidgets);
       router.pop();
       await settle(tester);
       expect(find.byType(HomeFoundation), findsOneWidget);
       expect(router.canPop(), isFalse);
+      expect(find.text('Thử thách hôm nay'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
@@ -963,13 +834,7 @@ void main() {
           // Use the actual typed loader route, not the duplicate pending
           // topic in the expanded catalog namespace.
           unawaited(router.push<void>('/ielts-topic', extra: summary));
-          if (ielts) {
-            await settle(tester);
-            expect(find.byType(IeltsTopicScreen), findsOneWidget);
-            final action = find.text('Học bộ thẻ');
-            await tester.ensureVisible(action);
-            await tester.tap(action);
-          }
+          // Both approved topic kinds directly replace into deck practice.
           // Wait until the pending push/replacement is matched, without
           // painting the destination's first frame under the previous owner.
           String currentPath() =>
@@ -1013,8 +878,10 @@ void main() {
             final denied = await openTopicRouter();
             unawaited(denied.push<void>('/ielts-topic', extra: summary));
             await settle(tester);
-            expect(find.byType(IeltsTopicScreen), findsOneWidget);
+            expect(find.byType(IeltsTopicScreen), findsNothing);
+            expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
             expect(find.text('Học bộ thẻ'), findsNothing);
+            expect(find.byType(FlashcardReviewScreen), findsNothing);
             expect(await FlashcardProgressService().getDeckProgress(id), isNull);
             expect(prefs.getString(bKey), beforeB);
             await tester.pumpWidget(const SizedBox.shrink());
@@ -1025,13 +892,14 @@ void main() {
           final fresh = await openTopicRouter();
           unawaited(fresh.push<void>('/ielts-topic', extra: summary));
           await settle(tester);
-          if (ielts) {
-            final action = find.text('Học bộ thẻ');
-            await tester.ensureVisible(action);
-            await tester.tap(action);
-            await settle(tester);
-          }
           expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+          expect(find.text('Học bộ thẻ'), findsNothing);
+          expect(find.byType(IeltsTopicScreen), findsNothing);
+          if (ielts) {
+            final screen = tester.widget<FlashcardReviewScreen>(
+                find.byType(FlashcardReviewScreen));
+            expect(screen.ieltsPractice, isTrue);
+          }
           expect(find.text(ielts ? 'Open word 0' : 'A2 word 0'), findsOneWidget);
           expect(prefs.getString(bKey), beforeB);
           expect(tester.takeException(), isNull);

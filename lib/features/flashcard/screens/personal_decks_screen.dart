@@ -363,9 +363,6 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                             ),
                             const SizedBox(height: 12),
                             _legacySavedLink(),
-                            const SizedBox(height: 4),
-                            Text('Các mục yêu thích cũ vẫn được giữ nguyên.',
-                                style: Theme.of(context).textTheme.bodySmall),
                             const SizedBox(height: 22),
 
                             // Section Title

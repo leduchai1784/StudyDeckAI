@@ -81,7 +81,7 @@ void main() {
     }
   });
 
-  test('reading-only optional shared policy admits original receipt without Cloud',
+  test('reading-only shared policy excludes original receipt without Cloud',
       () async {
     await missed();
     final reading = ReadingReviewRecommendation(
@@ -94,9 +94,9 @@ void main() {
     // Other chosen skills may not disclose or use a Reading score.
     expect(await reviews.suggest({}), isNull);
     final suggestion = await reviews.suggest({}, reading: reading);
-    expect(suggestion?.lesson.id, ReadingTypedOriginalReceipt.testId);
-    expect(suggestion?.lesson.extra, isA<OriginalReadingTypedReviewLaunch>());
-    final launch = suggestion!.lesson.extra as OriginalReadingTypedReviewLaunch;
+    expect(suggestion, isNull);
+    final historical = (await local().resolve((await local().readCandidate(deadline(), now))!, deadline()))!;
+    final launch = historical.lesson.extra as OriginalReadingTypedReviewLaunch;
     scope.selectForTesting('reading-b');
     expect(await launch.revalidate(), isFalse);
     expect(await local().readCandidate(deadline(), now), isNull);
@@ -105,7 +105,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       for (final changed in ['none','newer','owner']) {
-    testWidgets('original typed 15-question review route validates exact latest receipt: $changed $width dark=$dark',
+    testWidgets('retired typed 15-question route rejects every receipt state: $changed $width dark=$dark',
         (tester) async {
       await missed();
       final service = local();
@@ -119,6 +119,7 @@ void main() {
           recommendation: recommendation,
         ))),
         route,
+        GoRoute(path: '/reading', builder: (_, __) => const Scaffold(body: Text('Published reading catalog'))),
       ]);
       addTearDown(router.dispose);
       tester.view.devicePixelRatio = 1;
@@ -137,20 +138,13 @@ void main() {
         await repository.record(receipt({'head-a':'h1','head-b':'h4'}, now));
       }
       await tester.tap(find.text('Bài cần ôn lại'));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(router.canPop(), isFalse);
+      router.push<void>(recommendation.lesson.route, extra: recommendation.lesson.extra);
       if (changed == 'owner') scope.selectForTesting('reading-b');
       await tester.pumpAndSettle();
-      if (changed == 'none') {
-        expect(find.byType(ReadingTypedOriginalScreen), findsOneWidget);
-        expect(find.text('Luyện đọc 15 câu'), findsOneWidget);
-        expect(find.textContaining('Đã trả lời 0/15'), findsOneWidget);
-      } else if (changed == 'newer') {
-        expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
-        expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
-      } else {
-        expect(find.text('Tài khoản đã thay đổi.'), findsOneWidget);
-        expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
-      }
+      expect(find.text('Published reading catalog'), findsOneWidget);
+      expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
       }
@@ -159,18 +153,16 @@ void main() {
 
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Home primary no-preference typed review retains exact title and opens $width',
+    testWidgets('Home primary no-preference typed review uses published catalog fallback $width',
         (tester) async {
       await missed();
       final service = local();
       final candidate = (await service.readCandidate(deadline(), now))!;
       final recommendation = (await service.resolve(candidate, deadline()))!;
       final owner = scope.capture();
-      var returns = 0;
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => Scaffold(
           body: SingleChildScrollView(child: HomeFoundation(
-            onActivityReturned: () async { returns++; },
             data: HomeSnapshot(
               streak: 0, dueCount: 0, warmup: true,
               ownerLease: owner, firstLesson: recommendation.lesson,
@@ -184,6 +176,8 @@ void main() {
           )),
         )),
         userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == recommendation.lesson.route),
+        GoRoute(path: '/reading', builder: (_, __) => const Scaffold(body: Text('Published reading catalog'))),
+        GoRoute(path: '/learning', builder: (_, __) => const Scaffold(body: Text('Published learning catalog'))),
       ]);
       addTearDown(router.dispose);
       tester.view.devicePixelRatio = 1;
@@ -198,21 +192,19 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text('The community seed library'), findsOneWidget);
-      expect(find.text('Thử một bài khởi động'), findsNothing);
-      await tester.ensureVisible(find.text('Luyện lại bài đọc'));
-      await tester.tap(find.text('Luyện lại bài đọc'));
+      expect(find.text('The community seed library'), findsNothing);
+      expect(find.text('Luyện lại bài đọc'), findsNothing);
+      await tester.ensureVisible(find.text('Chọn bài'));
+      await tester.tap(find.text('Chọn bài'));
       await tester.pumpAndSettle();
-      expect(find.byType(ReadingTypedOriginalScreen), findsOneWidget);
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(returns, 1);
+      expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
+      expect(find.text('Published learning catalog'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
 
   for (final state in ['valid', 'denied', 'stale']) {
-    testWidgets('typed review route credits only validated practice: $state', (tester) async {
+    testWidgets('retired typed review route never credits study time: $state', (tester) async {
       final weak = receipt({'head-a':'h2','head-b':'h2'}, now);
       final clean = receipt({}, now.add(const Duration(minutes: 1)));
       var selected = <ReadingTypedOriginalReceipt>[weak];
@@ -238,6 +230,7 @@ void main() {
           recommendation: recommendation,
         ))),
         userRoutes.whereType<GoRoute>().singleWhere((r) => r.path == recommendation.lesson.route),
+        GoRoute(path: '/reading', builder: (_, __) => const Scaffold(body: Text('Published reading catalog'))),
       ]);
       Future<void> advance(int seconds) async {
         elapsed += seconds * 1000;
@@ -269,9 +262,9 @@ void main() {
         held = null;
         release.complete(selected);
         await tester.pumpAndSettle();
-        expect(observer.active.value, state == 'valid');
-        expect(find.byType(ReadingTypedOriginalScreen),
-            state == 'valid' ? findsOneWidget : findsNothing);
+        expect(observer.active.value, isFalse);
+        expect(find.byType(ReadingTypedOriginalScreen), findsNothing);
+        expect(find.text('Published reading catalog'), findsOneWidget);
         await advance(10);
         router.pop();
         await tester.pumpAndSettle();
@@ -279,7 +272,7 @@ void main() {
         await advance(10);
         if (state != 'stale') {
           final actual = await tester.runAsync(() => ledger.today());
-          expect(actual?.milliseconds ?? 0, state == 'valid' ? 10000 : 0);
+          expect(actual?.milliseconds ?? 0, 0);
         } else {
           final otherLedger = StudyTimeLedger(scope: scope, now: () => wall);
           final actual = await tester.runAsync(() => otherLedger.today());
@@ -295,7 +288,7 @@ void main() {
     });
   }
 
-  testWidgets('Home exact original review is recognized and duplicate is not reopened', (tester) async {
+  testWidgets('Home suppresses historical typed original review', (tester) async {
     await missed();
     final service = local();
     final candidate = (await service.readCandidate(deadline(), now))!;
@@ -309,8 +302,8 @@ void main() {
       )),
     ));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Bài này đã được gợi ý ở trên.'), findsOneWidget);
-    expect(find.textContaining('Chưa kiểm tra được bài cần ôn'), findsNothing);
+    expect(find.textContaining('Bài này đã được gợi ý ở trên.'), findsNothing);
+    expect(find.textContaining('Chưa kiểm tra được bài cần ôn'), findsOneWidget);
   });
 
 }

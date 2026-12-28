@@ -4,15 +4,48 @@ import 'package:go_router/go_router.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/vocabulary_catalog.dart';
 import '../../learning/vocabulary_topic_launch.dart';
+import '../../skills/speaking/models/speaking_model.dart';
+import '../../skills/writing/models/writing_model.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
-import '../../../services/original_reading_review_recommendation.dart';
-import '../../../services/original_reading_typed_review_recommendation.dart';
-import '../../../services/original_grammar_review_recommendation.dart';
-import '../../../services/original_dictation_review_recommendation.dart';
-import '../../../services/original_listening_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learn_hub.dart';
+
+/// Home may recommend only the existing published-catalog destinations.
+bool isHomeCloudLesson(FirstLessonSuggestion? lesson) {
+  if (lesson == null || lesson.id.trim().isEmpty ||
+      lesson.title.trim().isEmpty) {
+    return false;
+  }
+  final route = lesson.route;
+  final extra = lesson.extra;
+  if (route == '/ielts-topic') {
+    return extra is VocabularyTopicSummary && extra.lessonId.trim().isNotEmpty;
+  }
+  if (route == '/grammar/lesson') {
+    return extra is Map && extra['lessonId'] == lesson.id &&
+        (extra.length == 1 || (extra.length == 2 &&
+            extra['initialSubtopicIndex'] is int &&
+            (extra['initialSubtopicIndex'] as int) >= 0));
+  }
+  if (route == '/speaking/practice') {
+    final topic = extra is Map && extra.length == 1 ? extra['topic'] : null;
+    return topic is SpeakingTopic && topic.id == lesson.id;
+  }
+  if (route == '/writing/practice') {
+    final prompt = extra is Map && extra.length == 1 ? extra['prompt'] : null;
+    return prompt is WritingPrompt && prompt.id == lesson.id &&
+        prompt.taskType == WritingTaskType.task2 && prompt.originalChart == null;
+  }
+  final uri = Uri.tryParse(route);
+  return uri != null &&
+      !uri.hasScheme && !uri.hasAuthority && !uri.hasFragment &&
+      uri.path == '/reading' &&
+      uri.queryParametersAll.length == 1 &&
+      uri.queryParametersAll['test']?.length == 1 &&
+      uri.queryParameters['test'] == lesson.id &&
+      lesson.extra is ReadingReviewLaunch;
+}
 
 /// The Home loader must distinguish a known empty history from an intentional
 /// deferral, failed or unavailable optional review read. Never infer specific wrong
@@ -78,55 +111,10 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
   // Only the existing typed review destinations are accepted. In particular
   // a Reading receipt is not a route argument; the launch rechecks access.
   bool _usable(FirstLessonSuggestion lesson) {
-    if (lesson.id.trim().isEmpty || lesson.title.trim().isEmpty) return false;
+    if (!isHomeCloudLesson(lesson)) return false;
     final route = lesson.route;
     final extra = lesson.extra;
     if (route == '/ielts-topic') return extra is VocabularyTopicSummary;
-    if (route == '/reading/studydeck-practice') {
-      final owner = widget.ownerLease;
-      return extra is OriginalReadingReviewLaunch &&
-          lesson.id == OriginalReadingReviewLaunch.resourceId &&
-          extra.isCurrent && owner != null &&
-          identical(extra.lease.scope, owner.scope) &&
-          extra.lease.owner == owner.owner &&
-          extra.lease.generation == owner.generation;
-    }
-    if (route == '/reading/studydeck-typed-practice') {
-      final owner = widget.ownerLease;
-      return extra is OriginalReadingTypedReviewLaunch &&
-          lesson.id == OriginalReadingTypedReviewLaunch.resourceId &&
-          extra.isCurrent && owner != null &&
-          identical(extra.lease.scope, owner.scope) &&
-          extra.lease.owner == owner.owner &&
-          extra.lease.generation == owner.generation;
-    }
-    if (route == '/grammar/studydeck-practice') {
-      final owner = widget.ownerLease;
-      return extra is OriginalGrammarReviewLaunch &&
-          lesson.id == extra.sectionId &&
-          extra.isCurrent && owner != null &&
-          identical(extra.lease.scope, owner.scope) &&
-          extra.lease.owner == owner.owner &&
-          extra.lease.generation == owner.generation;
-    }
-    if (route == '/dictation/studydeck-practice') {
-      final owner = widget.ownerLease;
-      return extra is OriginalDictationReviewLaunch &&
-          lesson.id == extra.exerciseId &&
-          extra.isCurrent && owner != null &&
-          identical(extra.lease.scope, owner.scope) &&
-          extra.lease.owner == owner.owner &&
-          extra.lease.generation == owner.generation;
-    }
-    if (route == '/listening/studydeck-practice') {
-      final owner = widget.ownerLease;
-      return extra is OriginalListeningReviewLaunch &&
-          lesson.id == extra.sourceId &&
-          extra.isCurrent && owner != null &&
-          identical(extra.lease.scope, owner.scope) &&
-          extra.lease.owner == owner.owner &&
-          extra.lease.generation == owner.generation;
-    }
     if (route == '/grammar/lesson') {
       return extra is Map &&
           extra.length == 2 &&

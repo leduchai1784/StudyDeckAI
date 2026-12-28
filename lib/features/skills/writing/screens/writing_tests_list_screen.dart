@@ -4,9 +4,9 @@ import '../../../../core/storage/user_scope.dart';
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import '../../../../app/theme.dart';
 import '../data/writing_catalog_repository.dart';
-import '../data/writing_original_task1.dart';
 import '../data/writing_original_completion.dart';
 import '../models/writing_model.dart';
 import 'writing_practice_screen.dart';
@@ -14,7 +14,9 @@ import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 
 class WritingTestsListScreen extends StatefulWidget {
-  const WritingTestsListScreen({super.key, this.loadPrompts});
+  const WritingTestsListScreen({super.key, this.loadPrompts, this.archivedFixturePrompts = const []});
+  @visibleForTesting
+  final List<WritingPrompt> archivedFixturePrompts;
   final Future<List<WritingPrompt>> Function()? loadPrompts;
 
   @override
@@ -184,9 +186,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
       if (mounted) {
         setState(() {
           // The bundled original practice has its own reserved identity.
-          final local = widget.loadPrompts == null
-              ? originalWritingTask1Prompts
-              : const <WritingPrompt>[];
+          final local = kDebugMode ? widget.archivedFixturePrompts : const <WritingPrompt>[];
           final localIds = local.map((prompt) => prompt.id).toSet();
           _prompts = [
             ...prompts.where((prompt) => !localIds.contains(prompt.id)),
@@ -200,11 +200,8 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
       if (mounted) {
         setState(() {
           _failed = true;
-          // Do not silently substitute fixtures for failed remote content.
-          // The separately labelled, authored exercise is local and playable.
-          _prompts = widget.loadPrompts == null
-              ? originalWritingTask1Prompts
-              : const <WritingPrompt>[];
+          // A failed server catalogue never substitutes application lessons.
+          _prompts = kDebugMode ? widget.archivedFixturePrompts : const <WritingPrompt>[];
           _loading = false;
         });
         unawaited(_refreshOriginalCompletion());

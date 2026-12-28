@@ -242,7 +242,8 @@ void main() {
         ));
         expect(find.textContaining('10 phút/ngày'), findsOneWidget, reason: visibleText());
         expect(find.text('0/10 phút'), findsOneWidget);
-        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsOneWidget);
+        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+        expect(find.text('Chọn bài'), findsOneWidget);
         expect(find.text('Reading fixture'), findsNothing);
         String? homeGoal() =>
             tester.widget<HomeFoundation>(find.byType(HomeFoundation)).data.goal;
@@ -281,7 +282,8 @@ void main() {
         expect(find.textContaining('10 phút/ngày'), findsNothing);
         expect(find.text('0/30 phút'), findsOneWidget);
         expect(find.text('0/10 phút'), findsNothing);
-        expect(find.text('Luyện nghe StudyDeck · 40 câu · Bản đọc máy'), findsOneWidget);
+        expect(find.text('Luyện nghe StudyDeck · 40 câu · Bản đọc máy'), findsNothing);
+        expect(find.text('Chọn bài'), findsOneWidget);
         expect(find.text('Listening fixture'), findsNothing);
         expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
         expect(find.text('Reading fixture'), findsNothing);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import '../../../../app/theme.dart';
 import '../../../../core/network/supabase_service.dart';
 import '../../../../core/storage/user_scope.dart';
@@ -33,7 +34,11 @@ class CloudReadingScreen extends StatefulWidget {
     this.assessmentService,
     this.cam15ThreeService,
     this.initialTestId,
+    this.archivedFixtureSizes = const {},
   });
+  /// Explicit archived widget fixtures, never part of the learner catalog.
+  @visibleForTesting
+  final Set<int> archivedFixtureSizes;
   final ReadingCatalogService? service;
   final AssessmentService? assessmentService;
   final ReadingCam15ThreeService? cam15ThreeService;
@@ -848,6 +853,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (kDebugMode && widget.archivedFixtureSizes.contains(6)) ...[
           HubTile(
             key: const ValueKey('reading-original-entry'),
             icon: Icons.fact_check_outlined,
@@ -861,6 +867,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          ],
           Text('Đề thi Cambridge',
               style: Theme.of(context).textTheme.headlineSmall),
           if (_items.isNotEmpty)
@@ -899,7 +906,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
               ),
             ),
           _listFooter(),
-          if (_search.text.trim().isEmpty)
+          if (kDebugMode && widget.archivedFixtureSizes.contains(40) && _search.text.trim().isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: HubTile(
@@ -921,7 +928,7 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                 },
               ),
             ),
-          if (_search.text.trim().isEmpty)
+          if (kDebugMode && widget.archivedFixtureSizes.contains(15) && _search.text.trim().isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: HubTile(

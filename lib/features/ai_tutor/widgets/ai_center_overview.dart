@@ -34,9 +34,10 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   UserLease? _ragLease;
   int _ragRequest = 0;
 
-  bool get _canCheckRag => widget.ragAccessCheck != null ||
-      (const bool.fromEnvironment('ENABLE_TUTOR_RAG') &&
-          tutorRagProductionHost(Uri.base));
+  // The archived pilot corpus is app-authored rather than Supabase-backed.
+  // Only explicit offline fixtures exercise that contract until a verified
+  // Supabase retrieval source exists. A build flag alone cannot unlock it.
+  bool get _canCheckRag => widget.ragAccessCheck != null;
 
   @override
   void initState() {
@@ -194,7 +195,8 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: const Text('Mở hội thoại'),
                   ),
-                  TextButton(
+                  if (widget.localLookupLoader != null)
+                    TextButton(
                     key: const ValueKey('ai-overview-local-lookup'),
                     onPressed: _openLocalLookup,
                     child: const Text('Tra cứu học liệu (không gọi AI)',

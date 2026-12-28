@@ -82,6 +82,8 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   final _scope = UserScope.instance;
   late Future<_TopicState> _state;
   bool _openingDetails = false;
+  bool _needsReturnRefresh = false;
+  bool? _routeCurrent;
 
   @override
   void initState() {
@@ -91,10 +93,22 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.isCurrentOf(context);
+    if (current == true && _routeCurrent == false && _needsReturnRefresh) {
+      _needsReturnRefresh = false;
+      _state = _load();
+    }
+    _routeCurrent = current;
+  }
+
+  @override
   void didUpdateWidget(covariant IeltsVocabularyTopicCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.summary, widget.summary) ||
         oldWidget.catalog != widget.catalog) {
+      _needsReturnRefresh = false;
       _state = _load();
     }
   }
@@ -154,8 +168,9 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   }
 
   Future<void> _details() async {
-    if (_openingDetails) return;
+    if (_openingDetails || _needsReturnRefresh) return;
     _openingDetails = true;
+    _needsReturnRefresh = true;
     final summary = widget.summary;
     final catalog = widget.catalog;
     var opened = false;
@@ -163,12 +178,11 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
       opened = await widget.onOpenDetails(summary);
     } finally {
       _openingDetails = false;
-      if (opened &&
-          mounted &&
-          identical(summary, widget.summary) &&
-          catalog == widget.catalog) {
-        _refresh();
+      if (!opened || !mounted || !identical(summary, widget.summary) || catalog != widget.catalog) {
+        _needsReturnRefresh = false;
       }
+      // A successful launch refreshes only when this actual card route
+      // becomes current again, not when pushReplacement completes.
     }
   }
 

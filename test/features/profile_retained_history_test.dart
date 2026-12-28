@@ -206,12 +206,12 @@ void main() {
           });
         }
         await tester.pumpAndSettle();
-        await openProfileMore(tester);
+        await openProfileSkillHistory(tester);
         return router;
       }
 
       final first = await openProfile();
-      expect(first.state.uri.path, '/profile');
+      expect(first.state.uri.path, '/profile/activity-history');
 
       Future<void> open(String label) async {
         final row = find
@@ -230,7 +230,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(BottomSheet), findsNothing);
-        expect(first.state.uri.path, '/profile');
+        expect(first.state.uri.path, '/profile/activity-history');
         expect(tester.takeException(), isNull);
       }
 

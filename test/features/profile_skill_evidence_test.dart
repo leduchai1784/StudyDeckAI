@@ -284,12 +284,12 @@ void main() {
           });
         }
         await tester.pumpAndSettle();
-        await openProfileMore(tester);
+        await openProfileSkillHistory(tester);
         return router;
       }
 
       final first = await openProfile();
-      expect(first.state.uri.path, '/profile');
+      expect(first.state.uri.path, '/profile/activity-history');
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
       expectRow('Quiz bộ thẻ', '0/10 câu đúng', '1 lượt còn lưu');
       expectRow('Từ vựng CEFR', 'Chưa tải được kết quả');
@@ -387,7 +387,7 @@ void main() {
       expect(find.text('1/2 câu đúng'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       final second = await openProfile();
-      expect(second.state.uri.path, '/profile');
+      expect(second.state.uri.path, '/profile/activity-history');
       expect(find.text('2/4 câu đúng'), findsOneWidget);
       expect(find.text('4/6 câu đúng'), findsNothing);
       expect(find.text('0/10 câu đúng'), findsNothing);

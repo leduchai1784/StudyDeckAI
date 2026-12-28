@@ -1,4 +1,3 @@
-import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -68,7 +67,7 @@ void main() {
 
   const deck = 'IELTS_VOCABULARY_EDUCATION_REVIEW';
   const key = 'studydeck_quiz_results_v1_$deck';
-  const warning = 'Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.';
+  const warning = 'Một số kết quả chưa tải được';
   for (final width in [320.0, 390.0]) {
     testWidgets('Profile reflects recovered Quiz history at $width', (
       tester,
@@ -106,9 +105,8 @@ void main() {
       }
 
       await tap(find.byIcon(Icons.person_outline));
-      await openProfileMore(tester);
+      await tap(find.text('Lịch sử bài làm'));
       expect(find.text(warning), findsOneWidget);
-      await tap(find.text('Xem tất cả kết quả Quiz'));
       expect(find.text('Thử lại'), findsOneWidget);
       // Simulate a transient read failure resolving before the next attempt.
       final storage = UserScopedStorage();
@@ -132,11 +130,9 @@ void main() {
       await tap(find.byTooltip('Quay lại'));
       await tap(find.byTooltip('Quay lại'));
       expect(router.state.uri.path, '/profile');
-      await openProfileMore(tester);
+      await tap(find.text('Lịch sử bài làm'));
       expect(find.text(warning), findsNothing);
-      expect(find.text('8/10'), findsOneWidget);
-
-      await tap(find.text('Xem tất cả kết quả Quiz'));
+      expect(find.textContaining('8/10 câu đúng'), findsOneWidget);
       expect(find.text('Quiz $deck'), findsOneWidget);
       await tester.runAsync(() => signIn('new-$width'));
       await tester.pumpAndSettle();
@@ -148,10 +144,8 @@ void main() {
       await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: fresh));
       await tap(find.byIcon(Icons.person_outline));
-      await openProfileMore(tester);
-      expect(find.text('Chưa có kết quả luyện Quiz.'), findsOneWidget);
-      await tap(find.text('Xem tất cả kết quả Quiz'));
-      expect(find.text('Chưa có kết quả Quiz'), findsOneWidget);
+      await tap(find.text('Lịch sử bài làm'));
+      expect(find.text('Chưa có kết quả đã lưu'), findsOneWidget);
       expect(find.text('Quiz $deck'), findsNothing);
       await tap(find.byTooltip('Quay lại'));
       expect(fresh.state.uri.path, '/profile');
@@ -365,9 +359,10 @@ void main() {
       expect(find.text(oldName), findsOneWidget);
       expect(find.text(oldEmail), findsOneWidget);
       expect(find.text('Band 7.0'), findsOneWidget);
-      await openProfileMore(tester);
       final privateSummary = find.text('Quiz $privateDeck');
-      expect(privateSummary, findsOneWidget);
+      expect(privateSummary, findsNothing);
+      expect(tester.widget<ProfileFoundation>(find.byType(ProfileFoundation))
+          .data.history.map((row) => row.deckId), contains(privateDeck));
 
       // Leave a modal from the previous profile open across an account change.
       final trigger = width == 320
@@ -435,7 +430,7 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Profile verifies deck count and retries only tile at $width',
+    testWidgets('Profile preserves verified deck evidence without duplicate tile at $width',
         (tester) async {
       const progressKey = 'studydeck_deck_progress_v1_A1';
       const scoreDeck = 'IELTS_VOCABULARY_EDUCATION_REVIEW';
@@ -467,32 +462,26 @@ void main() {
               )));
       await tester.pumpAndSettle();
 
-      await openProfileMore(tester);
-      Finder tileText(String value) => find.descendant(
-          of: find.ancestor(
-              of: find.text('Bộ thẻ hoàn tất'), matching: find.byType(Card)).first,
-          matching: find.text(value));
       Future<void> tap(Finder target) async {
         await tester.ensureVisible(target);
         await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
-
+      ProfileSnapshot snapshot() =>
+          tester.widget<ProfileFoundation>(find.byType(ProfileFoundation)).data;
       void verifyOtherStats() {
         expect(find.byType(ProfileFoundation), findsOneWidget);
         expect(find.text('Bộ thẻ cá nhân'), findsOneWidget);
         expect(find.text('Tuần này'), findsOneWidget);
         expect(find.text('Band 7.0'), findsOneWidget);
-        expect(find.text('Quiz $scoreDeck'), findsOneWidget);
+        expect(snapshot().history.map((row) => row.deckId), contains(scoreDeck));
+        expect(find.text('Xem thêm'), findsNothing);
       }
-
-      expect(tileText('0'), findsOneWidget);
-      expect(tileText('Thử lại'), findsNothing);
+      expect(snapshot().completedDecks, 0);
       verifyOtherStats();
       final service = FlashcardProgressService();
       final storage = UserScopedStorage();
-
       Future<void> openDecks() async {
         await tap(find.text('Bộ thẻ cá nhân'));
         expect(router.state.uri.path, '/personal-decks');
@@ -501,16 +490,14 @@ void main() {
         router.pop();
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '/profile');
-        await openProfileMore(tester);
       }
-
       await openDecks();
       await service.recordDeckCompletion('A1', 2);
       await service.recordDeckCompletion('B1', 3);
       final raw = await storage.run(() async =>
           (await storage.open()).getString(progressKey)!);
       await back();
-      expect(tileText('2'), findsOneWidget);
+      expect(snapshot().completedDecks, 2);
 
       Future<void> corrupt() async {
         await storage.run(() async {
@@ -522,29 +509,21 @@ void main() {
           }
         });
       }
-
       Future<void> repair() => storage.run(() async {
             await (await storage.open()).setString(progressKey, raw);
           });
-
       await openDecks();
       await corrupt();
       await back();
-      expect(tileText('Chưa đọc được'), findsOneWidget);
-      expect(tileText('0'), findsNothing);
-      expect(tileText('1'), findsNothing);
-      expect(tileText('2'), findsNothing);
+      expect(snapshot().completedDecks, isNull);
       verifyOtherStats();
-
-      // Retrying this tile alone re-reads the exact local source. It should not
-      // refresh the profile, history, or issue more account network requests.
+      // The exact count remains available in the dedicated roadmap; the
+      // service read itself remains nonmutating and owner fenced.
       await repair();
       final beforeRetry = requests;
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(storage.namespace!);
-      await tap(tileText('Thử lại'));
-      expect(tileText('2'), findsOneWidget);
-      expect(tileText('Chưa đọc được'), findsNothing);
+      expect(await service.getVerifiedCompletedDeckCount(), 2);
       expect(requests, beforeRetry);
       expect(prefs.getString(storage.namespace!), saved);
       verifyOtherStats();
@@ -552,11 +531,8 @@ void main() {
       await openDecks();
       await corrupt();
       await back();
-      expect(tileText('Chưa đọc được'), findsOneWidget);
+      expect(snapshot().completedDecks, isNull);
       await repair();
-
-      // Block the real scoped read so the retry is still pending when the
-      // owner changes. Keep other verified profile fields visible until then.
       final entered = Completer<void>();
       final gate = Completer<void>();
       final pending = storage.run(() async {
@@ -565,18 +541,15 @@ void main() {
       });
       final rejected = expectLater(pending, throwsA(isA<UserScopeException>()));
       await entered.future;
+      final countRead = service.getVerifiedCompletedDeckCount();
+      final rejectedCount = expectLater(countRead, throwsA(isA<UserScopeException>()));
       try {
-        await tester.ensureVisible(tileText('Thử lại'));
-        await tester.pumpAndSettle();
-        await tester.tap(tileText('Thử lại'));
-        await tester.pump();
-        expect(tileText('Đang kiểm tra'), findsOneWidget);
-        expect(tileText('Thử lại'), findsNothing);
         verifyOtherStats();
         await tester.runAsync(() => signIn('verified-decks-new-$width'));
       } finally {
         gate.complete();
         await rejected;
+        await rejectedCount;
       }
       await tester.pumpAndSettle();
       expect(find.byType(ProfileFoundation, skipOffstage: false), findsNothing);

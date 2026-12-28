@@ -9,6 +9,7 @@ import '../../skills/speaking/services/speaking_completion_store.dart';
 import '../../skills/speaking/services/shadowing_completion_store.dart';
 import '../../skills/writing/data/writing_original_completion.dart';
 import '../widgets/retained_history_sheet.dart';
+import '../widgets/skill_evidence_panel.dart';
 
 typedef _ActivityEntry = ({
   DateTime date,
@@ -34,6 +35,9 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
   Set<String> _failed = const {};
   bool _loading = true, _fetching = false, _opening = false;
   int _limit = 30;
+  bool _bySkill = false;
+  List<QuizSession> _quizzes = const [];
+  bool _quizUnavailable = false;
 
   bool get _current => _lease.owner != null && _lease.isCurrent;
 
@@ -48,6 +52,8 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
     if (!mounted || _lease.isCurrent) return;
     setState(() {
       _entries = const [];
+      _quizzes = const [];
+      _quizUnavailable = false;
       _failed = const {};
       _loading = false;
       _opening = false;
@@ -85,6 +91,8 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
     });
     final entries = <_ActivityEntry>[];
     final failed = <String>{};
+    List<QuizSession> quizzes = const [];
+    bool quizUnavailable = false;
     try {
       for (final source in RetainedSource.values) {
         if (!_current) return;
@@ -105,7 +113,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
       }
       if (!_current) return;
       try {
-        final quizzes = await _progress.getAllQuizSessions();
+        quizzes = await _progress.getAllQuizSessions();
         if (!_current) return;
         _validateDates(quizzes.map((quiz) => quiz.completedAt));
         var labels = <String, ({String? name, bool removed})>{};
@@ -133,6 +141,8 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
           ));
         }
       } catch (_) {
+        quizzes = const [];
+        quizUnavailable = true;
         failed.add('Quiz');
       }
       Future<void> completion(
@@ -166,6 +176,8 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
       if (mounted && _current) {
         setState(() {
           _entries = List.unmodifiable(entries);
+          _quizzes = List.unmodifiable(quizzes);
+          _quizUnavailable = quizUnavailable;
           _failed = Set.unmodifiable(failed);
         });
       }
@@ -223,6 +235,24 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
         else if (_loading)
           const LearningStatePanel(kind: LearningStateKind.loading)
         else ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Theo ngày'),
+                selected: !_bySkill,
+                onSelected: _opening ? null : (_) => setState(() => _bySkill = false),
+              ),
+              ChoiceChip(
+                label: const Text('Theo kỹ năng'),
+                selected: _bySkill,
+                onSelected: _opening ? null : (_) => setState(() => _bySkill = true),
+              ),
+            ],
+          ),
+          if (_bySkill) ...[
+            SkillEvidencePanel(history: _quizzes, historyUnavailable: _quizUnavailable),
+          ] else ...[
           if (_entries.isNotEmpty)
             Text('Kết quả lưu trên thiết bị', style: type.bodySmall),
           if (_failed.isNotEmpty)
@@ -264,6 +294,7 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
                   : null,
               child: const Text('Xem thêm kết quả'),
             ),
+          ],
         ],
       ],
     );

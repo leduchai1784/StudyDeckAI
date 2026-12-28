@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,7 +102,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       for (final stale in [false, true]) {
-        testWidgets('Agent explicit Dictation preference and exact route at $width dark=$dark stale=$stale',
+        testWidgets('Agent explicit Dictation preference excludes retired local route at $width dark=$dark stale=$stale',
             (tester) async {
           await RoadmapPreferencesService().save(minutes: 30, skills: {});
           final repository = DictationScoreRepository();
@@ -120,29 +118,17 @@ void main() {
           await tap(tester, find.text('Lưu kế hoạch'));
           expect((await RoadmapPreferencesService().load()).skills, {'dictation'});
           await tap(tester, find.text('Xem gợi ý hôm nay'));
-          expect(find.text('2/2 phút đề xuất'), findsOneWidget);
-          final action = find.text('Dành 2 phút chép chính tả lại');
-          expect(action, findsOneWidget);
-          expect(find.textContaining(exercise.title), findsWidgets);
-          expect(find.textContaining('1/2 câu đã kiểm tra'), findsOneWidget);
-          expect(find.textContaining('1 câu chưa đúng'), findsOneWidget);
-          expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
+          expect(find.text('2/2 phút đề xuất'), findsNothing);
+          expect(find.text('Dành 2 phút chép chính tả lại'), findsNothing);
+          expect(find.byType(ListeningDictationScreen), findsNothing);
+          expect(router.canPop(), isFalse);
+          expect((await repository.readHistory()).single.toJson(), weak.toJson());
           if (stale) {
             await repository.record(result('clean', DateTime.now().toUtc(), clean: true));
           }
-          await tap(tester, action);
-          if (stale) {
-            expect(find.byType(ListeningDictationScreen), findsNothing);
-            expect(find.textContaining('Chưa mở được bài chép chính tả'), findsOneWidget);
-          } else {
-            final actual = tester.widget<ListeningDictationScreen>(find.byType(ListeningDictationScreen));
-            expect(actual.exercise?.id, exercise.id);
-            expect(router.canPop(), isTrue);
-            expect(find.text('Câu 1/5'), findsOneWidget);
-            expect((await repository.readHistory()).single.toJson(), weak.toJson());
-            router.pop();
-            await tester.pumpAndSettle();
-          }
+          await tap(tester, find.text('Làm mới gợi ý'));
+          expect(find.text('Dành 2 phút chép chính tả lại'), findsNothing);
+          expect((await RoadmapPreferencesService().load()).skills, {'dictation'});
           expect(tester.takeException(), isNull);
         });
       }
@@ -163,7 +149,7 @@ void main() {
 
 
 
-  testWidgets('Existing exact Listening review remains ahead of explicitly selected Dictation',
+  testWidgets('Neither retired Listening nor Dictation fills selected practice allocation',
       (tester) async {
     await RoadmapPreferencesService().save(minutes: 30, skills: {'listening', 'dictation'});
     final now = DateTime.now().toUtc();
@@ -176,7 +162,7 @@ void main() {
     expect(await listening.saveSubmission(UserScope.instance.capture()), isTrue);
     await mountPlan(tester, 390, false);
     await tap(tester, find.text('Xem gợi ý hôm nay'));
-    expect(find.textContaining('phút luyện nghe lại'), findsOneWidget);
+    expect(find.textContaining('phút luyện nghe lại'), findsNothing);
     expect(find.textContaining('phút chép chính tả lại'), findsNothing);
   });
 
@@ -191,7 +177,7 @@ void main() {
   });
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Home exact primary Dictation review opens, preserving warmup title at $width', (tester) async {
+    testWidgets('Home excludes retired primary Dictation review title at $width', (tester) async {
       final repo = DictationScoreRepository();
       await repo.record(result('weak', DateTime.now().toUtc().subtract(const Duration(minutes: 4))));
       final service = OriginalDictationReviewRecommendation();
@@ -225,27 +211,27 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text(suggestion.lesson.title), findsOneWidget);
-      expect(find.text('Thử một bài khởi động'), findsNothing);
-      await tap(tester, find.text('Chép chính tả lại'));
-      expect(tester.widget<ListeningDictationScreen>(find.byType(ListeningDictationScreen)).exercise?.id, exercise.id);
+      expect(find.text(suggestion.lesson.title), findsNothing);
+      expect(find.text('Chép chính tả lại'), findsNothing);
+      expect(find.byType(ListeningDictationScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
   for (final state in ['valid', 'denied', 'stale']) {
-    testWidgets('exact Dictation route credits only validated loaded practice: $state', (tester) async {
+    testWidgets('retired Dictation link redirects without crediting study time: $state', (tester) async {
       final scope = UserScope.instance;
       var now = DateTime.utc(2026, 12, 28, 1);
       final weak = result('weak', now.subtract(const Duration(minutes: 4)));
       var rows = [weak];
-      Completer<List<DictationPracticeScore>>? held;
+      var historyReads = 0;
       final service = OriginalDictationReviewRecommendation(
         scope: scope, now: () => now,
-        readHistory: () => held?.future ?? Future.value(rows),
+        readHistory: () async { historyReads++; return rows; },
       );
       final candidate = (await service.readCandidate(PracticeReviewDeadline(const Duration(seconds: 3)), now))!;
       final suggestion = (await service.resolve(candidate, PracticeReviewDeadline(const Duration(seconds: 3))))!;
+      final beforeRouteReads = historyReads;
       final observer = StudyTimeNavigatorObserver();
       var elapsed = 0;
       final ledger = StudyTimeLedger(scope: scope, now: () => now);
@@ -254,6 +240,7 @@ void main() {
       final router = GoRouter(observers: [observer], routes: [
         GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Home'))),
         exactRoute(),
+        GoRoute(path: '/dictation', builder: (_, __) => const Scaffold(body: Text('Current catalog fixture'))),
       ]);
       Future<void> advance(int seconds) async {
         elapsed += seconds * 1000;
@@ -270,20 +257,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(observer.active.value, isFalse);
         await advance(10);
-        final release = Completer<List<DictationPracticeScore>>();
-        held = release;
-        router.push<void>(suggestion.lesson.route, extra: suggestion.lesson.extra);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(observer.active.value, isFalse);
-        await advance(1);
         if (state == 'denied') rows = [weak, result('clean', now, clean: true)];
         if (state == 'stale') scope.selectForTesting('other-dictation-owner');
-        held = null;
-        release.complete(rows);
+        router.push<void>(suggestion.lesson.route, extra: suggestion.lesson.extra);
         await tester.pumpAndSettle();
-        expect(observer.active.value, state == 'valid');
-        expect(find.byType(ListeningDictationScreen), state == 'valid' ? findsOneWidget : findsNothing);
+        expect(find.text('Current catalog fixture'), findsOneWidget);
+        expect(observer.active.value, isFalse);
+        expect(find.byType(ListeningDictationScreen), findsNothing);
+        expect(historyReads, beforeRouteReads);
         await advance(10);
         router.pop();
         await tester.pumpAndSettle();
@@ -291,7 +272,7 @@ void main() {
         await advance(10);
         final checked = state == 'stale' ? StudyTimeLedger(scope: scope, now: () => now) : ledger;
         final actual = await tester.runAsync(() => checked.today());
-        expect(actual?.milliseconds ?? 0, state == 'valid' ? 10000 : 0);
+        expect(actual?.milliseconds ?? 0, 0);
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());

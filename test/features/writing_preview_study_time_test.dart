@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/screens/writing_tests_list_screen.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 
@@ -60,7 +63,33 @@ void main() {
       // No real account or AI provider. The fixture has no grading access.
       httpClient: MockClient((request) async {
         if (request.url.path.contains('/functions/')) providerRequests++;
-        return http.Response('[]', 200, request: request,
+        Object body = [];
+        if (request.url.path.endsWith('/courses')) {
+          body = [{
+            'id': 'writing-fixture',
+            'description': jsonEncode({
+              'format': 'studydeck.catalog.release.v1',
+              'state': 'ready',
+              'usage': 'reference_study',
+              'lesson_count': 2,
+            }),
+          }];
+        } else if (request.url.path.endsWith('/lessons')) {
+          body = [
+            for (final (index, prompt) in [_preview, _essay].indexed)
+              {
+                'id': prompt.id,
+                'order_index': index,
+                'content': jsonEncode({
+                  'format': 'studydeck.catalog.lesson.v1',
+                  'kind': 'writing_prompts',
+                  'external_id': prompt.id,
+                  'payload': prompt.toJson(),
+                }),
+              },
+          ];
+        }
+        return http.Response(jsonEncode(body), 200, request: request,
             headers: {'content-type': 'application/json'});
       }),
     );
@@ -73,6 +102,7 @@ void main() {
       UserScope.instance.selectForTesting('writing-time-A');
       addTearDown(() => UserScope.instance.selectForTesting(null));
       providerRequests = 0;
+      WritingCatalogRepository.instance.clearCache();
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -115,6 +145,8 @@ void main() {
           GoRoute(path: '/essay-list', builder: (_, __) =>
             WritingTestsListScreen(loadPrompts: () async => [_essay])),
           route,
+          GoRoute(path: '/writing', builder: (_, __) => const Text('Catalog')),
+          GoRoute(path: '/writing/tests', builder: (_, __) => const Text('Tests')),
         ],
       );
       await tester.pumpWidget(MaterialApp.router(
@@ -130,6 +162,8 @@ void main() {
         await tester.ensureVisible(target);
         await tester.pumpAndSettle();
         await tester.tap(target);
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pumpAndSettle();
       }
       final previewMessage = find.textContaining('Đề này chỉ có thể xem trước');
@@ -200,7 +234,7 @@ void main() {
         expect(observer.active.value, isTrue);
         UserScope.instance.selectForTesting('writing-time-B');
         await tester.pumpAndSettle();
-        expect(find.textContaining('Phiên viết đã kết thúc'), findsOneWidget);
+        expect(find.text('Phiên đăng nhập đã hết hạn'), findsOneWidget);
         expect(editor, findsNothing);
         expect(observer.active.value, isFalse);
         await clock.advance(tester, 15);

@@ -76,7 +76,7 @@ void main() {
     expect(await local().readCandidate(deadline(), now), isNull);
   });
 
-  test('actual selected Grammar optional policy considers local but not other skills', () async {
+  test('shared selected Grammar policy does not surface retired local sections', () async {
     await missed();
     final server = GrammarReviewRecommendation(
       scope: scope, readHistory: () async => [],
@@ -85,14 +85,14 @@ void main() {
       scope: scope, decks: {}, now: () => now, readHistory: (_) async => [],
     );
     expect(await reviews.suggest({}), isNull);
-    final candidate = (await reviews.suggest({}, grammar: server))!;
-    expect(candidate.lesson.extra, isA<OriginalGrammarReviewLaunch>());
+    expect(await reviews.suggest({}, grammar: server), isNull);
+    final historical = (await local().resolve((await local().readCandidate(deadline(), now))!, deadline()))!;
     scope.selectForTesting('grammar-b');
-    expect(await (candidate.lesson.extra as OriginalGrammarReviewLaunch).revalidate(), isFalse);
+    expect(await (historical.lesson.extra as OriginalGrammarReviewLaunch).revalidate(), isFalse);
     expect(await local().readCandidate(deadline(), now), isNull);
   });
 
-  testWidgets('Home recognizes original Grammar review and suppresses duplicate', (tester) async {
+  testWidgets('Home suppresses retired original Grammar review', (tester) async {
     await missed();
     final service = local();
     final recommendation = (await service.resolve(
@@ -105,13 +105,14 @@ void main() {
       ),
     )));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Bài này đã được gợi ý ở trên.'), findsOneWidget);
+    expect(find.textContaining('Bài này đã được gợi ý ở trên.'), findsNothing);
+    expect(find.textContaining('Chưa kiểm tra được bài cần ôn'), findsOneWidget);
   });
 
   for (final width in [320.0,390.0]) {
     for (final dark in [false,true]) {
       for (final changed in ['none','newer','owner']) {
-        testWidgets('original Grammar actual review route $width dark=$dark changed=$changed',
+        testWidgets('retired Grammar route opens catalog without practice $width dark=$dark changed=$changed',
             (tester) async {
           await missed();
           final service = local();
@@ -124,6 +125,7 @@ void main() {
           final router = GoRouter(routes: [
             GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Home fixture'))),
             route,
+            GoRoute(path: '/learning/grammar', builder: (_, __) => const Scaffold(body: Text('Published grammar catalog'))),
           ]);
           addTearDown(router.dispose);
           tester.view.devicePixelRatio = 1;
@@ -142,17 +144,8 @@ void main() {
           router.push<void>(recommendation.lesson.route, extra: recommendation.lesson.extra);
           if (changed == 'owner') scope.selectForTesting('grammar-b');
           await tester.pumpAndSettle();
-          if (changed == 'none') {
-            expect(find.byType(GrammarOriginalPracticeScreen), findsOneWidget);
-            expect(find.text('Bài luyện riêng StudyDeck • Không phải đề gốc'), findsOneWidget);
-            expect(find.text('Câu 1/2 • Đã chọn 0/2'), findsOneWidget);
-          } else if (changed == 'newer') {
-            expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
-            expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
-          } else {
-            expect(find.text('Tài khoản đã thay đổi.'), findsOneWidget);
-            expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
-          }
+          expect(find.text('Published grammar catalog'), findsOneWidget);
+          expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
           expect(tester.takeException(), isNull);
         });
       }

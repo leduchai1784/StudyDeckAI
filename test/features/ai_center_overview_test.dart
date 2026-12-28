@@ -19,7 +19,7 @@ void main() {
   });
 
   Future<GoRouter> render(WidgetTester tester, double width,
-      Future<bool> Function() check,
+      Future<bool> Function()? check,
       {bool dark = false, double? scale}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -50,6 +50,35 @@ void main() {
         of: find.byKey(const ValueKey('ai-overview-rag')),
         matching: find.byType(InkWell),
       );
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Production Tutor exposes no bundled lesson source $width dark=$dark',
+          (tester) async {
+        final router = await render(tester, width, null, dark: dark, scale: 1.5);
+        expect(find.byKey(const ValueKey('ai-overview-local-lookup')), findsNothing);
+        expect(find.text('Kiểm tra lại quyền học liệu'), findsNothing);
+        expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
+        await tester.ensureVisible(find.text('Mở hội thoại'));
+        await tester.tap(find.text('Mở hội thoại'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AiTutorChatScreen), findsOneWidget);
+        expect(find.byTooltip('Tra cứu học liệu (không gọi AI)'), findsNothing);
+        expect(find.byTooltip('Kiểm tra quyền'), findsNothing);
+        final materials = find.byKey(const ValueKey('ai-tutor-mode-materials'));
+        expect(tester.widget<OutlinedButton>(materials).onPressed, isNull);
+        router.pop();
+        await tester.pumpAndSettle();
+        router.push<void>('/ai-tutor/chat',
+            extra: const {'initialMode': 'studydeck_materials'});
+        await tester.pumpAndSettle();
+        expect(tester.widget<OutlinedButton>(materials).onPressed, isNull);
+        expect(find.text('Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
+            findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final width in [320.0, 390.0]) {
     testWidgets('AI overview concise cards and real tool routes at $width',

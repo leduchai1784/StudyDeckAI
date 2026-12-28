@@ -147,7 +147,7 @@ void main() {
             data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
             child:child!,
           ),
-          home:ListeningHubScreen(
+          home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalAudioFactory:(){
               final audio=_AssetAudio();
               if (assets.isEmpty) audio.failPrepare=true;
@@ -295,7 +295,7 @@ void main() {
             data:MediaQuery.of(context).copyWith(textScaler:const TextScaler.linear(1.5)),
             child:child!,
           ),
-          home:ListeningHubScreen(
+          home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
             originalAudioFactory:(){
               final audio=_AssetAudio();
               players.add(audio);
@@ -381,7 +381,7 @@ void main() {
               data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),
               child:child!,
             ),
-            home:ListeningHubScreen(
+            home:ListeningHubScreen(archivedFixtureIds: const ['studydeck-listening-original-v1', 'studydeck-listening-original-02-v1'], 
               originalAudioFactory:(){
                 final audio=_AssetAudio();
                 players.add(audio);

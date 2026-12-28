@@ -1,5 +1,6 @@
 import '../core/storage/user_scope.dart';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,7 +20,7 @@ class CloudLearningCatalog {
 
   static final instance = CloudLearningCatalog();
   static const enabled =
-      bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true);
+      kReleaseMode || bool.fromEnvironment('USE_CLOUD_CATALOG', defaultValue: true);
   static const prefix = 'studydeck.catalog.v1.';
   final SupabaseClient? _client;
   final int pageSize;

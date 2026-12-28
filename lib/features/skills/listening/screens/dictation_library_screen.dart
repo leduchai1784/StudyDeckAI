@@ -1,6 +1,7 @@
 import '../../../../core/widgets/custom_loading.dart';
 import '../../../../shared/responsive/responsive_builder.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import '../../../../app/theme.dart';
 import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../services/listening_service.dart';
@@ -29,7 +30,9 @@ int _compareBands(String a, String b) {
 }
 
 class DictationLibraryScreen extends StatefulWidget {
-  const DictationLibraryScreen({super.key});
+  const DictationLibraryScreen({super.key, this.archivedFixtureExercises = const []});
+  @visibleForTesting
+  final List<DictationExercise> archivedFixtureExercises;
 
   @override
   State<DictationLibraryScreen> createState() => _DictationLibraryScreenState();
@@ -491,7 +494,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         _selectedBandFilter != null || _selectedDifficultyFilter != null)) {
       return const SizedBox.shrink();
     }
-    final exercises = DictationOriginalPractice.exercises.where((exercise) =>
+    final exercises = (kDebugMode ? widget.archivedFixtureExercises : const <DictationExercise>[]).where((exercise) =>
         query.isEmpty || exercise.title.toLowerCase().contains(query) ||
         exercise.sourceTopic.toLowerCase().contains(query)).toList();
     if (exercises.isEmpty) return const SizedBox.shrink();

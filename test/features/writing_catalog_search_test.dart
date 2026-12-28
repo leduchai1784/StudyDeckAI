@@ -217,14 +217,16 @@ void main() {
   }
 
   Future<void> mountEntry(WidgetTester tester, double width, bool dark,
-      {GlobalKey? shot, double scale = 1.5, bool expectRemote = true}) async {
+      {GlobalKey? shot, double scale = 1.5, bool expectRemote = true, bool archivedFixture = false}) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final router = GoRouter(
       initialLocation: '/writing/tests',
       routes: [
-        userRoutes.whereType<GoRoute>().singleWhere(
+        if (archivedFixture)
+          GoRoute(path: '/writing/tests', builder: (_, __) => const WritingTestsListScreen(archivedFixturePrompts: originalWritingTask1Prompts))
+        else userRoutes.whereType<GoRoute>().singleWhere(
               (route) => route.path == '/writing/tests',
             ),
       ],
@@ -240,9 +242,25 @@ void main() {
       ),
     ));
     await waitFor(tester, find.text(
-        expectRemote ? 'Education essay' : 'Community Centre Visits'));
+        expectRemote ? 'Education essay' : (archivedFixture ? 'Community Centre Visits' : 'Chưa tải được đề Writing.')));
     await tester.pumpAndSettle();
   }
+
+
+  testWidgets('Actual Writing route does not serve local charts during Cloud outage or retry', (tester) async {
+    failCatalog = true;
+    await mountEntry(tester, 390, false, expectRemote: false);
+    expect(find.text('Community Centre Visits'), findsNothing);
+    expect(find.text('Luyện Task 1'), findsNothing);
+    expect(find.text('Chưa tải được đề Writing.'), findsOneWidget);
+    failCatalog = false;
+    await tester.tap(find.text('Thử lại'));
+    await waitFor(tester, find.text('Education essay'));
+    expect(find.text('Campus map'), findsOneWidget);
+    expect(find.text('Community Centre Visits'), findsNothing);
+    expect(find.text('Luyện Task 1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   Finder action(String label) =>
       find.widgetWithText(ElevatedButton, label);
@@ -361,7 +379,7 @@ void main() {
             'Original Task 1 real entry, chart and draft $width dark=$dark x $scale',
             (tester) async {
           final shot = GlobalKey();
-          await mountEntry(tester, width, dark, shot: shot, scale: scale);
+          await mountEntry(tester, width, dark, shot: shot, scale: scale, archivedFixture: true);
           final suffix = '${width.toInt()}-${dark ? 'dark' : 'light'}';
           final search = find.byType(TextField);
           await tester.enterText(search, 'Community Centre');
@@ -485,7 +503,7 @@ void main() {
   testWidgets('Original Task 1 remains distinct on remote catalogue failure',
       (tester) async {
     failCatalog = true;
-    await mountEntry(tester, 390, false, expectRemote: false);
+    await mountEntry(tester, 390, false, expectRemote: false, archivedFixture: true);
     expect(find.textContaining('Chưa tải được đề Writing trực tuyến'),
         findsOneWidget);
     expect(find.text('Campus map'), findsNothing);
@@ -565,7 +583,7 @@ void main() {
               'Original ${category.name} form, values and local review at $width dark=$dark x $scale',
               (tester) async {
             final shot = GlobalKey();
-            await mountEntry(tester, width, dark, shot: shot, scale: scale);
+            await mountEntry(tester, width, dark, shot: shot, scale: scale, archivedFixture: true);
             final suffix = '${category.name}-${width.toInt()}-${dark ? 'dark' : 'light'}';
             await tester.ensureVisible(find.text('Task 1'));
             await tester.tap(find.text('Task 1'));
@@ -688,7 +706,7 @@ void main() {
           UserScope.instance.selectForTesting(
               'writing-original-confirm-$width-$dark-$scale');
           final shot = GlobalKey();
-          await mountEntry(tester, width, dark, shot: shot, scale: scale);
+          await mountEntry(tester, width, dark, shot: shot, scale: scale, archivedFixture: true);
           final repo = WritingOriginalCompletionRepository(
               lease: UserScope.instance.capture());
           Future<List<WritingOriginalCompletionReceipt>> receipts() async =>
@@ -801,7 +819,7 @@ void main() {
   testWidgets('Original Task 1 cannot confirm after account switches in review',
       (tester) async {
     UserScope.instance.selectForTesting('writing-original-stale-a');
-    await mountEntry(tester, 390, false);
+    await mountEntry(tester, 390, false, archivedFixture: true);
     await tester.enterText(find.byType(TextField), 'Community Centre');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
@@ -840,7 +858,7 @@ void main() {
       final owner = 'writing-progress-$width-$dark';
       UserScope.instance.selectForTesting(owner);
       final shot = GlobalKey();
-      await mountEntry(tester, width, dark, shot: shot, scale: 1.5);
+      await mountEntry(tester, width, dark, shot: shot, scale: 1.5, archivedFixture: true);
       await tester.ensureVisible(find.text('Task 1'));
       await tester.tap(find.text('Task 1'));
       await tester.pumpAndSettle();
@@ -934,7 +952,7 @@ void main() {
       });
     }
     await tester.runAsync(() => setRaw('{invalid'));
-    await mountEntry(tester, 390, false);
+    await mountEntry(tester, 390, false, archivedFixture: true);
     await tester.ensureVisible(find.text('Task 1'));
     await tester.tap(find.text('Task 1'));
     await tester.pumpAndSettle();
@@ -969,7 +987,7 @@ void main() {
           failCatalog = true;
           final shot = GlobalKey();
           await mountEntry(tester, width, dark, shot: shot, scale: scale,
-              expectRemote: false);
+              expectRemote: false, archivedFixture: true);
           Future<void> tapVisible(Finder target) async {
             await tester.ensureVisible(target);
             await tester.pumpAndSettle();
@@ -1078,7 +1096,7 @@ void main() {
             UserScope.instance.selectForTesting(
               'writing-review-dialog-$width-$dark-$staleConfirm',
             );
-            await mountEntry(tester, width, dark, scale: 1.5);
+            await mountEntry(tester, width, dark, scale: 1.5, archivedFixture: true);
             final repo = WritingOriginalCompletionRepository(
               lease: UserScope.instance.capture(),
             );

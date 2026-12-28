@@ -83,6 +83,13 @@ void main() {
           },
         ),
         GoRoute(
+          path: '/writing/practice',
+          builder: (_, state) {
+            onOpen?.call(state.extra);
+            return const Text('Writing fixture');
+          },
+        ),
+        GoRoute(
           path: '/grammar/lesson',
           builder: (_, state) {
             onOpen?.call(state.extra);
@@ -187,6 +194,60 @@ void main() {
       });
     }
   }
+
+  testWidgets('source-backed Writing recommendation keeps launch owner', (tester) async {
+    final owner = UserScope.instance.capture();
+    Object? opened;
+    await render(tester,
+      loader: (_) async => const AiRuleSuggestion(
+        recommendation: EntryCheckRecommendation(
+          FirstLessonSuggestion(
+            id: 'cloud-writing', title: 'Writing catalog lesson',
+            route: '/writing/practice', extra: {'promptId': 'cloud-writing'},
+          ),
+          'Current catalog lesson',
+        ),
+      ),
+      onOpen: (value) => opened = value,
+    );
+    await tester.ensureVisible(find.text('Tìm bài gợi ý'));
+    await tester.tap(find.text('Tìm bài gợi ý'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Mở bài gợi ý'));
+    await tester.tap(find.text('Mở bài gợi ý'));
+    await tester.pumpAndSettle();
+    expect(find.text('Writing fixture'), findsOneWidget);
+    final payload = opened as Map<String, dynamic>;
+    expect(payload['promptId'], 'cloud-writing');
+    final lease = payload['launchLease'] as UserLease;
+    expect(lease.owner, owner.owner);
+    expect(lease.generation, owner.generation);
+    expect(lease.isCurrent, isTrue);
+  });
+
+  testWidgets('retired source result is never offered as a lesson', (tester) async {
+    var opens = 0;
+    await render(tester,
+      loader: (_) async => const AiRuleSuggestion(
+        recommendation: EntryCheckRecommendation(
+          FirstLessonSuggestion(
+            id: 'retired', title: 'Retired bundled lesson',
+            route: '/reading/studydeck-practice',
+          ),
+          'Old receipt',
+        ),
+      ),
+      onOpen: (_) => opens++,
+    );
+    final findButton = find.text('Tìm bài gợi ý');
+    await tester.ensureVisible(findButton);
+    await tester.tap(findButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Retired bundled lesson'), findsNothing);
+    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'), findsOneWidget);
+    expect(opens, 0);
+  });
 
   testWidgets('changed result cannot auto-open another lesson',
       (tester) async {

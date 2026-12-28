@@ -26,8 +26,12 @@ Future<LearningGoalResult?> showLearningGoalSheet(BuildContext context) async {
         if (!hasRouter) return sheet;
         return BackButtonListener(
           onBackButtonPressed: () async {
-            if (ModalRoute.of(sheetContext)?.isCurrent != true) return false;
-            return Navigator.of(sheetContext).maybePop();
+            final route = ModalRoute.of(sheetContext);
+            // Consume repeated Back while this sheet is closing, but let
+            // a newer route above it handle its own Back.
+            if (route?.isCurrent != true) return route?.isActive == false;
+            await Navigator.of(sheetContext).maybePop();
+            return true;
           },
           child: sheet,
         );

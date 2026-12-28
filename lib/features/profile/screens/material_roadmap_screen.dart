@@ -13,11 +13,6 @@ import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/practice_review_deadline.dart';
 import '../../../services/reading_review_recommendation.dart';
-import '../../../services/original_reading_review_recommendation.dart';
-import '../../../services/original_reading_typed_review_recommendation.dart';
-import '../../../services/original_listening_review_recommendation.dart';
-import '../../../services/original_dictation_review_recommendation.dart';
-import '../../../services/original_grammar_review_recommendation.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
@@ -80,11 +75,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
   ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
   ({EntryCheckRecommendation recommendation, int minutes})? _readingSession;
-  int? _originalReadingMinutes;
-  int? _originalListeningMinutes;
-  ({EntryCheckRecommendation recommendation, int minutes})? _listeningReviewSession;
-  ({EntryCheckRecommendation recommendation, int minutes})? _dictationReviewSession;
-  ({EntryCheckRecommendation recommendation, int minutes})? _grammarReviewSession;
   bool _planning = false;
   bool _readingDue = false;
   bool _planCatalogUnavailable = false;
@@ -465,11 +455,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _grammarTimebox = null;
     _vocabularySession = null;
     _readingSession = null;
-    _originalReadingMinutes = null;
-    _originalListeningMinutes = null;
-    _listeningReviewSession = null;
-    _dictationReviewSession = null;
-    _grammarReviewSession = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -579,11 +564,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _grammarTimebox = null;
       _vocabularySession = null;
       _readingSession = null;
-      _originalReadingMinutes = null;
-      _originalListeningMinutes = null;
-      _listeningReviewSession = null;
-      _dictationReviewSession = null;
-      _grammarReviewSession = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -698,58 +678,21 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     EntryCheckRecommendation? reading;
-    // This is a practice allocation only for an explicitly preferred skill.
-    // Keep due review, Grammar and the existing playable vocabulary checkpoint
-    // priority. Recent exact local practice is available without Cloud access.
+    // Only a currently revalidated Supabase Reading review can occupy
+    // this allocation. Retired app-authored receipts remain historical data,
+    // never a new study route or a fabricated completion estimate.
     if (skills.contains('reading') && checkpoint == null && timebox == null &&
         vocabulary == null && plan.remainingMinutes > 0) {
       try {
         final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
-        DateTime? localTimestamp;
-        try {
-          final local = OriginalReadingReviewRecommendation(scope: _lease.scope);
-          final localReceipt = await local.readCandidate(deadline, DateTime.now().toUtc());
-          if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-          if (localReceipt != null && !deadline.expired) {
-            final candidate = await local.resolve(localReceipt, deadline);
-            final launch = candidate?.lesson.extra;
-            if (!deadline.expired && launch is OriginalReadingReviewLaunch && launch.isCurrent) {
-              reading = candidate;
-              localTimestamp = localReceipt.receivedAt;
-            }
-          }
-        } catch (_) {
-          // Malformed local evidence does not suppress an independent Cloud review.
-        }
+        final resolver = ReadingReviewRecommendation(scope: _lease.scope);
+        final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
         if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-        if (!deadline.expired) {
-          try {
-            final typed = OriginalReadingTypedReviewRecommendation(scope: _lease.scope);
-            final receipt = await typed.readCandidate(deadline, DateTime.now().toUtc());
-            if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-            if (receipt != null && !deadline.expired &&
-                (localTimestamp == null || receipt.receivedAt.isAfter(localTimestamp))) {
-              final candidate = await typed.resolve(receipt, deadline);
-              final launch = candidate?.lesson.extra;
-              if (!deadline.expired && launch is OriginalReadingTypedReviewLaunch && launch.isCurrent) {
-                reading = candidate;
-              }
-            }
-          } catch (_) {
-            // A separate invalid typed practice does not replace a valid local review.
-          }
-        }
-        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-        if (reading == null && !deadline.expired) {
-          final resolver = ReadingReviewRecommendation(scope: _lease.scope);
-          final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
-          if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-          if (receipt != null && !deadline.expired) {
-            final candidate = await resolver.resolve(receipt, deadline);
-            final launch = candidate?.lesson.extra;
-            if (!deadline.expired && launch is ReadingReviewLaunch && launch.isCurrent) {
-              reading = candidate;
-            }
+        if (receipt != null && !deadline.expired) {
+          final candidate = await resolver.resolve(receipt, deadline);
+          final launch = candidate?.lesson.extra;
+          if (!deadline.expired && launch is ReadingReviewLaunch && launch.isCurrent) {
+            reading = candidate;
           }
         }
       } catch (_) {
@@ -757,99 +700,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-    EntryCheckRecommendation? listeningReview;
-    // Keep due/Grammar/saved vocabulary and any exact Reading review first.
-    // If Listening is explicitly selected, an exact current weak result may
-    // fill the remaining practice allocation before an unrelated starter.
-    if (reading == null && skills.contains('listening') && checkpoint == null &&
-        timebox == null && vocabulary == null && plan.remainingMinutes > 0) {
-      try {
-        final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
-        final resolver = OriginalListeningReviewRecommendation(scope: _lease.scope);
-        final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
-        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-        if (receipt != null && !deadline.expired) {
-          final candidate = await resolver.resolve(receipt, deadline);
-          final launch = candidate?.lesson.extra;
-          if (!deadline.expired && launch is OriginalListeningReviewLaunch && launch.isCurrent) {
-            listeningReview = candidate;
-          }
-        }
-      } catch (_) {
-        // Invalid or unavailable local evidence never blocks a new practice.
-      }
-    }
-    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-    EntryCheckRecommendation? dictationReview;
-    // Dictation is its own explicit preference, not IELTS Listening. Preserve
-    // existing exact Reading/Listening and due/Grammar/vocabulary allocation.
-    if (reading == null && listeningReview == null && skills.contains('dictation') &&
-        checkpoint == null && timebox == null && vocabulary == null &&
-        plan.remainingMinutes > 0) {
-      try {
-        final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
-        final resolver = OriginalDictationReviewRecommendation(scope: _lease.scope);
-        final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
-        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-        if (receipt != null && !deadline.expired) {
-          final candidate = await resolver.resolve(receipt, deadline);
-          final launch = candidate?.lesson.extra;
-          if (!deadline.expired && launch is OriginalDictationReviewLaunch && launch.isCurrent) {
-            dictationReview = candidate;
-          }
-        }
-      } catch (_) {
-        // Missing/wrong-source history is not a reason to invent weakness.
-      }
-    }
-    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-    EntryCheckRecommendation? grammarReview;
-    // Preserve every existing plan allocation. An independently authored
-    // section can fill only otherwise unused real study minutes, and only
-    // when Grammar is explicitly selected. Source receipt failure does not
-    // turn an unavailable catalog into an invented weakness.
-    if (reading == null && listeningReview == null && dictationReview == null &&
-        skills.contains('grammar') && checkpoint == null && timebox == null &&
-        vocabulary == null && plan.remainingMinutes > 0) {
-      try {
-        final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
-        final resolver = OriginalGrammarReviewRecommendation(scope: _lease.scope);
-        final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
-        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-        if (receipt != null && !deadline.expired) {
-          final candidate = await resolver.resolve(receipt, deadline);
-          final launch = candidate?.lesson.extra;
-          if (!deadline.expired && launch is OriginalGrammarReviewLaunch && launch.isCurrent) {
-            grammarReview = candidate;
-          }
-        }
-      } catch (_) {
-        // Missing or incompatible local receipt cannot justify a new review.
-      }
-    }
-    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-    // An exact recent review stays first. When none is currently usable,
-    // the bundled StudyDeck original six-question route is a real alternative.
-    // Allocate minutes to practice, never an estimated completion duration.
-    final originalReadingMinutes = reading == null && listeningReview == null &&
-            dictationReview == null && grammarReview == null &&
-            skills.contains('reading') &&
-            checkpoint == null &&
-            timebox == null &&
-            vocabulary == null &&
-            plan.remainingMinutes > 0
-        ? plan.remainingMinutes
-        : null;
-    final originalListeningMinutes = reading == null && listeningReview == null &&
-            dictationReview == null && grammarReview == null &&
-            originalReadingMinutes == null &&
-            skills.contains('listening') &&
-            checkpoint == null &&
-            timebox == null &&
-            vocabulary == null &&
-            plan.remainingMinutes > 0
-        ? plan.remainingMinutes
-        : null;
     final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
@@ -864,17 +714,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _readingSession = reading == null
           ? null
           : (recommendation: reading, minutes: plan.remainingMinutes);
-      _originalReadingMinutes = originalReadingMinutes;
-      _originalListeningMinutes = originalListeningMinutes;
-      _listeningReviewSession = listeningReview == null
-          ? null
-          : (recommendation: listeningReview, minutes: plan.remainingMinutes);
-      _dictationReviewSession = dictationReview == null
-          ? null
-          : (recommendation: dictationReview, minutes: plan.remainingMinutes);
-      _grammarReviewSession = grammarReview == null
-          ? null
-          : (recommendation: grammarReview, minutes: plan.remainingMinutes);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -941,8 +780,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final launch = recommendation.lesson.extra;
     bool current() => switch (launch) {
       ReadingReviewLaunch value => value.isCurrent,
-      OriginalReadingReviewLaunch value => value.isCurrent,
-      OriginalReadingTypedReviewLaunch value => value.isCurrent,
       _ => false,
     };
     if (!current()) return;
@@ -951,8 +788,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     try {
       final ready = await (switch (launch) {
         ReadingReviewLaunch value => value.revalidate(),
-        OriginalReadingReviewLaunch value => value.revalidate(),
-        OriginalReadingTypedReviewLaunch value => value.revalidate(),
         _ => Future.value(false),
       });
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
@@ -969,109 +804,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
       // No attempt, receipt or answers passed to the destination. It loads
       // its preview/detail and independently rechecks the explicit Start.
-      await _open(recommendation.lesson.route,
-          extra: launch is OriginalReadingReviewLaunch ||
-               launch is OriginalReadingTypedReviewLaunch ? launch : null);
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  Future<void> _startListeningReview(EntryCheckRecommendation recommendation) async {
-    final launch = recommendation.lesson.extra;
-    if (_opening || !_lease.isCurrent || launch is! OriginalListeningReviewLaunch ||
-        !launch.isCurrent || recommendation.lesson.id != launch.sourceId ||
-        recommendation.lesson.route != '/listening/studydeck-practice' ||
-        !identical(_listeningReviewSession?.recommendation, recommendation)) {
-      return;
-    }
-    final version = _planVersion;
-    setState(() => _opening = true);
-    try {
-      final ready = await launch.revalidate();
-      if (!mounted || !_lease.isCurrent || version != _planVersion ||
-          ModalRoute.of(context)?.isCurrent != true ||
-          !identical(_listeningReviewSession?.recommendation, recommendation)) {
-        return;
-      }
-      if (!ready || !launch.isCurrent) {
-        setState(() => _listeningReviewSession = null);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Chưa mở được bài Listening. Làm mới gợi ý để kiểm tra lại.'),
-        ));
-        return;
-      }
-      // The typed destination independently revalidates the same latest
-      // submission and opens the exact source; no answers or score passed.
-      await _open(recommendation.lesson.route, extra: launch);
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  Future<void> _startDictationReview(EntryCheckRecommendation recommendation) async {
-    final launch = recommendation.lesson.extra;
-    if (_opening || !_lease.isCurrent || launch is! OriginalDictationReviewLaunch ||
-        !launch.isCurrent || !identical(_lease.scope, launch.lease.scope) ||
-        _lease.owner != launch.lease.owner || _lease.generation != launch.lease.generation ||
-        recommendation.lesson.id != launch.exerciseId ||
-        recommendation.lesson.route != '/dictation/studydeck-practice' ||
-        !identical(_dictationReviewSession?.recommendation, recommendation)) {
-      return;
-    }
-    final version = _planVersion;
-    setState(() => _opening = true);
-    try {
-      final ready = await launch.revalidate();
-      if (!mounted || !_lease.isCurrent || version != _planVersion ||
-          ModalRoute.of(context)?.isCurrent != true ||
-          !identical(_dictationReviewSession?.recommendation, recommendation)) {
-        return;
-      }
-      if (!ready || !launch.isCurrent) {
-        setState(() => _dictationReviewSession = null);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Chưa mở được bài chép chính tả. Làm mới gợi ý để kiểm tra lại.'),
-        ));
-        return;
-      }
-      // The typed destination independently revalidates the same latest
-      // submission and opens the exact source; no answers or score passed.
-      await _open(recommendation.lesson.route, extra: launch);
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  Future<void> _startGrammarReview(EntryCheckRecommendation recommendation) async {
-    final launch = recommendation.lesson.extra;
-    if (_opening || !_lease.isCurrent || launch is! OriginalGrammarReviewLaunch ||
-        !launch.isCurrent || !identical(_lease.scope, launch.lease.scope) ||
-        _lease.owner != launch.lease.owner || _lease.generation != launch.lease.generation ||
-        recommendation.lesson.id != launch.sectionId ||
-        recommendation.lesson.route != '/grammar/studydeck-practice' ||
-        !identical(_grammarReviewSession?.recommendation, recommendation)) {
-      return;
-    }
-    final version = _planVersion;
-    setState(() => _opening = true);
-    try {
-      final ready = await launch.revalidate();
-      if (!mounted || !_lease.isCurrent || version != _planVersion ||
-          ModalRoute.of(context)?.isCurrent != true ||
-          !identical(_grammarReviewSession?.recommendation, recommendation)) {
-        return;
-      }
-      if (!ready || !launch.isCurrent) {
-        setState(() => _grammarReviewSession = null);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Chưa mở được bài ngữ pháp. Làm mới gợi ý để kiểm tra lại.'),
-        ));
-        return;
-      }
-      // The typed destination independently revalidates the same latest
-      // submission and opens the exact source; no answers or score passed.
-      await _open(recommendation.lesson.route, extra: launch);
+      await _open(recommendation.lesson.route);
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -1099,17 +832,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final timebox = _grammarTimebox;
     final vocabulary = _vocabularySession;
     final reading = _readingSession;
-    final originalReading = _originalReadingMinutes;
-    final originalListening = _originalListeningMinutes;
-    final listeningReview = _listeningReviewSession;
-    final dictationReview = _dictationReviewSession;
-    final grammarReview = _grammarReviewSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
       _text(
-        'Gợi ý ôn thẻ đến hạn, học tiếp bài đang dở hoặc mở bài có thời lượng. '
-        'Chưa lưu thành lịch.'
+        'Ưu tiên ôn thẻ đến hạn, học tiếp bài đang dở. Chưa lưu thành lịch.'
         '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
       ),
       if (widget.agentFocused && _durationSelected && _agentMeasuredTime == null)
@@ -1131,10 +858,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             session != null ||
             timebox != null ||
             vocabulary != null ||
-            reading != null ||
-            originalReading != null || originalListening != null || listeningReview != null || dictationReview != null || grammarReview != null)
+            reading != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (originalReading ?? 0) + (originalListening ?? 0) + (listeningReview?.minutes ?? 0) + (dictationReview?.minutes ?? 0) + (grammarReview?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -1197,11 +923,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             timebox == null &&
             vocabulary == null &&
             reading == null &&
-            originalReading == null &&
-            originalListening == null &&
-            listeningReview == null &&
-            dictationReview == null &&
-            grammarReview == null &&
             !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
@@ -1248,96 +969,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                     () => _startReadingTimebox(reading.recommendation)),
           ),
           _text(reading.recommendation.reason),
-          if (reading.recommendation.lesson.extra is OriginalReadingReviewLaunch ||
-              reading.recommendation.lesson.extra is OriginalReadingTypedReviewLaunch)
-            _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
-                'Bạn có thể luyện theo nhịp của mình. Thời gian học thực được ghi riêng.')
-          else
-            _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
+          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
                 'Bạn có thể đọc lại bản xem trước, không cần bắt đầu hay nộp đủ 40 câu trong thời gian này. '
                 'Bản xem trước không chấm điểm hoặc lưu lựa chọn. Thời gian học thực được ghi riêng.'),
-        ],
-        if (originalReading != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.timer_outlined),
-            title: Text('Dành $originalReading phút luyện đọc'),
-            subtitle: const Text('Luyện đọc StudyDeck · 6 câu'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _opening
-                ? null
-                : _planAction(planVersion, () => _open(
-                      '/reading/studydeck-practice',
-                      extra: _lease,
-                    )),
-          ),
-          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
-              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
-        ],
-        if (listeningReview != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.headphones_outlined),
-            title: Text('Dành ${listeningReview.minutes} phút luyện nghe lại'),
-            subtitle: Text('Listening · ${listeningReview.recommendation.lesson.title}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _opening
-                ? null
-                : _planAction(planVersion,
-                    () => _startListeningReview(listeningReview.recommendation)),
-          ),
-          _text(listeningReview.recommendation.reason),
-          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
-              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
-        ],
-        if (grammarReview != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.menu_book_outlined),
-            title: Text('Dành ${grammarReview.minutes} phút luyện lại ngữ pháp'),
-            subtitle: Text(grammarReview.recommendation.lesson.title),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _opening
-                ? null
-                : _planAction(planVersion,
-                    () => _startGrammarReview(grammarReview.recommendation)),
-          ),
-          _text(grammarReview.recommendation.reason),
-          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
-              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
-        ],
-        if (dictationReview != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.edit_outlined),
-            title: Text('Dành ${dictationReview.minutes} phút chép chính tả lại'),
-            subtitle: Text(dictationReview.recommendation.lesson.title),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _opening
-                ? null
-                : _planAction(planVersion,
-                    () => _startDictationReview(dictationReview.recommendation)),
-          ),
-          _text(dictationReview.recommendation.reason),
-          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
-              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
-        ],
-        if (originalListening != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.headphones_outlined),
-            title: Text('Dành $originalListening phút luyện nghe'),
-            subtitle: const Text('Luyện nghe StudyDeck · 4 Part · 40 câu'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _opening
-                ? null
-                : _planAction(planVersion, () => _open(
-                      '/listening/studydeck-practice',
-                      extra: _lease,
-                    )),
-          ),
-          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
-              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
         ],
         if (timebox != null) ...[
           ListTile(
@@ -1772,10 +1406,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _panel([
           for (final key in _labels.keys) _progress(key),
         ]),
-        _section(
-          'Lịch sử học liệu',
-          description: 'Xem lại tiến độ của từng bài đã lưu.',
-        ),
+        _section('Lịch sử học liệu'),
         for (final module in data.modules)
           ModuleProgressCard(
             data: module,

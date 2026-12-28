@@ -6,6 +6,7 @@ import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
+import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
 import 'package:studydeck_ai/features/learning/widgets/ielts_vocabulary_topic_card.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'catalog_fixture.dart';
@@ -80,9 +81,10 @@ void main() {
           await t.tapAt(point);
           await t.tapAt(other);
           await settle(t);
-          final detail =
-              t.widget<IeltsTopicScreen>(find.byType(IeltsTopicScreen));
-          expect(detail.topic['title'], firstTitle);
+          final detail = t.widget<VocabularyTopicLoader>(find.byType(VocabularyTopicLoader));
+          expect(detail.summary.title, firstTitle);
+          expect(find.byType(IeltsTopicScreen), findsNothing);
+          expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
           await t.tap(find.byTooltip('Quay lại'));
           await settle(t);
           expect(
@@ -97,8 +99,8 @@ void main() {
           await settle(t);
           expect(
               t
-                  .widget<IeltsTopicScreen>(find.byType(IeltsTopicScreen))
-                  .topic['title'],
+                  .widget<VocabularyTopicLoader>(find.byType(VocabularyTopicLoader))
+                  .summary.title,
               secondTitle);
           await t.tap(find.byTooltip('Quay lại'));
           await settle(t);

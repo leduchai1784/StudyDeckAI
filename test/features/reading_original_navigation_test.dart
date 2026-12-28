@@ -32,7 +32,7 @@ void main() {
         GoRoute(path: '/', builder: (_, state) => const LearningOverview()),
         GoRoute(
             path: '/reading',
-            builder: (_, state) => CloudReadingScreen(service: service)),
+            builder: (_, state) => CloudReadingScreen(archivedFixtureSizes: const {6, 15, 40}, service: service)),
       ]);
       addTearDown(router.dispose);
       await t.pumpWidget(MaterialApp.router(

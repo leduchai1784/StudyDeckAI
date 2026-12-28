@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +95,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       for (final stale in [false, true]) {
-        testWidgets('Agent explicit Grammar preference and exact local section at $width dark=$dark stale=$stale',
+        testWidgets('Agent explicit Grammar preference excludes retired local section at $width dark=$dark stale=$stale',
             (tester) async {
           await RoadmapPreferencesService().save(minutes: 30, skills: {'grammar'});
           final repository = GrammarOriginalReceipts();
@@ -107,27 +105,15 @@ void main() {
           await ledger.add({ledger.currentDateKey: 28 * Duration.millisecondsPerMinute});
           final router = await mountPlan(tester, width, dark);
           await tap(tester, find.text('Xem gợi ý hôm nay'));
-          expect(find.text('2/2 phút đề xuất'), findsOneWidget);
-          final action = find.text('Dành 2 phút luyện lại ngữ pháp');
-          expect(action, findsOneWidget);
-          expect(find.textContaining(GrammarOriginalPractice.labelFor(lesson, section)!), findsOneWidget);
-          expect(find.textContaining('đã trả lời 1/2 và sai 1'), findsOneWidget);
-          expect(find.textContaining('không phải ước tính làm xong bài'), findsOneWidget);
+          expect(find.text('2/2 phút đề xuất'), findsNothing);
+          expect(find.text('Dành 2 phút luyện lại ngữ pháp'), findsNothing);
+          expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
+          expect(router.canPop(), isFalse);
+          expect((await repository.read()).single.toJson(), weak.toJson());
           if (stale) await repository.record(result(DateTime.now().toUtc(), clean: true));
-          await tap(tester, action);
-          if (stale) {
-            expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
-            expect(find.textContaining('Chưa mở được bài ngữ pháp'), findsOneWidget);
-          } else {
-            final actual = tester.widget<GrammarOriginalPracticeScreen>(find.byType(GrammarOriginalPracticeScreen));
-            expect(actual.lessonId, lesson);
-            expect(actual.sectionId, section);
-            expect(router.canPop(), isTrue);
-            expect(find.text('Câu 1/2 • Đã chọn 0/2'), findsOneWidget);
-            expect((await repository.read()).single.toJson(), weak.toJson());
-            router.pop();
-            await tester.pumpAndSettle();
-          }
+          await tap(tester, find.text('Làm mới gợi ý'));
+          expect(find.text('Dành 2 phút luyện lại ngữ pháp'), findsNothing);
+          expect((await RoadmapPreferencesService().load()).savedSkills, {'grammar'});
           expect(tester.takeException(), isNull);
         });
       }
@@ -168,7 +154,7 @@ void main() {
   }
 
 
-  testWidgets('An approved whole lesson remains first; exact Grammar review uses only leftover minutes',
+  testWidgets('An approved whole lesson remains; retired Grammar does not consume leftover minutes',
       (tester) async {
     await RoadmapPreferencesService().save(minutes: 10, skills: {'grammar'});
     await GrammarOriginalReceipts().record(result(DateTime.now().toUtc().subtract(const Duration(minutes: 4))));
@@ -177,8 +163,8 @@ void main() {
     ]);
     await tap(tester, find.text('Xem gợi ý hôm nay'));
     expect(find.text('Published grammar lesson'), findsOneWidget);
-    expect(find.text('Dành 5 phút luyện lại ngữ pháp'), findsOneWidget);
-    expect(find.text('10/10 phút đề xuất'), findsOneWidget);
+    expect(find.text('Dành 5 phút luyện lại ngữ pháp'), findsNothing);
+    expect(find.text('5/10 phút đề xuất'), findsOneWidget);
   });
 
   testWidgets('A newer blank or clean latest source cannot revive older Grammar wrong evidence',
@@ -205,7 +191,7 @@ void main() {
   });
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('Home exact primary Grammar review opens with source title at $width', (tester) async {
+    testWidgets('Home excludes retired primary Grammar review title at $width', (tester) async {
       await GrammarOriginalReceipts().record(result(DateTime.now().toUtc().subtract(const Duration(minutes: 4))));
       final service = OriginalGrammarReviewRecommendation();
       final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
@@ -238,27 +224,27 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.text(suggestion.lesson.title), findsOneWidget);
-      expect(find.text('Thử một bài khởi động'), findsNothing);
-      await tap(tester, find.text('Luyện lại ngữ pháp'));
-      expect(tester.widget<GrammarOriginalPracticeScreen>(find.byType(GrammarOriginalPracticeScreen)).sectionId, section);
+      expect(find.text(suggestion.lesson.title), findsNothing);
+      expect(find.text('Luyện lại ngữ pháp'), findsNothing);
+      expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
 
   for (final state in ['valid', 'denied', 'stale']) {
-    testWidgets('exact Grammar route credits only validated active practice: $state', (tester) async {
+    testWidgets('retired Grammar link redirects without crediting study time: $state', (tester) async {
       final scope = UserScope.instance;
       var now = DateTime.utc(2026, 12, 28, 4);
       final weak = result(now.subtract(const Duration(minutes: 4)));
       var rows = [weak];
-      Completer<List<GrammarOriginalReceipt>>? held;
+      var historyReads = 0;
       final service = OriginalGrammarReviewRecommendation(
         scope: scope, now: () => now,
-        readHistory: () => held?.future ?? Future.value(rows),
+        readHistory: () async { historyReads++; return rows; },
       );
       final candidate = (await service.readCandidate(PracticeReviewDeadline(const Duration(seconds: 3)), now))!;
       final suggestion = (await service.resolve(candidate, PracticeReviewDeadline(const Duration(seconds: 3))))!;
+      final beforeRouteReads = historyReads;
       final observer = StudyTimeNavigatorObserver();
       var elapsed = 0;
       final ledger = StudyTimeLedger(scope: scope, now: () => now);
@@ -267,6 +253,7 @@ void main() {
       final router = GoRouter(observers: [observer], routes: [
         GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('Home'))),
         exactRoute(),
+        GoRoute(path: '/learning/grammar', builder: (_, __) => const Scaffold(body: Text('Current catalog fixture'))),
       ]);
       Future<void> advance(int seconds) async {
         elapsed += seconds * 1000;
@@ -283,20 +270,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(observer.active.value, isFalse);
         await advance(10);
-        final release = Completer<List<GrammarOriginalReceipt>>();
-        held = release;
-        router.push<void>(suggestion.lesson.route, extra: suggestion.lesson.extra);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(observer.active.value, isFalse);
-        await advance(1);
         if (state == 'denied') rows = [weak, result(now, clean: true)];
         if (state == 'stale') scope.selectForTesting('other-grammar-owner');
-        held = null;
-        release.complete(rows);
+        router.push<void>(suggestion.lesson.route, extra: suggestion.lesson.extra);
         await tester.pumpAndSettle();
-        expect(observer.active.value, state == 'valid');
-        expect(find.byType(GrammarOriginalPracticeScreen), state == 'valid' ? findsOneWidget : findsNothing);
+        expect(find.text('Current catalog fixture'), findsOneWidget);
+        expect(observer.active.value, isFalse);
+        expect(find.byType(GrammarOriginalPracticeScreen), findsNothing);
+        expect(historyReads, beforeRouteReads);
         await advance(10);
         router.pop();
         await tester.pumpAndSettle();
@@ -304,7 +285,7 @@ void main() {
         await advance(10);
         final checked = state == 'stale' ? StudyTimeLedger(scope: scope, now: () => now) : ledger;
         final actual = await tester.runAsync(() => checked.today());
-        expect(actual?.milliseconds ?? 0, state == 'valid' ? 10000 : 0);
+        expect(actual?.milliseconds ?? 0, 0);
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());

@@ -22,8 +22,6 @@ import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scoped_storage.dart';
 import '../../../core/storage/user_scope.dart';
 import '../data/grammar_lessons_repository.dart';
-import '../data/grammar_original_practice.dart';
-import 'grammar_original_practice_screen.dart';
 import '../models/grammar_lesson_model.dart';
 import '../widgets/grammar_answer_option.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -1896,32 +1894,6 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                     child: const Text('Ôn lý thuyết'),
                   ),
                 ],
-              ),
-            if (_exactUnavailable(subtopic.id) &&
-                !_exactPending(subtopic.id) &&
-                !_submitted.contains(subtopic.id) &&
-                GrammarOriginalPractice.supports(_lesson!.id, subtopic.id))
-              OutlinedButton.icon(
-                key: ValueKey('grammar-original-practice-${subtopic.id}'),
-                icon: const Icon(Icons.fact_check_outlined),
-                label: Text(
-                  'Luyện riêng StudyDeck · ${GrammarOriginalPractice.totalFor(_lesson!.id, subtopic.id)} câu',
-                ),
-                onPressed: _submitting ? null : () {
-                  if (!_lease.isCurrent) return;
-                  final lessonId = _lesson!.id;
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      settings: activeStudyRouteSettings,
-                      builder: (_) => GrammarOriginalPracticeScreen(
-                        lessonId: lessonId,
-                        sectionId: subtopic.id,
-                        title: _topicTitle(subtopic),
-                        lease: _lease,
-                      ),
-                    ),
-                  );
-                },
               ),
             if (_submissionError != null)
               Padding(
