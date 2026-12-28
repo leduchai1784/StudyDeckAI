@@ -14,7 +14,9 @@ import '../../../shared/widgets/learn_hub.dart';
 /// Home may recommend only the existing published-catalog destinations.
 bool isHomeCloudLesson(FirstLessonSuggestion? lesson) {
   if (lesson == null || lesson.id.trim().isEmpty ||
-      lesson.title.trim().isEmpty) return false;
+      lesson.title.trim().isEmpty) {
+    return false;
+  }
   final route = lesson.route;
   final extra = lesson.extra;
   if (route == '/ielts-topic') {
