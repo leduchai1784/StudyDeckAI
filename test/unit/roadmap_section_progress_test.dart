@@ -1,6 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
+import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
@@ -10,6 +15,99 @@ import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 
+
+/// Synthetic public catalog transport; no real learner rows or provider calls.
+class _CurrentVocabularyWire {
+  final requests = <Uri>[];
+  String expandedTopicStatus = 'approved';
+  bool missingReview = false;
+  final _ids = const {
+    'cefr': 1,
+    'expanded_cefr': 2,
+    'ielts_legacy': 3,
+    'ielts_open': 4,
+    'expanded_topic': 5,
+  };
+  late final client = SupabaseClient(
+    'https://current-vocab.invalid',
+    'test-public',
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+    httpClient: MockClient((request) async {
+      requests.add(request.url);
+      final q = request.url.queryParameters;
+      Object response;
+      if (request.url.path.endsWith('/courses')) {
+        final ns = q['topic']!.split('.').last;
+        response = [{
+          'id': 'course-$ns',
+          'description': jsonEncode({
+            'format': 'studydeck.catalog.release.v1',
+            'state': ns.startsWith('expanded') ? 'pending_review' : 'ready',
+            'lesson_count': 1,
+          }),
+        }];
+      } else if (request.url.path.endsWith('/vocabulary')) {
+        expect(q['select'], 'id,lesson_id,review_status');
+        response = [
+          for (final ns in _ids.keys)
+            if (q['id']!.contains('v-$ns') &&
+                !(missingReview && ns == 'expanded_topic'))
+              {
+                'id': 'v-$ns',
+                'lesson_id': 'lesson-$ns',
+                'review_status': switch (ns) {
+                  'ielts_legacy' => 'pending',
+                  'ielts_open' => 'rejected',
+                  'expanded_topic' => expandedTopicStatus,
+                  _ => 'approved',
+                },
+              },
+        ];
+      } else {
+        final ns = q['course_id']!.replaceFirst('eq.course-', '');
+        final title = ns.contains('cefr') ? 'CEFR A1' : ns;
+        final id = ns == 'cefr'
+            ? 'A1'
+            : ns == 'expanded_cefr'
+                ? 'CEFR_A1'
+                : ns.toUpperCase();
+        response = [{
+          'id': 'lesson-$ns',
+          'title': title,
+          'course_id': 'course-$ns',
+          'order_index': 0,
+          'content': jsonEncode({
+            'format': 'studydeck.catalog.lesson.v1',
+            'kind': 'vocabulary_topic',
+            'external_id': id,
+            'vocabulary_bindings': [{
+              'original_id': _ids[ns],
+              'vocabulary_id': 'v-$ns',
+            }],
+            'payload': {
+              'id': id,
+              'title': title,
+              'words': [{
+                'id': _ids[ns],
+                'title': 'fixture-$ns',
+                'viword': 'nghĩa fixture',
+                'description': 'Fixture definition',
+                'part_of_speech': 'noun',
+                'transcription': '/wɜːd/',
+                'example': 'A fixture example.',
+              }],
+            },
+          }),
+        }];
+      }
+      return http.Response(jsonEncode(response), 200,
+          request: request,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    }),
+  );
+  late final catalog = CloudLearningCatalog(client: client);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -18,6 +116,68 @@ void main() {
     UserScope.instance.selectForTesting('roadmap-a');
   });
   tearDown(() => UserScope.instance.selectForTesting(null));
+
+  test('Current vocabulary denominators use reviewed catalog and exact receipts',
+      () async {
+    final f = _CurrentVocabularyWire();
+    addTearDown(f.client.dispose);
+    final cards = FlashcardProgressService();
+    final repo = MaterialProgressRepository(
+      flashcards: cards, catalog: f.catalog,
+      currentCatalogOnly: true, loadIpa: false,
+    );
+    var data = await repo.loadRoadmapProgress();
+    expect(data[RoadmapSection.cefr].state, RoadmapProgressState.measured);
+    expect(data[RoadmapSection.cefr].completed, 0);
+    expect(data[RoadmapSection.cefr].total, 2);
+    expect(data[RoadmapSection.ielts].completed, 0);
+    expect(data[RoadmapSection.ielts].total, 1);
+    await cards.saveDeckCheckpoint('A1', wordIds: [1, 2, 99], index: 0);
+    await cards.saveCardStats('A1', {
+      for (final id in [1, 99])
+        id: CardLearningStat(wordId: id, deckId: 'A1',
+            lastReviewedAt: DateTime.utc(2026, 12, 25)),
+    });
+    await cards.saveDeckCheckpoint('IELTS_LEGACY',
+        wordIds: [3], index: 0, catalogCollection: 'ieltsLegacy',
+        catalogLessonId: 'lesson-ielts_legacy');
+    await cards.saveCardStats('IELTS_LEGACY', {
+      3: CardLearningStat(wordId: 3, deckId: 'IELTS_LEGACY',
+          lastReviewedAt: DateTime.utc(2026, 12, 25)),
+    });
+    await cards.saveDeckCheckpoint('EXPANDED_TOPIC',
+        wordIds: [5], index: 0, catalogCollection: 'expandedTopic',
+        catalogLessonId: 'lesson-expanded_topic');
+    await cards.saveCardStats('EXPANDED_TOPIC', {
+      5: CardLearningStat(wordId: 5, deckId: 'EXPANDED_TOPIC',
+          lastReviewedAt: DateTime.utc(2026, 12, 25)),
+    });
+    data = await repo.loadRoadmapProgress();
+    expect(data[RoadmapSection.cefr].completed, 1);
+    expect(data[RoadmapSection.cefr].total, 2);
+    expect(data[RoadmapSection.ielts].completed, 1);
+    expect(data[RoadmapSection.ielts].total, 1);
+    // Revoked source disappears from current coverage, not stored history.
+    f.expandedTopicStatus = 'rejected';
+    data = await repo.loadRoadmapProgress();
+    expect(data[RoadmapSection.ielts].state, RoadmapProgressState.notTracked);
+    expect((await cards.getCardStats('EXPANDED_TOPIC')).keys, contains(5));
+    expect(f.requests.where((uri) => uri.path.endsWith('/vocabulary'))
+        .every((uri) => uri.queryParameters['select'] == 'id,lesson_id,review_status'), isTrue);
+  });
+
+  test('Missing reviewed binding cannot publish a zero or partial total',
+      () async {
+    final f = _CurrentVocabularyWire()..missingReview = true;
+    addTearDown(f.client.dispose);
+    final data = await MaterialProgressRepository(
+      catalog: f.catalog, currentCatalogOnly: true, loadIpa: false,
+    ).loadRoadmapProgress();
+    expect(data[RoadmapSection.cefr].total, 2);
+    expect(data[RoadmapSection.ielts].state, RoadmapProgressState.readFailed);
+    expect(data[RoadmapSection.ielts].completed, isNull);
+    expect(data[RoadmapSection.ielts].total, isNull);
+  });
 
   test('Verified zero differs from an unknown total or unavailable data', () {
     final snapshot = RoadmapProgressSnapshot({
