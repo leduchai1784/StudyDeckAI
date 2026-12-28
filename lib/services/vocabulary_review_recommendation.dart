@@ -6,6 +6,7 @@ import '../models/user_deck_progress.dart';
 import '../models/vocabulary_catalog.dart';
 import '../models/vocabulary_completeness.dart';
 import 'cloud_learning_catalog.dart';
+import 'current_dictation_review_recommendation.dart';
 import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
@@ -73,10 +74,12 @@ class VocabularyReviewRecommendation {
       GrammarReviewRecommendation? grammar,
       ReadingReviewRecommendation? reading,
       OriginalDictationReviewRecommendation? dictation,
+      CurrentDictationReviewRecommendation? currentDictation,
       OriginalListeningReviewRecommendation? listening,
   }) async {
     if (_lease.owner == null || !_lease.isCurrent ||
-        (allowed.isEmpty && grammar == null && reading == null)) {
+        (allowed.isEmpty && grammar == null && reading == null &&
+            currentDictation == null)) {
       return null;
     }
     // Historical original practice receipts are retained, but their bundled
@@ -134,6 +137,23 @@ class VocabularyReviewRecommendation {
             timestamp: candidate.receivedAt,
             priority: VocabularyPracticeKind.values.length + 1,
             resolve: () => readingReview.resolve(candidate, deadline),
+          ));
+        }
+      } catch (_) {
+        if (!_lease.isCurrent || deadline.expired) return null;
+      }
+    }
+    final dictationReview = currentDictation;
+    if (dictationReview != null) {
+      try {
+        final candidate = await dictationReview.readCandidate(deadline, now);
+        _lease.validate(writing: true);
+        if (deadline.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            timestamp: candidate.completedAt,
+            priority: VocabularyPracticeKind.values.length + 2,
+            resolve: () => dictationReview.resolve(candidate, deadline),
           ));
         }
       } catch (_) {

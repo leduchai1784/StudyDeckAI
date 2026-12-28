@@ -10,6 +10,7 @@ import '../../../models/vocabulary_catalog.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
+import '../../../services/current_dictation_review_recommendation.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../learning/vocabulary_topic_launch.dart';
 import '../services/ai_rule_suggestion.dart';
@@ -132,6 +133,10 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       return false;
     }
     final extraA = a.extra, extraB = b.extra;
+    if (extraA is CurrentDictationReviewLaunch &&
+        extraB is CurrentDictationReviewLaunch) {
+      return extraA.sameIdentity(extraB);
+    }
     if (extraA is Map && extraB is Map) {
       return mapEquals(extraA, extraB);
     }
