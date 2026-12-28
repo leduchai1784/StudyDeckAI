@@ -88,6 +88,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   bool _task2RefreshRequired = false;
   int get _task2PracticeWords =>
       countCloudTask2PracticeWords(_textController.text);
+  int get _displayedWordCount => _isTask2 ? _task2PracticeWords : _wordCount;
   bool get _canConfirmCloudTask2 => _task2Fingerprint != null &&
       _task2StatusKnown && !_task2CompletionConfirmed &&
       _lease.isCurrent && _lease.owner != null &&
@@ -744,7 +745,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   bool get _canEvaluateRubric => _rubricAvailable && _canSubmit &&
-      !_confirmingRubric && _wordCount >= _rubricMinimum &&
+      !_confirmingRubric && _task2PracticeWords >= _rubricMinimum &&
       _textController.text.trim().length <= 16000;
 
   Future<void> _evaluateEssayWithAI() async {
@@ -975,7 +976,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     final minutes = (_elapsedSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (_elapsedSeconds % 60).toString().padLeft(2, '0');
     final minWords = widget.prompt.minWords;
-    final isWordCountMet = _wordCount >= minWords;
+    final isWordCountMet = _displayedWordCount >= minWords;
 
     return PopScope(
         canPop: _wordCount == 0 && _attachedFile == null,
@@ -1511,7 +1512,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              '$_wordCount / $minWords từ',
+              '$_displayedWordCount / $minWords từ',
               style: Theme.of(context).textTheme.labelMedium!.copyWith(
                     fontWeight: FontWeight.bold,
                     color: isWordCountMet
@@ -1579,10 +1580,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
           LinearProgressIndicator(
             key: const ValueKey('writing-word-progress'),
             value: minWords > 0
-                ? (_wordCount / minWords).clamp(0.0, 1.0).toDouble()
+                ? (_displayedWordCount / minWords).clamp(0.0, 1.0).toDouble()
                 : 0,
             minHeight: 6,
-            semanticsLabel: 'Số từ so với mục tiêu: $_wordCount / $minWords từ',
+            semanticsLabel: 'Số từ so với mục tiêu: $_displayedWordCount / $minWords từ',
             color: AppColors.of(context).primary,
             backgroundColor: AppColors.of(context).surfaceContainerHighest,
           ),
@@ -1649,7 +1650,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Kết quả AI • ${result.wordCount} từ', style: type.titleMedium),
+          Text('Kết quả AI • $_task2PracticeWords từ', style: type.titleMedium),
           const SizedBox(height: 8),
           Text('Ước tính ${result.practiceEstimate.toStringAsFixed(1)}/9',
               style: type.headlineSmall),
