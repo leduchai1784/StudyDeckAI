@@ -73,6 +73,7 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
   String? _attemptId, _loadError, _actionError, _audioError;
   bool _fromDetail = false;
   bool _loading = true, _saving = false, _playing = false;
+  bool _conflictDialogOpen = false;
   _IpaListenKey? _heardFor, _playingFor, _audioErrorFor;
   int _filter = 0, _audioGeneration = 0;
   int _navigationGeneration = 0;
@@ -887,31 +888,64 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
       ]);
 
   Future<void> _resolveConflict(String id) async {
-    final useRemote = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-              title: const Text('Tiếp tục lượt nào?'),
-              content: const Text(
-                  'Lượt này đã thay đổi trên thiết bị khác. Bạn có thể dùng bản trên tài khoản hoặc giữ bản trên máy thành một lượt mới.'),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Để sau')),
-                TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Giữ thành lượt mới')),
-                TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Dùng bản tài khoản')),
-              ],
-            ));
-    if (useRemote == null || !mounted) return;
-    await _act(() async {
-      final resolved =
-          await _progress.resolveConflict(id, useRemote: useRemote);
-      final attempt = _progress.attempt(resolved)!;
-      if (_pair != null && attempt.matches(_pair!)) await _openAttempt(attempt);
-    });
+    if (!mounted || _conflictDialogOpen || _saving || !_progress.lease.isCurrent ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        (_approvedReview && !_reviewLeaseIsCurrent) ||
+        _attemptId != id ||
+        _progress.statusFor(id) != IpaSyncStatus.conflict) {
+      return;
+    }
+    _conflictDialogOpen = true;
+    final navigation = _navigationGeneration;
+    bool currentRoute() => mounted && _progress.lease.isCurrent &&
+        (!_approvedReview || _reviewLeaseIsCurrent) &&
+        _navigationGeneration == navigation && _attemptId == id &&
+        ModalRoute.of(context)?.isCurrent == true;
+    var dismissed = false;
+    void decide(BuildContext dialogContext, [bool? choice]) {
+      if (dismissed || !dialogContext.mounted ||
+          ModalRoute.of(dialogContext)?.isCurrent != true) {
+        return;
+      }
+      dismissed = true;
+      Navigator.pop<bool>(dialogContext, choice);
+    }
+
+    try {
+      final useRemote = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('Tiếp tục lượt nào?'),
+                content: const Text(
+                    'Lượt này đã thay đổi trên thiết bị khác. Bạn có thể dùng bản trên tài khoản hoặc giữ bản trên máy thành một lượt mới.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => decide(context),
+                      child: const Text('Để sau')),
+                  TextButton(
+                      onPressed: () => decide(context, false),
+                      child: const Text('Giữ thành lượt mới')),
+                  TextButton(
+                      onPressed: () => decide(context, true),
+                      child: const Text('Dùng bản tài khoản')),
+                ],
+              ));
+      if (useRemote == null || !currentRoute() ||
+          _progress.statusFor(id) != IpaSyncStatus.conflict) {
+        return;
+      }
+      await _act(() async {
+        final resolved =
+            await _progress.resolveConflict(id, useRemote: useRemote);
+        if (!currentRoute()) return;
+        final attempt = _progress.attempt(resolved);
+        if (_pair != null && attempt != null && attempt.matches(_pair!)) {
+          await _openAttempt(attempt);
+        }
+      });
+    } finally {
+      _conflictDialogOpen = false;
+    }
   }
 
   List<IpaPracticeAttempt> _history(IpaMinimalPairCategory pair) =>

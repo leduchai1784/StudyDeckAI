@@ -436,7 +436,7 @@ void main() {
     });
   }
 
-  testWidgets('Default repository reads real scoped progress after a response',
+  testWidgets('Default roadmap keeps historical response without inventing current coverage',
       (tester) async {
     final cards = MaterialProgressRepository().flashcards;
     await cards.saveDeckCheckpoint('A1', wordIds: [1, 2], index: 1);
@@ -456,14 +456,27 @@ void main() {
         isMastered: false,
         studyMode: true,
         completesSession: false);
+    // The local response is genuine, but this fixture has no current
+    // reviewed Supabase catalog. Keep the historical count separate.
+    final historical =
+        await MaterialProgressRepository(loadIpa: false).loadRoadmapProgress();
+    expect(historical[RoadmapSection.cefr].completed, 1);
+    expect(historical[RoadmapSection.cefr].state, RoadmapProgressState.countOnly);
+    expect(historical[RoadmapSection.cefr].fraction, isNull);
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme, home: const MaterialRoadmapScreen()));
     await tester.pumpAndSettle();
-    expect(
-        find.descendant(
-            of: find.byKey(const ValueKey('progress-cefr')),
-            matching: find.text('1 thẻ')),
-        findsOneWidget);
+    final current = find.byKey(const ValueKey('progress-cefr'));
+    expect(find.descendant(of: current,
+        matching: find.text('Chưa đọc được tiến độ')), findsOneWidget);
+    expect(find.descendant(of: current,
+        matching: find.text('1 thẻ')), findsNothing);
+    expect(find.descendant(of: current,
+        matching: find.text('0%')), findsNothing);
+    final retained = await cards.getCardStats('A1',
+        verifyInteractionEvidence: true);
+    expect(retained.values.where((card) => card.lastReviewedAt != null),
+        hasLength(1));
     expect(find.text('Chưa theo dõi'), findsWidgets);
   });
 }
