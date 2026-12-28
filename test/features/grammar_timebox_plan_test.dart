@@ -228,7 +228,7 @@ void main() {
   }
 
   for (final state in ['retired', 'changed', 'pending', 'score-denied',
-      'revoked-before-open', 'valid']) {
+      'malformed-draft', 'changed-before-open', 'revoked-before-open', 'valid']) {
     testWidgets('current grammar checkpoint gate: $state', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -265,7 +265,7 @@ void main() {
           ]),
           'position': 0,
           'read': true,
-          'answers': {'0': 1},
+          'answers': {(state == 'malformed-draft' ? '00' : '0'): 1},
         },
       });
       await checkpointRepo.saveDraft(
@@ -289,9 +289,12 @@ void main() {
       await tester.tap(propose);
       await settleResume(tester);
       final resume = find.text('Dành 10 phút học tiếp');
-      if (state == 'valid' || state == 'revoked-before-open') {
+      if (state == 'valid' || state == 'revoked-before-open' ||
+          state == 'changed-before-open') {
         expect(resume, findsOneWidget);
+        expect(find.textContaining('Current Nouns lesson · Current section'), findsOneWidget);
         if (state == 'revoked-before-open') assessmentAvailable = false;
+        if (state == 'changed-before-open') sourceChanged = true;
         await tester.ensureVisible(resume);
         await tester.tap(resume);
         await settleResume(tester);
