@@ -636,7 +636,8 @@ void main() {
 
           Future<void> openConfirmation() async {
             await tester.tap(find.text('Nộp đề').hitTestable());
-            await tester.pumpAndSettle();
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 350));
             expect(find.text('Còn 39 câu bỏ trống hoặc chưa chọn đủ.'),
                 findsOneWidget);
           }
