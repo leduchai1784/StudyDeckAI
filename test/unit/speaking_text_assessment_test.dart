@@ -41,6 +41,29 @@ void main() {
     expect(result.vocabularyMatches, isEmpty);
   });
 
+
+  test('Unicode words and identifiers never create embedded English matches', () {
+    final q = question(SpeakingPart.part1);
+    final result = SpeakingTextEvidence.observe(q,
+        'đcity city2 2city cityscape cafe\u0301 đừng 城市city city\u0301 123')!;
+    expect(result.wordCount, 8);
+    expect(result.vocabularyMatches, isEmpty);
+  });
+
+  test('Literal phrase does not join across punctuation or intervening numbers',
+      () {
+    final q = question(SpeakingPart.part1);
+    final result = SpeakingTextEvidence.observe(
+        q, 'Good. idea; good 123 idea; good—idea.')!;
+    expect(result.wordCount, 6);
+    expect(result.vocabularyMatches, isEmpty);
+
+    final positive = SpeakingTextEvidence.observe(
+        q, 'A GOOD\nIDEA outside the city. I don’t agree.')!;
+    expect(positive.wordCount, 9);
+    expect(positive.vocabularyMatches, ['city', 'good idea', "don't"]);
+  });
+
   test('all answers are needed before a learner self-review score exists', () {
     final review = SpeakingContentReview(question(SpeakingPart.part1));
     expect(review.score, isNull);
