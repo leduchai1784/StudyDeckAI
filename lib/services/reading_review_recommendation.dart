@@ -149,8 +149,8 @@ class ReadingReviewRecommendation {
     _lease.validate(writing: true);
     final passages = await deadline.run(() => _catalog.loadTest(item));
     _lease.validate(writing: true);
-    final payload = currentCapability ??
-        await deadline.run(() => _readReady(item.id));
+    final Map<String, dynamic> payload = currentCapability ??
+        await deadline.run<Map<String, dynamic>>(() => _readReady(item.id));
     _lease.validate(writing: true);
     if (deadline.expired || !_publicDto(payload)) {
       throw const FormatException('Reading review unavailable');
