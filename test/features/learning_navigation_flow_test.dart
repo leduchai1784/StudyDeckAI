@@ -398,9 +398,17 @@ void main() {
     expect(find.text('IELTS hiện có'), findsNothing);
     expect(find.textContaining('duyệt'), findsNothing);
     expect(find.text('Nguồn & giấy phép'), findsNothing);
+    final progressService = FlashcardProgressService();
+    final before = await progressService.getDeckProgress('IELTS_OPEN_TEST');
     await tester.tap(find.text('Open topic'));
     await settle(tester);
-    expect(find.text('Open word 0 · noun'), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, '/ielts-topic');
+    expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
+    expect(find.text('Open word 0 · noun'), findsNothing);
+    expect(find.byType(IeltsTopicScreen), findsNothing);
+    expect(find.byType(FlashcardReviewScreen), findsNothing);
+    expect((await progressService.getDeckProgress('IELTS_OPEN_TEST'))?.toJson(),
+        before?.toJson());
     expect(find.text('Nguồn & giấy phép'), findsNothing);
     expect(find.text('Bắt đầu học'), findsNothing);
     expect(find.textContaining('Chế độ học sẽ mở'), findsNothing);
@@ -408,6 +416,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Quay lại'));
     await settle(tester);
+    expect(router.routeInformationProvider.value.uri.path, '/learning/ielts');
     expect(find.text('Open topic'), findsOneWidget);
   });
 
