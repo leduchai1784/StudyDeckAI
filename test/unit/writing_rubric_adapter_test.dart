@@ -147,6 +147,38 @@ void main() {
     expect(calls, 0);
   });
 
+  test('punctuation or digits cannot satisfy the rubric minimum', () async {
+    var calls = 0;
+    final service = adapter((_, input) async {
+      calls++;
+      return ok(valid(input));
+    });
+    final short = '${List.filled(62, excerpt).join(' ')} English';
+    for (final text in [
+      List.filled(260, '123 ...').join(' '),
+      '$short ${List.filled(20, '...').join(' ')}',
+    ]) {
+      await expectLater(service.evaluate(prompt: prompt, essay: text),
+          error(AiErrorCode.insufficientContext));
+    }
+    expect(calls, 0);
+  });
+
+  test('250 letter-containing words preserve whitespace wire count', () async {
+    final text = '${List.filled(62, excerpt).join(' ')} English learner '
+        '${List.filled(20, '...').join(' ')}';
+    var calls = 0;
+    final service = adapter((_, input) async {
+      calls++;
+      expect(input['word_count'], 270);
+      expect(input['essay_text'], text);
+      return ok(valid(input));
+    });
+    final result = await service.evaluate(prompt: prompt, essay: text);
+    expect(calls, 1);
+    expect(result.wordCount, 270);
+  });
+
   test('rejects output identity mismatch, unofficial label or extra model overall',
       () async {
     for (final change in [

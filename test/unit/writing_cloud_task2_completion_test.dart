@@ -10,6 +10,8 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_task2_completion.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
+import 'package:studydeck_ai/models/roadmap_section_progress.dart';
+import 'package:studydeck_ai/services/completion_profile_repository.dart';
 
 const _key = 'writing.cloud_task2_completion.v1';
 const _id = 'task2-fixture';
@@ -87,6 +89,57 @@ void main() {
   tearDown(() async {
     scope.dispose();
     await client.dispose();
+  });
+
+
+  test('Profile counts exact current Task 2 confirmations, not retired versions',
+      () async {
+    now = DateTime.now().toUtc().subtract(const Duration(minutes: 1));
+    final profile = CompletionProfileRepository(lease: scope.capture());
+    Future<ProfileCoverageEvidence> coverage() =>
+        profile.readCurrentWritingTask2(repository: repository);
+    var current = await coverage();
+    expect(current.state, RoadmapProgressState.measured);
+    expect(current.completed, 0);
+    expect(current.total, 1);
+    expect(current.fraction, 0);
+    final before = WritingPrompt.fromJson(_source(source));
+    await repository.confirm(before, essay: essay);
+    current = await coverage();
+    expect(current.completed, 1);
+    expect(current.total, 1);
+    // A fresh read sees the revision even if the screen cached the old prompt.
+    await repository.verifiedFingerprint(before);
+    source = 'New current prompt version.';
+    current = await coverage();
+    expect(current.completed, 0);
+    expect(current.total, 1);
+    expect(await repository.read(), hasLength(1));
+    final revised = WritingPrompt.fromJson(_source(source));
+    await repository.confirm(revised, essay: essay);
+    current = await coverage();
+    expect(current.completed, 1);
+    expect(current.total, 1);
+    expect(await repository.read(), hasLength(2));
+    releaseReady = false;
+    current = await coverage();
+    expect(current.state, RoadmapProgressState.readFailed);
+    expect(current.total, isNull);
+    expect(current.fraction, isNull);
+    expect(await repository.read(), hasLength(2));
+    scope.selectForTesting('writer-b');
+    scope.selectForTesting('writer-a');
+    await expectLater(coverage(), throwsA(isA<UserScopeException>()));
+  });
+
+  test('Future current Task 2 receipt is not measured progress', () async {
+    now = DateTime.now().toUtc().add(const Duration(days: 1));
+    await repository.confirm(WritingPrompt.fromJson(_source(source)), essay: essay);
+    final profile = CompletionProfileRepository(lease: scope.capture());
+    final current = await profile.readCurrentWritingTask2(repository: repository);
+    expect(current.state, RoadmapProgressState.readFailed);
+    expect(current.completed, isNull);
+    expect(current.fraction, isNull);
   });
 
   test('practice word eligibility ignores punctuation and digit-only tokens', () {

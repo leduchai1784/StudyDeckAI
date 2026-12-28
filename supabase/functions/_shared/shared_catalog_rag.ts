@@ -358,6 +358,17 @@ export function createSharedCatalogRetriever({
   readExact = async () => [],
 }: SharedCatalogOptions = {}) {
   return {
+    async isAvailable(): Promise<boolean> {
+      try {
+        const manifest = await currentManifest(loadApproved);
+        if (!manifest?.length || !await readCurrent(manifest, readExact)) return false;
+        const fresh = await currentManifest(loadApproved);
+        return fresh !== undefined && sameManifest(manifest, fresh);
+      } catch {
+        return false;
+      }
+    },
+
     async retrieve(query: unknown): Promise<SharedCatalogReply> {
       try {
         const normalized = queryTerms(query);
