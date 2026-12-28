@@ -145,7 +145,7 @@ void main() {
           loadPrompts: () async => [originalWritingTask1],
         ), mode: mode, textScale: 1.5);
         await t.pumpAndSettle();
-        await tap(t, 'Vào viết bài');
+        await tap(t, 'Luyện Task 1');
         final field = find.byType(TextField);
         await t.enterText(field, 'đ240 390ộ đJan chữvisits');
         await t.pumpAndSettle();
