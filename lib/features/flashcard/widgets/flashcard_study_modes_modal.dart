@@ -418,7 +418,7 @@ class _FlashcardStudyModesModalState extends State<FlashcardStudyModesModal> {
                   mode == FlashcardStudyMode.pronunciation
                       ? mode.cefrDescription(web: kIsWeb)
                       : widget.ieltsPractice && mode == FlashcardStudyMode.quiz
-                          ? 'Chọn định nghĩa tiếng Anh'
+                          ? '2–4 đáp án'
                           : mode.subtitle,
                   style: Theme.of(context).textTheme.bodySmall!.copyWith(
                         color: AppColors.of(context).onSurfaceVariant,
