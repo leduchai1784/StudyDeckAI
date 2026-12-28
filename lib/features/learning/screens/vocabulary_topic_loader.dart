@@ -79,53 +79,39 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
     if (!mounted || version != _requestVersion) {
       throw const FormatException('Vocabulary topic request changed');
     }
-    final level = summary.collection.isCefr ? summary.cefrLevel : null;
-    if (level == null) return (topic: topic, deck: null);
-    if (topic['id'] != level) {
+    final isCefr = summary.collection.isCefr;
+    final level = isCefr ? summary.cefrLevel : null;
+    if (isCefr && level == null) return (topic: topic, deck: null);
+    if (level != null && topic['id'] != level) {
       throw const FormatException('CEFR deck belongs to another level');
+    }
+    // A pending release without current owner approval is only a verified
+    // preview, not a playable deck. Never save progress for that state.
+    final visibleTopic = !isCefr && summary.previewOnly &&
+            topic['catalog_owner_approved'] != true
+        ? {...topic, 'catalog_preview': true}
+        : topic;
+    if ((visibleTopic['words'] as List).isEmpty ||
+        isVocabularyTopicPreview(visibleTopic)) {
+      return (topic: visibleTopic, deck: null);
     }
     if (!mounted ||
         ModalRoute.of(context)?.isCurrent != true ||
-        !identical(summary, widget.summary) ||
-        (topic['words'] as List).isEmpty ||
-        isVocabularyTopicPreview(topic)) {
-      return (topic: topic, deck: null);
-    }
-    final deck = await prepareTopicFlashcardEntry(topic,
-        lease: _lease.owner == null ? null : _lease);
-    _lease.validate();
-    if (!mounted || version != _requestVersion) {
+        !identical(summary, widget.summary)) {
       throw const FormatException('Vocabulary topic request changed');
     }
-    return (topic: topic, deck: {...deck, 'cefrPractice': true});
-  }
-
-  Future<Map<String, dynamic>> _refreshIeltsForStudy(
-    VocabularyTopicSummary summary,
-    Map<String, dynamic> openedTopic,
-  ) async {
-    final version = _requestVersion;
+    final deck = await prepareTopicFlashcardEntry(visibleTopic,
+        lease: _lease.owner == null ? null : _lease);
     _lease.validate();
-    if (!mounted ||
+    if (!mounted || version != _requestVersion ||
         !identical(summary, widget.summary) ||
-        ModalRoute.isCurrentOf(context) != true) {
-      throw StateError('IELTS topic is no longer current');
+        ModalRoute.of(context)?.isCurrent != true) {
+      throw const FormatException('Vocabulary topic request changed');
     }
-    final topic = await (widget.catalog ?? CloudLearningCatalog())
-        .vocabularyTopic(summary)
-        .timeout(const Duration(seconds: 12));
-    _lease.validate();
-    if (!mounted ||
-        version != _requestVersion ||
-        !identical(summary, widget.summary) ||
-        ModalRoute.isCurrentOf(context) != true ||
-        topic['id'] != openedTopic['id']) {
-      throw StateError('IELTS topic changed before study');
-    }
-    if (summary.previewOnly && topic['catalog_owner_approved'] != true) {
-      return {...topic, 'catalog_preview': true};
-    }
-    return topic;
+    return (topic: visibleTopic, deck: {
+      ...deck,
+      if (isCefr) 'cefrPractice': true else 'ieltsPractice': true,
+    });
   }
 
   void _openDeck(Map<String, dynamic> arguments) {
@@ -139,7 +125,7 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      // Swap out the loader so Back goes straight to the level list.
+      // Swap out the loader so Back goes straight to the topic or level list.
       context.pushReplacement('/flashcard-review', extra: arguments);
     });
   }
@@ -174,12 +160,8 @@ class _VocabularyTopicLoaderState extends State<VocabularyTopicLoader> {
             if (result.deck case final deck?) {
               _openDeck(deck);
             } else {
-              final summary = widget.summary;
               return IeltsTopicScreen(
                 topic: result.topic,
-                refreshStudyTopic: summary.collection.isCefr
-                    ? null
-                    : () => _refreshIeltsForStudy(summary, result.topic),
                 showReviewStatus: widget.summary.cefrLevel != null
                     ? isVocabularyTopicPreview(result.topic)
                     : false,

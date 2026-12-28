@@ -267,7 +267,7 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
-    testWidgets('IELTS topic opens detail once and checks study approval at ${width.toInt()}dp',
+    testWidgets('IELTS topic opens approved deck directly and rechecks approval on return at ${width.toInt()}dp',
         (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 880);
@@ -317,39 +317,36 @@ void main() {
       expect(find.text('Học bộ thẻ'), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // The catalog has a single navigable row. The existing detail screen
-      // owns study entry, not a duplicate catalog CTA.
-      await tester.tap(find.text('Môi trường'));
-      await tester.pumpAndSettle();
-      expect(find.text('fixture-term-0'), findsOneWidget);
-      expect(find.text('Học bộ thẻ'), findsOneWidget);
-
+      // A playable topic opens its deck directly from one catalogue tap.
       final beforeStudy = fixture.detailCalls;
-      await tester.tap(find.text('Học bộ thẻ'));
+      await tester.tap(find.text('Môi trường'));
       await tester.pumpAndSettle();
       expect(fixture.detailCalls, greaterThan(beforeStudy));
       expect(find.text('Phiên bộ thẻ'), findsOneWidget);
+      expect(find.text('Học bộ thẻ'), findsNothing);
       expect(find.text('fixture-term-0'), findsNothing);
       final args = reviewArguments! as Map<String, dynamic>;
       expect(args['level'], deckId);
       expect(args['ieltsPractice'], true);
+      expect(args['cefrPractice'], isNull);
       expect(args['startIndex'], 1);
+      expect((args['customWords'] as List).map((w) => w.id), [100, 101]);
 
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.text('fixture-term-0'), findsOneWidget);
-      expect(find.text('Học bộ thẻ'), findsOneWidget);
-      // Revoke after opening the detail snapshot. The sole study action must
-      // re-read the current catalog, refuse navigation, and disappear.
+      expect(find.text('Môi trường'), findsOneWidget);
+      expect(find.text('Phiên bộ thẻ'), findsNothing);
+      expect(find.text('Học bộ thẻ'), findsNothing);
+      // A later tap must re-read approval rather than using the old deck.
       fixture.revoked = true;
       reviewArguments = null;
       final beforeRevoked = fixture.detailCalls;
-      await tester.tap(find.text('Học bộ thẻ'));
+      await tester.tap(find.text('Môi trường'));
       await tester.pumpAndSettle();
       expect(fixture.detailCalls, greaterThan(beforeRevoked));
       expect(reviewArguments, isNull);
       expect(find.text('Phiên bộ thẻ'), findsNothing);
-      expect(find.text('Chưa mở được bộ thẻ. Vui lòng thử lại.'), findsOneWidget);
+      expect(find.text('fixture-term-0'), findsOneWidget);
       expect(find.text('Học bộ thẻ'), findsNothing);
       router.pop();
       await tester.pumpAndSettle();
@@ -359,6 +356,61 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       router.dispose();
     });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Approved IELTS entrance opens the real deck in one tap $width dark=$dark', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        final fixture = _IeltsTopicsFixture();
+        final router = GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => Scaffold(
+            body: VocabularyCatalogBrowser(cefr: false, catalog: fixture),
+          )),
+          GoRoute(path: '/ielts-topic', builder: (_, state) => VocabularyTopicLoader(
+            summary: state.extra! as VocabularyTopicSummary, catalog: fixture,
+          )),
+          userRoutes.whereType<GoRoute>().singleWhere((route) => route.path == '/flashcard-review'),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        final title = find.text('Môi trường');
+        await tester.ensureVisible(title);
+        final point = tester.getCenter(title);
+        await tester.tapAt(point);
+        await tester.tapAt(point);
+        await tester.pumpAndSettle();
+        expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+        expect(find.byType(IeltsTopicScreen), findsNothing);
+        expect(find.text('Học bộ thẻ'), findsNothing);
+        final deck = tester.widget<FlashcardReviewScreen>(find.byType(FlashcardReviewScreen));
+        expect(deck.ieltsPractice, isTrue);
+        expect(deck.cefrPractice, isFalse);
+        expect(deck.level, 'IELTS_FIXTURE_0');
+        expect(deck.customWords!.map((word) => word.id), [100, 101]);
+        expect(deck.sourceLease?.owner, 'catalog-study-fixture');
+        expect(deck.sourceLease?.isCurrent, isTrue);
+        expect(find.text('Đổi chế độ'), findsOneWidget);
+        expect(find.byType(FlashcardStudyCard), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(VocabularyCatalogBrowser), findsOneWidget);
+        expect(find.byType(VocabularyTopicLoader), findsNothing);
+        expect(find.byType(FlashcardReviewScreen), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
   }
 
   for (final width in [320.0, 390.0]) {
@@ -728,7 +780,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('IELTS detail study rejects delayed approval for another owner',
+  testWidgets('IELTS direct deck rejects delayed approval from another owner',
       (tester) async {
     final fixture = _IeltsTopicsFixture();
     final summary = (await fixture.vocabularyPage(
@@ -745,15 +797,13 @@ void main() {
       ),
     ]);
     addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(
-        routerConfig: router, theme: AppTheme.lightTheme));
-    await tester.pumpAndSettle();
-    expect(find.text('Học bộ thẻ'), findsOneWidget);
     final pending = Completer<Map<String, dynamic>>();
     fixture.detailHold = pending;
-    await tester.tap(find.text('Học bộ thẻ'));
+    await tester.pumpWidget(MaterialApp.router(
+        routerConfig: router, theme: AppTheme.lightTheme));
     await tester.pump();
     expect(fixture.detailHold, isNull);
+    expect(find.text('Học bộ thẻ'), findsNothing);
     UserScope.instance.selectForTesting('other-study-owner');
     await tester.pumpAndSettle();
     pending.complete(fixture.topic(summary));
