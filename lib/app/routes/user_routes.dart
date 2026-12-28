@@ -669,8 +669,8 @@ List<RouteBase> get userRoutes => [
         path: '/dictation/studydeck-practice',
         redirect: (_, state) => state.extra is OriginalDictationReviewLaunch
             ? null : '/dictation',
-        pageBuilder: (_, state) => _studyPage(state,
-          OriginalDictationReviewEntry(launch: state.extra as OriginalDictationReviewLaunch)),
+        pageBuilder: (_, state) => MaterialPage<void>(key: state.pageKey,
+          child: OriginalDictationReviewEntry(launch: state.extra as OriginalDictationReviewLaunch)),
       ),
       GoRoute(
         path: '/dictation/practice',

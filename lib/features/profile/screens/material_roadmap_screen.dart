@@ -16,6 +16,7 @@ import '../../../services/reading_review_recommendation.dart';
 import '../../../services/original_reading_review_recommendation.dart';
 import '../../../services/original_reading_typed_review_recommendation.dart';
 import '../../../services/original_listening_review_recommendation.dart';
+import '../../../services/original_dictation_review_recommendation.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
@@ -81,6 +82,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   int? _originalReadingMinutes;
   int? _originalListeningMinutes;
   ({EntryCheckRecommendation recommendation, int minutes})? _listeningReviewSession;
+  ({EntryCheckRecommendation recommendation, int minutes})? _dictationReviewSession;
   bool _planning = false;
   bool _readingDue = false;
   bool _planCatalogUnavailable = false;
@@ -464,6 +466,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _originalReadingMinutes = null;
     _originalListeningMinutes = null;
     _listeningReviewSession = null;
+    _dictationReviewSession = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -576,6 +579,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _originalReadingMinutes = null;
       _originalListeningMinutes = null;
       _listeningReviewSession = null;
+      _dictationReviewSession = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -772,10 +776,34 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    EntryCheckRecommendation? dictationReview;
+    // Dictation is its own explicit preference, not IELTS Listening. Preserve
+    // existing exact Reading/Listening and due/Grammar/vocabulary allocation.
+    if (reading == null && listeningReview == null && skills.contains('dictation') &&
+        checkpoint == null && timebox == null && vocabulary == null &&
+        plan.remainingMinutes > 0) {
+      try {
+        final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
+        final resolver = OriginalDictationReviewRecommendation(scope: _lease.scope);
+        final receipt = await resolver.readCandidate(deadline, DateTime.now().toUtc());
+        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+        if (receipt != null && !deadline.expired) {
+          final candidate = await resolver.resolve(receipt, deadline);
+          final launch = candidate?.lesson.extra;
+          if (!deadline.expired && launch is OriginalDictationReviewLaunch && launch.isCurrent) {
+            dictationReview = candidate;
+          }
+        }
+      } catch (_) {
+        // Missing/wrong-source history is not a reason to invent weakness.
+      }
+    }
+    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     // An exact recent review stays first. When none is currently usable,
     // the bundled StudyDeck original six-question route is a real alternative.
     // Allocate minutes to practice, never an estimated completion duration.
     final originalReadingMinutes = reading == null && listeningReview == null &&
+            dictationReview == null &&
             skills.contains('reading') &&
             checkpoint == null &&
             timebox == null &&
@@ -784,6 +812,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ? plan.remainingMinutes
         : null;
     final originalListeningMinutes = reading == null && listeningReview == null &&
+            dictationReview == null &&
             originalReadingMinutes == null &&
             skills.contains('listening') &&
             checkpoint == null &&
@@ -811,6 +840,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _listeningReviewSession = listeningReview == null
           ? null
           : (recommendation: listeningReview, minutes: plan.remainingMinutes);
+      _dictationReviewSession = dictationReview == null
+          ? null
+          : (recommendation: dictationReview, minutes: plan.remainingMinutes);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -945,6 +977,40 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  Future<void> _startDictationReview(EntryCheckRecommendation recommendation) async {
+    final launch = recommendation.lesson.extra;
+    if (_opening || !_lease.isCurrent || launch is! OriginalDictationReviewLaunch ||
+        !launch.isCurrent || !identical(_lease.scope, launch.lease.scope) ||
+        _lease.owner != launch.lease.owner || _lease.generation != launch.lease.generation ||
+        recommendation.lesson.id != launch.exerciseId ||
+        recommendation.lesson.route != '/dictation/studydeck-practice' ||
+        !identical(_dictationReviewSession?.recommendation, recommendation)) {
+      return;
+    }
+    final version = _planVersion;
+    setState(() => _opening = true);
+    try {
+      final ready = await launch.revalidate();
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !identical(_dictationReviewSession?.recommendation, recommendation)) {
+        return;
+      }
+      if (!ready || !launch.isCurrent) {
+        setState(() => _dictationReviewSession = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa mở được bài chép chính tả. Làm mới gợi ý để kiểm tra lại.'),
+        ));
+        return;
+      }
+      // The typed destination independently revalidates the same latest
+      // submission and opens the exact source; no answers or score passed.
+      await _open(recommendation.lesson.route, extra: launch);
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
   // Plan tiles carry a rendered proposal. A minute/date refresh, new plan,
   // or changed preferences may invalidate that proposal before the callback
   // is invoked. Keep direct/self-selected learning navigation independent.
@@ -970,6 +1036,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final originalReading = _originalReadingMinutes;
     final originalListening = _originalListeningMinutes;
     final listeningReview = _listeningReviewSession;
+    final dictationReview = _dictationReviewSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
@@ -998,9 +1065,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             timebox != null ||
             vocabulary != null ||
             reading != null ||
-            originalReading != null || originalListening != null || listeningReview != null)
+            originalReading != null || originalListening != null || listeningReview != null || dictationReview != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (originalReading ?? 0) + (originalListening ?? 0) + (listeningReview?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (originalReading ?? 0) + (originalListening ?? 0) + (listeningReview?.minutes ?? 0) + (dictationReview?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -1066,6 +1133,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             originalReading == null &&
             originalListening == null &&
             listeningReview == null &&
+            dictationReview == null &&
             !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
@@ -1152,6 +1220,22 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           ),
           _text(listeningReview.recommendation.reason),
           _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
+              'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
+        ],
+        if (dictationReview != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.edit_outlined),
+            title: Text('Dành ${dictationReview.minutes} phút chép chính tả lại'),
+            subtitle: Text(dictationReview.recommendation.lesson.title),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening
+                ? null
+                : _planAction(planVersion,
+                    () => _startDictationReview(dictationReview.recommendation)),
+          ),
+          _text(dictationReview.recommendation.reason),
+          _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong bài. '
               'Thời gian học thực được ghi riêng; bạn có thể luyện theo nhịp của mình.'),
         ],
         if (originalListening != null) ...[
@@ -1458,7 +1542,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           child: ListTile(
             leading: Icon(key == 'ipa'
                 ? Icons.graphic_eq
-                : materialIcon(MaterialModule.values.byName(key))),
+                : key == 'dictation'
+                    ? Icons.edit_outlined
+                    : materialIcon(MaterialModule.values.byName(key))),
             title: Text(_labels[key]!),
             trailing: const Icon(Icons.arrow_forward),
             onTap: () => _open(_path(key)),
@@ -1601,7 +1687,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ),
         _panel([
           for (final key in _labels.keys) _progress(key),
-          _progress('dictation'),
         ]),
         _section(
           'Lịch sử học liệu',

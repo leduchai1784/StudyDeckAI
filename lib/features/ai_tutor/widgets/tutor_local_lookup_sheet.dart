@@ -30,6 +30,9 @@ class TutorLocalLookupSheet extends StatefulWidget {
 
 class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
   final _query = TextEditingController();
+  final _sourceAnchor = GlobalKey();
+  final _matchesAnchor = GlobalKey();
+  int _resultGeneration = 0;
   TutorLocalLookup? _lookup;
   TutorLocalSource? _source;
   List<TutorLocalSource> _matches = const [];
@@ -57,6 +60,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
+        _resultGeneration++;
         _lookup = null;
         _source = null;
         _matches = const [];
@@ -73,6 +77,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
     // visible after sign-out or an account change on the same device.
     _query.clear();
     setState(() {
+      _resultGeneration++;
       _source = null;
       _matches = const [];
       _searched = false;
@@ -91,21 +96,71 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
     if (lookup == null || _query.text.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
     setState(() {
+      _resultGeneration++;
       _searched = true;
       _matches = lookup.candidates(_query.text);
       _source = _matches.length == 1 ? _matches.single : null;
     });
   }
 
-  void _choose(TutorLocalSource source) {
+  bool _currentScope(int scope) =>
+      mounted && UserScope.instance.generation == scope;
+
+  void _scrollToResult(GlobalKey anchor) {
+    final scope = _scopeGeneration;
+    final generation = _resultGeneration;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_currentScope(scope) || generation != _resultGeneration) return;
+      final target = anchor.currentContext;
+      if (target != null) Scrollable.ensureVisible(target);
+    });
+  }
+
+  void _chooseCatalog(TutorLocalSource source, int scope) {
+    if (!_currentScope(scope) || !(_lookup?.sources.contains(source) ?? false)) {
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
+      _resultGeneration++;
       _query.text = source.title;
       // A selected catalog item is its own verified, original note.
       _source = source;
       _matches = const [];
       _searched = true;
     });
+    _scrollToResult(_sourceAnchor);
+  }
+
+  void _chooseMatch(TutorLocalSource source, int scope, int generation) {
+    if (!_currentScope(scope) ||
+        generation != _resultGeneration ||
+        !_searched ||
+        _source != null ||
+        !_matches.contains(source)) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _resultGeneration++;
+      // Keep the original question and exact candidates for comparison.
+      _source = source;
+    });
+    _scrollToResult(_sourceAnchor);
+  }
+
+  void _returnToMatches(int scope, int generation) {
+    if (!_currentScope(scope) ||
+        generation != _resultGeneration ||
+        _matches.length < 2 ||
+        _source == null) {
+      return;
+    }
+    setState(() {
+      _resultGeneration++;
+      _source = null;
+    });
+    _scrollToResult(_matchesAnchor);
   }
 
   @override
@@ -113,6 +168,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
     final type = Theme.of(context).textTheme;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final scopeGeneration = _scopeGeneration;
+    final resultGeneration = _resultGeneration;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboard),
@@ -175,6 +231,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                               onChanged: (_) {
                                 if (!_searched) return;
                                 setState(() {
+                                  _resultGeneration++;
                                   _searched = false;
                                   _source = null;
                                   _matches = const [];
@@ -199,6 +256,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                             if (_searched) ...[
                               const SizedBox(height: AppSpace.s16),
                               Semantics(
+                                key: _matchesAnchor,
                                 liveRegion: true,
                                 child: Text(
                                   _source == null
@@ -217,14 +275,8 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                 for (final source in _matches)
                                   OutlinedButton(
                                     key: ValueKey('local-match-${source.id}'),
-                                    onPressed: () {
-                                      if (!mounted ||
-                                          UserScope.instance.generation != scopeGeneration ||
-                                          !_matches.contains(source)) {
-                                        return;
-                                      }
-                                      _choose(source);
-                                    },
+                                    onPressed: () => _chooseMatch(
+                                        source, scopeGeneration, resultGeneration),
                                     child: Text(source.title,
                                         textAlign: TextAlign.center),
                                   ),
@@ -235,6 +287,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                     style: type.bodySmall),
                                 const SizedBox(height: AppSpace.s8),
                                 Card(
+                                  key: _sourceAnchor,
                                   margin: EdgeInsets.zero,
                                   child: ExpansionTile(
                                     key: ValueKey('local-source-${_source!.id}'),
@@ -255,6 +308,17 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                     ],
                                   ),
                                 ),
+                                if (_matches.length > 1) ...[
+                                  const SizedBox(height: AppSpace.s8),
+                                  OutlinedButton(
+                                    key: const ValueKey('local-other-matches'),
+                                    onPressed: () => _returnToMatches(
+                                        scopeGeneration, resultGeneration),
+                                    child: const Text(
+                                        'Xem chủ đề liên quan khác',
+                                        textAlign: TextAlign.center),
+                                  ),
+                                ],
                               ],
                             ],
                             const SizedBox(height: AppSpace.s16),
@@ -263,7 +327,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                             for (final source in _lookup!.sources)
                               OutlinedButton(
                                 key: ValueKey('local-topic-${source.id}'),
-                                onPressed: () => _choose(source),
+                                onPressed: () => _chooseCatalog(source, scopeGeneration),
                                 child:
                                     Text(source.title, textAlign: TextAlign.center),
                               ),

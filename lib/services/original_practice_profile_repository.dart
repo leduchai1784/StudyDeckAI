@@ -120,8 +120,21 @@ class OriginalPracticeProfileRepository {
         break;
     }
     lease.validate(writing: true);
+    _validateReceiptDates(entries.map((entry) => entry.date));
     // Source APIs already order newest-first with stable ties.
     return List.unmodifiable(entries);
+  }
+
+  /// Parse-time UTC shape alone does not prove a currently confirmed
+  /// completion. A future-dated record may reflect a changed device clock.
+  /// Fence each source snapshot *after* reading it, so an ordinary concurrent
+  /// submission is not compared against a stale pre-read cutoff. Keep its
+  /// bytes intact and reuse the source-specific read-failure contract.
+  static void _validateReceiptDates(Iterable<DateTime> dates) {
+    final now = DateTime.now().toUtc();
+    if (dates.any((date) => date.isAfter(now))) {
+      throw const FormatException('Future original practice receipt time');
+    }
   }
 
   Future<List<ListeningOriginalReceipt>> _listeningReceipts() async {
@@ -159,6 +172,7 @@ class OriginalPracticeProfileRepository {
       case OriginalPracticeSection.reading:
         final receipts = await ReadingOriginalReceipts(scope: lease.scope).read();
         lease.validate(writing: true);
+        _validateReceiptDates(receipts.map((receipt) => receipt.receivedAt));
         // Use the largest coverage of a single confirmed retained submission.
         // Do not union answers across retakes into an artificial full attempt.
         var answered = 0;
@@ -172,6 +186,7 @@ class OriginalPracticeProfileRepository {
       case OriginalPracticeSection.readingTyped:
         final typed = await ReadingTypedOriginalReceipts(scope: lease.scope).read();
         lease.validate(writing: true);
+        _validateReceiptDates(typed.map((receipt) => receipt.receivedAt));
         var mostAnswered = 0;
         for (final receipt in typed) {
           if (receipt.answered > mostAnswered) mostAnswered = receipt.answered;
@@ -181,6 +196,8 @@ class OriginalPracticeProfileRepository {
         );
       case OriginalPracticeSection.listening:
         final receipts = await _listeningReceipts();
+        lease.validate(writing: true);
+        _validateReceiptDates(receipts.map((receipt) => receipt.submittedAt));
         // Each authored set contributes only its own immutable first-answer
         // coverage. A retake or another set cannot erase or alias a receipt.
         final answered = receipts.fold<int>(
@@ -203,6 +220,7 @@ class OriginalPracticeProfileRepository {
         }
         final receipts = await GrammarOriginalReceipts(scope: lease.scope).read();
         lease.validate(writing: true);
+        _validateReceiptDates(receipts.map((receipt) => receipt.receivedAt));
         final completed = <(String, String)>{};
         for (final receipt in receipts) {
           final key = (receipt.lessonId, receipt.sectionId);

@@ -289,7 +289,9 @@ void main() {
         await tester.tap(reported);
         await tester.pumpAndSettle();
         final selected = find.byKey(const ValueKey('local-source-sd-grammar-reported-01'));
-        expect(selected, findsOneWidget);
+        expect(selected.hitTestable(), findsOneWidget);
+        expect(tester.widget<TextField>(query).controller!.text,
+            'Compare passive voice and reported speech');
         expect(passive, findsNothing);
         expect(reported, findsNothing);
         await tester.ensureVisible(selected);
@@ -299,6 +301,19 @@ void main() {
           expect(find.byWidgetPredicate((widget) =>
               widget is SelectableText && widget.data == section), findsOneWidget);
         }
+        final otherMatches = find.byKey(const ValueKey('local-other-matches'));
+        await tester.ensureVisible(otherMatches);
+        await tester.tap(otherMatches);
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(query).controller!.text,
+            'Compare passive voice and reported speech');
+        expect(selected, findsNothing);
+        expect(passive, findsOneWidget);
+        expect(reported, findsOneWidget);
+        await tester.ensureVisible(passive);
+        await tester.tap(passive);
+        await tester.pumpAndSettle();
+        expect(newCite.hitTestable(), findsOneWidget);
         await tester.ensureVisible(query);
         await tester.enterText(query, 'Explain quantum entanglement.');
         await tester.pumpAndSettle();
@@ -307,7 +322,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Chưa có học liệu phù hợp.'), findsOneWidget);
         expect(cite, findsNothing);
+        expect(otherMatches, findsNothing);
         await capture('abstain');
+        final lastTopic = find.byKey(const ValueKey('local-topic-sd-vocab-since-for-01'));
+        await tester.ensureVisible(lastTopic);
+        await tester.pumpAndSettle();
+        await tester.tap(lastTopic);
+        await tester.pumpAndSettle();
+        final lastCite = find.byKey(const ValueKey('local-source-sd-vocab-since-for-01'));
+        expect(lastCite.hitTestable(), findsOneWidget);
+        expect(find.byKey(const ValueKey('local-other-matches')), findsNothing);
+        await capture('catalog-navigation');
         await tester.tap(find.byTooltip('Đóng'));
         await tester.pumpAndSettle();
         expect(find.byType(TutorLocalLookupSheet), findsNothing);
@@ -346,7 +371,8 @@ void main() {
     await tester.tap(topic);
     await tester.pumpAndSettle();
     final citation = find.byKey(const ValueKey('local-source-sd-grammar-third-conditional-01'));
-    expect(citation, findsOneWidget);
+    expect(citation.hitTestable(), findsOneWidget);
+    final staleCatalog = tester.widget<OutlinedButton>(topic).onPressed!;
     final query = find.byKey(const ValueKey('tutor-local-query'));
     await tester.ensureVisible(query);
     await tester.enterText(query, 'Compare passive voice and reported speech');
@@ -364,6 +390,7 @@ void main() {
     expect(citation, findsNothing);
     expect(match, findsNothing);
     stale();
+    staleCatalog();
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(query).controller!.text, isEmpty);
     expect(find.byKey(const ValueKey('local-source-sd-grammar-passive-01')), findsNothing);
