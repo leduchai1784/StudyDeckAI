@@ -68,6 +68,40 @@ class TestPreflight(unittest.TestCase):
             self.assertFalse(plan["all_expectations_match"])
             self.assertEqual(plan["proposed_smoke_case_ids"], [])
 
+    def test_punctuation_or_digit_padding_is_not_an_eligible_essay(self):
+        for essay, lexical, wire in (
+                ("word " * 249 + "... " * 21, 249, 270),
+                ("123 ... " * 130, 0, 260)):
+            with self.subTest(lexical=lexical):
+                b, c = inputs()
+                b["cases"][0].update(essay=essay.strip(), expected="short")
+                result = prepare(b, c, REV, DATE, 2, 6)
+                row = result["cases"][0]
+                self.assertEqual(row["state"], "short")
+                self.assertEqual(row["normalized_word_count"], wire)
+                self.assertEqual(row["practice_word_count"], lexical)
+                self.assertTrue(result["all_expectations_match"])
+                self.assertNotIn("case-001", result["proposed_smoke_case_ids"])
+                self.assertIn("case-001", result["no_call_control_ids"])
+                self.assertEqual(result["provider_calls"], 0)
+                self.assertEqual(result["reservation_calls"], 0)
+                self.assertFalse(result["execution_authorized"])
+
+    def test_valid_lexical_minimum_does_not_change_wire_count(self):
+        b, c = inputs()
+        b["cases"][0].update(essay=("học " * 250 + "... " * 20).strip())
+        result = prepare(b, c, REV, DATE, 2, 6)
+        row = result["cases"][0]
+        self.assertEqual(row["state"], "eligible")
+        self.assertEqual(row["normalized_word_count"], 270)
+        self.assertEqual(row["practice_word_count"], 250)
+        self.assertIn("case-001", result["proposed_smoke_case_ids"])
+        # The catalog minimum can be above 250 even for the same draft.
+        c["prompts"][0]["min_words"] = 260
+        self.assertEqual(prepare(b, c, REV, DATE)["cases"][0]["state"], "short")
+        self.assertEqual(result["provider_calls"], 0)
+        self.assertEqual(result["reservation_calls"], 0)
+
     def test_missing_expected_mismatch_never_selects(self):
         b, c = inputs()
         b["cases"][0]["essay"] = "tiny"
@@ -159,7 +193,11 @@ class TestPreflight(unittest.TestCase):
         self.assertEqual(result["maximum_if_eligible_authorized_and_quota_verified"], 2)
         self.assertFalse(result["execution_authorized"])
         self.assertTrue(all(row["reference_scores"] is None for row in result["cases"]))
-        self.assertEqual(prepare_metadata(meta, REV, DATE, 1, 6)["maximum_if_eligible_authorized_and_quota_verified"], 1)
+        bounded = prepare_metadata(meta, REV, DATE, 1, 6)
+        self.assertEqual(bounded["maximum_if_eligible_authorized_and_quota_verified"], 1)
+        self.assertEqual(bounded["proposed_smoke_case_ids"], [])
+        self.assertEqual(bounded["held_case_count"], 4)
+        self.assertTrue(all(row["eligible"] is None for row in bounded["cases"]))
         meta["cases"][0]["essay"] = "private"
         with self.assertRaises(ValueError):
             prepare_metadata(meta, REV, DATE)
