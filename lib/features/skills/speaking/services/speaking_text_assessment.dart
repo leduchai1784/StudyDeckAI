@@ -8,41 +8,57 @@ class SpeakingTextEvidence {
   final int wordCount;
   final List<String> vocabularyMatches;
 
-  static final _word = RegExp(r"[A-Za-z]+(?:['’][A-Za-z]+)*");
+  // Whole Unicode letter/mark/number runs keep a word with diacritics or
+  // an identifier intact. Numbers alone do not count as written words.
+  static final _token = RegExp(
+    r"[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*",
+    unicode: true,
+  );
+  static final _letter = RegExp(r'\p{L}', unicode: true);
+  static final _space = RegExp(r'\s+');
 
-  static List<String> _tokens(String text) => _word
-      .allMatches(text)
-      .map((match) => match.group(0)!.toLowerCase().replaceAll('’', "'"))
-      .toList();
+  static List<RegExpMatch> _tokens(String text) =>
+      _token.allMatches(text).toList();
+
+  // Compare the actual source span, not a reconstructed token sequence.
+  // Whitespace and apostrophe variants are normalized; punctuation and
+  // numbers between words must not silently disappear.
+  static String _literal(
+      String text, List<RegExpMatch> tokens, int from, int count) =>
+      text
+          .substring(tokens[from].start, tokens[from + count - 1].end)
+          .toLowerCase()
+          .replaceAll('’', "'")
+          .replaceAll(_space, ' ');
 
   static SpeakingTextEvidence? observe(
     SpeakingQuestion question,
     String typedAnswer,
   ) {
     final words = _tokens(typedAnswer);
-    if (words.isEmpty) return null;
+    final wordCount = words
+        .where((word) => _letter.hasMatch(word.group(0)!))
+        .length;
+    if (wordCount == 0) return null;
     final matched = <String>[];
     final seen = <String>{};
     for (final item in question.usefulVocab) {
       final phrase = _tokens(item.word);
-      if (phrase.isEmpty || phrase.length > words.length) continue;
-      final key = phrase.join(' ');
+      if (phrase.isEmpty ||
+          phrase.length > words.length ||
+          !phrase.any((word) => _letter.hasMatch(word.group(0)!))) {
+        continue;
+      }
+      final key = _literal(item.word, phrase, 0, phrase.length);
       if (!seen.add(key)) continue;
       for (var i = 0; i <= words.length - phrase.length; i++) {
-        var equal = true;
-        for (var j = 0; j < phrase.length; j++) {
-          if (words[i + j] != phrase[j]) {
-            equal = false;
-            break;
-          }
-        }
-        if (equal) {
+        if (_literal(typedAnswer, words, i, phrase.length) == key) {
           matched.add(item.word.trim());
           break;
         }
       }
     }
-    return SpeakingTextEvidence._(words.length, List.unmodifiable(matched));
+    return SpeakingTextEvidence._(wordCount, List.unmodifiable(matched));
   }
 }
 

@@ -28,7 +28,11 @@ const topic = SpeakingTopic(
         'And explain how you feel about him/her',
       ],
       ideaHints: ['Giới thiệu chủ đề và phát triển các ý trên cue card.'],
-      usefulVocab: [],
+      usefulVocab: [
+        SpeakingVocabItem(word: 'recently', ipa: '', meaning: '', example: ''),
+        SpeakingVocabItem(word: 'city', ipa: '', meaning: '', example: ''),
+        SpeakingVocabItem(word: 'good idea', ipa: '', meaning: '', example: ''),
+      ],
       sampleAnswerBand8: '',
       audioDurationSeconds: 120,
     ),
@@ -154,7 +158,7 @@ void main() {
     await tester.tap(find.text('Chuẩn bị · 01:00'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Chuẩn bị · 00:59'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'A person I met recently.');
+    await tester.enterText(find.byType(TextField), 'A person I met recently. Tôi học city2. Good. idea.');
     tester.testTextInput.hide();
     await tester.pumpAndSettle();
     expect(find.text('Xác nhận & sang Part 3'), findsOneWidget);
@@ -182,10 +186,20 @@ void main() {
     await tester.ensureVisible(find.text(topic.questions.first.questionText));
     await tester.tap(find.text(topic.questions.first.questionText));
     await tester.pumpAndSettle();
-    expect(find.text('A person I met recently.'), findsOneWidget);
+    expect(find.text('A person I met recently. Tôi học city2. Good. idea.'), findsOneWidget);
+    final review = find.text('Tự đánh giá nội dung');
+    await tester.ensureVisible(review);
+    await tester.pumpAndSettle();
+    await tester.tap(review);
+    await tester.pumpAndSettle();
+    expect(find.text('Văn bản đã nhập: 10 từ (ước lượng)'), findsOneWidget);
+    expect(
+        find.text('Từ gợi ý xuất hiện: recently. '
+            'Chỉ ghi nhận từ xuất hiện, không đánh giá cách dùng.'),
+        findsOneWidget);
     UserScope.instance.selectForTesting('different-browser-owner');
     await tester.pumpAndSettle();
-    expect(find.text('A person I met recently.'), findsNothing);
+    expect(find.text('A person I met recently. Tôi học city2. Good. idea.'), findsNothing);
     expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
     expect(micStarts, 0);
     expect(nativePlayers, 0);

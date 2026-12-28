@@ -15,11 +15,13 @@ import 'package:studydeck_ai/features/profile/widgets/skill_evidence_panel.dart'
 import 'package:studydeck_ai/features/profile/widgets/retained_history_sheet.dart';
 import 'package:studydeck_ai/features/skills/listening/data/listening_original_practice.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_original_practice.dart';
+import 'package:studydeck_ai/features/skills/reading/data/reading_typed_original_practice.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/grammar_original_receipts.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/services/original_practice_profile_repository.dart';
 import 'package:studydeck_ai/services/reading_original_receipts.dart';
+import 'package:studydeck_ai/services/reading_typed_original_receipts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,6 +100,119 @@ void main() {
     await grammarRepo.record(grammar('4', firstSection, true, 2));
     await grammarRepo.record(grammar('5', secondSection, false, 3));
   }
+
+  Future<void> seedTyped() async {
+    final first = ReadingTypedOriginalPractice.questions.first;
+    await ReadingTypedOriginalReceipts().record(
+      ReadingTypedOriginalReceipt.fromAnswers(
+        attemptId: 'a'.padLeft(32, '0'),
+        receivedAt: date,
+        answers: {first.id: first.answer},
+      ),
+    );
+  }
+
+  // Structurally valid source receipts with an invalid future timestamp.
+  // Simulate a changed device clock without altering production persistence.
+  Future<String> seedFuture(OriginalPracticeSection section) async {
+    final future = DateTime.now().toUtc().add(const Duration(days: 7));
+    switch (section) {
+      case OriginalPracticeSection.reading:
+        await ReadingOriginalReceipts().record(
+          ReadingOriginalReceipt.fromAnswers(
+            attemptId: 'b'.padLeft(32, '0'),
+            receivedAt: future,
+            answers: {
+              for (var i = 0; i < ReadingOriginalExtended.questions.length; i++)
+                i: ReadingOriginalExtended.questions[i].correct,
+            },
+          ),
+        );
+        return ReadingOriginalReceipts.key;
+      case OriginalPracticeSection.readingTyped:
+        await ReadingTypedOriginalReceipts().record(
+          ReadingTypedOriginalReceipt.fromAnswers(
+            attemptId: 'c'.padLeft(32, '0'),
+            receivedAt: future,
+            answers: {
+              for (final question in ReadingTypedOriginalPractice.questions)
+                question.id: question.answer,
+            },
+          ),
+        );
+        return ReadingTypedOriginalReceipts.key;
+      case OriginalPracticeSection.listening:
+        const sourceId = ListeningOriginalPractice.secondId;
+        final receipt = ListeningOriginalReceipt.fromItems(
+            ListeningOriginalPractice.grade({'0:0': 'fixture answer'},
+                sourceId: sourceId),
+            sourceId: sourceId, now: () => future);
+        await receipt.saveFirst(UserScope.instance.capture());
+        return 'listening:$sourceId:first:v1';
+      case OriginalPracticeSection.grammar:
+        final questions = GrammarOriginalPractice.questionsFor(lesson, secondSection);
+        await GrammarOriginalReceipts().record(
+          GrammarOriginalReceipt.fromAnswers(
+            attemptId: 'd'.padLeft(32, '0'),
+            lessonId: lesson,
+            sectionId: secondSection,
+            receivedAt: future,
+            answers: {
+              for (var i = 0; i < questions.length; i++)
+                i: questions[i].correctIndex,
+            },
+          ),
+        );
+        return GrammarOriginalReceipts.key;
+    }
+  }
+
+  for (final section in OriginalPracticeSection.values) {
+    test('future ${section.name} receipt cannot publish latest or measured progress',
+        () async {
+      await seed();
+      await seedTyped();
+      final key = await seedFuture(section);
+      final storage = UserScopedStorage();
+      Future<String?> raw() =>
+          storage.run(() async => (await storage.open()).getString(key));
+      final before = await raw();
+      expect(before, isNotNull);
+
+      final repo = OriginalPracticeProfileRepository();
+      final result = await repo.readCoverage();
+      final affected = result[section]!;
+      expect(affected.state, RoadmapProgressState.readFailed);
+      expect(affected.completed, isNull);
+      expect(affected.fraction, isNull);
+      await expectLater(repo.readHistory(section), throwsA(isA<FormatException>()));
+      const expected = {
+        OriginalPracticeSection.reading: 2,
+        OriginalPracticeSection.readingTyped: 1,
+        OriginalPracticeSection.listening: 3,
+        OriginalPracticeSection.grammar: 1,
+      };
+      for (final other in OriginalPracticeSection.values) {
+        if (other == section) continue;
+        expect(result[other]!.state, RoadmapProgressState.measured);
+        expect(result[other]!.completed, expected[other]);
+        expect(await repo.readHistory(other), isNotEmpty);
+      }
+      expect(await raw(), before);
+    });
+  }
+
+  test('future-only source is unavailable, not a confirmed zero', () async {
+    await seedFuture(OriginalPracticeSection.reading);
+    final repo = OriginalPracticeProfileRepository();
+    final coverage = await repo.readCoverage();
+    expect(coverage[OriginalPracticeSection.reading]!.state,
+        RoadmapProgressState.readFailed);
+    expect(coverage[OriginalPracticeSection.reading]!.completed, isNull);
+    expect(coverage[OriginalPracticeSection.grammar]!.completed, 0);
+    await expectLater(repo.readHistory(OriginalPracticeSection.reading),
+        throwsA(isA<FormatException>()));
+  });
 
   test('Original releases keep source-specific coverage and score history',
       () async {
@@ -215,6 +330,52 @@ void main() {
         OriginalPracticeSection.grammar]!.completed, 1);
   });
 
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Profile future Reading coverage stays unavailable at $width dark=$dark',
+          (tester) async {
+        await tester.runAsync(() async {
+          await seed();
+          await seedFuture(OriginalPracticeSection.reading);
+        });
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        final router = GoRouter(initialLocation: '/profile/progress',
+            routes: userRoutes);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        final row = find.byKey(const ValueKey('learning-progress-Reading 40 câu'));
+        final elapsed = Stopwatch()..start();
+        while (row.evaluate().isEmpty &&
+            elapsed.elapsed < const Duration(seconds: 6)) {
+          await tester.runAsync(() =>
+              Future<void>.delayed(const Duration(milliseconds: 25)));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: row,
+            matching: find.text('Chưa đọc được dữ liệu')), findsOneWidget);
+        expect(find.descendant(of: row,
+            matching: find.byType(LinearProgressIndicator)), findsNothing);
+        final grammarRow = find.byKey(
+            const ValueKey('learning-progress-Ngữ pháp tự luyện'));
+        expect(find.descendant(of: grammarRow,
+            matching: find.text('1/162 phần đã làm đủ câu')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       testWidgets('Profile opens actual original progress at $width dark=$dark',

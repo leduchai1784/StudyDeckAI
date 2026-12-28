@@ -371,7 +371,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       await tester.enterText(find.byType(TextField),
-          'I use a computer when I need to write reports for school.');
+          'I use a computer when I need to write reports for school. Tôi học café2.');
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
       expect(find.text('Nhận phản hồi AI'), findsNothing);
@@ -413,7 +413,7 @@ void main() {
       await deleteAudio();
       expect(
           find.text(
-              'I use a computer when I need to write reports for school.'),
+              'I use a computer when I need to write reports for school. Tôi học café2.'),
           findsOneWidget);
       expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
       await frame('08b-text-preserved');
@@ -472,11 +472,13 @@ void main() {
       await press(topic.questions.first.questionText);
       expect(
           find.text(
-              'I use a computer when I need to write reports for school.'),
+              'I use a computer when I need to write reports for school. Tôi học café2.'),
           findsOneWidget);
       await frame('09a-review-preserved');
       await press('Tự đánh giá nội dung');
-      expect(find.text('Văn bản đã nhập: 12 từ (ước lượng)'), findsOneWidget);
+      // The same local observation at every viewport must count whole
+      // Unicode word runs, not fragments of the learner's mixed text.
+      expect(find.text('Văn bản đã nhập: 15 từ (ước lượng)'), findsOneWidget);
       expect(find.text('0/3 mục đã chọn'), findsOneWidget);
       for (final (index, positive) in [(0, true), (1, false), (2, true)]) {
         final key = find.byKey(ValueKey(
