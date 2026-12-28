@@ -165,10 +165,17 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.getRect(sheet), geometry);
         }
-        expect(tester.widget<IconButton>(next).onPressed, isNull);
+        final nextButton = find.byWidgetPredicate((widget) =>
+            widget is IconButton && widget.tooltip == 'Tháng sau');
+        expect(tester.widget<IconButton>(nextButton).onPressed, isNull);
+        await tester.ensureVisible(historyAction);
+        await tester.pumpAndSettle();
+        expect(historyAction.hitTestable(), findsOneWidget);
         await tester.tap(historyAction);
         await tester.pumpAndSettle();
         expect(historyOpenCount, 1);
+        await tester.ensureVisible(find.byTooltip('Đóng'));
+        await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Đóng'));
         await tester.pumpAndSettle();
         expect(sheet, findsNothing);
