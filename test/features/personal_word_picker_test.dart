@@ -7,7 +7,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/flashcard/widgets/personal_word_picker.dart';
+import 'package:studydeck_ai/features/profile/screens/favorite_words_screen.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 
@@ -82,28 +84,48 @@ void main() {
     expect((await service.getCustomWords(strict: true)), hasLength(3));
   });
 
-  testWidgets('legacy favorites remain reachable from personal deck hub', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.reset);
-    final router = GoRouter(
-      initialLocation: '/personal-decks',
-      routes: userRoutes.whereType<GoRoute>().where((route) =>
-          ['/personal-decks', '/profile/favorites'].contains(route.path)).toList(),
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(
-      theme: AppTheme.darkTheme, routerConfig: router,
-    ));
-    await tester.pumpAndSettle();
-    final legacy = find.byKey(const ValueKey('personal-decks-legacy-saved'));
-    await tester.ensureVisible(legacy);
-    await tester.tap(legacy);
-    await tester.pumpAndSettle();
-    expect(find.text('Từ vựng yêu thích'), findsOneWidget);
-    expect(router.routeInformationProvider.value.uri.path, '/profile/favorites');
-    expect(tester.takeException(), isNull);
-  });
+  for (final broken in [false, true]) {
+    testWidgets('legacy favorites remain reachable from personal deck hub error=$broken',
+        (tester) async {
+      if (broken) {
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          await (await storage.open()).setString(
+              'studydeck_custom_decks_v1', 'invalid fixture JSON');
+        });
+      }
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: '/personal-decks',
+        routes: userRoutes.whereType<GoRoute>().where((route) =>
+            ['/personal-decks', '/profile/favorites'].contains(route.path)).toList(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.darkTheme, routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+      if (broken) {
+        expect(find.text('Không thể tải danh sách bộ thẻ trên thiết bị.'), findsOneWidget);
+      }
+      final legacy = find.byKey(const ValueKey('personal-decks-legacy-saved'));
+      expect(legacy, findsOneWidget);
+      await tester.ensureVisible(legacy);
+      await tester.tap(legacy);
+      await tester.pumpAndSettle();
+      expect(find.text('Từ vựng yêu thích'), findsOneWidget);
+      // Imperative GoRouter pushes do not necessarily change the browser URL.
+      // Assert the actual destination widget and one Back returning to hub.
+      expect(find.byType(FavoriteWordsScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Quay lại').last);
+      await tester.pumpAndSettle();
+      expect(legacy, findsOneWidget);
+      expect(find.byType(FavoriteWordsScreen), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
