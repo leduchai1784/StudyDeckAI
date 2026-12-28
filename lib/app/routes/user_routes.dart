@@ -319,7 +319,9 @@ List<RouteBase> get userRoutes => [
                   .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/study-history',
-          builder: (_, __) => const StudyHistoryScreen()),
+          builder: (_, state) => StudyHistoryScreen(
+              launchLease: RouteArguments(state.extra)
+                  .value<UserLease>('launchLease'))),
       GoRoute(
           path: '/profile/history',
           builder: (_, state) => QuizHistoryScreen(
