@@ -447,4 +447,96 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+  for (final (width, hasRealDeck) in [(320.0, false), (390.0, true)]) {
+    testWidgets('archived sample progress cannot become Home resume at ${width.toInt()} dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      late Map<String, dynamic> archiveBefore;
+      await tester.runAsync(() async {
+        await signIn('archived-home-${width.toInt()}');
+        final progress = FlashcardProgressService();
+        if (hasRealDeck) {
+          await progress.saveDeckProgress(UserDeckProgress(
+            deckId: 'A1',
+            totalCards: 30,
+            completedCards: 1,
+            status: DeckStatus.inProgress,
+            lastStudiedIndex: 1,
+            lastStudiedAt: DateTime(2026, 12, 1),
+          ));
+        }
+        await progress.saveDeckProgress(UserDeckProgress(
+          deckId: 'SAMPLE_LIBRARY',
+          totalCards: 4,
+          completedCards: 2,
+          status: DeckStatus.inProgress,
+          lastStudiedIndex: 2,
+          lastStudiedAt: DateTime(2026, 12, 28),
+        ));
+        archiveBefore = (await progress.getDeckProgress('SAMPLE_LIBRARY'))!.toJson();
+      });
+
+      Object? launch;
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/learning', builder: (_, __) =>
+            const Scaffold(body: Text('Learning catalog'))),
+        GoRoute(path: '/flashcard-review', builder: (_, state) {
+          launch = state.extra;
+          return const Scaffold(body: Text('Fixture resumed deck'));
+        }),
+      ]);
+      addTearDown(router.dispose);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(MaterialApp.router(
+            theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: child!,
+            )));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(home.data.continuingDeck, hasRealDeck ? 'A1' : isNull);
+      expect(find.text('Bộ SAMPLE_LIBRARY'), findsNothing);
+      expect(find.text('Học tiếp'), hasRealDeck ? findsOneWidget : findsNothing);
+      final button = hasRealDeck
+          ? find.text('Học tiếp')
+          : find.text(home.data.firstLesson == null ? 'Chọn bài' : 'Tự chọn bài');
+      await tester.runAsync(() async {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      if (hasRealDeck) {
+        expect(find.text('Fixture resumed deck'), findsOneWidget);
+        expect((launch as Map)['level'], 'A1');
+        expect((launch as Map)['startIndex'], 1);
+      } else {
+        expect(find.text('Learning catalog'), findsOneWidget);
+        expect(launch, isNull);
+      }
+      await tester.runAsync(() async {
+        expect((await FlashcardProgressService()
+            .getDeckProgress('SAMPLE_LIBRARY'))!.toJson(), archiveBefore);
+      });
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
 }

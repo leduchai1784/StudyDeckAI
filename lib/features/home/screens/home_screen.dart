@@ -153,8 +153,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final decks = await _progress.getAllDeckProgress();
       final active =
           decks.values
+              // The archived sample deck remains in history, not in the
+              // current source-backed Home resume candidates.
               .where((d) =>
-                  !const {'PERSONAL', 'SM2_REVIEW'}
+                  !const {'PERSONAL', 'SM2_REVIEW', 'SAMPLE_LIBRARY'}
                       .contains(d.deckId.toUpperCase()) &&
                   d.status == DeckStatus.inProgress)
               .toList()

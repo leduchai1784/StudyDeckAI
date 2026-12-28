@@ -211,7 +211,7 @@ void main() {
         (await resolver.resolve(ids)).map((m) => m.word.id).toSet();
 
     expect(await resolved(), {1, 3, 7});
-    expect(f.hydrated.toSet(), {'cefr', 'ielts_legacy'});
+    expect(f.hydrated.toSet(), {'cefr', 'ielts_legacy', 'expanded_cefr'});
     f.reviews[2] = 'pending'; // Approved requested word, pending sibling.
     expect(await resolved(), {3, 7});
     f.reviews[2] = 'approved';
@@ -235,6 +235,41 @@ void main() {
     expect(await resolved(), {1, 3, 7});
     expect(await progress.getFavoriteWordIds(), ids);
     expect((await progress.getCardStats('FAVORITES'))[1]!.toJson(), before);
+    expect(await progress.getDeckProgress('FAVORITES'), isNull);
+  }, skip: !CloudLearningCatalog.enabled);
+
+
+  test('Approved expansion stars open by exact source; revocation preserves IDs',
+      () async {
+    final f = _FavoriteCatalogFixture();
+    addTearDown(f.client.dispose);
+    f.words['expanded_topic'] = [5, 9];
+    f.reviews.addAll({4: 'approved', 5: 'approved', 6: 'approved', 9: 'approved'});
+    for (final id in [4, 5, 6]) {
+      await progress.toggleFavoriteWordId(id);
+    }
+    final resolver = FavoriteWordsResolver(
+        progress, UserScope.instance.capture(), catalogFactory: f.catalog);
+
+    Future<Map<int, String>> resolved() async => {
+      for (final match in await resolver.resolve({4, 5, 6}))
+        match.word.id: match.source,
+    };
+    expect(await resolved(), {
+      4: 'ieltsOpen:lesson-ielts_open:ielts_open',
+      5: 'expandedTopic:lesson-expanded_topic:expanded_topic',
+      6: 'expandedCefr:lesson-expanded_cefr:CEFR_A1',
+    });
+    f.reviews[9] = 'pending';
+    expect((await resolved()).keys.toSet(), {4, 6}); // Whole source locked.
+    f.reviews[9] = 'approved';
+    f.reviews.remove(5); // Missing current review never uses raw source flag.
+    expect((await resolved()).keys.toSet(), {4, 6});
+    f.reviews[5] = 'rejected';
+    expect((await resolved()).keys.toSet(), {4, 6});
+    f.reviews[5] = 'approved';
+    expect((await resolved()).keys.toSet(), {4, 5, 6});
+    expect(await progress.getFavoriteWordIds(), {4, 5, 6});
     expect(await progress.getDeckProgress('FAVORITES'), isNull);
   }, skip: !CloudLearningCatalog.enabled);
 

@@ -23,6 +23,8 @@ import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
+import 'package:studydeck_ai/services/ielts_starter_resolver.dart';
+import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_timebox_service.dart';
 
@@ -54,6 +56,8 @@ void main() {
   var offline = false;
   var bindOpen = false;
   var bindLegacy = false;
+  var bindExpanded = false;
+  String? expandedReview;
   String? legacyReview;
   String? openReview;
   Completer<void>? reviewGate;
@@ -151,7 +155,20 @@ void main() {
     // This fixture models a published CEFR deck without pending additions.
     // expanded_cefr_preview_test separately checks the pending-source lock.
     topics['expanded_cefr'] = [];
-    topics['expanded_topic'] = topics['ielts_open']!;
+    topics['expanded_topic'] = [
+      {
+        'id': 'VOCAB_TOPIC_EDUCATION',
+        'title': 'Education fixture',
+        'words': [
+          for (var i = 0; i < 3; i++)
+            {
+              ...word(230001 + i, 'Education word $i', 'IELTS',
+                  deck: 'VOCAB_TOPIC_EDUCATION'),
+              'review_status': 'pending',
+            },
+        ],
+      },
+    ];
     SharedPreferences.setMockInitialValues({});
     // Match app startup: initialize the shared draft future outside widget fake time.
     await SurveyService().loadSurveyData();
@@ -179,8 +196,11 @@ void main() {
           }
           if (request.url.path.endsWith('/vocabulary')) {
             final legacy = request.url.queryParameters['lesson_id'] == 'eq.ielts_legacy-0';
+            final expanded = request.url.queryParameters['lesson_id'] ==
+                'eq.expanded_topic-0';
             expect(request.url.queryParameters['lesson_id'],
-                legacy ? 'eq.ielts_legacy-0' : 'eq.ielts_open-0');
+                legacy ? 'eq.ielts_legacy-0' : expanded
+                    ? 'eq.expanded_topic-0' : 'eq.ielts_open-0');
             expect(request.url.queryParameters['select'], 'id,review_status');
             await reviewGate?.future;
             if (reviewOffline) {
@@ -189,7 +209,10 @@ void main() {
             result = [
               if (legacy && legacyReview != null)
                 {'id': 'legacy-binding', 'review_status': legacyReview},
-              if (!legacy && openReview != null)
+              if (expanded && expandedReview != null)
+                for (var i = 0; i < 3; i++)
+                  {'id': 'expanded-bound-$i', 'review_status': expandedReview},
+              if (!legacy && !expanded && openReview != null)
                 for (var i = 0; i < 3; i++)
                   {'id': 'bound-$i', 'review_status': openReview},
             ];
@@ -257,6 +280,11 @@ void main() {
                         for (var n = 0; n < 3; n++)
                           {'original_id': 1081683338143 + n, 'vocabulary_id': 'bound-$n'}
                       ],
+                    if (bindExpanded && ns == 'expanded_topic')
+                      'vocabulary_bindings': [
+                        for (var n = 0; n < 3; n++)
+                          {'original_id': 230001 + n, 'vocabulary_id': 'expanded-bound-$n'}
+                      ],
                     'payload': publicCatalogContent(rows[i])
                   }),
                 }
@@ -271,7 +299,8 @@ void main() {
   setUp(() async {
     offline = false;
     calls.clear();
-    bindLegacy = bindOpen = reviewOffline = false;
+    bindLegacy = bindOpen = bindExpanded = reviewOffline = false;
+    expandedReview = null;
     legacyReview = null;
     openReview = null;
     reviewGate = null;
@@ -368,15 +397,19 @@ void main() {
       {bool legacy = false, int? stable, List<int>? membership,
       bool fullyReviewed = false, bool due = true, DateTime? last}) async {
     final isCefr = id == 'A1';
+    final isExpanded = id == 'VOCAB_TOPIC_EDUCATION';
     final ids = membership ?? (isCefr
         ? [1000, 1001, 1002]
-        : [1081683338143, 1081683338144, 1081683338145]);
+        : isExpanded ? [230001, 230002, 230003]
+            : [1081683338143, 1081683338144, 1081683338145]);
     final now = DateTime.now();
     final deck = UserDeckProgress(
       deckId: id,
       title: 'Saved fixture $id',
-      catalogCollection: legacy ? null : (isCefr ? 'cefr' : 'ieltsOpen'),
-      catalogLessonId: isCefr || legacy ? null : 'ielts_open-0',
+      catalogCollection: legacy ? null : (isCefr ? 'cefr' : isExpanded
+          ? 'expandedTopic' : 'ieltsOpen'),
+      catalogLessonId: isCefr || legacy ? null : isExpanded
+          ? 'expanded_topic-0' : 'ielts_open-0',
       totalCards: ids.length,
       contentWordIds: ids,
       status: DeckStatus.inProgress,
@@ -423,7 +456,8 @@ void main() {
 
   for (final (width, id, skill, title) in [
     (320.0, 'A1', 'cefr', 'A1 word 1'),
-    (390.0, 'IELTS_OPEN_TEST', 'ielts', 'Open word 1')
+    (390.0, 'IELTS_OPEN_TEST', 'ielts', 'Open word 1'),
+    (390.0, 'VOCAB_TOPIC_EDUCATION', 'ielts', 'Education word 1'),
   ]) {
     testWidgets('practice suggestion opens exact current deck at $width',
         (tester) async {
@@ -437,6 +471,8 @@ void main() {
       });
       bindOpen = true;
       openReview = 'approved';
+      bindExpanded = id == 'VOCAB_TOPIC_EDUCATION';
+      expandedReview = bindExpanded ? 'approved' : null;
       await setSkills([skill]);
       final progress = FlashcardProgressService();
       final deck = await seed(progress, id);
@@ -648,4 +684,66 @@ void main() {
     reviewGate!.complete();
     await check;
   }, skip: !CloudLearningCatalog.enabled);
+
+  test('IELTS starter uses exact approved expanded topic despite pending legacy', () async {
+    bindLegacy = true;
+    legacyReview = 'pending';
+    bindExpanded = true;
+    expandedReview = 'approved';
+    final resolver = IeltsStarterResolver();
+    final starter = await resolver.resolve();
+    expect(starter?.id, 'VOCAB_TOPIC_EDUCATION');
+    final summary = starter!.extra as VocabularyTopicSummary;
+    expect(summary.collection, VocabularyCollection.expandedTopic);
+    expect(summary.lessonId, 'expanded_topic-0');
+    expect(starter.route, '/ielts-topic');
+    // Approval is mutable independently of the release revision.
+    expandedReview = 'pending';
+    expect(await resolver.resolve(), isNull);
+    expandedReview = 'approved';
+    bindExpanded = false;
+    expect(await resolver.resolve(), isNull);
+    legacyReview = 'approved';
+    final fallback = await resolver.resolve();
+    expect(fallback?.id, 'IELTS_TEST');
+    expect((fallback?.extra as VocabularyTopicSummary?)?.collection,
+        VocabularyCollection.ieltsLegacy);
+  }, skip: !CloudLearningCatalog.enabled);
+
+  test('timebox admits exact owner-approved expanded checkpoint and rechecks approval',
+      () async {
+    const id = 'VOCAB_TOPIC_EDUCATION';
+    bindExpanded = true;
+    expandedReview = 'approved';
+    final progress = FlashcardProgressService();
+    final deck = await seed(progress, id, due: false);
+    final snapshot = await _PlanRepo().load();
+    final planner = VocabularyPracticeTimeboxService(
+        progress, UserScope.instance.capture());
+    final target = await planner.choose(snapshot, {'ielts'});
+    expect(target?.deckId, id);
+    expect(target?.startIndex, 1);
+    final selected = target!;
+    expect((await planner.revalidate(selected))?.deckId, id);
+    expect(await planner.choose(snapshot, {'cefr'}), isNull);
+    expandedReview = 'pending';
+    expect(await planner.choose(snapshot, {'ielts'}), isNull);
+    expect(await planner.revalidate(selected), isNull);
+    expect((await progress.getDeckProgress(id))?.toJson(), deck.toJson());
+  }, skip: !CloudLearningCatalog.enabled);
+
+  test('expanded starter does not return an old owner response', () async {
+    bindExpanded = true;
+    expandedReview = 'approved';
+    reviewGate = Completer<void>();
+    final pending = IeltsStarterResolver().resolve();
+    for (var i = 0; i < 200 && !calls.contains('/rest/v1/vocabulary'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(calls, contains('/rest/v1/vocabulary'));
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    reviewGate!.complete();
+    expect(await pending, isNull);
+  }, skip: !CloudLearningCatalog.enabled);
+
 }
