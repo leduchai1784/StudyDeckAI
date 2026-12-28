@@ -314,8 +314,9 @@ void main() {
           dark: roundTrip);
       var switched = false;
       void switchBeforeMount() {
-        if (switched || router.routerDelegate.currentConfiguration.uri.path !=
-            '/profile/study-history') {
+        if (switched ||
+            router.routerDelegate.currentConfiguration.last.matchedLocation !=
+                '/profile/study-history') {
           return;
         }
         switched = true;
@@ -325,9 +326,9 @@ void main() {
       router.routerDelegate.addListener(switchBeforeMount);
       addTearDown(() => router.routerDelegate.removeListener(switchBeforeMount));
       await openProfileStudyDays(tester);
+      expect(router.state.uri.path, '/profile/study-history');
       expect(switched, isTrue);
       expect(lease.isCurrent, isFalse);
-      expect(router.state.uri.path, '/profile/study-history');
       expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
       expect(_row(oldDay), findsNothing);
       expect(_row(newDay), findsNothing);
