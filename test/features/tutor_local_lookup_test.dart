@@ -174,6 +174,42 @@ void main() {
     expect(base.relatedCandidates('Why use be + V3?'), isEmpty);
   });
 
+
+  test('contextual local recovery uses exact archived notes and abstains otherwise', () async {
+    final lookup = await TutorLocalLookup.load();
+    final raw = jsonDecode(await File('test/fixtures/tutor_local_contextual_cases.json')
+        .readAsString()) as Map<String, dynamic>;
+    expect(raw['schemaVersion'], 'local-contextual-recovery.v1');
+    final cases = (raw['cases'] as List).cast<Map<String, dynamic>>();
+    expect(cases.length, 24);
+    final mismatches = <String>[];
+    final byGroup = <String, int>{};
+    for (final item in cases) {
+      final query = item['query'] as String;
+      final group = item['group'] as String;
+      final expected = (item['expected'] as List).cast<String>();
+      final exact = lookup.candidates(query);
+      if (group == 'exact-first') {
+        expect(exact.map((s) => s.id), ['sd-grammar-tense-01'], reason: query);
+      } else {
+        expect(exact, isEmpty, reason: query);
+      }
+      final actual = lookup.relatedCandidates(query);
+      if (jsonEncode(actual.map((s) => s.id).toList()) != jsonEncode(expected)) {
+        mismatches.add('$group: $query => ${actual.map((s) => s.id).toList()}, expected $expected');
+      }
+      for (final source in actual) {
+        expect(source, same(lookup.sources.singleWhere((s) => s.id == source.id)));
+        expect(source.revision, 1);
+        expect(source.sections, hasLength(2));
+      }
+      byGroup.update(group, (count) => count + 1, ifAbsent: () => 1);
+    }
+    expect(byGroup, {'recovery': 4, 'variant': 8, 'near-negative': 9,
+      'ambiguity': 2, 'exact-first': 1});
+    expect(mismatches, isEmpty, reason: 'Contextual fallback only, not an automatic answer.');
+  });
+
   test('extension is pinned and cannot overwrite base or be appended twice', () async {
     final base = TutorLocalLookup.fromAssetText(await rootBundle.loadString(TutorLocalLookup.assetPath));
     final text = await rootBundle.loadString(TutorLocalLookup.extensionAssetPath);
@@ -396,6 +432,39 @@ void main() {
         expect(past, findsOneWidget);
         expect(tester.widget<TextField>(query).controller!.text,
             'Why use BE + V3 or WAS/WERE + V-ing?');
+
+        await tester.ensureVisible(query);
+        await tester.enterText(query, 'How to count a piece of advice?');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text('Gợi ý chủ đề theo cụm từ.'), findsOneWidget);
+        expect(cite, findsNothing);
+        expect(suggested, findsOneWidget);
+        await tester.ensureVisible(suggested);
+        await capture('contextual-related');
+        await tester.tap(suggested);
+        await tester.pumpAndSettle();
+        expect(cite.hitTestable(), findsOneWidget);
+        expect(tester.widget<TextField>(query).controller!.text,
+            'How to count a piece of advice?');
+        await tester.tap(cite);
+        await tester.pumpAndSettle();
+        for (final section in local.lookup('countable nouns')!.sections) {
+          expect(find.byWidgetPredicate((widget) =>
+              widget is SelectableText && widget.data == section), findsOneWidget);
+        }
+        await tester.ensureVisible(query);
+        await tester.enterText(query, 'Give me a piece of advice about jobs.');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(search);
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.text('Chưa có học liệu phù hợp.'), findsOneWidget);
+        expect(cite, findsNothing);
+        expect(suggested, findsNothing);
+        await capture('contextual-abstain');
         await tester.ensureVisible(query);
         await tester.enterText(query, 'Explain quantum entanglement.');
         await tester.pumpAndSettle();

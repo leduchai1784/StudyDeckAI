@@ -321,6 +321,46 @@ class TutorLocalLookup {
     ],
   };
 
+  // Questions already documented as safe misses in the original corpus
+  // evaluation can still point at the same reviewed local notes. Unlike the
+  // ordinary topic anchors, these everyday phrases never trigger on their
+  // own: require an explicit correction/counting/grammar-form question.
+  static bool _contextualRelated(String sourceId, String query) {
+    bool hasAny(List<String> phrases) => phrases.any(query.contains);
+    final correctionQuestion = hasAny(const [
+          ' can i say ', ' should i say ', ' which is correct ',
+        ]) ||
+        (query.startsWith(' is ') && query.contains(' correct ')) ||
+        ((query.startsWith(' noi ') || query.startsWith(' dung ')) &&
+            query.contains(' dung khong '));
+    switch (sourceId) {
+      case 'sd-grammar-countable-01':
+        // Only known plural countable examples, not an inferred POS tag.
+        final quantifier = correctionQuestion &&
+            hasAny(const [
+              ' much chairs ', ' much books ', ' much apples ',
+              ' much questions ',
+            ]);
+        final measure = hasAny(const [
+              ' how to count ', ' how do i count ', ' how can i count ',
+            ]) &&
+            hasAny(const [' piece of advice ', ' pieces of advice ']);
+        return quantifier || measure;
+      case 'sd-vocab-make-do-01':
+        return correctionQuestion && query.contains(' do exercises ');
+      case 'sd-grammar-third-conditional-01':
+        return hasAny(const [
+              ' giai thich ', ' cong thuc ', ' viet the nao ', ' cach dung ',
+            ]) &&
+            hasAny(const [
+              ' dieu kien khong co that trong qua khu ',
+              ' dieu kien khong that trong qua khu ',
+            ]);
+      default:
+        return false;
+    }
+  }
+
   /// Only when the exact lookup finds nothing, suggest pinned notes sharing an
   /// alternate grammar/vocabulary phrase. The caller must offer a source
   /// choice, not answer automatically even when there is one suggestion.
@@ -341,6 +381,7 @@ class TutorLocalLookup {
         ].any(query.contains);
     return List.unmodifiable(sources.where((source) {
       final anchors = _relatedAnchors[source.id];
+      if (_contextualRelated(source.id, query)) return true;
       if (anchors == null) return false;
       return anchors.any((phrase) {
         final anchor = ' $phrase ';

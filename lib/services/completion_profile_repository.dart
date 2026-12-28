@@ -31,6 +31,10 @@ class CompletionProfileRepository {
         final receipts = await WritingOriginalCompletionRepository(lease: lease)
             .read();
         lease.validate(writing: true);
+        final cutoff = DateTime.now().toUtc();
+        if (receipts.any((row) => row.confirmedAt.isAfter(cutoff))) {
+          return const ProfileCoverageEvidence.readFailed();
+        }
         final historical = receipts.map((row) => row.promptId).toSet();
         final current = currentOriginalWritingPromptFingerprints;
         final validDigest = RegExp(r'^[a-f0-9]{64}$');
@@ -57,22 +61,17 @@ class CompletionProfileRepository {
       (await _readSpeakingSnapshot()).starter;
 
   Future<ProfileCoverageEvidence> readShadowing() => _safe(() async {
-        final store = ShadowingCompletionStore(expectedLease: lease);
-        try {
-          final current = await store.readVerifiedCurrentCoverage();
-          lease.validate(writing: true);
-          if (current != null) {
-            return ProfileCoverageEvidence.count(
-                current.completed, total: current.total);
-          }
-        } on UserScopeException {
-          rethrow;
-        } catch (_) {
-          // A manifest failure does not justify a denominator. The strict
-          // historical read below still surfaces malformed local receipts.
+        final snapshot = await ShadowingCompletionStore(expectedLease: lease)
+            .readProfileCoverage();
+        lease.validate(writing: true);
+        final historical = snapshot.retainedCount;
+        if (historical == null) {
+          return const ProfileCoverageEvidence.readFailed();
         }
-        final historical = await store.readCompletedSentenceCount();
-        return ProfileCoverageEvidence.count(historical);
+        final current = snapshot.current;
+        return current == null
+            ? ProfileCoverageEvidence.count(historical)
+            : ProfileCoverageEvidence.count(current.completed, total: current.total);
       });
 
   Future<({

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/routes/study_time_tracking.dart';
@@ -42,12 +44,14 @@ class _GrammarOriginalPracticeScreenState
   bool _submitting = false;
   bool _saved = false;
   bool _saving = false;
+  bool _confirmingDiscard = false;
   GrammarOriginalReceipt? _receipt;
   List<int> _review = const [];
   int? _reviewIndex;
   bool get _current => widget.lease.isCurrent;
   bool get _summary => _receipt != null;
   bool get _reviewing => _reviewIndex != null;
+  bool get _receiptPending => _receipt != null && _receipts != null && !_saved;
 
   Future<void> _submit() async {
     if (_submitting || _summary || !_current || _items.isEmpty) return;
@@ -55,28 +59,43 @@ class _GrammarOriginalPracticeScreenState
     try {
       final blank = _items.length - _answers.length;
       if (blank != 0) {
+        // Flutter may deliver two callbacks from the same visible dialog
+        // before its exit transition paints. Resolve only that route once.
+        var responded = false;
+        void respond(BuildContext dialogContext, bool? yes) {
+          if (responded ||
+              !dialogContext.mounted ||
+              ModalRoute.of(dialogContext)?.isCurrent != true) {
+            return;
+          }
+          responded = true;
+          Navigator.of(dialogContext).pop(yes);
+        }
+
         final yes = await showDialog<bool>(
           context: context,
-          builder: (context) => ListenableBuilder(
+          builder: (dialogContext) => ListenableBuilder(
             listenable: widget.lease.scope,
             builder: (context, _) => !_current ? AlertDialog(
               title: const Text('Phiên học đã đổi tài khoản.'),
-              actions: [TextButton(onPressed: () => Navigator.pop(context),
+              actions: [TextButton(onPressed: () => respond(dialogContext, null),
                   child: const Text('Đóng'))],
             ) : AlertDialog(
             title: const Text('Nộp bài luyện?'),
             content: Text('Còn $blank câu bỏ trống.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false),
+              TextButton(onPressed: () => respond(dialogContext, false),
                   child: const Text('Làm tiếp')),
-              TextButton(onPressed: () => Navigator.pop(context, true),
+              TextButton(onPressed: () => respond(dialogContext, true),
                   child: const Text('Nộp bài')),
             ],
           )),
         );
         if (yes != true) return;
       }
-      if (!mounted || !_current) return;
+      if (!mounted || !_current || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
       final receipt = GrammarOriginalReceipt.fromAnswers(
         attemptId: GrammarOriginalReceipt.newAttemptId(),
         lessonId: widget.lessonId,
@@ -95,7 +114,7 @@ class _GrammarOriginalPracticeScreenState
     final receipt = _receipt;
     final repository = _receipts;
     if (receipt == null || repository == null ||
-        _saving || _saved || !_current) {
+        _saving || _saved || _confirmingDiscard || !_current) {
       return;
     }
     setState(() => _saving = true);
@@ -115,7 +134,9 @@ class _GrammarOriginalPracticeScreenState
   }
 
   void _openReview(bool onlyWrong) {
-    if (!_current || _saving) return;
+    if (!_current || _saving || _confirmingDiscard || _reviewing || _receipt == null) {
+      return;
+    }
     final receipt = _receipt!;
     final review = <int>[
       for (var i = 0; i < _items.length; i++)
@@ -134,8 +155,7 @@ class _GrammarOriginalPracticeScreenState
         displayed + 1 < _review.length ? displayed + 1 : null);
   }
 
-  void _retry() {
-    if (!_current || _saving || _submitting) return;
+  void _resetPractice() {
     setState(() {
       _receipt = null;
       _saved = false;
@@ -143,6 +163,74 @@ class _GrammarOriginalPracticeScreenState
       _index = 0;
       _reviewIndex = null;
     });
+  }
+
+  Future<void> _leaveOrRestart({required bool restart}) async {
+    if (!_current || !_summary || _saving || _submitting ||
+        _confirmingDiscard || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (!_receiptPending) {
+      if (restart) {
+        _resetPractice();
+      } else {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+    setState(() => _confirmingDiscard = true);
+    try {
+      var responded = false;
+      void respond(BuildContext dialogContext, bool? discard) {
+        if (responded ||
+            !dialogContext.mounted ||
+            ModalRoute.of(dialogContext)?.isCurrent != true) {
+          return;
+        }
+        responded = true;
+        Navigator.of(dialogContext).pop(discard);
+      }
+
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => ListenableBuilder(
+          listenable: widget.lease.scope,
+          builder: (context, _) => !_current ? AlertDialog(
+            title: const Text('Phiên học đã đổi tài khoản.'),
+            actions: [TextButton(onPressed: () => respond(dialogContext, null),
+                child: const Text('Đóng'))],
+          ) : AlertDialog(
+            title: const Text('Điểm chưa được lưu'),
+            content: Text(restart
+                ? 'Nếu luyện lại lúc này, kết quả chưa lưu sẽ bị mất. '
+                    'Bạn có thể ở lại để thử lưu lại.'
+                : 'Nếu rời bài lúc này, kết quả chưa lưu sẽ bị mất. '
+                    'Bạn có thể ở lại để thử lưu lại.'),
+            actions: [
+              TextButton(onPressed: () => respond(dialogContext, false),
+                  child: const Text('Ở lại')),
+              TextButton(onPressed: () => respond(dialogContext, true),
+                  child: const Text('Bỏ kết quả')),
+            ],
+          ),
+        ),
+      );
+      if (discard != true || !mounted || !_current ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (restart) {
+        _resetPractice();
+      } else {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      if (mounted && _current) {
+        setState(() => _confirmingDiscard = false);
+      } else {
+        _confirmingDiscard = false;
+      }
+    }
   }
 
   @override
@@ -166,13 +254,19 @@ class _GrammarOriginalPracticeScreenState
   );
 
   Widget _content(BuildContext context) => PopScope(
-    canPop: !_reviewing,
+    canPop: !_reviewing && !_receiptPending && !_saving && !_submitting,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && _reviewing) setState(() => _reviewIndex = null);
+      if (didPop || !_current) return;
+      if (_reviewing) {
+        setState(() => _reviewIndex = null);
+      } else if (_receiptPending && !_saving) {
+        unawaited(_leaveOrRestart(restart: false));
+      }
     },
     child: Scaffold(
       appBar: AppBar(
         leading: AppBackButton(
+          enabled: !_saving && !_submitting && !_confirmingDiscard,
           onPressed: _reviewing ? () => setState(() => _reviewIndex = null) : null,
         ),
         title: Text(_reviewing ? 'Ôn đáp án' :
@@ -310,10 +404,12 @@ class _GrammarOriginalPracticeScreenState
             onPressed: _saving ? null : () => _openReview(false)),
         const SizedBox(height: 8),
         SecondaryButton(label: 'Luyện lại',
-            onPressed: _saving || _submitting ? null : _retry),
+            onPressed: _saving || _submitting || _confirmingDiscard
+                ? null : () => _leaveOrRestart(restart: true)),
         const SizedBox(height: 8),
         SecondaryButton(label: widget.returnLabel,
-            onPressed: _saving ? null : () => Navigator.of(context).pop()),
+            onPressed: _saving || _submitting || _confirmingDiscard
+                ? null : () => _leaveOrRestart(restart: false)),
       ],
     );
   }

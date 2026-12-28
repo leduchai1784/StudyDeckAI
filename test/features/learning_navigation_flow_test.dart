@@ -18,6 +18,10 @@ import 'package:studydeck_ai/features/flashcard/screens/deck_detail_screen.dart'
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/features/grammar/data/grammar_lessons_repository.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/features/home/widgets/home_daily_challenge_card.dart';
+import 'package:studydeck_ai/features/skills/reading/screens/reading_original_practice_screen.dart';
+import 'package:studydeck_ai/shared/widgets/foundation_buttons.dart';
+import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
 import 'package:studydeck_ai/features/learning/screens/course_list_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/data/reading_sample_words.dart';
@@ -471,6 +475,164 @@ void main() {
       router.pop();
       await settle(tester);
       expect(router.routeInformationProvider.value.uri.path, '/');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final challengeFirst in [false, true]) {
+      testWidgets(
+          'Home challenge and resume share one launch at $width, '
+          'challengeFirst=$challengeFirst', (tester) async {
+        final service = FlashcardProgressService();
+        await service.saveDeckProgress(UserDeckProgress(
+          deckId: 'A2',
+          totalCards: 3,
+          status: DeckStatus.inProgress,
+          lastStudiedIndex: 1,
+          lastStudiedAt: DateTime.now(),
+        ));
+        final router = await open(tester, '/');
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        Future<void> race() async {
+          final primary = tester.widget<HubAction>(
+            find.byWidgetPredicate((w) => w is HubAction && w.label == 'Học tiếp'),
+          );
+          final challengeWidget = find.byType(HomeDailyChallengeCard);
+          await tester.ensureVisible(challengeWidget);
+          final challenge = tester.widget<PrimaryButton>(
+            find.descendant(
+              of: challengeWidget, matching: find.byType(PrimaryButton),
+            ),
+          );
+          // A second pointer/assistive action can be queued before the
+          // first route transition paints, just as with Home's other CTAs.
+          if (challengeFirst) {
+            challenge.onPressed!();
+            primary.onPressed();
+          } else {
+            primary.onPressed();
+            challenge.onPressed!();
+          }
+          await settle(tester);
+        }
+
+        await race();
+        final active = challengeFirst
+            ? find.byType(ReadingOriginalPracticeScreen)
+            : find.byType(FlashcardReviewScreen);
+        final competing = challengeFirst
+            ? find.byType(FlashcardReviewScreen)
+            : find.byType(ReadingOriginalPracticeScreen);
+        expect(active, findsOneWidget);
+        expect(competing, findsNothing);
+        Navigator.of(tester.element(active), rootNavigator: true).pop();
+        await settle(tester);
+        expect(find.byType(HomeFoundation), findsOneWidget);
+        expect(active, findsNothing);
+        expect(competing, findsNothing);
+        expect(router.canPop(), isFalse);
+
+        // A later, intentional challenge launch must remain available.
+        final start = find.descendant(
+          of: find.byType(HomeDailyChallengeCard),
+          matching: find.text('Bắt đầu'),
+        );
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        await settle(tester);
+        expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
+        Navigator.of(
+          tester.element(find.byType(ReadingOriginalPracticeScreen)),
+          rootNavigator: true,
+        ).pop();
+        await settle(tester);
+        expect(find.byType(HomeFoundation), findsOneWidget);
+        expect(router.canPop(), isFalse);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Home holds challenge launch through summary and retry at $width',
+        (tester) async {
+      await FlashcardProgressService().saveDeckProgress(UserDeckProgress(
+        deckId: 'A2',
+        totalCards: 3,
+        status: DeckStatus.inProgress,
+        lastStudiedIndex: 1,
+        lastStudiedAt: DateTime.now(),
+      ));
+      final router = await open(tester, '/');
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      final primary = tester.widget<HubAction>(
+        find.byWidgetPredicate((w) => w is HubAction && w.label == 'Học tiếp'),
+      );
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await settle(tester);
+      }
+
+      await tap(find.descendant(
+        of: find.byType(HomeDailyChallengeCard),
+        matching: find.text('Bắt đầu'),
+      ));
+      await tap(find.byKey(const ValueKey('reading-original-questions')));
+      for (var i = 0; i < 5; i++) {
+        await tap(find.text('Câu tiếp'));
+      }
+      await tap(find.text('Nộp bài'));
+      expect(find.text('Còn 6 câu bỏ trống.'), findsOneWidget);
+      await tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Nộp bài'),
+      ));
+      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      expect(find.text('Đúng 0/6 câu'), findsOneWidget);
+
+      // The challenge replaces its initial route with the summary. That
+      // replacement cannot release Home's shared guard for a stale callback.
+      primary.onPressed();
+      await settle(tester);
+      expect(find.text('Tổng kết bài đọc'), findsOneWidget);
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+
+      final retry = find.text('Luyện lại');
+      await tester.scrollUntilVisible(
+        retry,
+        150,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('reading-original-summary')),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      await tap(retry);
+      expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
+      primary.onPressed();
+      await settle(tester);
+      expect(find.byType(ReadingOriginalPracticeScreen), findsOneWidget);
+      expect(find.byType(FlashcardReviewScreen), findsNothing);
+
+      Navigator.of(
+        tester.element(find.byType(ReadingOriginalPracticeScreen)),
+        rootNavigator: true,
+      ).pop();
+      await settle(tester);
+      expect(find.byType(HomeFoundation), findsOneWidget);
+      expect(router.canPop(), isFalse);
+      await tap(find.text('Học tiếp'));
+      expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+      router.pop();
+      await settle(tester);
+      expect(find.byType(HomeFoundation), findsOneWidget);
+      expect(router.canPop(), isFalse);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     });

@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "local-contextual-recovery.v1",
+  "cases": [
+    {
+      "group": "recovery",
+      "query": "Can I say much chairs?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "recovery",
+      "query": "How to count a piece of advice?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "recovery",
+      "query": "Should I say do exercises?",
+      "expected": [
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "recovery",
+      "query": "Điều kiện không có thật trong quá khứ viết thế nào?",
+      "expected": [
+        "sd-grammar-third-conditional-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Is much books correct?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Which is correct: much apples or many apples?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "How do I count two pieces of advice?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "How can I count one piece of advice?",
+      "expected": [
+        "sd-grammar-countable-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Is do exercises correct?",
+      "expected": [
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Nói do exercises đúng không?",
+      "expected": [
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Giải thích điều kiện không thật trong quá khứ.",
+      "expected": [
+        "sd-grammar-third-conditional-01"
+      ]
+    },
+    {
+      "group": "variant",
+      "query": "Công thức điều kiện không có thật trong quá khứ?",
+      "expected": [
+        "sd-grammar-third-conditional-01"
+      ]
+    },
+    {
+      "group": "near-negative",
+      "query": "Please carry much chairs into the room.",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "How can I move much chairs today?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Give me a piece of advice about jobs.",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "How many pieces of advice can you give me?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Do exercises daily.",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Should I do exercises before breakfast?",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Do exercises.",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Điều kiện không có thật trong quá khứ trong hợp đồng.",
+      "expected": []
+    },
+    {
+      "group": "near-negative",
+      "query": "Đọc điều kiện không có thật trong quá khứ.",
+      "expected": []
+    },
+    {
+      "group": "ambiguity",
+      "query": "Can I say much chairs and do exercises?",
+      "expected": [
+        "sd-grammar-countable-01",
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "ambiguity",
+      "query": "Which is correct: much books or do exercises?",
+      "expected": [
+        "sd-grammar-countable-01",
+        "sd-vocab-make-do-01"
+      ]
+    },
+    {
+      "group": "exact-first",
+      "query": "How to count a piece of advice and present perfect?",
+      "expected": []
+    }
+  ]
+}

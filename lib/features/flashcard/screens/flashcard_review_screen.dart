@@ -162,7 +162,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         if (!mounted || !_lease.isCurrent) return;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
-            settings: activeStudyRouteSettings,
+            // The exercise itself reports whether actual questions are ready.
             builder: (_) => CefrVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
               deckId: widget.level,
@@ -178,7 +178,6 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         if (!mounted || !_lease.isCurrent) return;
         await Navigator.of(context).push<void>(
           MaterialPageRoute(
-            settings: activeStudyRouteSettings,
             builder: (_) => IeltsVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
               deckId: widget.level,
