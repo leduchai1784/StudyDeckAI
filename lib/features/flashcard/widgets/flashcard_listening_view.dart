@@ -368,7 +368,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
           Expanded(
             child: Center(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -653,7 +653,7 @@ class _FlashcardListeningViewState extends State<FlashcardListeningView>
           Expanded(
             child: Center(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+                physics: const ClampingScrollPhysics(),
                 child: SizedBox(
                   width: double.infinity,
                   child: Column(
