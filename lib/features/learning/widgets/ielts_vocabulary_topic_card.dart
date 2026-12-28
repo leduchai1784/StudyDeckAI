@@ -168,7 +168,7 @@ class _IeltsVocabularyTopicCardState extends State<IeltsVocabularyTopicCard> {
   }
 
   Future<void> _details() async {
-    if (_openingDetails) return;
+    if (_openingDetails || _needsReturnRefresh) return;
     _openingDetails = true;
     _needsReturnRefresh = true;
     final summary = widget.summary;

@@ -403,9 +403,14 @@ void main() {
         expect(deck.sourceLease?.isCurrent, isTrue);
         expect(find.text('Đổi chế độ'), findsOneWidget);
         expect(find.byType(FlashcardStudyCard), findsOneWidget);
+        final remember = find.text('Đã nhớ');
+        await tester.ensureVisible(remember);
+        await tester.tap(remember);
+        await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(VocabularyCatalogBrowser), findsOneWidget);
+        expect(find.text('1/2 từ đã học'), findsOneWidget);
         expect(find.byType(VocabularyTopicLoader), findsNothing);
         expect(find.byType(FlashcardReviewScreen), findsNothing);
         expect(tester.takeException(), isNull);
