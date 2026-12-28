@@ -36,7 +36,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
   TutorLocalLookup? _lookup;
   TutorLocalSource? _source;
   List<TutorLocalSource> _matches = const [];
-  bool _loading = true, _error = false, _searched = false;
+  bool _loading = true, _error = false, _searched = false, _related = false;
   late int _scopeGeneration;
 
   @override
@@ -64,6 +64,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
         _lookup = null;
         _source = null;
         _matches = const [];
+        _related = false;
         _loading = false;
         _error = true;
       });
@@ -80,6 +81,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
       _resultGeneration++;
       _source = null;
       _matches = const [];
+      _related = false;
       _searched = false;
     });
   }
@@ -99,7 +101,13 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
       _resultGeneration++;
       _searched = true;
       _matches = lookup.candidates(_query.text);
-      _source = _matches.length == 1 ? _matches.single : null;
+      _related = false;
+      if (_matches.isEmpty) {
+        _matches = lookup.relatedCandidates(_query.text);
+        _related = _matches.isNotEmpty;
+      }
+      // Related suggestions always require the learner to select a note.
+      _source = !_related && _matches.length == 1 ? _matches.single : null;
     });
   }
 
@@ -127,6 +135,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
       // A selected catalog item is its own verified, original note.
       _source = source;
       _matches = const [];
+      _related = false;
       _searched = true;
     });
     _scrollToResult(_sourceAnchor);
@@ -235,6 +244,7 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                   _searched = false;
                                   _source = null;
                                   _matches = const [];
+                                  _related = false;
                                 });
                               },
                               decoration: const InputDecoration(
@@ -260,16 +270,22 @@ class _TutorLocalLookupSheetState extends State<TutorLocalLookupSheet> {
                                 liveRegion: true,
                                 child: Text(
                                   _source == null
-                                      ? (_matches.length > 1
-                                          ? 'Có nhiều học liệu liên quan.'
-                                          : 'Chưa có học liệu phù hợp.')
+                                      ? (_related
+                                          ? 'Gợi ý chủ đề theo cụm từ.'
+                                          : (_matches.length > 1
+                                              ? 'Có nhiều học liệu liên quan.'
+                                              : 'Chưa có học liệu phù hợp.'))
                                       : 'Tìm thấy học liệu liên quan.',
                                   style: type.titleSmall,
                                 ),
                               ),
-                              if (_source == null && _matches.length > 1) ...[
+                              if (_source == null &&
+                                  (_matches.length > 1 || _related)) ...[
                                 const SizedBox(height: AppSpace.s4),
-                                Text('Chọn một chủ đề để xem nguồn. Không xếp hạng hoặc kết luận câu hỏi.',
+                                Text(
+                                    _related
+                                        ? 'Chọn một chủ đề để đọc nguồn liên quan. Đây chưa phải câu trả lời.'
+                                        : 'Chọn một chủ đề để xem nguồn. Không xếp hạng hoặc kết luận câu hỏi.',
                                     style: type.bodySmall),
                                 const SizedBox(height: AppSpace.s8),
                                 for (final source in _matches)

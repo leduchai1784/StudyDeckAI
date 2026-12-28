@@ -13,10 +13,9 @@ class CompletionProfileRepository {
 
   Future<CompletionProfileSnapshot> read() async {
     lease.validate(writing: true);
-    final speaking = await readSpeaking();
+    final speaking = await _readSpeakingSnapshot();
     final shadowing = await readShadowing();
     final writing = await readWriting();
-    final starter = await readStarter();
     lease.validate(writing: true);
     return CompletionProfileSnapshot(
       speaking: speaking.overall,
@@ -24,7 +23,7 @@ class CompletionProfileRepository {
       roulette: speaking.roulette,
       shadowing: shadowing,
       writing: writing,
-      starter: starter,
+      starter: speaking.starter,
     );
   }
 
@@ -54,23 +53,8 @@ class CompletionProfileRepository {
             currentIds.length, total: current.length);
       });
 
-  Future<ProfileCoverageEvidence> readStarter() => _safe(() async {
-        final store = SpeakingCompletionStore(expectedLease: lease);
-        try {
-          final current = await store.readVerifiedStarterCoverage();
-          lease.validate(writing: true);
-          if (current != null) {
-            return ProfileCoverageEvidence.count(
-                current.completed, total: current.total);
-          }
-        } on UserScopeException {
-          rethrow;
-        } catch (_) {
-          // Do not infer a current denominator if manifest validation fails.
-        }
-        final historical = await store.readStarterCompletedPromptCount();
-        return ProfileCoverageEvidence.count(historical);
-      });
+  Future<ProfileCoverageEvidence> readStarter() async =>
+      (await _readSpeakingSnapshot()).starter;
 
   Future<ProfileCoverageEvidence> readShadowing() => _safe(() async {
         final store = ShadowingCompletionStore(expectedLease: lease);
@@ -96,45 +80,68 @@ class CompletionProfileRepository {
     ProfileCoverageEvidence? forecast,
     ProfileCoverageEvidence? roulette,
   })> readSpeaking() async {
+    final snapshot = await _readSpeakingSnapshot();
+    return (
+      overall: snapshot.overall,
+      forecast: snapshot.forecast,
+      roulette: snapshot.roulette,
+    );
+  }
+
+  static ProfileCoverageEvidence _cohort(SpeakingProfileCohortCoverage value) {
+    final count = value.retainedCount;
+    if (count == null) return const ProfileCoverageEvidence.readFailed();
+    final current = value.current;
+    return current == null
+        ? ProfileCoverageEvidence.count(count)
+        : ProfileCoverageEvidence.count(current.completed, total: current.total);
+  }
+
+  /// One store read for the legacy aggregate, independent source rows and
+  /// Starter. Never join separately timed owner snapshots.
+  Future<({
+    ProfileCoverageEvidence overall,
+    ProfileCoverageEvidence? forecast,
+    ProfileCoverageEvidence? roulette,
+    ProfileCoverageEvidence starter,
+  })> _readSpeakingSnapshot() async {
     lease.validate(writing: true);
     try {
-      final store = SpeakingCompletionStore(expectedLease: lease);
-      final current = await (() async {
-        try {
-          return await store.readVerifiedCurrentCoverage();
-        } on UserScopeException {
-          rethrow;
-        } catch (_) {
-          return null;
-        }
-      })();
+      final snapshot = await SpeakingCompletionStore(expectedLease: lease)
+          .readProfileCoverage();
       lease.validate(writing: true);
-      final forecast = current?.forecast;
-      final roulette = current?.roulette;
-      if (forecast != null && roulette != null) {
-        // Both disjoint cohorts are verified against current source release.
-        // Only then measure the combined row.
+      final forecast = _cohort(snapshot.forecast);
+      final roulette = _cohort(snapshot.roulette);
+      final starter = _cohort(snapshot.starter);
+      if (snapshot.forecast.retainedCount == null ||
+          snapshot.roulette.retainedCount == null) {
+        // A future cohort prevents an honest combined count. Keep the
+        // independent valid cohort visible, with its own evidence state.
+        return (
+          overall: const ProfileCoverageEvidence.readFailed(),
+          forecast: forecast,
+          roulette: roulette,
+          starter: starter,
+        );
+      }
+      if (snapshot.forecast.current != null &&
+          snapshot.roulette.current != null) {
         return (
           overall: ProfileCoverageEvidence.count(
-            forecast.completed + roulette.completed,
-            total: forecast.total + roulette.total,
+            forecast.completed! + roulette.completed!,
+            total: forecast.total! + roulette.total!,
           ),
           forecast: null,
           roulette: null,
+          starter: starter,
         );
       }
-      final historical = await store.readCompletedPromptCount();
-      lease.validate(writing: true);
       return (
-        overall: ProfileCoverageEvidence.count(historical),
-        forecast: forecast == null
-            ? null
-            : ProfileCoverageEvidence.count(
-                forecast.completed, total: forecast.total),
-        roulette: roulette == null
-            ? null
-            : ProfileCoverageEvidence.count(
-                roulette.completed, total: roulette.total),
+        overall: ProfileCoverageEvidence.count(
+            snapshot.forecast.retainedCount! + snapshot.roulette.retainedCount!),
+        forecast: snapshot.forecast.current == null ? null : forecast,
+        roulette: snapshot.roulette.current == null ? null : roulette,
+        starter: starter,
       );
     } on UserScopeException {
       rethrow;
@@ -144,6 +151,7 @@ class CompletionProfileRepository {
         overall: const ProfileCoverageEvidence.readFailed(),
         forecast: null,
         roulette: null,
+        starter: const ProfileCoverageEvidence.readFailed(),
       );
     }
   }
