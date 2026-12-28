@@ -1,4 +1,3 @@
-import '../support/open_profile_more.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studydeck_ai/app/theme.dart';
@@ -59,9 +58,8 @@ void main() {
         expect(find.text('Chuỗi ngày học'), findsNothing);
         expect(find.text('Ngày hoạt động'), findsNothing);
         expect(find.text('Đăng xuất'), findsNothing);
-        await openProfileMore(tester);
-        expect(find.text('7/12'), findsOneWidget);
-        expect(find.text('Bộ thẻ hoàn tất'), findsOneWidget);
+        expect(find.text('Xem thêm'), findsNothing);
+        expect(find.text('Bộ thẻ hoàn tất'), findsNothing);
       });
     }
   }

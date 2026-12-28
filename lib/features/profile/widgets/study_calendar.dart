@@ -168,9 +168,10 @@ class _StudyDay extends StatelessWidget {
 }
 
 class StudyCalendarSheet extends StatefulWidget {
-  const StudyCalendarSheet({super.key, required this.calendar});
+  const StudyCalendarSheet({super.key, required this.calendar, this.onOpenHistory});
 
   final StudyCalendarDates calendar;
+  final VoidCallback? onOpenHistory;
 
   @override
   State<StudyCalendarSheet> createState() => _StudyCalendarSheetState();
@@ -255,6 +256,13 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                               calendar: widget.calendar),
                     ),
                 ]),
+              if (widget.onOpenHistory != null) ...[
+                const SizedBox(height: AppSpace.s12),
+                OutlinedButton(
+                  onPressed: widget.onOpenHistory,
+                  child: const Text('Danh sách ngày học'),
+                ),
+              ],
             ],
           ),
         ),

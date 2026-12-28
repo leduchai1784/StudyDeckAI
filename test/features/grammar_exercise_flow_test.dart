@@ -1212,7 +1212,7 @@ void main() {
       // The actual Profile route consumes the receipt, not draft completion.
       router.go('/profile');
       await settle(tester);
-      await openProfileMore(tester);
+      await openProfileSkillHistory(tester);
       expect(find.text('2/3 câu đúng'), findsOneWidget);
       expect(find.text('Lượt chấm máy chủ đã lưu trên máy'), findsOneWidget);
       expect(tester.takeException(), isNull);

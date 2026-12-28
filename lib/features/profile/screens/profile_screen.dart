@@ -17,7 +17,6 @@ import '../../../shared/widgets/study_time_goal_progress.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/entry_check_shortcut.dart';
-import '../widgets/skill_evidence_panel.dart';
 import '../widgets/learning_goal_sheet.dart';
 import '../widgets/study_calendar.dart';
 
@@ -631,6 +630,9 @@ class ProfileFoundation extends StatelessWidget {
               onTap: () async {
             if (lease?.isCurrent != true || lease?.owner == null) return;
             await context.push('/profile/progress');
+            if (context.mounted && lease?.isCurrent == true) {
+              await onActivityReturned?.call();
+            }
           }),
           _libraryDivider(),
           _libraryItem(context, Icons.history_rounded, 'Lịch sử bài làm',
@@ -656,81 +658,6 @@ class ProfileFoundation extends StatelessWidget {
       const SizedBox(height: AppSpace.s12),
       EntryCheckShortcut(onReturned: onActivityReturned),
       const SizedBox(height: AppSpace.s12),
-      // Preserve access to the current skill evidence, day history, roadmap
-      // and exact deck metric until their dedicated destinations are ready.
-      // They are not duplicated in the default compact landing.
-      Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
-          key: const ValueKey('profile-legacy-more'),
-          title: Text('Xem thêm', style: type.titleSmall),
-          childrenPadding: const EdgeInsets.only(bottom: AppSpace.s12),
-          children: [
-            _libraryItem(context, Icons.route_outlined, 'Lộ trình & học liệu',
-                onTap: () async {
-              if (lease?.isCurrent == false) return;
-              await context.push('/profile/roadmap');
-              if (context.mounted && lease?.isCurrent != false) {
-                await onActivityReturned?.call();
-              }
-            }),
-            _libraryDivider(),
-            _libraryItem(context, Icons.event_note_outlined, 'Lịch sử ngày học',
-                onTap: lease?.isCurrent == false ? null : onStudyHistory),
-            _libraryDivider(),
-            _libraryItem(context, Icons.history_rounded,
-                'Xem tất cả kết quả Quiz',
-                onTap: () => _openQuizHistory(context, '/profile/history')),
-            const SizedBox(height: AppSpace.s8),
-            _stat(context, 'Bộ thẻ hoàn tất', data.completedDecks,
-                Icons.task_alt_rounded,
-                color: AppTheme.tintGreenText,
-                backgroundColor: AppTheme.tintGreenBg,
-                missingLabel: checkingCompletedDecks
-                    ? 'Đang kiểm tra'
-                    : 'Chưa đọc được',
-                onRetry: checkingCompletedDecks ? null : onCompletedDeckRetry),
-            _section(context, 'Điểm luyện tập theo kỹ năng'),
-            SkillEvidencePanel(
-                history: data.history,
-                historyUnavailable: data.historyUnavailable),
-            if (data.historyUnavailable)
-              Text('Chưa đọc được lịch sử Quiz. Mở lịch sử để thử lại.',
-                  style: type.bodySmall)
-            else if (data.history.isEmpty)
-              Text('Chưa có kết quả luyện Quiz.', style: type.bodySmall)
-            else
-              Card(
-                margin: EdgeInsets.zero,
-                child: Column(children: [
-                  for (var i = 0; i < data.history.length.clamp(0, 3); i++) ...[
-                    if (i > 0) _libraryDivider(),
-                    ListTile(
-                      leading: Icon(Icons.fact_check_outlined,
-                          color: AppColors.of(context).onSurfaceVariant,
-                          size: AppDimensions.iconSmall),
-                      title: Text('Quiz ${data.history[i].deckId}',
-                          style: type.titleSmall),
-                      onTap: () => _openQuizHistory(context,
-                          '/profile/history/${Uri.encodeComponent(data.history[i].deckId)}/${Uri.encodeComponent(data.history[i].id)}'),
-                      subtitle: Text(
-                          data.history[i].completedAt
-                              .toLocal()
-                              .toIso8601String()
-                              .split('T')
-                              .first,
-                          style: type.bodySmall),
-                      trailing: Text(
-                          '${data.history[i].correctAnswers}/${data.history[i].totalQuestions}',
-                          style: type.titleSmall),
-                    ),
-                  ],
-                ]),
-              ),
-          ],
-        ),
-      ),
     ]);
   }
 
@@ -751,62 +678,6 @@ class ProfileFoundation extends StatelessWidget {
     } else if (context.mounted) {
       await onActivityReturned?.call();
     }
-  }
-
-  Widget _section(BuildContext context, String title) => LearningSection(title);
-
-  Widget _stat(BuildContext context, String label, int? value, IconData icon,
-      {Color? color,
-      Color? backgroundColor,
-      String? missingLabel,
-      VoidCallback? onRetry,
-      VoidCallback? onTap}) {
-    final type = Theme.of(context).textTheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.small),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(AppSpace.s8),
-                  decoration: BoxDecoration(
-                      border: Border.all(
-                          color: AppColors.of(context).outline, width: 1.5),
-                      color: backgroundColor ??
-                          AppColors.of(context).surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(AppRadius.small)),
-                  child: Icon(icon,
-                      color: color ?? AppColors.of(context).onSurfaceVariant,
-                      size: AppDimensions.iconSmall),
-                ),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (value == null)
-                          Text(missingLabel ?? 'Chưa đọc được',
-                              style: type.bodyMedium)
-                        else
-                          Text('$value', style: type.titleLarge),
-                        Text(label, style: type.bodySmall),
-                      ]),
-                ),
-              ]),
-              if (value == null && onRetry != null)
-                TextButton(onPressed: onRetry, child: const Text('Thử lại')),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _libraryDivider() =>
@@ -919,17 +790,26 @@ class ProfileFoundation extends StatelessWidget {
     }
   }
 
-  void _showStudyDates(BuildContext context) {
+  Future<void> _showStudyDates(BuildContext context) async {
     if (lease?.isCurrent == false) return;
     final calendar = StudyCalendarDates(data.studyDates, DateTime.now());
     final hasRouter = GoRouter.maybeOf(context) != null;
-    showModalBottomSheet<void>(
+    var openHistoryRequested = false;
+    final openHistory = await showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
       builder: (sheetContext) {
         final sheet = _currentScopeSheet(
-          StudyCalendarSheet(calendar: calendar),
+          StudyCalendarSheet(
+            calendar: calendar,
+            onOpenHistory: onStudyHistory == null ? null : () {
+              if (openHistoryRequested || lease?.isCurrent == false ||
+                  ModalRoute.of(sheetContext)?.isCurrent != true) return;
+              openHistoryRequested = true;
+              Navigator.of(sheetContext).pop(true);
+            },
+          ),
         );
         // The shell's system Back switches tabs. The visible calendar must
         // close first without leaving Profile; plain Navigator fixtures use
@@ -945,5 +825,8 @@ class ProfileFoundation extends StatelessWidget {
         );
       },
     );
+    if (openHistory == true && context.mounted && lease?.isCurrent != false) {
+      onStudyHistory?.call();
+    }
   }
 }

@@ -164,27 +164,13 @@ void main() {
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
       expect(find.text('Quiz $_deck'), findsNothing);
       expect(find.byTooltip('Xem lịch học'), findsOneWidget);
-      await openProfileMore(tester);
-      expect(find.text('Quiz $_deck'), findsOneWidget);
+      expect(find.text('Xem thêm'), findsNothing);
       final storage = UserScopedStorage();
       final prefs = await SharedPreferences.getInstance();
       final original = prefs.getString(storage.namespace!);
       final before = requests;
 
-      final entry = find.widgetWithText(ListTile, 'Lịch sử ngày học');
-      await tester.ensureVisible(entry);
-      await tester.pumpAndSettle();
-      final openDays = tester.widget<ListTile>(entry).onTap!;
-      final openQuiz = tester.widget<ListTile>(
-          find.widgetWithText(ListTile, 'Xem tất cả kết quả Quiz')).onTap!;
-      // Two pre-frame callbacks must reserve one history destination.
-      openDays();
-      if (width == 320) {
-        openDays();
-      } else {
-        openQuiz();
-      }
-      await tester.pumpAndSettle();
+      await openProfileStudyDays(tester);
       expect(router.state.uri.path, '/profile/study-history');
       expect(find.byType(StudyHistoryScreen), findsOneWidget);
       expect(find.byType(QuizHistoryScreen), findsNothing);
@@ -210,7 +196,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/profile');
       expect(find.byType(StudyHistoryScreen), findsNothing);
-      await tap(tester, entry);
+      await openProfileStudyDays(tester);
       expect(_row(reviewed), findsOneWidget);
       await tap(tester, find.byTooltip('Quay lại'));
       expect(router.state.uri.path, '/profile');
@@ -222,16 +208,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(StudyCalendarSheet), findsNothing);
       expect(router.state.uri.path, '/profile');
-      await openProfileMore(tester);
-      await tap(tester, find.text('Xem tất cả kết quả Quiz'));
-      expect(router.state.uri.path, '/profile/history');
-      expect(find.byType(QuizHistoryScreen), findsOneWidget);
+      await tapProfileDestination(tester, 'Lịch sử bài làm');
+      expect(router.state.uri.path, '/profile/activity-history');
+      expect(find.byType(ActivityHistoryScreen), findsOneWidget);
       expect(find.text('Quiz $_deck'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/profile');
-      await openProfileMore(tester);
-      expect(find.text('Quiz $_deck'), findsOneWidget);
+      expect(find.text('Quiz $_deck'), findsNothing);
       expect(prefs.getString(storage.namespace!), original);
       expect(tester.takeException(), isNull);
     });
@@ -258,6 +242,7 @@ void main() {
         final router = await mount(tester, width, '/profile', dark: dark);
         expect(find.text('Lịch sử bài làm'), findsOneWidget);
         expect(find.text('Từ vựng yêu thích'), findsNothing);
+        expect(find.text('Xem thêm'), findsNothing);
         expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
 
         await tap(tester, find.text('Lịch sử bài làm'));
@@ -266,6 +251,13 @@ void main() {
             tester.widget<ActivityHistoryScreen>(find.byType(ActivityHistoryScreen));
         expect(screen.launchLease?.owner, owner);
         expect(screen.launchLease?.isCurrent, isTrue);
+        expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
+        await tapProfileDestination(tester, 'Theo kỹ năng');
+        expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
+        expect(find.text('3/5 câu đúng'), findsOneWidget);
+        expect(find.text('Quiz $_deck'), findsNothing);
+        await tapProfileDestination(tester, 'Theo ngày');
+        expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
         await tap(tester, find.text('Quiz $_deck'));
         expect(router.state.uri.path,
             '/profile/history/$_deck/compact-attempt');

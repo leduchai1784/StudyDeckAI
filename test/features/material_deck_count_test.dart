@@ -1,4 +1,3 @@
-import '../support/open_profile_more.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,6 +8,8 @@ import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/learning_progress_screen.dart';
+import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
@@ -196,6 +197,7 @@ void main() {
             builder: (_, __) => Scaffold(
                 body: SingleChildScrollView(
                     child: ProfileFoundation(
+                        lease: UserScope.instance.capture(),
                         data: ProfileSnapshot(
                             user: UserProfileModel(name: 'Fixture'),
                             targetBand: null,
@@ -204,6 +206,8 @@ void main() {
                             activityDays: 0,
                             completedDecks: 0,
                             history: const []))))),
+        GoRoute(path: '/profile/progress', builder: (_, __) =>
+            LearningProgressScreen(loadProgress: () async => RoadmapProgressSnapshot({}))),
         GoRoute(
             path: '/profile/roadmap',
             builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
@@ -218,7 +222,13 @@ void main() {
               child: child!)));
       await tester.pumpAndSettle();
       Future<void> tap(String text) async {
-        if (text == 'Lộ trình & học liệu') await openProfileMore(tester);
+        if (text == 'Lộ trình & học liệu' &&
+            find.byType(ProfileFoundation).evaluate().isNotEmpty) {
+          final entry = find.text('Tiến độ học tập');
+          await tester.ensureVisible(entry);
+          await tester.tap(entry);
+          await tester.pumpAndSettle();
+        }
         final f = find.text(text);
         await tester.ensureVisible(f);
         await tester.pumpAndSettle();

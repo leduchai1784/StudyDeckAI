@@ -1,5 +1,4 @@
 // Synthetic local fixtures; never production history or mock production data.
-import '../support/open_profile_more.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -19,6 +18,8 @@ import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/user_profile.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
+import 'package:studydeck_ai/features/profile/screens/learning_progress_screen.dart';
+import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
 import 'package:studydeck_ai/features/flashcard/screens/flashcard_review_screen.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
@@ -347,6 +348,7 @@ void main() {
           builder: (_, __) => Scaffold(
               body: SingleChildScrollView(
                   child: ProfileFoundation(
+                        lease: UserScope.instance.capture(),
                       onActivityReturned: () async {
                         refreshes++;
                       },
@@ -358,18 +360,26 @@ void main() {
                           activityDays: 0,
                           completedDecks: 0,
                           history: const []))))),
+      GoRoute(path: '/profile/progress', builder: (_, __) =>
+          LearningProgressScreen(loadProgress: () async => RoadmapProgressSnapshot({}))),
       userRoutes
           .whereType<GoRoute>()
           .singleWhere((r) => r.path == '/profile/roadmap'),
     ]);
     await tester.pumpWidget(app(router));
     await tester.pumpAndSettle();
-    await openProfileMore(tester);
+    await tester.ensureVisible(find.text('Tiến độ học tập'));
+    await tester.tap(find.text('Tiến độ học tập'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lộ trình & học liệu'));
     await tester.tap(find.text('Lộ trình & học liệu'));
     await tester.pumpAndSettle();
     expect(refreshes, 0);
     expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(LearningProgressScreen), findsOneWidget);
+    expect(refreshes, 0);
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(ProfileFoundation), findsOneWidget);
@@ -406,6 +416,7 @@ void main() {
             builder: (_, __) => Scaffold(
                 body: SingleChildScrollView(
                     child: ProfileFoundation(
+                        lease: UserScope.instance.capture(),
                         data: ProfileSnapshot(
                             user: UserProfileModel(
                                 name:
@@ -416,6 +427,8 @@ void main() {
                             activityDays: 0,
                             completedDecks: 0,
                             history: const []))))),
+        GoRoute(path: '/profile/progress', builder: (_, __) =>
+            LearningProgressScreen(loadProgress: () async => RoadmapProgressSnapshot({}))),
         GoRoute(
             path: '/profile/roadmap',
             builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
@@ -434,7 +447,9 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await openProfileMore(tester);
+      await tester.ensureVisible(find.text('Tiến độ học tập'));
+      await tester.tap(find.text('Tiến độ học tập'));
+      await tester.pumpAndSettle();
       final entry = find.text('Lộ trình & học liệu');
       await tap(entry);
       expect(find.textContaining('không phải kết quả xếp trình độ'),
@@ -506,6 +521,7 @@ void main() {
             builder: (_, __) => Scaffold(
                 body: SingleChildScrollView(
                     child: ProfileFoundation(
+                        lease: UserScope.instance.capture(),
                         data: ProfileSnapshot(
                             user: UserProfileModel(
                                 name:
@@ -516,6 +532,8 @@ void main() {
                             activityDays: 0,
                             completedDecks: 0,
                             history: const []))))),
+        GoRoute(path: '/profile/progress', builder: (_, __) =>
+            LearningProgressScreen(loadProgress: () async => RoadmapProgressSnapshot({}))),
         GoRoute(
             path: '/profile/roadmap',
             builder: (_, __) => MaterialRoadmapScreen(repository: repo)),
@@ -523,7 +541,9 @@ void main() {
       addTearDown(router.dispose);
       await tester.pumpWidget(app(router));
       await tester.pumpAndSettle();
-      await openProfileMore(tester);
+      await tester.ensureVisible(find.text('Tiến độ học tập'));
+      await tester.tap(find.text('Tiến độ học tập'));
+      await tester.pumpAndSettle();
       final entry = find.text('Lộ trình & học liệu');
       await tester.ensureVisible(entry);
       await tester.pumpAndSettle();

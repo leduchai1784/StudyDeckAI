@@ -108,25 +108,30 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await openProfileMore(tester);
-        final list = find.widgetWithText(ListTile, 'Xem tất cả kết quả Quiz');
+        final list = find.widgetWithText(ListTile, 'Lịch sử bài làm');
         final row = find.text('Quiz FIRST');
-        final rowTile = find.widgetWithText(ListTile, 'Quiz FIRST');
         final openList = tester.widget<ListTile>(list).onTap!;
-        final openRow = tester.widget<ListTile>(rowTile).onTap!;
-        final fromRow = taps.startsWith('row');
-        // The compact entry and legacy detail may be outside one viewport;
-        // invoke their actual callbacks in the same pre-frame window.
-        (fromRow ? openRow : openList)();
-        if (taps != 'switch') {
-          (taps.endsWith('row') ? openRow : openList)();
-        }
+        // Double callbacks are blocked before either actual route frame.
+        openList();
+        if (taps.startsWith('list')) openList();
         await tester.pumpAndSettle();
-        expect(
-          router.state.uri.path,
-          fromRow ? '/profile/history/FIRST/FIRST' : '/profile/history',
-        );
-        if (fromRow) expect(find.text('0/10 câu đúng'), findsOneWidget);
+        expect(router.state.uri.path, '/profile/activity-history');
+        final rowTile = find.widgetWithText(ListTile, 'Quiz FIRST');
+        final openRow = tester.widget<ListTile>(rowTile).onTap!;
+        if (taps == 'list-row') {
+          openList(); // Stale Profile callback while history is already open.
+        }
+        if (taps.startsWith('row')) {
+          openRow();
+          if (taps == 'row-list') {
+            openList();
+          } else {
+            openRow();
+          }
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/profile/history/FIRST/FIRST');
+          expect(find.text('0/10 câu đúng'), findsOneWidget);
+        }
         if (taps == 'switch') {
           await tester.runAsync(() => signIn('$owner-next'));
           await tester.pumpAndSettle();
@@ -135,25 +140,29 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
           expect(row, findsNothing);
-          expect(
-            await FlashcardProgressService().getAllQuizSessions(),
-            isEmpty,
-          );
+          expect(await FlashcardProgressService().getAllQuizSessions(), isEmpty);
           return;
         }
         await tester.runAsync(() => seed('SECOND', 2));
         final beforeBack = requests;
+        if (taps.startsWith('row')) {
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/profile/activity-history');
+        }
         router.pop();
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '/profile');
         expect(requests, beforeBack);
-        await openProfileMore(tester);
+        await tapProfileDestination(tester, 'Lịch sử bài làm');
         expect(find.text('Quiz SECOND'), findsOneWidget);
         await tester.ensureVisible(row);
         await tester.pumpAndSettle();
         await tester.tap(row);
         await tester.pumpAndSettle();
         expect(find.text('0/10 câu đúng'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
         router.pop();
         await tester.pumpAndSettle();
         expect(router.state.uri.path, '/profile');

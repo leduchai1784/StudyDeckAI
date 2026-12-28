@@ -144,7 +144,7 @@ void main() {
       expect(tile, findsOneWidget);
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsNothing);
       expect(find.text('Lịch sử bài làm'), findsOneWidget);
-      await openProfileMore(tester);
+      await openProfileSkillHistory(tester);
       expect(find.text('Điểm luyện tập theo kỹ năng'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
