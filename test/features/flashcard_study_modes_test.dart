@@ -271,6 +271,96 @@ void main() {
     });
   });
 
+  group('Shared mode-picker CTA regression', () {
+    for (final width in [320.0, 390.0]) {
+      for (final brightness in Brightness.values) {
+        for (final ielts in [false, true]) {
+          testWidgets('visible mode action at $width $brightness ielts=$ielts',
+              (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+            addTearDown(tester.view.reset);
+            final theme = brightness == Brightness.dark
+                ? AppTheme.darkTheme : AppTheme.lightTheme;
+            final selected = <FlashcardStudyMode>[];
+            FlashcardStudyMode? returned;
+            await tester.pumpWidget(MaterialApp(
+              theme: theme,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                    textScaler: const TextScaler.linear(1.5)),
+                child: child!,
+              ),
+              home: Builder(builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () async {
+                    returned = await FlashcardStudyModesModal.show(
+                      context: context,
+                      currentMode: FlashcardStudyMode.flipCard,
+                      ieltsPractice: ielts,
+                      onSelectMode: selected.add,
+                    );
+                  },
+                  child: const Text('Open study modes'),
+                ),
+              )),
+            ));
+            await tester.tap(find.text('Open study modes'));
+            await tester.pumpAndSettle();
+            Finder start = find.text('Bắt đầu với Lật thẻ');
+            // Regress the real button contrast, not just presence of its string.
+            final label = tester.widget<Text>(start);
+            final button = find.ancestor(of: start, matching: find.byType(ElevatedButton));
+            final cta = tester.widget<ElevatedButton>(button);
+            final ink = label.style!.color!;
+            final fill = cta.style!.backgroundColor!.resolve({})!;
+            _readable(ink, fill, 'mode picker CTA');
+            expect(ink, theme.colorScheme.onPrimary);
+            expect(cta.onPressed, isNotNull);
+            expect(start.hitTestable(), findsOneWidget);
+            expect(find.byTooltip('Đóng').hitTestable(), findsOneWidget);
+
+            expect(find.text('10/10 lượt'), findsNothing);
+            expect(find.text('AI Pro'), findsNothing);
+            expect(find.text('Miễn phí'), findsNothing);
+            expect(find.text('Chọn phương pháp học bạn muốn'), findsNothing);
+            final title = find.text('Chế độ luyện tập');
+            final top = tester.getRect(title);
+            final bottom = tester.getRect(button);
+            final grid = find.byKey(const ValueKey('flashcard-mode-scroll'));
+            expect(grid, findsOneWidget);
+            for (var drag = 0; drag < 3; drag++) {
+              await tester.drag(grid, const Offset(0, -100));
+              await tester.pumpAndSettle();
+              expect(tester.getRect(title), top);
+              expect(tester.getRect(button), bottom);
+              expect(start.hitTestable(), findsOneWidget);
+            }
+            await tester.drag(grid, const Offset(0, 100));
+            await tester.pumpAndSettle();
+            expect(tester.getRect(title), top);
+            expect(tester.getRect(button), bottom);
+            final mixed = find.text('Tổng hợp');
+            await tester.ensureVisible(mixed);
+            await tester.pumpAndSettle();
+            expect(mixed.hitTestable(), findsOneWidget);
+            await tester.tap(mixed);
+            await tester.pumpAndSettle();
+            start = find.text('Bắt đầu với Tổng hợp');
+            expect(start.hitTestable(), findsOneWidget);
+            expect(find.byTooltip('Đóng').hitTestable(), findsOneWidget);
+            expect(selected, isEmpty);
+            await tester.tap(start);
+            await tester.pumpAndSettle();
+            expect(returned, FlashcardStudyMode.mixed);
+            expect(selected, [FlashcardStudyMode.mixed]);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+  });
+
   group('Flashcard Study Modes Modal Tests', () {
     for (final brightness in Brightness.values) {
       testWidgets('CEFR start action has readable foreground in $brightness',
