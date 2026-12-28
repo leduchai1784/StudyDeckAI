@@ -772,6 +772,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
             homeStyle: true,
             stacked: stacked,
             onReturned: onActivityReturned,
+            onOpen: _runActivity,
           ),
         ),
         const SizedBox(height: AppSpace.s16),

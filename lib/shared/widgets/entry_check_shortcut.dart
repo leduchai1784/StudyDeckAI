@@ -12,6 +12,7 @@ class EntryCheckShortcut extends StatefulWidget {
     super.key,
     this.load,
     this.onReturned,
+    this.onOpen,
     this.homeStyle = false,
     this.stacked = false,
   });
@@ -19,6 +20,8 @@ class EntryCheckShortcut extends StatefulWidget {
   final bool stacked;
   final Future<EntryCheckState?> Function()? load;
   final Future<void> Function()? onReturned;
+  /// Optional launch guard shared by Home's competing activities.
+  final Future<void> Function(Future<void> Function())? onOpen;
   @override
   State<EntryCheckShortcut> createState() => _EntryCheckShortcutState();
 }
@@ -71,6 +74,16 @@ class _EntryCheckShortcutState extends State<EntryCheckShortcut> {
       await widget.onReturned?.call();
     }
 
+    Future<void> openHome() async {
+      if (!mounted) return;
+      final guard = widget.onOpen;
+      if (guard == null) {
+        await open();
+      } else {
+        await guard(open);
+      }
+    }
+
     if (widget.homeStyle) {
       return HubTile(
         icon: Icons.fact_check_outlined,
@@ -88,7 +101,7 @@ class _EntryCheckShortcutState extends State<EntryCheckShortcut> {
                     : 'Tự nguyện',
         tint: LearnHub.gold,
         stacked: widget.stacked,
-        onTap: open,
+        onTap: openHome,
       );
     }
     return StitchBentoCard(
