@@ -153,8 +153,12 @@ export function createWritingRubricHandler({
           p.rubric_version !== version || p.task_type !== 'task2' ||
           !bounded(p.prompt_id, 160) || !bounded(p.prompt_text, 4000) ||
           !bounded(p.essay_text, 16000)) throw new Failure(422, 'invalid_input');
-      const words = p.essay_text.split(/\s+/u).length;
-      require(words >= 250 && p.word_count === words);
+      const tokens = p.essay_text.split(/\s+/u);
+      const words = tokens.length;
+      // Match the client’s preflight without changing the whitespace-based
+      // wire count. Digits and punctuation alone cannot qualify a draft.
+      const practiceWords = tokens.filter(token => /[A-Za-zÀ-ÖØ-öø-ÿĀ-žẠ-ỹ]/u.test(token)).length;
+      require(practiceWords >= 250 && p.word_count === words);
       // Authoritative prompt: read through learner RLS, then match release
       // envelope and exact prompt. Never send samples/vocab/brainstorm.
       const courses = await get('/rest/v1/courses?select=id,description&topic=eq.studydeck.catalog.v1.writing_prompts&limit=2');
@@ -183,7 +187,7 @@ export function createWritingRubricHandler({
         if (prompt.taskType !== 'task2' || prompt.promptText !== p.prompt_text ||
             (prompt.imageUrl != null && (typeof prompt.imageUrl !== 'string' || prompt.imageUrl.trim().length > 0)) ||
             typeof prompt.minWords !== 'number' || !Number.isInteger(prompt.minWords) ||
-            prompt.minWords < 1 || words < Math.max(250, prompt.minWords)) throw new Failure(422, 'prompt_unavailable');
+            prompt.minWords < 1 || practiceWords < Math.max(250, prompt.minWords)) throw new Failure(422, 'prompt_unavailable');
         promptMatches++;
       }
       require(promptMatches === 1, 422, 'prompt_unavailable');

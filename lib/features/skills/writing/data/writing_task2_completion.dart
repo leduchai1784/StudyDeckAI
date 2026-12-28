@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../../../core/storage/user_scope.dart';
 import '../../../../core/storage/user_scoped_storage.dart';
+import '../../../../core/utils/writing_practice_word_count.dart';
 import '../models/writing_model.dart';
 import 'writing_catalog_repository.dart';
 
@@ -12,13 +13,12 @@ import 'writing_catalog_repository.dart';
 const _receiptKey = 'writing.cloud_task2_completion.v1';
 const _origin = 'cloud_task2_local_completion_v1';
 final _digest = RegExp(r'^[a-f0-9]{64}$');
-final _letter = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-žẠ-ỹ]');
 
 /// Approximate practice count: a whitespace-delimited token must contain a
 /// letter. A list of punctuation or digits cannot satisfy a word target.
 /// This is not an IELTS assessment or the provider's rubric word count.
 int countCloudTask2PracticeWords(String text) =>
-    text.split(RegExp(r'\s+')).where(_letter.hasMatch).length;
+    countWritingPracticeWords(text);
 
 /// Exact stable model of a text Task 2 prompt. A digest alone does not prove
 /// publication; the repository must also match the ready Cloud catalogue.

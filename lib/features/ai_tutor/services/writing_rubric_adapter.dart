@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../../core/storage/user_scope.dart';
+import '../../../core/utils/writing_practice_word_count.dart';
 import '../../skills/writing/models/writing_model.dart';
 import 'ai_error.dart';
 import 'ai_gateway.dart';
@@ -86,7 +87,10 @@ class WritingRubricAdapter {
       throw const AiException(AiErrorCode.cancelled);
     }
     final text = essay.trim();
+    // Keep the published whitespace-token wire count unchanged, but only
+    // letter-containing tokens may satisfy the minimum-text preflight.
     final words = text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
+    final practiceWords = countWritingPracticeWords(text);
     if (prompt.taskType != WritingTaskType.task2 ||
         prompt.imageUrl?.trim().isNotEmpty == true ||
         prompt.id.trim().isEmpty ||
@@ -94,7 +98,7 @@ class WritingRubricAdapter {
         prompt.promptText.trim().isEmpty ||
         prompt.promptText.length > 4000 ||
         prompt.minWords < 1 ||
-        words < max(250, prompt.minWords) ||
+        practiceWords < max(250, prompt.minWords) ||
         text.length > 16000) {
       throw const AiException(AiErrorCode.insufficientContext);
     }
