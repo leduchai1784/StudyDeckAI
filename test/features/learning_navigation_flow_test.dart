@@ -437,7 +437,7 @@ void main() {
       await service.toggleFavoriteWordId(1081683338144);
       final before = (await service.getDeckProgress(id))!;
       final router = await open(tester, '/');
-      expect(find.textContaining('Bộ $id ·'), findsOneWidget);
+      expect(find.text('Bộ $id'), findsOneWidget);
       final start = find.text('Học tiếp');
       await tester.ensureVisible(start);
       await tester.tap(start);
