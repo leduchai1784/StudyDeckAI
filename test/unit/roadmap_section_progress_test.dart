@@ -21,6 +21,8 @@ class _CurrentVocabularyWire {
   final requests = <Uri>[];
   String expandedTopicStatus = 'approved';
   bool missingReview = false, wrongLesson = false;
+  bool changedRelease = false, tooManyLessons = false;
+  final releaseReads = <String, int>{};
   void Function()? onReview;
   final _ids = const {
     'cefr': 1,
@@ -39,12 +41,15 @@ class _CurrentVocabularyWire {
       Object response;
       if (request.url.path.endsWith('/courses')) {
         final ns = q['topic']!.split('.').last;
+        releaseReads.update(ns, (n) => n + 1, ifAbsent: () => 1);
         response = [{
           'id': 'course-$ns',
           'description': jsonEncode({
             'format': 'studydeck.catalog.release.v1',
             'state': ns.startsWith('expanded') ? 'pending_review' : 'ready',
-            'lesson_count': 1,
+            'lesson_count': tooManyLessons && ns == 'expanded_topic' ? 101 : 1,
+            if (changedRelease && ns == 'expanded_topic' && releaseReads[ns]! > 1)
+              'revision': 'different',
           }),
         }];
       } else if (request.url.path.endsWith('/vocabulary')) {
@@ -165,8 +170,11 @@ void main() {
     data = await repo.loadRoadmapProgress();
     expect(data[RoadmapSection.ielts].state, RoadmapProgressState.notTracked);
     expect((await cards.getCardStats('EXPANDED_TOPIC')).keys, contains(5));
-    expect(f.requests.where((uri) => uri.path.endsWith('/vocabulary'))
-        .every((uri) => uri.queryParameters['select'] == 'id,lesson_id,review_status'), isTrue);
+    final reviewReads = f.requests.where((uri) => uri.path.endsWith('/vocabulary'));
+    // One batch for all two CEFR / three IELTS source topics, per load.
+    expect(reviewReads, hasLength(6));
+    expect(reviewReads.every((uri) =>
+        uri.queryParameters['select'] == 'id,lesson_id,review_status'), isTrue);
   });
 
   test('Missing reviewed binding cannot publish a zero or partial total',
@@ -206,6 +214,26 @@ void main() {
     };
     await expectLater(repo.loadRoadmapProgress(),
         throwsA(isA<UserScopeException>()));
+  });
+
+  test('Changing release invalidates coverage; oversized release is not scanned',
+      () async {
+    for (final oversized in [false, true]) {
+      final f = _CurrentVocabularyWire()
+        ..changedRelease = !oversized
+        ..tooManyLessons = oversized;
+      addTearDown(f.client.dispose);
+      final data = await MaterialProgressRepository(
+        catalog: f.catalog, currentCatalogOnly: true, loadIpa: false,
+      ).loadRoadmapProgress();
+      expect(data[RoadmapSection.cefr].total, 2);
+      expect(data[RoadmapSection.ielts].state, RoadmapProgressState.readFailed);
+      expect(data[RoadmapSection.ielts].total, isNull);
+      if (oversized) {
+        expect(f.requests.where((uri) => uri.path.endsWith('/lessons') &&
+            uri.queryParameters['course_id'] == 'eq.course-expanded_topic'), isEmpty);
+      }
+    }
   });
 
   test('Verified zero differs from an unknown total or unavailable data', () {
