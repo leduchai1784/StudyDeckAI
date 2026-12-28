@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/routes/study_time_tracking.dart';
 import '../../../../services/original_reading_review_recommendation.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
@@ -20,10 +19,10 @@ class OriginalReadingReviewEntry extends StatefulWidget {
 class _OriginalReadingReviewEntryState extends State<OriginalReadingReviewEntry> {
   late final Future<bool> _ready = widget.launch.revalidate();
 
+  // The unmarked route has no study phase until practice mounts. An
+  // inactive sibling phase could clear its replacement's active state.
   Widget _state(LearningStateKind kind, String? title, String? message) =>
-      StudyTimeRoutePhase(
-        active: false,
-        child: Scaffold(
+      Scaffold(
           appBar: AppBar(
             leading: const AppBackButton(),
             title: const Text('Luyện đọc StudyDeck'),
@@ -32,7 +31,6 @@ class _OriginalReadingReviewEntryState extends State<OriginalReadingReviewEntry>
             padding: const EdgeInsets.all(16),
             child: LearningStatePanel(kind: kind, title: title, message: message),
           )),
-        ),
       );
 
   @override

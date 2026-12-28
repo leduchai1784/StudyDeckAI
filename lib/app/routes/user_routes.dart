@@ -631,13 +631,21 @@ List<RouteBase> get userRoutes => [
             ? null : '/reading',
         pageBuilder: (_, state) {
           final launch = state.extra;
+          // The actual practice reports its readiness after any receipt
+          // revalidation. The loading/error route itself is not study.
           if (launch is OriginalReadingReviewLaunch) {
-            return _studyPage(state, OriginalReadingReviewEntry(launch: launch));
+            return MaterialPage<void>(
+              key: state.pageKey,
+              child: OriginalReadingReviewEntry(launch: launch),
+            );
           }
-          return _studyPage(state, ReadingOriginalPracticeScreen(
-            returnLabel: 'Quay lại',
-            ownerLease: launch as UserLease? ?? UserScope.instance.capture(),
-          ));
+          return MaterialPage<void>(
+            key: state.pageKey,
+            child: ReadingOriginalPracticeScreen(
+              returnLabel: 'Quay lại',
+              ownerLease: launch as UserLease? ?? UserScope.instance.capture(),
+            ),
+          );
         },
       ),
       GoRoute(

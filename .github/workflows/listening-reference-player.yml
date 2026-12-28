@@ -11,6 +11,7 @@ on:
       - 'lib/features/skills/listening/data/listening_original_practice_second.dart'
       - 'lib/features/skills/listening/data/listening_original_audio.dart'
       - 'test/features/listening_original_bundled_audio_test.dart'
+      - 'test/features/listening_device_speech_contract_test.dart'
       - 'assets/audio/listening_original/**'
       - 'pubspec.yaml'
       - 'test/features/listening_original_second_test.dart'
@@ -39,7 +40,15 @@ jobs:
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - run: flutter pub get --enforce-lockfile
       - name: Analyze scoped reference screen and tests
-        run: flutter analyze --no-pub lib/features/skills/listening/screens/listening_test_screen.dart lib/features/skills/listening/screens/listening_hub_screen.dart lib/features/skills/listening/screens/listening_original_summary_screen.dart lib/features/skills/listening/data/listening_original_practice.dart lib/features/skills/listening/data/listening_original_practice_second.dart lib/features/skills/listening/data/listening_original_audio.dart test/features/listening_original_bundled_audio_test.dart test/features/listening_original_second_test.dart test/features/listening_original_practice_test.dart test/features/listening_reference_player_test.dart test/features/ielts_listening_practice_availability_test.dart test/features/listening_cloud_screens_test.dart
+        run: flutter analyze --no-pub lib/features/skills/listening/screens/listening_test_screen.dart lib/features/skills/listening/screens/listening_hub_screen.dart lib/features/skills/listening/screens/listening_original_summary_screen.dart lib/features/skills/listening/data/listening_original_practice.dart lib/features/skills/listening/data/listening_original_practice_second.dart lib/features/skills/listening/data/listening_original_audio.dart test/features/listening_original_bundled_audio_test.dart test/features/listening_device_speech_contract_test.dart test/features/listening_original_second_test.dart test/features/listening_original_practice_test.dart test/features/listening_reference_player_test.dart test/features/ielts_listening_practice_availability_test.dart test/features/listening_cloud_screens_test.dart
+      - name: Exercise real device speech adapter with Android and Chrome channel fixtures
+        run: |
+          vm_result=0
+          flutter test --no-pub test/features/listening_device_speech_contract_test.dart || vm_result=$?
+          web_result=0
+          flutter test --no-pub --platform chrome --reporter expanded test/features/listening_device_speech_contract_test.dart || web_result=$?
+          echo "VM=$vm_result Chrome=$web_result"
+          test "$vm_result" -eq 0 && test "$web_result" -eq 0
       - name: Exercise typed reference forms and injected media (no external media)
         run: |
           export LISTENING_REFERENCE_CAPTURE_DIR="$RUNNER_TEMP/listening-reference-capture"
