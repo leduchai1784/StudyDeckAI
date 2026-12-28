@@ -451,7 +451,7 @@ void main() {
             'How to count a piece of advice?');
         await tester.tap(cite);
         await tester.pumpAndSettle();
-        for (final section in local!.lookup('countable nouns')!.sections) {
+        for (final section in local.lookup('countable nouns')!.sections) {
           expect(find.byWidgetPredicate((widget) =>
               widget is SelectableText && widget.data == section), findsOneWidget);
         }
