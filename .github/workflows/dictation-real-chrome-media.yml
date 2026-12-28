@@ -39,5 +39,17 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Actual Chrome audio playback (no media mocks)
         run: |
-          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --target tool/dictation_browser_media_fixture.dart
-          node tool/check_dictation_real_chrome.mjs
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/dictation-archive-fixture-web"
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --target tool/dictation_browser_media_fixture.dart --output "$fixture"
+          # These two exact archived clips are required by the standalone test
+          # only. Never register them in pubspec or the application's release.
+          audio="$fixture/assets/assets/audio"
+          mkdir -p "$audio"
+          test "$(find "$audio" -maxdepth 1 -name 'dictation_sd_v1_*.mp3' | wc -l)" -eq 0
+          cp assets/audio/dictation_sd_v1_station_01.mp3 "$audio/"
+          cp assets/audio/dictation_sd_v1_market_01.mp3 "$audio/"
+          cmp assets/audio/dictation_sd_v1_station_01.mp3 "$audio/dictation_sd_v1_station_01.mp3"
+          cmp assets/audio/dictation_sd_v1_market_01.mp3 "$audio/dictation_sd_v1_market_01.mp3"
+          test "$(find "$audio" -maxdepth 1 -name 'dictation_sd_v1_*.mp3' | wc -l)" -eq 2
+          node tool/check_dictation_real_chrome.mjs "$fixture"
