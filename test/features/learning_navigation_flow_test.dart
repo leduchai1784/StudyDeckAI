@@ -878,8 +878,10 @@ void main() {
             final denied = await openTopicRouter();
             unawaited(denied.push<void>('/ielts-topic', extra: summary));
             await settle(tester);
-            expect(find.byType(IeltsTopicScreen), findsOneWidget);
+            expect(find.byType(IeltsTopicScreen), findsNothing);
+            expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
             expect(find.text('Học bộ thẻ'), findsNothing);
+            expect(find.byType(FlashcardReviewScreen), findsNothing);
             expect(await FlashcardProgressService().getDeckProgress(id), isNull);
             expect(prefs.getString(bKey), beforeB);
             await tester.pumpWidget(const SizedBox.shrink());
