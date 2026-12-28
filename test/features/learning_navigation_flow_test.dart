@@ -402,7 +402,7 @@ void main() {
     final before = await progressService.getDeckProgress('IELTS_OPEN_TEST');
     await tester.tap(find.text('Open topic'));
     await settle(tester);
-    expect(router.routeInformationProvider.value.uri.path, '/ielts-topic');
+    expect(router.routerDelegate.currentConfiguration.last.matchedLocation, '/ielts-topic');
     expect(find.text('Chủ đề chưa mở luyện tập.'), findsOneWidget);
     expect(find.text('Open word 0 · noun'), findsNothing);
     expect(find.byType(IeltsTopicScreen), findsNothing);
