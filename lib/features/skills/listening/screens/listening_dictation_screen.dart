@@ -63,6 +63,7 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   bool _recordedRequested = false;
   bool _isSlow = false;
   bool _accentChanged = false;
+  bool _voiceSettingsOpen = false;
   int _playbackGeneration = 0;
   String? _audioError;
   DictationSentence? _failedSentence;
@@ -548,54 +549,76 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
   }
 
   Future<void> _showVoiceSettings() async {
-    final bundled = _bundledAsset(_exercise.sentences[_currentIndex]) != null;
-    final selected = bundled && !_deviceSpeechForOriginal ? 'bundle' : _selectedAccent;
-    final next = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpace.s16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
-                Expanded(child: Text('Giọng đọc máy',
-                    style: Theme.of(ctx).textTheme.titleLarge)),
-                IconButton(
-                    tooltip: 'Đóng',
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded)),
-              ]),
-              for (final entry in [
-                if (bundled) ('bundle', DictationOriginalPractice.sourceVoice),
-                ('en-GB', bundled ? 'Giọng đọc hệ thống · Anh–Anh' : 'Anh–Anh'),
-                ('en-US', bundled ? 'Giọng đọc hệ thống · Anh–Mỹ' : 'Anh–Mỹ'),
-              ])
-                ListTile(
-                  title: Text(entry.$2),
-                  trailing: selected == entry.$1
-                      ? const Icon(Icons.check_rounded) : null,
-                  onTap: () => Navigator.pop(ctx, entry.$1),
-                ),
-            ],
+    if (_voiceSettingsOpen || !_current || _isFinished ||
+        _exercise.sentences.isEmpty) {
+      return;
+    }
+    // Coalesce repeated launcher taps and bind all dismissals to this sheet.
+    _voiceSettingsOpen = true;
+    final sentence = _exercise.sentences[_currentIndex];
+    bool currentSentence() => mounted && _current && !_isFinished &&
+        identical(_exercise.sentences[_currentIndex], sentence);
+    var dismissed = false;
+    void dismiss(BuildContext sheetContext, [String? choice]) {
+      if (dismissed || !sheetContext.mounted ||
+          ModalRoute.of(sheetContext)?.isCurrent != true) {
+        return;
+      }
+      dismissed = true;
+      Navigator.pop<String>(sheetContext, choice);
+    }
+    try {
+      final bundled = _bundledAsset(sentence) != null;
+      final selected = bundled && !_deviceSpeechForOriginal ? 'bundle' : _selectedAccent;
+      final next = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  Expanded(child: Text('Giọng đọc máy',
+                      style: Theme.of(ctx).textTheme.titleLarge)),
+                  IconButton(
+                      tooltip: 'Đóng',
+                      onPressed: () => dismiss(ctx),
+                      icon: const Icon(Icons.close_rounded)),
+                ]),
+                for (final entry in [
+                  if (bundled) ('bundle', DictationOriginalPractice.sourceVoice),
+                  ('en-GB', bundled ? 'Giọng đọc hệ thống · Anh–Anh' : 'Anh–Anh'),
+                  ('en-US', bundled ? 'Giọng đọc hệ thống · Anh–Mỹ' : 'Anh–Mỹ'),
+                ])
+                  ListTile(
+                    title: Text(entry.$2),
+                    trailing: selected == entry.$1
+                        ? const Icon(Icons.check_rounded) : null,
+                    onTap: () => dismiss(ctx, entry.$1),
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    if (next == null || !mounted || !_current || next == selected) return;
-    await _stopAllAudio();
-    if (!mounted || !_current) return;
-    setState(() {
-      if (bundled) _deviceSpeechForOriginal = next != 'bundle';
-      if (next != 'bundle') {
-        _accentChanged = true;
-        _selectedAccent = next;
-      }
-      _audioError = null;
-      _failedSentence = null;
-    });
+      );
+      if (next == null || !currentSentence() || next == selected) return;
+      await _stopAllAudio();
+      if (!currentSentence()) return;
+      setState(() {
+        if (bundled) _deviceSpeechForOriginal = next != 'bundle';
+        if (next != 'bundle') {
+          _accentChanged = true;
+          _selectedAccent = next;
+        }
+        _audioError = null;
+        _failedSentence = null;
+      });
+    } finally {
+      _voiceSettingsOpen = false;
+    }
   }
 
   void _checkAnswer() {
