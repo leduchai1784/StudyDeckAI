@@ -171,10 +171,7 @@ class _LearningOverviewState extends State<LearningOverview> {
       title: 'Học tập',
       showAppBar: false,
       children: [
-        const LearningPageHeader(
-          title: 'Học tập',
-          description: 'Xây nền tảng, luyện từng kỹ năng.',
-        ),
+        const LearningPageHeader(title: 'Học tập'),
         const SizedBox(height: AppSpace.s16),
         TextField(
           controller: _search,

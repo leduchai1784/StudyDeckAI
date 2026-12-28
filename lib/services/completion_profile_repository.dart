@@ -1,4 +1,6 @@
 import '../core/storage/user_scope.dart';
+import '../features/skills/speaking/data/speaking_forecast_repository.dart';
+import '../features/skills/speaking/models/speaking_model.dart';
 import '../models/roadmap_section_progress.dart';
 import '../features/skills/speaking/services/speaking_completion_store.dart';
 import '../features/skills/speaking/services/shadowing_completion_store.dart';
@@ -28,10 +30,26 @@ class CompletionProfileRepository {
     );
   }
 
-  Future<ProfileCoverageEvidence> readCurrentSpeaking() => _safe(() async {
-        final snapshot = await SpeakingCompletionStore(expectedLease: lease)
-            .readProfileCoverage();
-        final forecast = snapshot.forecast;
+  Future<ProfileCoverageEvidence> readCurrentSpeaking({
+    bool refreshCatalog = false,
+  }) => _safe(() async {
+        final store = SpeakingCompletionStore(expectedLease: lease);
+        final SpeakingProfileCohortCoverage forecast;
+        if (refreshCatalog) {
+          List<SpeakingTopic> topics = const [];
+          try {
+            topics = await SpeakingForecastRepository.loadFreshReferenceTopics();
+          } on UserScopeException {
+            rethrow;
+          } catch (_) {
+            // Unavailable/changed source cannot grant a denominator. Retain
+            // local history separately; never fall back to shared cache.
+          }
+          lease.validate(writing: true);
+          forecast = await store.readCurrentForecastCoverage(freshTopics: topics);
+        } else {
+          forecast = (await store.readProfileCoverage()).forecast;
+        }
         if (forecast.current == null && forecast.retainedCount == 0) {
           return const ProfileCoverageEvidence.notTracked();
         }

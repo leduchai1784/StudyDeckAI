@@ -40,6 +40,8 @@ void main() {
         home: const LearningOverview(),
       ));
       await tester.pumpAndSettle();
+      expect(find.text('Học tập'), findsOneWidget);
+      expect(find.text('Xây nền tảng, luyện từng kỹ năng.'), findsNothing);
       Future<void> frame(String name) async {
         if (capture == null || scale != 1) return;
         final layer =

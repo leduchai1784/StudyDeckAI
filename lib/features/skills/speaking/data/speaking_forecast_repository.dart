@@ -260,6 +260,21 @@ class SpeakingForecastRepository {
         sources[file] = jsonDecode(await load(file)) as List;
       }
     }
+    _cachedTopics = _parseTopics(sources);
+  }
+
+  /// Read only a fresh source-backed reference catalogue for Profile.
+  /// Never populate, clear, or reuse the Learning screen's shared cache.
+  static Future<List<SpeakingTopic>> loadFreshReferenceTopics() async {
+    if (!SpeakingService.enabled) {
+      throw const FormatException('Speaking Cloud source unavailable');
+    }
+    final sources = await _cloud.loadFreshReferenceForecast()
+        .timeout(const Duration(seconds: 20));
+    return List<SpeakingTopic>.unmodifiable(_parseTopics(sources));
+  }
+
+  static List<SpeakingTopic> _parseTopics(Map<String, List<dynamic>> sources) {
     final topics = <SpeakingTopic>[];
     for (final entry in sources.entries) {
       final compulsory = entry.key == 'speaking_forecast_part1_compulsory.json';
@@ -328,7 +343,7 @@ class SpeakingForecastRepository {
         topics.fold<int>(0, (sum, t) => sum + t.questions.length) != 576) {
       throw const FormatException('Incomplete Speaking catalog');
     }
-    _cachedTopics = topics;
+    return topics;
   }
 
   static List<SpeakingTopic> getAllTopics() => _cachedTopics ?? const [];

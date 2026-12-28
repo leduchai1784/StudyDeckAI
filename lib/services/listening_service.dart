@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/network/supabase_service.dart';
@@ -14,6 +17,47 @@ typedef IpaCoverageQuestion = ({
 });
 
 typedef IpaCoverageCatalog = Map<String, Map<String, IpaCoverageQuestion>>;
+
+/// Exact current text-only Dictation source identity, generated only after
+/// bounded current Data API validation. Not audio, rights or score evidence.
+/// A stale owner or a different materialized exercise cannot reuse it.
+class DictationTextSnapshot {
+  DictationTextSnapshot._(this.exerciseId, this.lease,
+      List<int> ids, List<String> targets)
+      : rowIds = List.unmodifiable(ids),
+        _targets = List.unmodifiable(targets),
+        fingerprint = sha256.convert(utf8.encode(jsonEncode([
+          'dictation-system-tts-content-v1',
+          exerciseId,
+          ids.length,
+          for (var i = 0; i < ids.length; i++) [ids[i], i + 1, targets[i]],
+        ]))).toString();
+
+  final String exerciseId;
+  final UserLease lease;
+  final List<int> rowIds;
+  final List<String> _targets;
+  final String fingerprint;
+
+  bool matchesExercise(DictationExercise exercise) {
+    if (!lease.isCurrent || lease.owner == null ||
+        exercise.id != exerciseId ||
+        exercise.declaredTotalSentences != rowIds.length ||
+        exercise.sentences.length != rowIds.length) {
+      return false;
+    }
+    for (var i = 0; i < rowIds.length; i++) {
+      final sentence = exercise.sentences[i];
+      if (sentence.sourceExerciseId != exerciseId ||
+          sentence.sourceRowId != rowIds[i] ||
+          sentence.sentenceNumber != i + 1 ||
+          sentence.targetText != _targets[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
 
 /// Loads public Listening catalog data (Cambridge tests, Dictation, IPA) from
 /// Supabase Data API using explicit ascending pagination and lazy detail fetches.
@@ -255,6 +299,91 @@ class ListeningService {
     final detailed = summary.copyWithSentences(sentences);
     _dictationDetailsCache[summary.id] = detailed;
     return detailed;
+  }
+
+  /// Re-read one exact current source for future system-TTS evidence only.
+  /// This uses neither cached material nor raw route payloads, and never
+  /// fetches media URLs, audio bytes, hints, translations or learner records.
+  Future<DictationTextSnapshot> fetchCurrentDictationTextSnapshot(
+      String exerciseId, UserLease lease) async {
+    lease.validate(writing: true);
+    if (exerciseId.isEmpty || exerciseId != exerciseId.trim()) {
+      throw const FormatException('Invalid Dictation source identity.');
+    }
+    const maxSentences = 500;
+    const maxSafeRowId = 9007199254740991;
+    final metadata = await client
+        .from('dictation_exercises')
+        .select('id,total_sentences')
+        .eq('id', exerciseId)
+        .limit(2)
+        .count(CountOption.exact)
+        .retry(enabled: false)
+        .timeout(const Duration(seconds: 3));
+    lease.validate(writing: true);
+    if (metadata.count != 1 || metadata.data.length != 1) {
+      throw const FormatException('Current Dictation source unavailable.');
+    }
+    final header = metadata.data.single;
+    final declaredCount = header['total_sentences'];
+    if (header.length != 2 ||
+        header['id'] != exerciseId ||
+        declaredCount is! int ||
+        declaredCount < 1 ||
+        declaredCount > maxSentences) {
+      throw const FormatException('Invalid Dictation source metadata.');
+    }
+    final detail = await client
+        .from('dictation_sentences')
+        .select('id,exercise_id,sentence_number,target_text,time_start,time_end')
+        .eq('exercise_id', exerciseId)
+        .order('sentence_number', ascending: true)
+        .order('id', ascending: true)
+        .limit(declaredCount + 1)
+        .count(CountOption.exact)
+        .retry(enabled: false)
+        .timeout(const Duration(seconds: 5));
+    lease.validate(writing: true);
+    if (detail.count != declaredCount || detail.data.length != declaredCount) {
+      throw const FormatException('Incomplete Dictation text source.');
+    }
+    final ids = <int>[];
+    final seen = <int>{};
+    final targets = <String>[];
+    bool validTime(Object? value) =>
+        value == null || (value is num && value.isFinite && value >= 0);
+    for (var i = 0; i < detail.data.length; i++) {
+      final row = detail.data[i];
+      final id = row['id'];
+      final number = row['sentence_number'];
+      final target = row['target_text'];
+      final start = row['time_start'];
+      final end = row['time_end'];
+      if (row.length != 6 ||
+          !row.keys.toSet().containsAll(const {
+            'id', 'exercise_id', 'sentence_number', 'target_text',
+            'time_start', 'time_end',
+          }) ||
+          row['exercise_id'] != exerciseId ||
+          id is! int ||
+          id < 1 ||
+          id > maxSafeRowId ||
+          !seen.add(id) ||
+          number is! int ||
+          number != i + 1 ||
+          target is! String ||
+          DictationSentence(sentenceNumber: number, targetText: target)
+              .isAccurate('') ||
+          !validTime(start) ||
+          !validTime(end) ||
+          (start is num && end is num && end < start)) {
+        throw const FormatException('Invalid Dictation text source row.');
+      }
+      ids.add(id);
+      targets.add(target);
+    }
+    lease.validate(writing: true);
+    return DictationTextSnapshot._(exerciseId, lease, ids, targets);
   }
 
   /// Fresh catalog evidence for a recommendation candidate, not a substitute

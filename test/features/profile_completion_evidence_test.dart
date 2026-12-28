@@ -373,8 +373,12 @@ void main() {
         ));
         final speaking = find.byKey(const ValueKey('learning-progress-Speaking'));
         await waitForSpeaking(tester, speaking);
-        expect(find.descendant(of: speaking, matching: find.text('Chưa theo dõi tiến độ tổng')), findsOneWidget);
-        expect(find.descendant(of: speaking, matching: find.byType(LinearProgressIndicator)), findsNothing);
+        // The ready reference source is now verified independently of the
+        // retired Roulette/starter receipts: exact current zero, not unknown.
+        expect(find.descendant(of: speaking, matching: find.text(
+          '0/576 câu Forecast hiện hành đã xác nhận')), findsOneWidget);
+        expect(find.descendant(of: speaking, matching: find.text('0%')), findsOneWidget);
+        expect(find.descendant(of: speaking, matching: find.byType(LinearProgressIndicator)), findsOneWidget);
         expect(find.byKey(const ValueKey('learning-progress-Speaking Roulette')), findsNothing);
         expect(find.byKey(const ValueKey('learning-progress-Speaking tự luyện')), findsNothing);
         final retained = await tester.runAsync(() => CompletionProfileRepository(
@@ -441,6 +445,9 @@ void main() {
           final store = SpeakingCompletionStore(expectedLease: UserScope.instance.capture());
           expect(await store.record(topic: topic, question: topic.questions.first,
             typed: true, recorded: false, confirmedAt: date), SpeakingCompletionWrite.saved);
+          // Reopen progress as on a cold app without visiting Speaking first.
+          SpeakingForecastRepository.clearCache();
+          expect(SpeakingForecastRepository.getAllTopics(), isEmpty);
         });
         final before = await tester.runAsync(completionBytes);
         tester.view.devicePixelRatio = 1;
@@ -464,6 +471,7 @@ void main() {
         expect(find.descendant(of: speaking, matching: find.text(
           '1/576 câu Forecast hiện hành đã xác nhận')), findsOneWidget);
         expect(find.descendant(of: speaking, matching: find.text('<1%')), findsOneWidget);
+        expect(SpeakingForecastRepository.getAllTopics(), isEmpty);
         for (final name in ['Speaking Roulette', 'Shadowing', 'Writing tự luyện']) {
           expect(find.byKey(ValueKey('learning-progress-$name')), findsNothing);
         }
