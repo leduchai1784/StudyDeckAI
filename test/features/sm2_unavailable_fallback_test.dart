@@ -72,6 +72,8 @@ void main() {
           result = [
             {
               'id': '$ns-0',
+              'course_id': ns,
+              'title': 'Current fixture $number',
               'order_index': 0,
               'content': jsonEncode({
                 'format': 'studydeck.catalog.lesson.v1',
@@ -239,7 +241,7 @@ void main() {
         .getGlobalDueFlashcardsSummary(strict: true)).totalDueCount, 0);
   }, skip: !CloudLearningCatalog.enabled);
 
-  testWidgets('ordinary empty deck does not gain SM2-specific actions',
+  testWidgets('ordinary unbound empty list resolves current deck, not SM2 actions',
       (tester) async {
     final router = await open(tester, 390);
     router.push('/flashcard-review', extra: {
@@ -249,9 +251,15 @@ void main() {
       'customWords': const <EduWord>[],
     });
     await settle(tester);
-    expect(find.text('Không có thẻ cần học hoặc ôn'), findsOneWidget);
+    // An arbitrary caller's empty list is not a materialized empty source.
+    // The current approved A1 deck is resolved instead, still without any
+    // special SM2 recovery actions.
+    expect(find.text('fixture word'), findsOneWidget);
+    expect(find.text('Không có thẻ cần học hoặc ôn'), findsNothing);
     expect(find.text('Chọn bài học khác'), findsNothing);
     expect(find.textContaining('Lịch ôn đã lưu'), findsNothing);
-    expect(catalogCalls, isEmpty);
+    expect(catalogCalls.where((path) => path.endsWith('/courses')), hasLength(4));
+    expect(catalogCalls.where((path) => path.endsWith('/lessons')), hasLength(3));
+    expect(tester.takeException(), isNull);
   });
 }
