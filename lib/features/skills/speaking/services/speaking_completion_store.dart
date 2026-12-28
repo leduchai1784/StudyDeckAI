@@ -240,6 +240,14 @@ class SpeakingCompletionCoverage {
   final int completed, total;
 }
 
+/// Profile-only projection of a single retained owner snapshot. A null
+/// retained count denotes a future-dated cohort, not confirmed zero.
+class SpeakingProfileCohortCoverage {
+  const SpeakingProfileCohortCoverage(this.retainedCount, this.current);
+  final int? retainedCount;
+  final SpeakingCompletionCoverage? current;
+}
+
 class SpeakingTopicCompletion {
   SpeakingTopicCompletion(this.total, this.completed,
       Map<SpeakingPart, SpeakingCompletionCoverage> byPart)
@@ -326,10 +334,22 @@ class SpeakingCompletionStore {
   Future<int> readStarterCompletedPromptCount() async => (await read())
       .where((item) => item.sourceRelease.startsWith('$_starterSource@')).length;
 
-  Future<SpeakingCompletionCoverage?> readVerifiedStarterCoverage() async {
-    _validate();
-    if (_storage.lease.owner == null) return null;
-    final receipts = await read();
+  static SpeakingCompletionCoverage? _verifiedCohort(
+      List<SpeakingCompletionReceipt> receipts,
+      String source, String? release, Set<String> currentKeys) {
+    if (release == null || currentKeys.isEmpty) return null;
+    final historical = receipts.where((receipt) =>
+        receipt.sourceRelease.startsWith('$source@')).toList();
+    if (historical.any((receipt) => receipt.sourceRelease != release ||
+        !currentKeys.contains(receipt._key))) {
+      return null;
+    }
+    return SpeakingCompletionCoverage(
+        release, historical.length, currentKeys.length);
+  }
+
+  static SpeakingCompletionCoverage? _starterCoverage(
+      List<SpeakingCompletionReceipt> receipts) {
     final release = _starterRelease();
     if (release == null) return null;
     const topic = StudyDeckSpeakingStarterData.topic;
@@ -337,14 +357,39 @@ class SpeakingCompletionStore {
       for (final question in topic.questions)
         jsonEncode([release, topic.id, question.part.name, question.id]),
     };
-    final historical = receipts.where((item) =>
-        item.sourceRelease.startsWith('$_starterSource@')).toList();
-    if (keys.isEmpty || historical.any((item) =>
-        item.sourceRelease != release || !keys.contains(item._key))) {
-      return null;
-    }
+    return _verifiedCohort(receipts, _starterSource, release, keys);
+  }
+
+  static SpeakingCompletionCoverage? _forecastCoverage(
+      List<SpeakingCompletionReceipt> receipts) {
+    final release = _forecastRelease();
+    final keys = {
+      if (release != null)
+        for (final topic in SpeakingForecastRepository.getAllTopics())
+          for (final question in topic.questions)
+            jsonEncode([release, topic.id, question.part.name, question.id]),
+    };
+    return _verifiedCohort(receipts, _forecastSource, release, keys);
+  }
+
+  static SpeakingCompletionCoverage? _rouletteCoverage(
+      List<SpeakingCompletionReceipt> receipts) {
+    final release = _rouletteRelease();
+    final keys = {
+      if (release != null)
+        for (final card in SpeakingMockData.rouletteCards)
+          jsonEncode([release, 'roulette_${card.id}', card.part.name, card.id]),
+    };
+    return _verifiedCohort(receipts, _rouletteSource, release, keys);
+  }
+
+  Future<SpeakingCompletionCoverage?> readVerifiedStarterCoverage() async {
     _validate();
-    return SpeakingCompletionCoverage(release, historical.length, keys.length);
+    if (_storage.lease.owner == null) return null;
+    final receipts = await read();
+    final result = _starterCoverage(receipts);
+    _validate();
+    return result;
   }
 
   /// Exact current source intersection only. This never loads or fetches
@@ -355,35 +400,51 @@ class SpeakingCompletionStore {
     _validate();
     if (_storage.lease.owner == null) return (forecast: null, roulette: null);
     final receipts = await read();
-    final forecastRelease = _forecastRelease();
-    final rouletteRelease = _rouletteRelease();
-    final forecastKeys = {
-      if (forecastRelease != null)
-        for (final topic in SpeakingForecastRepository.getAllTopics())
-          for (final question in topic.questions)
-            jsonEncode([forecastRelease, topic.id, question.part.name, question.id]),
-    };
-    final rouletteKeys = {
-      if (rouletteRelease != null)
-        for (final card in SpeakingMockData.rouletteCards)
-          jsonEncode([rouletteRelease, 'roulette_${card.id}', card.part.name, card.id]),
-    };
-    SpeakingCompletionCoverage? coverage(
-        String source, String? release, Set<String> currentKeys) {
-      if (release == null || currentKeys.isEmpty) return null;
-      final historical = receipts.where((receipt) =>
-          receipt.sourceRelease.startsWith('$source@')).toList();
-      if (historical.any((receipt) => receipt.sourceRelease != release ||
-          !currentKeys.contains(receipt._key))) {
-        return null;
-      }
-      return SpeakingCompletionCoverage(release, historical.length, currentKeys.length);
-    }
+    final forecast = _forecastCoverage(receipts);
+    final roulette = _rouletteCoverage(receipts);
     _validate();
-    return (
-      forecast: coverage(_forecastSource, forecastRelease, forecastKeys),
-      roulette: coverage(_rouletteSource, rouletteRelease, rouletteKeys),
-    );
+    return (forecast: forecast, roulette: roulette);
+  }
+
+  /// All three disjoint Profile cohorts share one strict read. This avoids
+  /// a later historical/Starter re-read observing different completions
+  /// from the current Forecast/Roulette projection. A future confirmation
+  /// is not current evidence; isolate the affected cohort without changing
+  /// Learning's existing per-topic reads or the stored receipt.
+  Future<({
+    SpeakingProfileCohortCoverage forecast,
+    SpeakingProfileCohortCoverage roulette,
+    SpeakingProfileCohortCoverage starter,
+  })> readProfileCoverage() async {
+    _validate(writing: true);
+    final receipts = await read();
+    _validate(writing: true);
+    final cutoff = DateTime.now().toUtc();
+
+    SpeakingProfileCohortCoverage project(
+        String source,
+        SpeakingCompletionCoverage? Function(List<SpeakingCompletionReceipt>)
+            verify) {
+      final rows = receipts.where((receipt) =>
+          receipt.sourceRelease.startsWith('$source@')).toList(growable: false);
+      if (rows.any((receipt) => receipt.confirmedAtUtc.isAfter(cutoff))) {
+        return const SpeakingProfileCohortCoverage(null, null);
+      }
+      SpeakingCompletionCoverage? current;
+      try {
+        current = verify(rows);
+      } catch (_) {
+        // Manifest failure cannot grant a current denominator. Preserve the
+        // strictly read retained count for this cohort only.
+      }
+      return SpeakingProfileCohortCoverage(rows.length, current);
+    }
+
+    final forecast = project(_forecastSource, _forecastCoverage);
+    final roulette = project(_rouletteSource, _rouletteCoverage);
+    final starter = project(_starterSource, _starterCoverage);
+    _validate(writing: true);
+    return (forecast: forecast, roulette: roulette, starter: starter);
   }
 
   /// Filtered Roulette pool progress can only count exact current cards.

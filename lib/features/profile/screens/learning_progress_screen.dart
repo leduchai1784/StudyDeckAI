@@ -113,11 +113,15 @@ class _LearningProgressScreenState extends State<LearningProgressScreen> {
               if (completion.forecast case final forecast?)
                 _ProgressRow.original('Speaking Forecast', Icons.mic_none_outlined,
                     LearningArea.speaking, forecast,
-                    unitLabel: 'câu Forecast hiện hành đã xác nhận'),
+                    unitLabel: forecast.state == RoadmapProgressState.countOnly
+                        ? 'câu Forecast đã xác nhận trong lịch sử còn lưu'
+                        : 'câu Forecast hiện hành đã xác nhận'),
               if (completion.roulette case final roulette?)
                 _ProgressRow.original('Speaking Roulette', Icons.shuffle,
                     LearningArea.speaking, roulette,
-                    unitLabel: 'câu Roulette hiện hành đã xác nhận'),
+                    unitLabel: roulette.state == RoadmapProgressState.countOnly
+                        ? 'câu Roulette đã xác nhận trong lịch sử còn lưu'
+                        : 'câu Roulette hiện hành đã xác nhận'),
             ] else
               _ProgressRow('Speaking', Icons.mic_none_outlined,
                   LearningArea.speaking, data[RoadmapSection.speaking]),

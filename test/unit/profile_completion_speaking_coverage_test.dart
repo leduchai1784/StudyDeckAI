@@ -4,12 +4,28 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_forecast_repository.dart';
 import 'package:studydeck_ai/features/skills/speaking/data/speaking_mock_data.dart';
+import 'package:studydeck_ai/features/skills/speaking/data/studydeck_speaking_starter_data.dart';
 import 'package:studydeck_ai/features/skills/speaking/models/speaking_model.dart';
 import 'package:studydeck_ai/features/skills/speaking/services/speaking_completion_store.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/completion_profile_repository.dart';
 
 import '../features/speaking_cloud_fixture.dart';
+
+class _SnapshotCountingStore extends SpeakingCompletionStore {
+  _SnapshotCountingStore({required UserLease expectedLease, this.afterRead})
+      : super(expectedLease: expectedLease);
+  final Future<void> Function()? afterRead;
+  int reads = 0;
+
+  @override
+  Future<List<SpeakingCompletionReceipt>> read() async {
+    reads++;
+    final snapshot = await super.read();
+    await afterRead?.call();
+    return snapshot;
+  }
+}
 
 void main() {
   useSpeakingFixture();
@@ -98,6 +114,62 @@ void main() {
     expect(result.roulette?.completed, 1);
     expect(result.roulette?.total, SpeakingMockData.rouletteCards.length);
     expect(await raw(), before);
+  });
+
+
+  test('Profile cohort projection reads exactly one immutable owner snapshot',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('one-speaking-snapshot');
+    addTearDown(scope.dispose);
+    final lease = scope.capture();
+    final writer = SpeakingCompletionStore(expectedLease: lease);
+    const starter = StudyDeckSpeakingStarterData.topic;
+    final card = SpeakingMockData.rouletteCards.first;
+    final roulette = SpeakingTopic(
+      id: 'roulette_${card.id}', quarter: '', title: card.topicName,
+      titleVi: card.topicName, categoryTag: 'daily_life', bandTarget: '',
+      questions: [
+        SpeakingQuestion(
+          id: card.id, part: card.part, questionText: card.question,
+          ideaHints: card.cuePoints, usefulVocab: card.contextualVocab,
+          sampleAnswerBand8: card.sampleAnswer,
+        ),
+      ],
+    );
+    expect(await writer.record(topic: roulette, question: roulette.questions.first,
+      typed: true, recorded: false, confirmedAt: DateTime.utc(2026, 12, 27)),
+      SpeakingCompletionWrite.saved);
+    final reader = _SnapshotCountingStore(expectedLease: lease, afterRead: () async {
+      // A genuine write after the read must not appear only in a second
+      // Starter/fallback ledger read of the same Profile projection.
+      await writer.record(topic: starter, question: starter.questions.first,
+        typed: true, recorded: false, confirmedAt: DateTime.utc(2026, 12, 27));
+    });
+    final snapshot = await reader.readProfileCoverage();
+    expect(reader.reads, 1);
+    expect(snapshot.roulette.retainedCount, 1);
+    expect(snapshot.roulette.current?.completed, 1);
+    expect(snapshot.starter.retainedCount, 0);
+    expect(snapshot.starter.current?.completed, 0);
+    final next = await writer.readProfileCoverage();
+    expect(next.roulette.retainedCount, 1);
+    expect(next.starter.retainedCount, 1);
+    expect(next.starter.current?.completed, 1);
+  });
+
+  test('Profile snapshot invalidated after in-flight account switch and relogin',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.forTesting()..selectForTesting('snapshot-a');
+    addTearDown(scope.dispose);
+    final lease = scope.capture();
+    final reader = _SnapshotCountingStore(expectedLease: lease, afterRead: () async {
+      scope.selectForTesting('snapshot-b');
+      scope.selectForTesting('snapshot-a');
+    });
+    await expectLater(reader.readProfileCoverage(), throwsA(isA<UserScopeException>()));
+    expect(reader.reads, 1);
   });
 
 }
