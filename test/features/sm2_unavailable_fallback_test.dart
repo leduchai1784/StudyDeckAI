@@ -46,32 +46,37 @@ void main() {
       ),
       httpClient: MockClient((request) async {
         // A complete current public inventory, with no saved due ID. The
-        // resolver must finish all three collections, not fail on transport.
+        // resolver must finish all five collections, not fail on transport.
         expect(request.method, 'GET');
         final path = request.url.path;
         catalogCalls.add(path);
         Object result;
         if (path.endsWith('/courses')) {
           final ns = request.url.queryParameters['topic']!.split('.').last;
-          expect(['cefr', 'ielts_legacy', 'ielts_open'], contains(ns));
+          expect(['cefr', 'ielts_legacy', 'ielts_open', 'expanded_cefr',
+            'expanded_topic'], contains(ns));
           result = [
             {
               'id': ns,
               'description': jsonEncode({
                 'format': 'studydeck.catalog.release.v1',
-                'state': 'ready',
+                'state': ns.startsWith('expanded_') ? 'pending_review' : 'ready',
                 'lesson_count': 1,
               }),
             },
           ];
         } else if (path.endsWith('/lessons')) {
           final ns = request.url.queryParameters['course_id']!.replaceFirst('eq.', '');
-          final number = ['cefr', 'ielts_legacy', 'ielts_open'].indexOf(ns);
+          final number = ['cefr', 'ielts_legacy', 'ielts_open', 'expanded_cefr',
+            'expanded_topic'].indexOf(ns);
           expect(number, greaterThanOrEqualTo(0));
-          final id = ns == 'cefr' ? 'A1' : 'IELTS_FIXTURE_$number';
+          final id = ns == 'cefr' ? 'A1' : ns == 'expanded_cefr'
+              ? 'CEFR_A1' : 'IELTS_FIXTURE_$number';
           result = [
             {
               'id': '$ns-0',
+              'course_id': ns,
+              'title': 'Current fixture $number',
               'order_index': 0,
               'content': jsonEncode({
                 'format': 'studydeck.catalog.lesson.v1',
@@ -89,7 +94,7 @@ void main() {
                       'part_of_speech': 'noun',
                       'transcription': '/test/',
                       'example': 'example',
-                      'level': ns == 'cefr' ? 'A1' : 'IELTS',
+                      'level': ns == 'cefr' || ns == 'expanded_cefr' ? 'A1' : 'IELTS',
                     },
                   ],
                 },
@@ -180,14 +185,14 @@ void main() {
       expect(find.textContaining('Lịch ôn đã lưu không bị thay đổi'), findsOneWidget);
       expect(find.text('Không có thẻ cần học hoặc ôn'), findsNothing);
       expect(find.text('Thử lại'), findsOneWidget);
-      expect(catalogCalls.where((path) => path.endsWith('/courses')), hasLength(3));
-      expect(catalogCalls.where((path) => path.endsWith('/lessons')), hasLength(3));
+      expect(catalogCalls.where((path) => path.endsWith('/courses')), hasLength(7));
+      expect(catalogCalls.where((path) => path.endsWith('/lessons')), hasLength(7));
 
       // A deliberate retry still does the existing fresh resolution.
       await tester.tap(find.text('Thử lại'));
       await settle(tester);
       expect(find.text('Không thể tải bộ thẻ'), findsOneWidget);
-      expect(catalogCalls.where((path) => path.endsWith('/courses')), hasLength(6));
+      expect(catalogCalls.where((path) => path.endsWith('/courses')), hasLength(14));
 
       // No automatic catalog request/navigation on the unavailable state.
       final calls = List<String>.from(catalogCalls);
