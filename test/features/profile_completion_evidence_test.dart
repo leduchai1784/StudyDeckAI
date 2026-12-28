@@ -463,6 +463,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.descendant(of: speaking, matching: find.text(
           '1/576 câu Forecast hiện hành đã xác nhận')), findsOneWidget);
+        expect(find.descendant(of: speaking, matching: find.text('<1%')), findsOneWidget);
         for (final name in ['Speaking Roulette', 'Shadowing', 'Writing tự luyện']) {
           expect(find.byKey(ValueKey('learning-progress-$name')), findsNothing);
         }

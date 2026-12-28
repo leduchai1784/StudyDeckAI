@@ -264,7 +264,10 @@ class _ProgressRow extends StatelessWidget {
             color: area.foregroundFor(context),
           ),
           const SizedBox(height: 4),
-          Text('${(fraction * 100).round()}%',
+          Text(
+              fraction > 0 && fraction < 0.01
+                  ? '<1%'
+                  : '${(fraction * 100).round()}%',
               style: type.labelMedium, textAlign: TextAlign.end),
         ],
       ],
