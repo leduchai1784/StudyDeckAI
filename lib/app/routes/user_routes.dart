@@ -552,6 +552,7 @@ List<RouteBase> get userRoutes => [
               lessonId: lessonId,
               launchLease: extra.value<UserLease>('launchLease'),
               initialSubtopicIndex: initialSubtopicIndex,
+              initialSubtopicId: extra.text('initialSubtopicId'),
               resumeSubtopicId: extra.text('resumeSubtopicId'),
               startSubtopicId: extra.text('startSubtopicId'),
               sessionMinutes:

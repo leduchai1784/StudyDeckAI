@@ -26,7 +26,8 @@ Map<String, dynamic> grammar(String id, String title,
       'title': title,
       'durationMinutes': minutes,
       'subtopics': [
-        for (final title in subtopics) {'title': title}
+        for (final (index, title) in subtopics.indexed)
+          {'id': 'subtopic-$index', 'title': title}
       ],
     };
 
@@ -84,7 +85,8 @@ void main() {
     expect(result.lesson.route, '/grammar/lesson');
     expect(result.lesson.title, 'Past simple');
     expect(result.lesson.extra,
-        {'lessonId': 'grammar-a2', 'initialSubtopicIndex': 1});
+        {'lessonId': 'grammar-a2', 'initialSubtopicIndex': 1,
+          'initialSubtopicId': 'subtopic-1'});
     expect(result.reason, contains('câu 6'));
     expect(result.reason, contains('Past simple'));
   });
@@ -284,6 +286,26 @@ void main() {
     );
     final result = await recommender.suggest(completed(wrong: {'q6'}),
         priority: PracticePriority.reading);
+    expect(result?.lesson, same(fallback));
+    expect(result?.reason, isNot(contains('câu 6')));
+  });
+
+
+  test('matching lesson title cannot substitute a hidden matching subsection',
+      () async {
+    final result = await EntryCheckRecommender(
+      catalog: (_) async => [
+        {
+          'id': 'past',
+          'title': 'Past simple',
+          'subtopics': [
+            {'id': 'hidden', 'title': 'Past simple', 'catalog_preview': true},
+            {'id': 'unrelated', 'title': 'Future simple'},
+          ],
+        },
+      ],
+      firstLesson: FirstLessonService(load: (_) async => fallback),
+    ).suggest(completed(wrong: {'q6'}), priority: PracticePriority.reading);
     expect(result?.lesson, same(fallback));
     expect(result?.reason, isNot(contains('câu 6')));
   });

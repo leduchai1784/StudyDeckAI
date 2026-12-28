@@ -7,6 +7,7 @@ import '../features/skills/speaking/data/speaking_forecast_repository.dart';
 import '../features/skills/writing/data/writing_catalog_repository.dart';
 import '../features/skills/writing/models/writing_model.dart';
 import 'cloud_learning_catalog.dart';
+import 'grammar_recommendation_source.dart';
 import 'practice_review_deadline.dart';
 
 class FirstLessonSuggestion {
@@ -89,13 +90,8 @@ class FirstLessonService {
       case PracticePriority.vocabulary:
         return CefrStarterResolver().resolve();
       case PracticePriority.grammar:
-        final rows = await CloudLearningCatalog.instance.load('grammar');
-        for (final row in rows) {
-          if (row['catalog_preview'] == true ||
-              const ['pending', 'pending_review', 'rejected']
-                  .contains(row['review_status'])) {
-            continue;
-          }
+        final rows = await CloudLearningCatalog().load('grammar');
+        for (final row in uniqueGrammarRecommendationLessons(rows)) {
           if (row['words'] is List &&
               (row['words'] as List).any((word) =>
                   word is Map &&
@@ -111,9 +107,14 @@ class FirstLessonService {
               title.trim().isEmpty) {
             continue;
           }
+          final target = visibleGrammarSubtopics(row).firstOrNull;
           return FirstLessonSuggestion(
               id: id, title: title, route: '/grammar/lesson',
-              extra: {'lessonId': id});
+              extra: {
+                'lessonId': id,
+                if (target != null) 'initialSubtopicIndex': target.index,
+                if (target != null) 'initialSubtopicId': target.id,
+              });
         }
         return null;
       case PracticePriority.reading:
