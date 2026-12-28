@@ -339,6 +339,13 @@ void main() {
           ),
         ));
         await tester.pumpAndSettle();
+        if (!cefr) {
+          expect(find.text('Khám phá chủ đề'), findsOneWidget);
+          expect(find.text('2 chủ đề'), findsOneWidget);
+          expect(
+              find.text('Chọn chủ đề để xem từ hoặc học bộ thẻ khi có sẵn.'),
+              findsNothing);
+        }
 
         Future<void> frame(String name) async {
           if (capture == null || scale != 1) return;
