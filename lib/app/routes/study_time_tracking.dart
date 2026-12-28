@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/storage/user_scope.dart';
 import '../../services/study_time_service.dart';
 
 /// Explicit marker only for screens where a lesson or assessment is open.
@@ -20,6 +21,18 @@ class StudyTimeNavigatorObserver extends NavigatorObserver {
   final ValueNotifier<int> revision = ValueNotifier(0);
   final _phases = <Route<dynamic>, bool>{};
   Route<dynamic>? _topRoute;
+  final _playbackListeners = <void Function(UserLease)>{};
+
+  bool _reportPlayback(Route<dynamic> route, UserLease lease) {
+    if (!identical(route, _topRoute) || !active.value ||
+        !lease.isCurrent || lease.owner == null) {
+      return false;
+    }
+    for (final listener in List.of(_playbackListeners)) {
+      listener(lease);
+    }
+    return true;
+  }
 
   bool get needsInputOnEnter =>
       _topRoute?.settings.name == activeStudyInteractionRouteName;
@@ -62,6 +75,21 @@ class StudyTimeRoutePhase extends StatefulWidget {
   });
   final bool active;
   final Widget child;
+
+  /// Media activity is a heartbeat only, never a duration credit. The caller
+  /// must verify accepted current playback with actual advancing positions.
+  /// Covered, background and stale-owner routes cannot renew the idle meter.
+  static bool reportPlaybackActivity(BuildContext context, UserLease lease) {
+    if (!context.mounted || !lease.isCurrent || lease.owner == null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return false;
+    }
+    final observer = context
+        .getInheritedWidgetOfExactType<_StudyObserverScope>()?.observer;
+    final route = ModalRoute.of(context);
+    return observer != null && route != null &&
+        observer._reportPlayback(route, lease);
+  }
 
   @override
   State<StudyTimeRoutePhase> createState() => _StudyTimeRoutePhaseState();
@@ -170,6 +198,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     HardwareKeyboard.instance.addHandler(_onKey);
     FocusManager.instance.addListener(_refreshEditorBinding);
     _signal.addListener(_routeChanged);
+    widget.observer?._playbackListeners.add(_playbackInteraction);
     _collect(_meter.foreground(
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed));
     _routeChanged();
@@ -178,6 +207,10 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   @override
   void didUpdateWidget(covariant StudyTimeTracking oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.observer, widget.observer)) {
+      oldWidget.observer?._playbackListeners.remove(_playbackInteraction);
+      widget.observer?._playbackListeners.add(_playbackInteraction);
+    }
     final oldSignal = oldWidget.observer?.revision ?? oldWidget.active;
     if (!identical(oldSignal, _signal)) {
       oldSignal.removeListener(_routeChanged);
@@ -288,6 +321,17 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
     }
   }
 
+  void _playbackInteraction(UserLease source) {
+    final lease = _ledger.lease;
+    if (!identical(source.scope, lease.scope) ||
+        source.owner != lease.owner || source.generation != lease.generation ||
+        source.owner == null || !source.isCurrent || !lease.isCurrent ||
+        !_meter.isTracking) {
+      return;
+    }
+    _interaction();
+  }
+
   void _interaction() {
     _checkDate();
     if (_meter.isTracking) _collect(_meter.interaction());
@@ -368,6 +412,7 @@ class _StudyTimeTrackingState extends State<StudyTimeTracking>
   @override
   void dispose() {
     _signal.removeListener(_routeChanged);
+    widget.observer?._playbackListeners.remove(_playbackInteraction);
     WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onKey);
     FocusManager.instance.removeListener(_refreshEditorBinding);
