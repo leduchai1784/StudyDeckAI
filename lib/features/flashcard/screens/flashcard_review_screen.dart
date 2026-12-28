@@ -264,14 +264,41 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     });
     try {
       final levelKey = widget.level.toUpperCase();
+      if (CloudLearningCatalog.enabled &&
+          (levelKey == 'SAMPLE_LIBRARY' ||
+              (levelKey == 'PERSONAL' &&
+                  widget.personalDeckId == null && widget.customWords == null))) {
+        throw const FormatException('Retired or ambiguous vocabulary deck');
+      }
       final resolvesCurrentCatalog = widget.customWords == null &&
           CloudLearningCatalog.enabled &&
-          !const {'SM2_REVIEW', 'PERSONAL', 'SAMPLE_LIBRARY'}
-              .contains(levelKey);
+          !const {'SM2_REVIEW', 'PERSONAL'}.contains(levelKey);
       final List<EduWord> list;
       if (levelKey == 'SM2_REVIEW') {
         list = await smartReviewQueue(_progressService, _lease)
             .timeout(const Duration(seconds: 20));
+      } else if (CloudLearningCatalog.enabled && widget.personalDeckId != null) {
+        // Reread exact owner/deck membership after the route boundary. A
+        // caller-provided list or stale deck snapshot alone is not enough.
+        _lease.validate(writing: true);
+        final personalId = widget.personalDeckId!;
+        final decks = await _progressService.getPersonalWordPickerDecks();
+        _lease.validate(writing: true);
+        final current = (await _progressService.getCustomWords(strict: true))
+            .where((word) =>
+                (word.customDeckId ?? 'default_personal') == personalId)
+            .toList();
+        _lease.validate(writing: true);
+        final supplied = widget.customWords;
+        if (!decks.any((deck) => deck.id == personalId) ||
+            current.map((word) => word.id).toSet().length != current.length ||
+            (supplied != null &&
+                (supplied.length != current.length ||
+                    supplied.asMap().entries.any((entry) =>
+                        entry.value.id != current[entry.key].id)))) {
+          throw const FormatException('Personal deck membership changed');
+        }
+        list = current;
       } else if (widget.customWords case final words?) {
         list = words;
       } else if (resolvesCurrentCatalog) {

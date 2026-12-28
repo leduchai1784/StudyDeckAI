@@ -16,7 +16,7 @@ import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 void main() {
   useCatalogFixture();
   setUp(() => UserScope.instance.selectForTesting('owner-a'));
-  testWidgets('IELTS cards are available for favorites and due reviews',
+  testWidgets('IELTS legacy grouping retains history without exposing raw Cloud cards',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final progress = FlashcardProgressService();
@@ -26,6 +26,35 @@ void main() {
         targetDeckId: 'IELTS_EDUCATION');
     final grouped =
         await tester.runAsync(() => EduwordsService().fetchWordsByLevel());
+    if (CloudLearningCatalog.enabled) {
+      expect(grouped!['IELTS'], isEmpty);
+      expect(grouped['PERSONAL'], isEmpty);
+      // The old raw fixture was never a current authorized study payload.
+      // Keep its exact history and due identity, but never surface it through
+      // the legacy grouped API. Current approved due resolution is covered by
+      // the production SM2 navigation/approval fixtures.
+      final summary = await progress.getGlobalDueFlashcardsSummary(groupedWords: grouped);
+      expect(summary.orderedIds, contains(800001));
+      expect(summary.totalDueCount, 1);
+      expect(summary.dueWords, isEmpty);
+      final raw = (await tester.runAsync(
+          () => CloudLearningCatalog().load('ielts_open')))!;
+      final open = raw.firstWhere((topic) => topic['id'] == 'IELTS_OPEN_EDUCATION');
+      final id = (open['words'] as List).first['id'] as int;
+      await progress.toggleFavoriteWordId(id);
+      await progress.recordDeckCardStudied('IELTS_OPEN_EDUCATION', 20, 0, false);
+      await progress.updateCardAnswerGlobal(id, false,
+          targetDeckId: 'IELTS_OPEN_EDUCATION');
+      final reloaded = await tester.runAsync(() => EduwordsService().fetchWordsByLevel());
+      expect(reloaded!['PERSONAL'], isEmpty);
+      expect(reloaded['IELTS'], isEmpty);
+      final openSummary = await progress.getGlobalDueFlashcardsSummary(groupedWords: reloaded);
+      expect(openSummary.orderedIds, containsAll([800001, id]));
+      expect(openSummary.totalDueCount, 2);
+      expect(openSummary.dueWords, isEmpty);
+      expect(await progress.getFavoriteWordIds(), containsAll([800001, id]));
+      return;
+    }
     expect(grouped!['IELTS']!.length, 680);
     expect(grouped['PERSONAL']!.any((word) => word.id == 800001), isTrue);
     final summary =

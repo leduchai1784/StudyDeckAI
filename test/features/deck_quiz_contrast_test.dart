@@ -13,7 +13,6 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 
 import 'catalog_fixture.dart';
 
-const _deck = 'contrast-deck';
 const _meanings = {
   'Contrast alpha': 'Nghĩa alpha tổng hợp',
   'Contrast beta': 'Nghĩa beta tổng hợp',
@@ -61,13 +60,18 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(dark ? 320 : 390, 844);
       addTearDown(tester.view.reset);
+      // Launch a real owner-scoped private deck, not an arbitrary legacy
+      // deck ID that can bypass the catalog resolver.
+      final deck = await FlashcardProgressService().createCustomDeck(
+          name: 'Contrast fixture');
+      final lease = UserScope.instance.capture();
       final storage = UserScopedStorage();
       await storage.run(() async {
         await (await storage.open()).setString('studydeck_custom_flashcards_v1',
           jsonEncode([
             for (final (index, item) in _meanings.entries.indexed)
               {'id': 991101 + index, 'level': 'PERSONAL',
-               'custom_deck_id': _deck, 'title': item.key, 'viword': item.value},
+               'custom_deck_id': deck.id, 'title': item.key, 'viword': item.value},
           ]));
       });
       final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
@@ -77,7 +81,8 @@ void main() {
         GoRoute(path: '/', builder: (context, _) => Scaffold(
           body: FilledButton(
             onPressed: () => context.push('/deck-quiz', extra: {
-              'deckId': _deck, 'deckTitle': 'Contrast fixture',
+              'deckId': deck.id, 'deckTitle': deck.name,
+              'personalLease': lease,
             }),
             child: const Text('Open quiz'),
           ),
@@ -106,15 +111,10 @@ void main() {
           (word) => find.text(word).evaluate().isNotEmpty);
       final first = currentWord();
       final correct = _meanings[first]!;
-      // The distractor pool includes catalog words when this deck has fewer
-      // than four entries. Select a wrong option that is actually rendered,
-      // rather than assuming the other personal meaning survived shuffling.
-      final optionRows = find.descendant(
-          of: find.byType(ListView), matching: find.byType(InkWell));
-      final wrong = tester.widgetList<InkWell>(optionRows).map((ink) {
-        final row = (ink.child! as Container).child! as Row;
-        return (row.children.whereType<Expanded>().single.child as Text).data!;
-      }).firstWhere((value) => value != correct);
+      // The private quiz has precisely these two currently saved meanings;
+      // assert the other one is actually rendered, independent of ordering.
+      final wrong = _meanings.values.singleWhere((value) => value != correct);
+      expect(find.text(wrong), findsOneWidget);
       _checkOption(tester, correct, theme.colorScheme.surface);
       await tester.ensureVisible(find.text(wrong));
       await tester.tap(find.text(wrong));
@@ -122,12 +122,16 @@ void main() {
       final context = tester.element(find.text(correct));
       _checkOption(tester, correct, LearningArea.vocabulary.backgroundFor(context));
       _checkOption(tester, wrong, theme.colorScheme.errorContainer);
-      final next = find.widgetWithText(ElevatedButton, 'Câu tiếp theo');
-      final nextButton = tester.widget<ElevatedButton>(next);
-      final nextLabel = nextButton.child! as Text;
-      expect(_contrast(nextLabel.style!.color!,
-          nextButton.style!.backgroundColor!.resolve({})!),
-          greaterThanOrEqualTo(4.5));
+      // Private quiz uses its fixed FilledButton rather than the obsolete
+      // public quiz ElevatedButton. Read the actual rendered Material and
+      // inherited button-label foreground after its state transition.
+      await tester.pumpAndSettle();
+      final next = find.widgetWithText(FilledButton, 'Câu tiếp theo');
+      final nextLabel = tester.element(find.text('Câu tiếp theo'));
+      final fill = tester.widget<Material>(find.descendant(
+          of: next, matching: find.byType(Material)).first).color!;
+      final foreground = DefaultTextStyle.of(nextLabel).style.color!;
+      expect(_contrast(foreground, fill), greaterThanOrEqualTo(4.5));
       await tester.tap(next);
       await tester.pump();
       expect(find.text('Câu 2 / 2'), findsOneWidget);
@@ -138,13 +142,21 @@ void main() {
       await tester.tap(find.text('Xem kết quả kiểm tra'));
       await tester.pumpAndSettle();
       expect(find.text('Điểm số / 100'), findsOneWidget);
-      for (final label in ['50', '1 / 2', '1']) {
-        final text = tester.widget<Text>(find.text(label));
+      for (final metric in [
+        ('personal-quiz-score', '50'),
+        ('personal-quiz-correct', '1 / 2'),
+        ('personal-quiz-wrong', '1'),
+      ]) {
+        final label = find.descendant(
+            of: find.byKey(ValueKey(metric.$1)), matching: find.text(metric.$2));
+        expect(label, findsOneWidget);
+        final text = tester.widget<Text>(label);
         expect(_contrast(text.style!.color!, theme.colorScheme.surface),
             greaterThanOrEqualTo(4.5));
       }
-      final results = await FlashcardProgressService().getQuizSessions(_deck);
+      final results = await FlashcardProgressService().getQuizSessions(deck.id);
       expect(results, hasLength(1));
+      expect(results.single.deckId, deck.id);
       expect(results.single.correctAnswers, 1);
       expect(results.single.totalQuestions, 2);
       expect(tester.takeException(), isNull);

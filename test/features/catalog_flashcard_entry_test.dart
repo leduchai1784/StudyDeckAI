@@ -16,6 +16,7 @@ import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart'
 import 'package:studydeck_ai/features/learning/screens/ielts_topic_screen.dart';
 import 'package:studydeck_ai/features/learning/screens/vocabulary_topic_loader.dart';
 import 'package:studydeck_ai/features/learning/widgets/vocabulary_catalog_browser.dart';
+import 'package:studydeck_ai/features/learning/topic_flashcard_entry.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
@@ -85,6 +86,22 @@ class _IeltsTopicsFixture extends CloudLearningCatalog {
       ],
     };
   }
+}
+
+// Synthetic reviewed payload for direct interaction/layout fixtures. A
+// fresh current lease on a raw list no longer constitutes source proof.
+Map<String, Object> fixtureVocabularyLaunch(String deckId, List<EduWord> words) {
+  final lease = UserScope.instance.capture();
+  final launch = bindReviewedVocabularyTopic({
+    'id': deckId,
+    'catalog_preview': false,
+    'words': words.map((word) => word.toJson()).toList(),
+  }, lease);
+  return {
+    'customWords': words,
+    'sourceLease': lease,
+    'reviewedVocabularyLaunch': launch,
+  };
 }
 
 void main() {
@@ -442,7 +459,7 @@ void main() {
               onPressed: () => context.push('/flashcard-review', extra: {
                 'level': 'A1',
                 'levelTitle': 'CEFR A1',
-                'customWords': words,
+                ...fixtureVocabularyLaunch('A1', words),
                 'cefrPractice': true,
               }),
               child: const Text('Mở bộ thẻ'),
@@ -516,7 +533,7 @@ void main() {
               'level': 'A1',
               'levelTitle': 'CEFR A1',
               'startIndex': startIndex,
-              'customWords': words,
+              ...fixtureVocabularyLaunch('A1', words),
               'cefrPractice': true,
             }),
             child: const Text('Mở bộ thẻ'),
@@ -642,7 +659,7 @@ void main() {
               onPressed: () => context.push('/flashcard-review', extra: {
                 'level': 'IELTS_ENVIRONMENT',
                 'levelTitle': 'Environment',
-                'customWords': words,
+                ...fixtureVocabularyLaunch('IELTS_ENVIRONMENT', words),
                 'ieltsPractice': true,
               }),
               child: const Text('Mở bộ thẻ'),
@@ -719,7 +736,7 @@ void main() {
               'level': 'IELTS_ENVIRONMENT',
               'levelTitle': 'Environment',
               'startIndex': startIndex,
-              'customWords': words,
+              ...fixtureVocabularyLaunch('IELTS_ENVIRONMENT', words),
               'ieltsPractice': true,
             }),
             child: const Text('Mở bộ thẻ'),

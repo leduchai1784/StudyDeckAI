@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/supabase_service.dart';
 import '../../core/storage/user_scope.dart';
 import '../../services/learner_setup.dart';
+import '../../services/cloud_learning_catalog.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
 import '../../features/placement_test/screens/survey_referral_screen.dart';
@@ -73,6 +74,7 @@ import 'route_arguments.dart';
 import 'study_time_tracking.dart';
 import '../../models/vocabulary_catalog.dart';
 import '../../features/learning/screens/vocabulary_topic_loader.dart';
+import '../../features/learning/topic_flashcard_entry.dart';
 
 const legacyPasswordPaths = [
   '/change-password',
@@ -85,6 +87,23 @@ bool _hasPayload<T>(GoRouterState state, String field) =>
 
 bool _hasVocabularyTopic(GoRouterState state) =>
     state.extra is VocabularyTopicSummary;
+
+String? _legacyVocabularyRedirect(GoRouterState state, String field,
+    {bool review = false, bool quiz = false}) {
+  final args = RouteArguments(state.extra);
+  final key = args.text(field)?.toUpperCase();
+  if (key == null) return '/learning';
+  if (!CloudLearningCatalog.enabled) return null;
+  // An explicit private quiz is a different owner-bound route, not a
+  // legacy catalog deck. Never redirect a valid selected private identity.
+  if (quiz && args.value<UserLease>('personalLease') != null) return null;
+  if (key == 'SAMPLE_LIBRARY') return '/learning/vocabulary';
+  if (key == 'PERSONAL' &&
+      (!review || args.text('personalDeckId') == null)) {
+    return '/personal-decks';
+  }
+  return null;
+}
 
 MaterialPage<void> _studyPage(GoRouterState state, Widget child,
         {bool requiresInput = false}) =>
@@ -359,13 +378,11 @@ List<RouteBase> get userRoutes => [
       GoRoute(
         path: '/flashcard-review',
         redirect: (_, state) =>
-            RouteArguments(state.extra).text('level') == null
-                ? '/learning'
-                : null,
+            _legacyVocabularyRedirect(state, 'level', review: true),
         pageBuilder: (context, state) {
           final extra = RouteArguments(state.extra);
-          final personalDeckId = extra.text('level') == 'PERSONAL'
-              ? extra.value<String>('personalDeckId')
+          final personalDeckId = extra.text('level')?.toUpperCase() == 'PERSONAL'
+              ? extra.text('personalDeckId')
               : null;
           // The account may have changed between tapping the deck and routing.
           if (personalDeckId != null &&
@@ -380,6 +397,30 @@ List<RouteBase> get userRoutes => [
             return MaterialPage<void>(
                 key: state.pageKey, child: const StaleFlashcardLaunchScreen());
           }
+          final reviewed = extra.value<ReviewedVocabularyLaunch>('reviewedVocabularyLaunch');
+          final favorite = extra.value<FavoriteStudyLaunch>('favoriteStudyLaunch');
+          final level = extra.text('level')!;
+          final rawWords = extra.value<List<EduWord>>('customWords');
+          final List<EduWord>? currentWords;
+          if (!CloudLearningCatalog.enabled || personalDeckId != null) {
+            // Explicit private membership is reread by the destination.
+            currentWords = rawWords;
+          } else if (reviewed != null &&
+              identical(reviewed.lease, sourceLease) &&
+              reviewed.lease.isCurrent &&
+              reviewed.deckId.toUpperCase() == level.toUpperCase()) {
+            currentWords = reviewed.words;
+          } else if (favorite != null &&
+              level.toUpperCase() == 'FAVORITES' &&
+              identical(favorite.lease, sourceLease) &&
+              favorite.lease.isCurrent) {
+            currentWords = [favorite.word];
+          } else {
+            // A raw list, even with a current owner lease, is not source
+            // authorization. Only canonical resolution or typed producers
+            // provide learning content.
+            currentWords = null;
+          }
           // Flashcards declare active study only after words are available.
           return MaterialPage<void>(
             key: state.pageKey,
@@ -392,7 +433,7 @@ List<RouteBase> get userRoutes => [
               level: extra.text('level')!,
               levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
               mode: extra.text('mode') ?? 'study',
-              customWords: extra.value<List<EduWord>>('customWords'),
+              customWords: currentWords,
               startIndex: extra.index('startIndex'),
               cefrPractice: extra.value<bool>('cefrPractice') == true,
               ieltsPractice: extra.value<bool>('ieltsPractice') == true,
@@ -402,30 +443,27 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/deck-detail',
-        redirect: (_, state) =>
-            RouteArguments(state.extra).text('deckId') == null
-                ? '/learning'
-                : null,
+        redirect: (_, state) => _legacyVocabularyRedirect(state, 'deckId'),
         builder: (context, state) {
           final extra = RouteArguments(state.extra);
           return DeckDetailScreen(
             deckId: extra.text('deckId')!,
             deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
+            sourceLease: extra.value<UserLease>('sourceLease'),
           );
         },
       ),
       GoRoute(
         path: '/deck-quiz',
         redirect: (_, state) =>
-            RouteArguments(state.extra).text('deckId') == null
-                ? '/learning'
-                : null,
+            _legacyVocabularyRedirect(state, 'deckId', quiz: true),
         builder: (context, state) {
           final extra = RouteArguments(state.extra);
           return DeckQuizScreen(
             deckId: extra.text('deckId')!,
             deckTitle: extra.text('deckTitle') ?? 'Bộ thẻ học tập',
             personalLease: extra.value<UserLease>('personalLease'),
+            sourceLease: extra.value<UserLease>('sourceLease'),
           );
         },
       ),
