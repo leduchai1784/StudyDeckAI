@@ -16,6 +16,7 @@ import 'package:studydeck_ai/features/skills/reading/screens/reading_practice_sc
 import 'package:studydeck_ai/features/skills/reading/screens/reading_result_screen.dart';
 import 'package:studydeck_ai/features/skills/reading/services/reading_progress_service.dart';
 import 'package:studydeck_ai/services/eduwords_service.dart';
+import 'package:studydeck_ai/services/cloud_learning_catalog.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 
@@ -59,7 +60,7 @@ void main() {
     expect(find.text('start 2'), findsOneWidget);
   });
 
-  testWidgets('sample cards appear in favorites and due review',
+  testWidgets('retired sample history survives without Cloud favorite or due content',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final progress = FlashcardProgressService();
@@ -70,10 +71,19 @@ void main() {
         targetDeckId: 'SAMPLE_LIBRARY');
     final grouped =
         await tester.runAsync(() => EduwordsService().fetchWordsByLevel());
-    expect(grouped!['PERSONAL']!.any((item) => item.id == word.id), isTrue);
+    final active = !CloudLearningCatalog.enabled;
+    // Debug/archive fixture can still exercise the original content, but
+    // Cloud learners must not be offered retired locally authored words.
+    expect(grouped!['PERSONAL']!.any((item) => item.id == word.id), active);
     final summary =
         await progress.getGlobalDueFlashcardsSummary(groupedWords: grouped);
-    expect(summary.dueWords.any((item) => item.id == word.id), isTrue);
+    expect(summary.dueWords.any((item) => item.id == word.id), active);
+    // The original saved star, due ID and response history are untouched.
+    expect(await progress.getFavoriteWordIds(), contains(word.id));
+    expect(summary.orderedIds, contains(word.id));
+    expect(summary.totalDueCount, 1);
+    final stats = await progress.getCardStats('SAMPLE_LIBRARY', strict: true);
+    expect(stats[word.id]!.incorrectCount, 1);
   });
 
   testWidgets('reading hub opens each part of the sample cluster',

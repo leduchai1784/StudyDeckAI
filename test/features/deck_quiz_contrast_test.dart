@@ -13,7 +13,6 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 
 import 'catalog_fixture.dart';
 
-const _deck = 'contrast-deck';
 const _meanings = {
   'Contrast alpha': 'Nghĩa alpha tổng hợp',
   'Contrast beta': 'Nghĩa beta tổng hợp',
@@ -61,13 +60,18 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(dark ? 320 : 390, 844);
       addTearDown(tester.view.reset);
+      // Launch a real owner-scoped private deck, not an arbitrary legacy
+      // deck ID that can bypass the catalog resolver.
+      final deck = await FlashcardProgressService().createCustomDeck(
+          name: 'Contrast fixture');
+      final lease = UserScope.instance.capture();
       final storage = UserScopedStorage();
       await storage.run(() async {
         await (await storage.open()).setString('studydeck_custom_flashcards_v1',
           jsonEncode([
             for (final (index, item) in _meanings.entries.indexed)
               {'id': 991101 + index, 'level': 'PERSONAL',
-               'custom_deck_id': _deck, 'title': item.key, 'viword': item.value},
+               'custom_deck_id': deck.id, 'title': item.key, 'viword': item.value},
           ]));
       });
       final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
@@ -77,7 +81,8 @@ void main() {
         GoRoute(path: '/', builder: (context, _) => Scaffold(
           body: FilledButton(
             onPressed: () => context.push('/deck-quiz', extra: {
-              'deckId': _deck, 'deckTitle': 'Contrast fixture',
+              'deckId': deck.id, 'deckTitle': deck.name,
+              'personalLease': lease,
             }),
             child: const Text('Open quiz'),
           ),
@@ -106,9 +111,8 @@ void main() {
           (word) => find.text(word).evaluate().isNotEmpty);
       final first = currentWord();
       final correct = _meanings[first]!;
-      // The distractor pool includes catalog words when this deck has fewer
-      // than four entries. Select a wrong option that is actually rendered,
-      // rather than assuming the other personal meaning survived shuffling.
+      // Only current private meanings may be used. Select the actually
+      // rendered wrong option rather than depending on shuffle order.
       final optionRows = find.descendant(
           of: find.byType(ListView), matching: find.byType(InkWell));
       final wrong = tester.widgetList<InkWell>(optionRows).map((ink) {
@@ -143,8 +147,9 @@ void main() {
         expect(_contrast(text.style!.color!, theme.colorScheme.surface),
             greaterThanOrEqualTo(4.5));
       }
-      final results = await FlashcardProgressService().getQuizSessions(_deck);
+      final results = await FlashcardProgressService().getQuizSessions(deck.id);
       expect(results, hasLength(1));
+      expect(results.single.deckId, deck.id);
       expect(results.single.correctAnswers, 1);
       expect(results.single.totalQuestions, 2);
       expect(tester.takeException(), isNull);
