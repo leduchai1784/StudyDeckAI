@@ -856,7 +856,6 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
             tint: LearnHub.mint,
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(
-                settings: activeStudyRouteSettings,
                 builder: (_) => const ReadingOriginalPracticeScreen(),
               ),
             ),
@@ -913,7 +912,6 @@ class _CloudReadingScreenState extends State<CloudReadingScreen> {
                   final lease = UserScope.instance.capture();
                   Navigator.of(context).push<void>(
                     MaterialPageRoute(
-                      settings: activeStudyRouteSettings,
                       builder: (_) => ReadingOriginalPracticeScreen(
                         extended: true,
                         ownerLease: lease,

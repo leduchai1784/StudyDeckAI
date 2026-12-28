@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,15 +75,63 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
   final _tts = FlutterTts();
   final _complete = StreamController<void>.broadcast();
   final _failed = StreamController<void>.broadcast();
+  final bool _checkedDispatch =
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
   int _configurationGeneration = 0;
+  bool _disposed = false;
+  bool _issued = false, _started = false;
+  Completer<bool>? _startAcknowledgement;
 
   _PluginReferenceSpeech() {
+    _tts.setStartHandler(() {
+      if (!_checkedDispatch || !_issued || _started || _disposed) return;
+      _started = true;
+      final pending = _startAcknowledgement;
+      if (pending != null && !pending.isCompleted) pending.complete(true);
+    });
     _tts.setCompletionHandler(() {
-      if (!_complete.isClosed) _complete.add(null);
+      if (_disposed || _complete.isClosed) return;
+      if (_checkedDispatch) {
+        // A plugin end without a start for this issued request cannot be
+        // used as evidence that any of the long transcript was played.
+        if (!_issued || !_started) return;
+        _retireDispatch();
+      }
+      _complete.add(null);
     });
     _tts.setErrorHandler((_) {
-      if (!_failed.isClosed) _failed.add(null);
+      if (_disposed || _failed.isClosed ||
+          (_checkedDispatch && !_issued)) {
+        return;
+      }
+      if (_checkedDispatch) _retireDispatch();
+      _failed.add(null);
     });
+    _tts.setCancelHandler(() {
+      if (!_checkedDispatch || !_issued || _disposed || _failed.isClosed) return;
+      _retireDispatch();
+      _failed.add(null);
+    });
+  }
+
+  void _retireDispatch() {
+    _issued = false;
+    _started = false;
+    final pending = _startAcknowledgement;
+    _startAcknowledgement = null;
+    if (pending != null && !pending.isCompleted) pending.complete(false);
+  }
+
+  void _checkConfiguration(int generation) {
+    if (_disposed || generation != _configurationGeneration) {
+      throw StateError('Machine reading was retired.');
+    }
+  }
+
+  void _checkSetup(dynamic result) {
+    if (_checkedDispatch && result != 1) {
+      throw StateError('Machine reading setup was not acknowledged.');
+    }
   }
 
   @override
@@ -92,26 +141,85 @@ class _PluginReferenceSpeech implements ListeningReferenceSpeech {
   @override
   Future<void> prepare(String language, double speed) async {
     final generation = ++_configurationGeneration;
-    await _tts.setLanguage(language);
-    if (_configurationGeneration != generation) return;
-    await _tts.setPitch(1.0);
-    if (_configurationGeneration != generation) return;
-    await _tts.setSpeechRate(0.48 * speed);
+    _retireDispatch();
+    // Pinned flutter_tts 4.2.5 Android/Web explicitly acknowledge voice
+    // availability and setup. Do not substitute a silent/default voice.
+    if (_checkedDispatch) {
+      final available = await _tts.isLanguageAvailable(language);
+      _checkConfiguration(generation);
+      if (available != true && (kIsWeb || available != 1)) {
+        throw StateError('Selected machine voice is not available.');
+      }
+      // FlutterTts instances share a platform channel. This explicit play
+      // request must retire any previous platform utterance before setup.
+      final stopped = await _tts.stop();
+      _checkConfiguration(generation);
+      _checkSetup(stopped);
+    }
+    final selected = await _tts.setLanguage(language);
+    _checkConfiguration(generation);
+    _checkSetup(selected);
+    final pitch = await _tts.setPitch(1.0);
+    _checkConfiguration(generation);
+    _checkSetup(pitch);
+    final rate = await _tts.setSpeechRate(0.48 * speed);
+    _checkConfiguration(generation);
+    _checkSetup(rate);
   }
   @override
   Future<void> speak(String text) async {
-    final result = await _tts.speak(text);
-    if (result != 1 && result != true) {
-      throw StateError('Machine reading did not start.');
+    if (!_checkedDispatch) {
+      // No assumptions about other platforms' dispatch contracts.
+      final result = await _tts.speak(text);
+      if (result != 1 && result != true) {
+        throw StateError('Machine reading did not start.');
+      }
+      return;
+    }
+
+    final generation = _configurationGeneration;
+    // A checked vocabulary utterance may have left the shared plugin in
+    // await-completion mode. This route expects a short dispatch
+    // acknowledgement and actual events for a potentially long transcript.
+    final mode = await _tts.awaitSpeakCompletion(false);
+    _checkConfiguration(generation);
+    _checkSetup(mode);
+
+    final start = Completer<bool>();
+    _startAcknowledgement = start;
+    _issued = true;
+    _started = false;
+    try {
+      final result = await _tts.speak(text);
+      _checkConfiguration(generation);
+      // 4.2.5 Web's supported non-await speak returns null after dispatch;
+      // Android reports positive dispatch. Neither is evidence of start.
+      final dispatchAccepted = kIsWeb ? result == null
+          : result == 1 || result == true;
+      if (!dispatchAccepted || !await start.future) {
+        throw StateError('Machine reading did not start.');
+      }
+      _checkConfiguration(generation);
+    } catch (_) {
+      if (generation == _configurationGeneration) _retireDispatch();
+      rethrow;
+    } finally {
+      if (identical(_startAcknowledgement, start)) {
+        _startAcknowledgement = null;
+      }
     }
   }
   @override
   Future<void> stop() async {
     _configurationGeneration++;
+    _retireDispatch();
     await _tts.stop();
   }
   @override
   Future<void> dispose() async {
+    _disposed = true;
+    _configurationGeneration++;
+    _retireDispatch();
     await _complete.close();
     await _failed.close();
   }
