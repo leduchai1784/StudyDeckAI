@@ -16,7 +16,7 @@ import 'reading_full_score_repository.dart';
 typedef ReadingReviewHistoryReader = Future<List<ReadingFullPracticeScore>>
     Function();
 
-/// In-memory Home action tied to the originating learner and exact public view.
+/// In-memory Reading action tied to the originating learner and exact public view.
 /// It is not a route authorization or a release token. The destination still
 /// performs its regular fresh catalog/scoring checks before offering Start.
 class ReadingReviewLaunch {
@@ -144,11 +144,13 @@ class ReadingReviewRecommendation {
   }
 
   Future<({ReadingFullExam exam, String viewFingerprint})> _check(
-      ReadingCatalogItem item, PracticeReviewDeadline deadline) async {
+      ReadingCatalogItem item, PracticeReviewDeadline deadline,
+      {Map<String, dynamic>? currentCapability}) async {
     _lease.validate(writing: true);
     final passages = await deadline.run(() => _catalog.loadTest(item));
     _lease.validate(writing: true);
-    final payload = await deadline.run(() => _readReady(item.id));
+    final Map<String, dynamic> payload = currentCapability ??
+        await deadline.run<Map<String, dynamic>>(() => _readReady(item.id));
     _lease.validate(writing: true);
     if (deadline.expired || !_publicDto(payload)) {
       throw const FormatException('Reading review unavailable');
@@ -184,6 +186,63 @@ class ReadingReviewRecommendation {
       return null;
     }
     return item;
+  }
+
+  Future<Map<String, dynamic>> _starterCapability(
+      PracticeReviewDeadline deadline) async {
+    _lease.validate(writing: true);
+    final payload = await deadline.run(
+        () => _readReady(ReadingFullPracticeScore.testId));
+    _lease.validate(writing: true);
+    if (deadline.expired || !_publicDto(payload) ||
+        payload['kind'] != 'reading' ||
+        payload['resource_id'] != ReadingFullPracticeScore.testId ||
+        (payload['sections'] as List).length != 3 ||
+        (payload['questions'] as List).length != ReadingFullPracticeScore.total) {
+      throw const FormatException('Reading starter unavailable');
+    }
+    return payload;
+  }
+
+  /// An exact currently scoreable public Reading starter, independent of any
+  /// retained receipt. Read-only and scoped to the initiating owner; the same
+  /// capability check is repeated at tap time. No duration, score or band
+  /// is inferred from the catalog or the learner's preferences.
+  Future<FirstLessonSuggestion?> starter() async {
+    if (_lease.owner == null || !_lease.isCurrent) return null;
+    final deadline = PracticeReviewDeadline(const Duration(seconds: 6));
+    try {
+      // A preview catalog row alone conveys no scoring permission. First
+      // check the exact authenticated capability; a denied/invalid response
+      // must not cause any extra preview catalog reads.
+      final initialCapability = await _starterCapability(deadline);
+      final item = await _target(deadline);
+      if (item == null) return null;
+      final initial = await _check(item, deadline,
+          currentCapability: initialCapability);
+      _lease.validate(writing: true);
+      if (deadline.expired) return null;
+      final launch = ReadingReviewLaunch._(_lease, () async {
+        final tap = PracticeReviewDeadline(tapMaxWait);
+        final capability = await _starterCapability(tap);
+        final target = await _target(tap);
+        if (target == null || target.title != item.title) return false;
+        final current = await _check(target, tap,
+            currentCapability: capability);
+        _lease.validate(writing: true);
+        return !tap.expired &&
+            current.viewFingerprint == initial.viewFingerprint;
+      });
+      return FirstLessonSuggestion(
+        id: item.id,
+        title: initial.exam.title,
+        route: Uri(path: '/reading', queryParameters: {'test': item.id})
+            .toString(),
+        extra: launch,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<EntryCheckRecommendation?> resolve(
