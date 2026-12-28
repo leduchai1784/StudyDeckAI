@@ -456,7 +456,8 @@ void main() {
 
   for (final (width, id, skill, title) in [
     (320.0, 'A1', 'cefr', 'A1 word 1'),
-    (390.0, 'IELTS_OPEN_TEST', 'ielts', 'Open word 1')
+    (390.0, 'IELTS_OPEN_TEST', 'ielts', 'Open word 1'),
+    (390.0, 'VOCAB_TOPIC_EDUCATION', 'ielts', 'Education word 1'),
   ]) {
     testWidgets('practice suggestion opens exact current deck at $width',
         (tester) async {
@@ -470,6 +471,8 @@ void main() {
       });
       bindOpen = true;
       openReview = 'approved';
+      bindExpanded = id == 'VOCAB_TOPIC_EDUCATION';
+      expandedReview = bindExpanded ? 'approved' : null;
       await setSkills([skill]);
       final progress = FlashcardProgressService();
       final deck = await seed(progress, id);
@@ -682,7 +685,7 @@ void main() {
     await check;
   }, skip: !CloudLearningCatalog.enabled);
 
-  test('IELTS starter falls through pending legacy to exact approved expanded topic', () async {
+  test('IELTS starter uses exact approved expanded topic despite pending legacy', () async {
     bindLegacy = true;
     legacyReview = 'pending';
     bindExpanded = true;
@@ -700,6 +703,11 @@ void main() {
     expandedReview = 'approved';
     bindExpanded = false;
     expect(await resolver.resolve(), isNull);
+    legacyReview = 'approved';
+    final fallback = await resolver.resolve();
+    expect(fallback?.id, 'IELTS_TEST');
+    expect((fallback?.extra as VocabularyTopicSummary?)?.collection,
+        VocabularyCollection.ieltsLegacy);
   }, skip: !CloudLearningCatalog.enabled);
 
   test('timebox admits exact owner-approved expanded checkpoint and rechecks approval',
@@ -715,12 +723,27 @@ void main() {
     final target = await planner.choose(snapshot, {'ielts'});
     expect(target?.deckId, id);
     expect(target?.startIndex, 1);
-    expect((await planner.revalidate(target!))?.deckId, id);
+    final selected = target!;
+    expect((await planner.revalidate(selected))?.deckId, id);
     expect(await planner.choose(snapshot, {'cefr'}), isNull);
     expandedReview = 'pending';
     expect(await planner.choose(snapshot, {'ielts'}), isNull);
-    expect(await planner.revalidate(target), isNull);
+    expect(await planner.revalidate(selected), isNull);
     expect((await progress.getDeckProgress(id))?.toJson(), deck.toJson());
+  }, skip: !CloudLearningCatalog.enabled);
+
+  test('expanded starter does not return an old owner response', () async {
+    bindExpanded = true;
+    expandedReview = 'approved';
+    reviewGate = Completer<void>();
+    final pending = IeltsStarterResolver().resolve();
+    for (var i = 0; i < 200 && !calls.contains('/rest/v1/vocabulary'); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(calls, contains('/rest/v1/vocabulary'));
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+    reviewGate!.complete();
+    expect(await pending, isNull);
   }, skip: !CloudLearningCatalog.enabled);
 
 }

@@ -87,9 +87,16 @@ class VocabularyPracticeTimeboxService {
         !lease.isCurrent) {
       return null;
     }
-    final fresh = await _read(target._checkpoint, target.module);
-    if (fresh == null || fresh._contentHash != target._contentHash) return null;
-    return fresh;
+    try {
+      final fresh = await _read(target._checkpoint, target.module);
+      if (fresh == null || fresh._contentHash != target._contentHash) return null;
+      return fresh;
+    } on UserScopeException {
+      rethrow;
+    } on FormatException {
+      // A withdrawn/mismatched source is unavailable, not a new lesson.
+      return null;
+    }
   }
 
   static bool _sameCheckpoint(UserDeckProgress? a, UserDeckProgress b) =>
@@ -112,7 +119,8 @@ class VocabularyPracticeTimeboxService {
             ? const {'A1', 'A2', 'B1', 'B2', 'C1', 'C2'}.contains(id) &&
                 collection == 'cefr'
             : module == MaterialModule.ielts &&
-                const {'ieltsLegacy', 'ieltsOpen'}.contains(collection) &&
+                const {'ieltsLegacy', 'ieltsOpen', 'expandedTopic'}
+                    .contains(collection) &&
                 checkpoint.catalogLessonId?.trim().isNotEmpty == true)) {
       return null;
     }
