@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/routes/user_routes.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
@@ -360,6 +361,92 @@ void main() {
         expect(find.text('Gợi ý không còn khả dụng.'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
+    }
+  }
+
+
+  for (final source in [first, second]) {
+    for (final state in ['valid', 'denied', 'stale']) {
+      for (final width in [320.0, 390.0]) {
+        testWidgets('exact Listening review $source credits only validated active practice at $width: $state',
+            (tester) async {
+          var wall = now;
+          final wrong = receipt(source, wall.subtract(const Duration(minutes: 4)));
+          var rows = [wrong];
+          Completer<List<ListeningOriginalReceipt>>? held;
+          final service = OriginalListeningReviewRecommendation(
+            scope: scope, now: () => wall,
+            readLatest: () => held?.future ?? Future.value(rows),
+          );
+          final selected = (await service.readCandidate(deadline(), wall))!;
+          final suggestion = (await service.resolve(selected, deadline()))!;
+          final observer = StudyTimeNavigatorObserver();
+          var elapsed = 0;
+          final ledger = StudyTimeLedger(scope: scope, now: () => wall);
+          final meter = StudyTimeMeter(elapsedMilliseconds: () => elapsed, wallNow: () => wall);
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+          addTearDown(tester.view.reset);
+          final router = GoRouter(observers: [observer], routes: [
+            GoRoute(path: '/', builder: (_, __) => Scaffold(
+              body: HomeNeedsReviewCard(state: HomeReviewState.available,
+                ownerLease: scope.capture(), recommendation: suggestion),
+            )),
+            reviewRoute(),
+          ]);
+          Future<void> advance(int seconds) async {
+            elapsed += seconds * 1000;
+            wall = wall.add(Duration(seconds: seconds));
+            await tester.pump(Duration(seconds: seconds));
+            await tester.pump();
+          }
+          try {
+            await tester.pumpWidget(MaterialApp.router(
+              routerConfig: router,
+              theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+              builder: (_, child) => StudyTimeTracking(observer: observer, active: observer.active,
+                ledger: ledger, meter: meter, child: child!),
+            ));
+            await tester.pumpAndSettle();
+            expect(observer.active.value, isFalse);
+            await advance(10);
+            final release = Completer<List<ListeningOriginalReceipt>>();
+            held = release;
+            await tester.tap(find.text('Bài cần ôn lại'));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 400));
+            expect(observer.active.value, isFalse, reason: 'Held review validation is not learning');
+            await advance(1);
+            if (state == 'denied') rows = [receipt(source, wall, clean: true)];
+            if (state == 'stale') scope.selectForTesting('other-listening-owner');
+            held = null;
+            release.complete(rows);
+            await tester.pumpAndSettle();
+            expect(observer.active.value, state == 'valid');
+            if (state == 'valid') {
+              final screen = tester.widget<ListeningTestScreen>(find.byType(ListeningTestScreen));
+              expect(screen.test.id, source);
+            } else {
+              expect(find.byType(ListeningTestScreen), findsNothing);
+            }
+            await advance(10);
+            router.pop();
+            await tester.pumpAndSettle();
+            expect(observer.active.value, isFalse);
+            await advance(10);
+            final checked = state == 'stale' ? StudyTimeLedger(scope: scope, now: () => wall) : ledger;
+            final actual = await tester.runAsync(() => checked.today());
+            expect(actual?.milliseconds ?? 0, state == 'valid' ? 10000 : 0);
+            expect(tester.takeException(), isNull);
+          } finally {
+            await tester.pumpWidget(const SizedBox.shrink());
+            router.dispose();
+            observer.active.dispose();
+            observer.revision.dispose();
+          }
+        });
+      }
     }
   }
 
