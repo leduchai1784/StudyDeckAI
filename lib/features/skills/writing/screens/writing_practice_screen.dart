@@ -745,6 +745,19 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _isTimerRunning = false;
     });
     try {
+      // The dialog may still have two queued actions from one rendered frame.
+      // Resolve this dialog once; a stale action must not pop the editor.
+      var responded = false;
+      void respond(BuildContext dialogContext, bool? result) {
+        if (responded ||
+            !dialogContext.mounted ||
+            ModalRoute.of(dialogContext)?.isCurrent != true) {
+          return;
+        }
+        responded = true;
+        Navigator.of(dialogContext).pop(result);
+      }
+
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => ListenableBuilder(
@@ -794,12 +807,12 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                   : const Text('Tài khoản đã thay đổi.'),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(ctx),
+                  onPressed: () => respond(ctx, null),
                   child: Text(current ? 'Sửa bài' : 'Đóng'),
                 ),
                 if (current && _canConfirmOriginal)
                   FilledButton(
-                    onPressed: () => Navigator.pop(ctx, true),
+                    onPressed: () => respond(ctx, true),
                     child: const Text('Xác nhận hoàn thành'),
                   ),
               ],
