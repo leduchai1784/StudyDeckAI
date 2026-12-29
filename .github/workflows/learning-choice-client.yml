@@ -1,0 +1,49 @@
+name: Learning selector client contract
+on:
+  pull_request:
+    paths:
+      - 'lib/services/learning_choice_service.dart'
+      - 'lib/services/hybrid_next_action_recommendation.dart'
+      - 'lib/shared/widgets/learning_choice_consent_control.dart'
+      - 'lib/features/ai_tutor/**'
+      - 'lib/features/profile/screens/material_roadmap_screen.dart'
+      - 'test/unit/learning_choice_service_test.dart'
+      - 'test/unit/hybrid_next_action_recommendation_test.dart'
+      - 'test/features/learning_choice_consent_control_test.dart'
+      - 'tool/learning_selector_web_define.sh'
+      - 'tool/vercel_build.sh'
+      - '.github/workflows/learning-choice-client.yml'
+permissions:
+  contents: read
+jobs:
+  client:
+    name: Verify selector client and production-only compile gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify explicit canonical production flag independent of other AI
+        run: |
+          set -euo pipefail
+          script=tool/learning_selector_web_define.sh
+          test "$(bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          export VERCEL_ENV=production VERCEL_TARGET_ENV=production VERCEL_GIT_REPO_ID=1355679284 VERCEL_GIT_COMMIT_REF=main VERCEL_PROJECT_PRODUCTION_URL=studydeck-ai-omega.vercel.app
+          test "$(ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=true bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          export ENABLE_LEARNING_ACTION_SELECTOR=true
+          test "$(bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=true'
+          test "$(VERCEL_GIT_COMMIT_REF=feature bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub lib/services/learning_choice_service.dart lib/services/hybrid_next_action_recommendation.dart lib/shared/widgets/learning_choice_consent_control.dart test/unit/learning_choice_service_test.dart test/unit/hybrid_next_action_recommendation_test.dart test/features/learning_choice_consent_control_test.dart
+      - run: flutter test --no-pub test/unit/learning_choice_service_test.dart test/unit/hybrid_next_action_recommendation_test.dart test/features/learning_choice_consent_control_test.dart
