@@ -114,7 +114,7 @@ function copyInput(raw: unknown): {
   // user identity, authorization/grant/consent state or any other metadata.
   const body = JSON.stringify({
     model: MODEL, response_format: { type: "json_object" }, stream: false,
-    max_tokens: 96, temperature: 0,
+    max_tokens: 96, thinking: { type: "disabled" }, temperature: 0,
     messages: [
       { role: "system", content: INSTRUCTION },
       { role: "user", content: JSON.stringify({ wantedLocators: [...raw.wantedLocators], excerpts }) },
@@ -129,7 +129,9 @@ function exactModelListed(result: unknown): boolean {
   // model-authored claim. This is an identifier check, not evidence about quality.
   if (!record(result) || result.object !== "list" || !Array.isArray(result.data) ||
     result.data.length < 1 || result.data.length > 128) return false;
-  return result.data.filter((x) => record(x) && x.id === MODEL && x.object === "model").length === 1 &&
+  return result.data.every((x) => record(x) && typeof x.id === "string" &&
+    /^[A-Za-z0-9._:-]{1,120}$/.test(x.id) && x.object === "model") &&
+    new Set(result.data.map((x) => (x as Record<string,unknown>).id)).size === result.data.length &&
     result.data.filter((x) => record(x) && x.id === MODEL).length === 1;
 }
 function parseSelection(result: unknown, refs: SharedCatalogCitationRef[]): SharedSelectionResponse | undefined {
@@ -152,7 +154,7 @@ function parseSelection(result: unknown, refs: SharedCatalogCitationRef[]): Shar
 
 /** Source-free one-way probe. Never returns the provider response/list or key. */
 /** Explicit API callable, distinct from the provider's documented served version.
- * Historical synthesis remains pinned to 1017 and is not changed by this registry. */
+ * Metadata config remains independent of separate synthesis authorization. */
 export const DEEPSEEK_PREFLIGHT_MODEL = "deepseek-flash";
 export const DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION = "DeepSeek-V4.1-Flash-1214";
 export type ExactDeepSeekModelStatus = "listed" | "not_listed" | "unavailable";

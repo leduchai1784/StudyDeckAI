@@ -116,9 +116,9 @@ void main() {
     expect(await service.check(), SharedModelPreflightStatus.listed);
     expect(calls, [{'operation': 'metadata_preflight'}]);
     for (final invalid in [
-      {'model': sharedSynthesisModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'},
+      {'model': 'DeepSeek-V4.1-Flash-1017', 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'},
       {'model': sharedPreflightModel, 'status': 'listed'},
-      {'model': sharedPreflightModel, 'documentedServedVersion': sharedSynthesisModel, 'status': 'listed'},
+      {'model': sharedPreflightModel, 'documentedServedVersion': 'DeepSeek-V4.1-Flash-1017', 'status': 'listed'},
       {'model': 'deepseek-v4-pro', 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'},
       {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'maybe'},
       {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed', 'data': ['secret']},
@@ -211,8 +211,10 @@ void main() {
     };
     final response = {
       'grounding': 'reference_used',
-      'answerKind': 'model_selected_extract_v1',
+      'answerKind': 'model_selected_extract_v2',
       'requestedModel': sharedSynthesisModel,
+      'reportedModel': sharedSynthesisModel,
+      'documentedServedVersion': sharedSynthesisDocumentedVersion,
       'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $synthesisQuote',
       'citations': [citation],
     };
@@ -220,6 +222,8 @@ void main() {
     for (final mutation in [
       {'text': 'Invented answer'},
       {'requestedModel': 'other'},
+      {'reportedModel': 'DeepSeek-V4.1-Flash-1017'},
+      {'documentedServedVersion': 'DeepSeek-V4.1-Flash-1017'},
       {'citations': [_citation()]},
       {'citations': [citation, citation]},
       {'extra': 'unexpected'},
@@ -302,8 +306,10 @@ void main() {
             });
             return {'output': {
               'grounding': 'reference_used',
-              'answerKind': 'model_selected_extract_v1',
+              'answerKind': 'model_selected_extract_v2',
               'requestedModel': sharedSynthesisModel,
+      'reportedModel': sharedSynthesisModel,
+      'documentedServedVersion': sharedSynthesisDocumentedVersion,
               'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $synthesisQuote',
               'citations': [quote],
             }};

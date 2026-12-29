@@ -29,7 +29,7 @@ async function harness({deny="",alias=false,revokeAt=0,drift=false}:{deny?:strin
  readExact:async bindings=>bindings.map(b=>({...row,chunkId:b.chunkId}))});
  const authorizeProvider=async(request:SharedProviderAuthorizationRequest)=>{
   events.push("auth");authCount++;
-  return {model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v1",accountEpoch:"epoch-A",consentVersion:"v1",consentCurrent:!revokeAt||authCount<revokeAt,
+  return {model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v2",accountEpoch:"epoch-A",consentVersion:"v1",consentCurrent:!revokeAt||authCount<revokeAt,
   grants:request.references.map(reference=>({reference:{...reference},rightsReference:"test-provider-right",rightsRevision:"g1",allowed:true}))};
  };
  const permit=(b:SharedProviderReservationBinding,state:SharedProviderPermit["state"])=>({reservationId:"a8000000-0000-4000-8000-000000000001",invocationId:b.invocationId,expiresAtMs:b.expiresAtMs,bindingSha256:b.bindingSha256,state});
@@ -40,7 +40,7 @@ async function harness({deny="",alias=false,revokeAt=0,drift=false}:{deny?:strin
  };
  const fetcher:typeof fetch=async(input,init)=>{
   events.push(init?.method??"");
-  if(String(input).endsWith("/models"))return new Response(JSON.stringify({object:"list",data:[{id:alias?"deepseek-flash":MODEL,object:"model"}]}));
+  if(String(input).endsWith("/models"))return new Response(JSON.stringify({object:"list",data:[{id:alias?"DeepSeek-V4.1-Flash-1017":MODEL,object:"model"}]}));
   if(drift)row={...row,meaning:"changed"};
   return new Response(JSON.stringify({model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"selected":[1]}'}}]}));
  };
@@ -54,7 +54,7 @@ Deno.test("runtime exact source-free metadata, renewed provider proof, durable a
  eq((await runtime.synthesize("fixture",invocation)).grounding,"insufficient_evidence");eq(h.events.filter(x=>x==="POST").length,1);eq(h.charges,1);
 });
 Deno.test("runtime defaults off, wrong alias, missing ports and expiry never read source",async()=>{
- for(const patch of [{enabled:false},{configuredModel:"deepseek-flash"},{reservations:undefined},{authorizeProvider:undefined}]){
+ for(const patch of [{enabled:false},{configuredModel:"DeepSeek-V4.1-Flash-1017"},{reservations:undefined},{authorizeProvider:undefined}]){
   const h=await harness();eq((await createSharedProviderRuntime({...h.options,...patch}).synthesize("fixture",invocation)).grounding,"insufficient_evidence");eq(h.loads,0);eq(h.events,[]);
  }
  const h=await harness();eq((await createSharedProviderRuntime(h.options).synthesize("fixture",{...invocation,expiresAtMs:999999})).grounding,"insufficient_evidence");eq(h.loads,0);

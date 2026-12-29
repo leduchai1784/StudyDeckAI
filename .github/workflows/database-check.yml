@@ -8,6 +8,7 @@ on:
       - 'supabase/tests/**'
       - 'docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'
+      - 'docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
@@ -23,6 +24,7 @@ on:
       - 'supabase/tests/**'
       - 'docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'
+      - 'docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
@@ -65,7 +67,11 @@ jobs:
         run: node tool/test_ai_chat_quota.mjs
 
   provider-concurrency:
-    name: Shared RAG provider native PostgreSQL concurrency (synthetic)
+    name: Shared RAG provider native PostgreSQL concurrency (synthetic ${{ matrix.contract }})
+    strategy:
+      fail-fast: false
+      matrix:
+        contract: [v1, v2]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -88,4 +94,5 @@ jobs:
       - name: Independent sessions race for same ticket and last budget slot
         env:
           PGPASSWORD: fixture_only
+          RAG_PROVIDER_CONTRACT: ${{ matrix.contract }}
         run: bash tool/test_shared_rag_provider_concurrency.sh

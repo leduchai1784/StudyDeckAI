@@ -108,6 +108,25 @@ try {
   await run('shared_rag_exact_caller_rls_fixture', read('supabase/tests/shared_rag_catalog_proposal.sql'));
   await run('shared_rag_provider_empty_proposal', read('docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'));
   await run('shared_rag_provider_consent_quota_fixture', read('supabase/tests/shared_rag_provider_runtime_proposal.sql'));
+  const flashV2 = read('docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql');
+  // Existing v1 provider state must cause a hard transactional abort. This
+  // isolated synthetic row is retained and inspected before fixture cleanup.
+  await db.exec(`insert into studydeck_shared_rag.provider_consent(user_id,session_id,epoch,policy_version,consented)
+    values('11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111112','11111111-1111-4111-8111-111111111113','shared-deepseek-v1',false)`);
+  try {
+    await db.exec(flashV2);
+    throw new Error('Provider v2 silently rewrote historical provider state');
+  } catch (error) {
+    if (error.code !== 'P0001' || !String(error.message).includes('requires empty v1 provider state')) throw error;
+    await db.exec('rollback');
+    const retained = (await db.query("select count(*)::int as n from studydeck_shared_rag.provider_consent where policy_version='shared-deepseek-v1'")).rows[0];
+    if (retained.n !== 1) throw new Error('Historical provider row was not preserved');
+    results.push('flash_v2_guard_preserves_existing_historical_state');
+    // Delete only the explicitly inserted disposable test row, never live data.
+    await db.exec("delete from studydeck_shared_rag.provider_consent where user_id='11111111-1111-4111-8111-111111111111' and session_id='11111111-1111-4111-8111-111111111112'");
+  }
+  await run('shared_rag_provider_flash_v2_empty_proposal', flashV2);
+  await run('shared_rag_provider_flash_v2_consent_quota_fixture', read('supabase/tests/shared_rag_provider_flash_v2_proposal.sql'));
   const versions = { pglite: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite/package.json')).version,
     pgvector: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite-pgvector/package.json')).version,
     postgres: (await db.query("select current_setting('server_version') as version")).rows[0].version,

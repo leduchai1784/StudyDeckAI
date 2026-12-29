@@ -11,8 +11,9 @@ import {
   type SharedCatalogCitationRef,
 } from "./shared_catalog_rag.ts";
 
-export const REQUESTED_SHARED_SYNTHESIS_MODEL = "DeepSeek-V4.1-Flash-1017";
-const DISCLOSURE_SCOPE = "shared_catalog_deepseek_extract_v1";
+export const REQUESTED_SHARED_SYNTHESIS_MODEL = "deepseek-flash";
+export const SHARED_SYNTHESIS_DOCUMENTED_VERSION = "DeepSeek-V4.1-Flash-1214";
+const DISCLOSURE_SCOPE = "shared_catalog_deepseek_extract_v2";
 const SELECTION_PROTOCOL = "shared_catalog_extract_selection_v1";
 const MAX_EXCERPTS = 3;
 const MAX_EXCERPT = 1000;
@@ -83,8 +84,10 @@ export type SharedSynthesisReply =
   | { grounding: "insufficient_evidence"; text: string; citations: [] }
   | {
     grounding: "reference_used";
-    answerKind: "model_selected_extract_v1";
+    answerKind: "model_selected_extract_v2";
     requestedModel: typeof REQUESTED_SHARED_SYNTHESIS_MODEL;
+    reportedModel: typeof REQUESTED_SHARED_SYNTHESIS_MODEL;
+    documentedServedVersion: typeof SHARED_SYNTHESIS_DOCUMENTED_VERSION;
     text: string;
     citations: SharedCatalogCitation[];
   };
@@ -293,8 +296,10 @@ export function createSharedGroundedSynthesis({
         const after = copyProof(await authorizeProvider(proofRequest()), refs);
         if (!after || JSON.stringify(before) !== JSON.stringify(after) || signal?.aborted) return missing();
         return {
-          grounding: "reference_used", answerKind: "model_selected_extract_v1",
+          grounding: "reference_used", answerKind: "model_selected_extract_v2",
           requestedModel: REQUESTED_SHARED_SYNTHESIS_MODEL,
+          reportedModel: REQUESTED_SHARED_SYNTHESIS_MODEL,
+          documentedServedVersion: SHARED_SYNTHESIS_DOCUMENTED_VERSION,
           text: "Trích nguyên văn học liệu được chọn:\n\n" +
             fresh.map((c) => LABELS[c.locator] + ": " + c.excerpt).join("\n\n"),
           citations: fresh,
