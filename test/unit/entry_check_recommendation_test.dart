@@ -205,7 +205,9 @@ void main() {
     expect(long!.lesson.id, 'long');
     expect(
         short.lesson.extra, {'lessonId': 'short', 'initialSubtopicIndex': 0});
-    expect(short.reason, contains('thiết lập'));
+    expect(short.reason, contains('Theo ưu tiên Ngữ pháp'));
+    expect(short.reason, contains('đã trả lời đúng toàn bộ'));
+    expect(short.reason, isNot(contains('5 phút')));
   });
 
   test('deferred attempt never diagnoses partial answers as weaknesses',
