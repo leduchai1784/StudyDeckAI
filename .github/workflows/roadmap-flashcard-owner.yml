@@ -11,6 +11,7 @@ on:
       - 'lib/features/grammar/screens/grammar_lesson_detail_screen.dart'
       - 'lib/services/grammar_nouns_path_service.dart'
       - 'test/features/agent_nouns_held_path_ui_test.dart'
+      - 'test/features/agent_held_path_evaluation_test.dart'
       - 'lib/services/roadmap_preferences_service.dart'
       - 'lib/shared/widgets/preferred_skills_picker.dart'
       - 'test/features/learning_goal_sheet_test.dart'
@@ -49,7 +50,7 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze affected routes and fixtures
-        run: flutter analyze --no-pub lib/services/roadmap_preferences_service.dart lib/shared/widgets/preferred_skills_picker.dart lib/features/profile/widgets/learning_goal_sheet.dart test/features/learning_goal_sheet_test.dart test/unit/roadmap_preferences_service_test.dart lib/features/profile/screens/material_roadmap_screen.dart test/features/material_roadmap_ui_test.dart test/features/material_roadmap_test.dart test/features/study_plan_flow_test.dart lib/features/profile/widgets/agent_nouns_path_timeline.dart lib/features/grammar/screens/grammar_lesson_detail_screen.dart lib/services/grammar_nouns_path_service.dart test/features/agent_nouns_held_path_ui_test.dart
+        run: flutter analyze --no-pub lib/services/roadmap_preferences_service.dart lib/shared/widgets/preferred_skills_picker.dart lib/features/profile/widgets/learning_goal_sheet.dart test/features/learning_goal_sheet_test.dart test/unit/roadmap_preferences_service_test.dart lib/features/profile/screens/material_roadmap_screen.dart test/features/material_roadmap_ui_test.dart test/features/material_roadmap_test.dart test/features/study_plan_flow_test.dart lib/features/profile/widgets/agent_nouns_path_timeline.dart lib/features/grammar/screens/grammar_lesson_detail_screen.dart lib/services/grammar_nouns_path_service.dart test/features/agent_nouns_held_path_ui_test.dart test/features/agent_held_path_evaluation_test.dart
       - name: Exercise stale and ordinary Roadmap flashcard launch
         run: flutter test --no-pub test/features/material_roadmap_ui_test.dart test/features/material_roadmap_test.dart test/features/study_plan_flow_test.dart
       - name: Verify preferred skill limit and real goal sheet
@@ -82,3 +83,5 @@ jobs:
           path: scratch/held-nouns-path/*.png
           if-no-files-found: error
           retention-days: 7
+      - name: Evaluate twelve controlled Agent application scenarios
+        run: flutter test --no-pub test/features/agent_held_path_evaluation_test.dart
