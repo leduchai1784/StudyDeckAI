@@ -88,7 +88,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
 
   Future<void> _openFromSearch(MaterialPageRoute<void> route) async {
     if (_openingVolume || !mounted) return;
-    _openingVolume = true;
+    setState(() => _openingVolume = true);
     // Avoid restoring the search's keyboard focus when returning from a
     // book. Preserve the query; only an intentional tap reopens the IME.
     _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
@@ -100,9 +100,9 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
       // route has finished restoring its focus scope.
       await route.completed;
     } finally {
-      _openingVolume = false;
       if (mounted) {
         _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
+        setState(() => _openingVolume = false);
         _searchFocus.canRequestFocus = true;
       }
     }
@@ -171,6 +171,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                   key: const ValueKey('listening-book-search'),
                   controller: _search,
                   focusNode: _searchFocus,
+                  canRequestFocus: !_openingVolume,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Tìm bộ đề',
