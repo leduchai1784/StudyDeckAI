@@ -333,6 +333,7 @@ List<RouteBase> get userRoutes => [
             final extra = RouteArguments(state.extra);
             return _studyPage(state, AiTutorChatScreen(
                 initialPrompt: extra.text('initialPrompt'),
+                unifiedComposer: true,
                 initialMode: extra.text('initialMode')), requiresInput: true);
           }),
 
@@ -666,6 +667,7 @@ List<RouteBase> get userRoutes => [
           final extra = RouteArguments(state.extra);
           return _studyPage(state, AiTutorChatScreen(
             initialPrompt: extra.text('initialPrompt'),
+            unifiedComposer: true,
             initialMode: extra.text('initialMode'),
           ), requiresInput: true);
         },

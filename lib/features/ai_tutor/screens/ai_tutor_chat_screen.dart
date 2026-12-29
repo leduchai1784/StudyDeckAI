@@ -12,6 +12,8 @@ import '../services/ai_gateway.dart';
 import '../services/tutor_local_lookup.dart';
 import '../../../core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../services/private_document_lookup.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../models/chat_message_model.dart';
@@ -23,6 +25,9 @@ class AiTutorChatScreen extends StatefulWidget {
   final String? initialPrompt;
   final String? initialMode;
   final bool centerOverview;
+  final bool unifiedComposer;
+  @visibleForTesting
+  final PrivateDocumentPicker? privateDocumentPicker;
   @visibleForTesting
   final Future<bool> Function()? ragAccessCheck;
 
@@ -42,6 +47,8 @@ class AiTutorChatScreen extends StatefulWidget {
     this.initialPrompt,
     this.initialMode,
     this.centerOverview = false,
+    this.unifiedComposer = false,
+    this.privateDocumentPicker,
     this.ragAccessCheck,
     this.testGateway,
     this.localLookupLoader,
@@ -51,6 +58,25 @@ class AiTutorChatScreen extends StatefulWidget {
 
   @override
   State<AiTutorChatScreen> createState() => _AiTutorChatScreenState();
+}
+
+class _InlineSourceExchange {
+  const _InlineSourceExchange({
+    required this.question,
+    required this.timestamp,
+    required this.local,
+    required this.message,
+    this.filename,
+    this.localCitations = const [],
+    this.catalogCitations = const [],
+  });
+  final String question;
+  final DateTime timestamp;
+  final bool local;
+  final String message;
+  final String? filename;
+  final List<PrivateDocumentCitation> localCitations;
+  final List<SharedCatalogCitation> catalogCitations;
 }
 
 class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
@@ -87,13 +113,27 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   bool get _ragAvailable => _ragLease?.isCurrent ?? false;
   bool get _hasOwner => _draftLease.isCurrent && _draftLease.owner != null;
   bool get _canCompose => _hasOwner && _aiService.isAvailable;
+  PrivateDocument? _privateDocument;
+  final _inlineSources = <_InlineSourceExchange>[];
+  final _unavailableCitations = <String>{};
+  bool _sourceBusy = false, _pickingDocument = false, _forcedSource = false;
+  int _sourceEpoch = 0;
+  String _ordinaryDraft = '';
+  String? _sourceNotice;
+  bool get _canPickDocument => kIsWeb || widget.privateDocumentPicker != null;
+  bool get _unified => widget.unifiedComposer;
+  bool get _inlineBusy => _sourceBusy || _pickingDocument;
+  bool _catalogIntent(String text) => _forcedSource || RegExp(
+      r'\bhọc liệu StudyDeck\b', caseSensitive: false).hasMatch(text);
+  bool _sourceIntent(String text) => _privateDocument != null || _catalogIntent(text);
 
   // Danh sách câu hỏi gợi ý chuẩn theo 4 kỹ năng IELTS (Listening, Speaking, Reading, Writing)
   @override
   void initState() {
     super.initState();
     if (widget.centerOverview) return;
-    _selectedMode = widget.initialMode ?? 'all';
+    _forcedSource = _unified && widget.initialMode == 'studydeck_materials';
+    _selectedMode = _forcedSource ? 'all' : widget.initialMode ?? 'all';
     _draftLease = UserScope.instance.capture();
     final initialPrompt = widget.initialPrompt?.trim();
     if (_sharedMaterials) {
@@ -102,7 +142,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     } else if (initialPrompt != null && initialPrompt.isNotEmpty) {
       // Present the entry draft before async history/capability work, so
       // history completion never replaces an edit made while loading.
-      _initialPromptApplied = _selectedMode == 'studydeck_materials';
+      _initialPromptApplied = _forcedSource || _selectedMode == 'studydeck_materials';
       _textController.value = TextEditingValue(
         text: initialPrompt,
         selection: TextSelection.collapsed(offset: initialPrompt.length),
@@ -113,7 +153,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       _initChat();
     }
     UserScope.instance.addListener(_onUserChanged);
-    _refreshRagAccess();
+    if (!_unified) _refreshRagAccess();
   }
 
   Future<void> _refreshRagAccess() async {
@@ -186,7 +226,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         if (_textController.text == prompt &&
             _canCompose &&
             widget.initialMode != 'studydeck_materials' &&
-            _selectedMode != 'studydeck_materials') {
+            _selectedMode != 'studydeck_materials' &&
+            (!_unified || !_sourceIntent(prompt))) {
           _sendMessage(prompt, mode: widget.initialMode ?? _selectedMode);
         }
       }
@@ -229,7 +270,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   Future<void> _sendMessage(String text, {String? mode}) async {
-    if (_sharedMaterials ||
+    if ((_unified && (_sourceIntent(text) || _inlineBusy)) ||
+        _sharedMaterials ||
         !_canCompose ||
         text.trim().isEmpty ||
         aiTutorPromptTooLong(text) ||
@@ -328,10 +370,17 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _ordinaryHistoryStarted = true;
     _sharedInitialPrompt = null;
     _inactiveDraft = '';
+    ++_sourceEpoch;
+    _privateDocument = null;
+    _inlineSources.clear();
+    _unavailableCitations.clear();
+    _sourceBusy = _pickingDocument = _forcedSource = false;
+    _ordinaryDraft = '';
+    _sourceNotice = null;
     _textController.clear();
     _lastError = null;
     _failedPrompt = _failedMode = null;
-    _refreshRagAccess();
+    if (!_unified) _refreshRagAccess();
     _initChat();
   }
 
@@ -340,7 +389,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       _onUserChanged();
       return;
     }
-    if (!_hasOwner) return;
+    if (!_hasOwner || (_unified && (_privateDocument != null || _inlineBusy || _forcedSource))) return;
     const materials = 'studydeck_materials';
     // Suggestions already open before an account switch may outlive access.
     if (mode == materials && !_ragAvailable) return;
@@ -489,6 +538,235 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     }
   }
 
+  Future<void> _pickDocument(UserLease lease) async {
+    if (!mounted || !lease.isCurrent || !_hasOwner || !_canPickDocument ||
+        _isLoading || _inlineBusy) return;
+    final epoch = ++_sourceEpoch;
+    setState(() { _pickingDocument = true; _sourceNotice = null; });
+    try {
+      final input = await (widget.privateDocumentPicker ?? pickPrivateDocument)();
+      if (!mounted || !lease.isCurrent || epoch != _sourceEpoch || input == null) return;
+      final parsed = PrivateDocument.parse(input);
+      if (!mounted || !lease.isCurrent || epoch != _sourceEpoch) return;
+      setState(() {
+        if (_privateDocument == null) {
+          _ordinaryDraft = _forcedSource ? '' : _textController.text;
+        }
+        _privateDocument = parsed;
+        _forcedSource = false;
+        _inlineSources.removeWhere((entry) => entry.local);
+        _textController.clear();
+        _initialPromptApplied = true;
+        _sourceNotice = null;
+        _lastError = _failedPrompt = _failedMode = null;
+      });
+    } catch (_) {
+      if (mounted && lease.isCurrent && epoch == _sourceEpoch) {
+        setState(() => _sourceNotice =
+            'Không đọc được tệp. Chọn tệp .txt UTF-8 hoặc .docx, tối đa 256 KB.');
+      }
+    } finally {
+      if (mounted && lease.isCurrent && epoch == _sourceEpoch) {
+        setState(() => _pickingDocument = false);
+      }
+    }
+  }
+
+  void _detachDocument(UserLease lease) {
+    if (!mounted || !lease.isCurrent || !_hasOwner || _inlineBusy) return;
+    ++_sourceEpoch;
+    setState(() {
+      _privateDocument = null;
+      _inlineSources.removeWhere((entry) => entry.local);
+      _sourceNotice = null;
+      _textController.text = _ordinaryDraft;
+      _ordinaryDraft = '';
+    });
+  }
+
+  void _clearSourceContext(UserLease lease) {
+    if (!mounted || !lease.isCurrent || _inlineBusy) return;
+    setState(() {
+      _forcedSource = false;
+      _textController.clear();
+      _sourceNotice = null;
+    });
+  }
+
+  Future<void> _submitUnified(String raw, UserLease lease, int sourceEpoch) async {
+    if (!mounted || !lease.isCurrent || !_hasOwner || _inlineBusy || _isLoading ||
+        sourceEpoch != _sourceEpoch || raw != _textController.text) return;
+    final question = raw.trim();
+    if (question.isEmpty) return;
+    if (!_sourceIntent(question)) {
+      await _sendMessage(question);
+      return;
+    }
+    if (question.length > privateDocumentMaxQuery) {
+      setState(() => _sourceNotice = 'Câu hỏi học liệu tối đa 300 ký tự.');
+      return;
+    }
+    final doc = _privateDocument;
+    final epoch = ++_sourceEpoch;
+    final now = DateTime.now();
+    setState(() {
+      _sourceBusy = true;
+      _sourceNotice = null;
+      _initialPromptApplied = true;
+      _lastError = _failedPrompt = _failedMode = null;
+    });
+    _InlineSourceExchange result;
+    var retainDraft = false;
+    if (doc != null) {
+      final hits = doc.search(question);
+      result = _InlineSourceExchange(
+        question: question, timestamp: now, local: true, filename: doc.filename,
+        message: hits.isEmpty ? 'Không tìm thấy đoạn phù hợp trong tệp.'
+            : 'Đoạn trích từ tệp của bạn',
+        localCitations: hits,
+      );
+    } else {
+      final service = _sharedLookup;
+      final query = question.replaceFirst(
+          RegExp(r'^(?:theo |trong )?học liệu StudyDeck\s*[:，,]?\s*',
+              caseSensitive: false), '').trim();
+      try {
+        if (service == null || query.isEmpty) {
+          retainDraft = true;
+          result = _InlineSourceExchange(
+            question: question, timestamp: now, local: false,
+            message: service == null ? 'Học liệu StudyDeck chưa khả dụng.'
+                : 'Hãy nhập nội dung cần tra cứu trong học liệu StudyDeck.',
+          );
+        } else {
+          final available = await service.isAvailable();
+          if (!mounted || !lease.isCurrent || epoch != _sourceEpoch) return;
+          if (!available) {
+            retainDraft = true;
+            result = _InlineSourceExchange(
+              question: question, timestamp: now, local: false,
+              message: 'Học liệu StudyDeck chưa khả dụng. Hãy thử lại.',
+            );
+          } else {
+            final reply = await service.lookup(query);
+            result = _InlineSourceExchange(
+              question: question, timestamp: now, local: false,
+              message: reply.hasEvidence ? 'Đoạn trích từ học liệu StudyDeck'
+                  : 'Chưa tìm thấy học liệu phù hợp.',
+              catalogCitations: reply.citations,
+            );
+          }
+        }
+      } catch (_) {
+        retainDraft = true;
+        result = _InlineSourceExchange(
+          question: question, timestamp: now, local: false,
+          message: 'Không tra cứu được học liệu. Hãy thử lại.',
+        );
+      }
+    }
+    if (!mounted || !lease.isCurrent || epoch != _sourceEpoch ||
+        !identical(doc, _privateDocument)) return;
+    setState(() {
+      _sourceBusy = false;
+      _inlineSources.add(result);
+      if (_inlineSources.length > 30) _inlineSources.removeAt(0);
+      if (!retainDraft && _textController.text.trim() == question) _textController.clear();
+    });
+    _scrollToBottom();
+  }
+
+  Future<void> _recheckInlineCitation(_InlineSourceExchange entry,
+      SharedCatalogCitation citation, UserLease lease) async {
+    final service = _sharedLookup;
+    if (!mounted || !lease.isCurrent || service == null || _inlineBusy ||
+        _isLoading || !_inlineSources.contains(entry)) return;
+    final epoch = ++_sourceEpoch;
+    setState(() { _sourceBusy = true; _sourceNotice = null; });
+    SharedCatalogCitation? current;
+    try {
+      current = await service.openCitation(citation.reference);
+    } catch (_) {
+      // The original excerpt is not shown as available after a failed check.
+    }
+    if (!mounted || !lease.isCurrent || epoch != _sourceEpoch ||
+        !_inlineSources.contains(entry)) return;
+    final checked = current;
+    setState(() {
+      _sourceBusy = false;
+      final id = citation.reference.chunkId;
+      if (checked == null || !checked.reference.sameAs(citation.reference)) {
+        _unavailableCitations.add(id);
+        _sourceNotice = 'Nguồn không còn khả dụng.';
+      } else {
+        _unavailableCitations.remove(id);
+        _sourceNotice = 'Đã kiểm tra lại nguồn.';
+      }
+    });
+  }
+
+  Widget _inlineSourceBubble(_InlineSourceExchange entry) {
+    final colors = AppColors.of(context);
+    final type = Theme.of(context).textTheme;
+    final lease = _draftLease;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              padding: const EdgeInsets.all(AppSpace.s12),
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (entry.filename != null)
+                    Text(entry.filename!, style: type.labelSmall),
+                  Text(entry.question, style: type.bodyMedium),
+                ]),
+            ),
+          ),
+          const SizedBox(height: AppSpace.s8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.message, style: type.titleSmall),
+                  for (final citation in entry.localCitations) ...[
+                    const SizedBox(height: AppSpace.s8),
+                    SelectableText(citation.excerpt, style: type.bodyMedium),
+                    Text('${citation.filename} · ${citation.locator}',
+                        style: type.labelSmall),
+                  ],
+                  for (final citation in entry.catalogCitations) ...[
+                    const SizedBox(height: AppSpace.s8),
+                    Text(citation.title, style: type.titleSmall),
+                    if (_unavailableCitations.contains(citation.reference.chunkId))
+                      const Text('Nguồn không còn khả dụng.')
+                    else ...[
+                      SelectableText(citation.excerpt, style: type.bodyMedium),
+                      Text('${citation.attribution} · ${citation.licenseId}', style: type.labelSmall),
+                      SelectableText(citation.sourceUrl.toString(), style: type.labelSmall),
+                    ],
+                    TextButton(onPressed: _inlineBusy || _isLoading ? null :
+                        () => _recheckInlineCitation(entry, citation, lease),
+                        child: const Text('Kiểm tra lại nguồn')),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.centerOverview) {
@@ -500,6 +778,14 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             ..._aiService.messages,
             if (_draftLease.isCurrent && _pendingMessage != null) _pendingMessage!,
           ];
+    final timeline = <Object>[
+      ...messages,
+      if (_unified && _draftLease.isCurrent) ..._inlineSources,
+    ]..sort((a, b) {
+      final left = a is ChatMessageModel ? a.timestamp : (a as _InlineSourceExchange).timestamp;
+      final right = b is ChatMessageModel ? b.timestamp : (b as _InlineSourceExchange).timestamp;
+      return left.compareTo(right);
+    });
     // The composer must remain reachable when the keyboard consumes almost
     // all of a small/large-text viewport. Restore mode controls on dismissal.
     final compactKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0 &&
@@ -514,7 +800,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             ? AppBackButton(onPressed: () => context.pop())
             : null,
         title: Text('AI Tutor', style: Theme.of(context).textTheme.titleMedium),
-        bottom: PreferredSize(
+        shape: _unified ? const Border() : null,
+        bottom: _unified ? null : PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child:
               Divider(height: 1, color: AppColors.of(context).outlineVariant),
@@ -550,7 +837,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           child: SafeArea(
         child: Column(
           children: [
-            if (!compactKeyboard) _buildModeSwitch(),
+            if (!_unified && !compactKeyboard) _buildModeSwitch(),
             if (_sharedMaterials)
               Expanded(
                 child: SharedCatalogLookupPane(
@@ -567,15 +854,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             else ...[
               // Chat Messages Area
               Expanded(
-                child: _historyLoading
+                child: _historyLoading && (!_unified || timeline.isEmpty)
                     ? const Center(child: CustomLoading())
-                    : _historyLoadFailed
+                    : _historyLoadFailed && (!_unified || timeline.isEmpty)
                         ? SingleChildScrollView(
                             child: LearningStatePanel(
                                 kind: LearningStateKind.error,
                                 message: _lastError,
                                 onRetry: _retryHistory))
-                        : messages.isEmpty && !_isLoading
+                        : timeline.isEmpty && !_isLoading && !_sourceBusy
                             ? _buildEmptyState()
                             : ListView.builder(
                                 keyboardDismissBehavior:
@@ -583,13 +870,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                                 controller: _scrollController,
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 16),
-                                itemCount: messages.length + (_isLoading ? 1 : 0),
+                                itemCount: timeline.length + ((_isLoading || _sourceBusy) ? 1 : 0),
                                 itemBuilder: (context, index) {
-                                  if (index == messages.length && _isLoading) {
+                                  if (index == timeline.length && (_isLoading || _sourceBusy)) {
                                     return _buildLoadingBubble();
                                   }
-                                  final message = messages[index];
-                                  return _buildMessageBubble(message);
+                                  final item = timeline[index];
+                                  return item is ChatMessageModel
+                                      ? _buildMessageBubble(item)
+                                      : _inlineSourceBubble(item as _InlineSourceExchange);
                                 },
                               ),
               ),
@@ -846,6 +1135,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         (!materials || _ragAvailable);
     final type = Theme.of(context).textTheme;
     final colors = AppColors.of(context);
+    if (_unified && (_privateDocument != null || _forcedSource)) {
+      return Center(child: Text(_privateDocument != null
+          ? 'Nhập câu hỏi về tệp đã chọn.'
+          : 'Nhập câu hỏi cần tra học liệu StudyDeck.'));
+    }
     final prompts = [
       (
         'Giải thích ngữ pháp',
@@ -900,8 +1194,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           const SizedBox(height: AppSpace.s12),
           Text('Bạn muốn hỏi gì?', style: type.headlineSmall),
           const SizedBox(height: AppSpace.s8),
-          Text('Chọn gợi ý hoặc viết câu hỏi của bạn.',
-              style: type.bodyMedium),
+          Text(_unified ? 'Đính kèm tệp hoặc nhập “Học liệu StudyDeck: …” để tra nguồn.'
+              : 'Chọn gợi ý hoặc viết câu hỏi của bạn.', style: type.bodyMedium),
           const SizedBox(height: AppSpace.s16),
           Wrap(
             spacing: AppSpace.s8,
@@ -1024,6 +1318,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final ready = available && !_historyLoading && !_historyLoadFailed;
     final canSend =
         ready && (_selectedMode != 'studydeck_materials' || _ragAvailable);
+    final lease = _draftLease;
+    final sourceEpoch = _sourceEpoch;
     // A retry belongs to the failure rendered with this control, not a
     // mutable prompt that may be cleared by a tap or replaced by a new owner.
     final retryLease = _draftLease;
@@ -1083,10 +1379,34 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         : null,
                     child: const Text('Thử lại')),
               ]),
+            if (_unified && (_privateDocument != null || _forcedSource))
+              Row(children: [
+                Expanded(child: Text(
+                  _privateDocument?.filename ?? 'Học liệu StudyDeck',
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge,
+                )),
+                IconButton(
+                  tooltip: 'Bỏ học liệu',
+                  onPressed: _inlineBusy ? null : () {
+                    if (_privateDocument != null) {
+                      _detachDocument(lease);
+                    } else {
+                      _clearSourceContext(lease);
+                    }
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ]),
+            if (_unified && _sourceNotice != null)
+              Text(_sourceNotice!, style: Theme.of(context).textTheme.bodySmall),
+            if (_unified && _privateDocument != null)
+              Text('Chỉ tra cứu trong tệp · Không gửi đến AI',
+                  style: Theme.of(context).textTheme.labelSmall),
             TextField(
               controller: _textController,
               focusNode: _focusNode,
-              enabled: available,
+              enabled: _unified ? hasOwner && !_inlineBusy : available,
               onChanged: (_) => _initialPromptApplied = true,
               minLines: 1,
               maxLines: compact ? 2 : 4,
@@ -1097,15 +1417,19 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               textCapitalization: TextCapitalization.sentences,
               style: Theme.of(context).textTheme.bodyLarge,
               decoration: InputDecoration(
-                hintText: _selectedMode == 'studydeck_materials'
+                hintText: _unified ? 'Viết câu hỏi của bạn…' : _selectedMode == 'studydeck_materials'
                     ? 'Viết câu hỏi theo học liệu…'
                     : 'Viết câu hỏi của bạn…',
                 prefixIcon: IconButton(
-                  tooltip: 'Gợi ý câu hỏi',
-                  onPressed: ready && !_isLoading && !_suggestionsSheetOpen
-                      ? _showSuggestions
-                      : null,
-                  icon: const Icon(Icons.lightbulb_outline_rounded),
+                  tooltip: _unified
+                      ? (_canPickDocument ? 'Tải tài liệu .txt/.docx' : 'Tải tài liệu chỉ hỗ trợ Web')
+                      : 'Gợi ý câu hỏi',
+                  onPressed: _unified
+                      ? (_canPickDocument && hasOwner && !_isLoading && !_inlineBusy
+                          ? () => _pickDocument(lease) : null)
+                      : ready && !_isLoading && !_suggestionsSheetOpen
+                          ? _showSuggestions : null,
+                  icon: Icon(_unified ? Icons.attach_file_rounded : Icons.lightbulb_outline_rounded),
                 ),
                 contentPadding: const EdgeInsets.all(AppSpace.s12),
                 suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -1113,12 +1437,18 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   builder: (context, value, _) => IconButton(
                     key: const ValueKey('ai-chat-submit'),
                     tooltip: _isLoading ? 'Dừng trả lời' : 'Gửi câu hỏi',
-                    onPressed: _isLoading
-                        ? _stopGeneration
-                        : canSend &&
+                    onPressed: _unified && _inlineBusy
+                        ? null
+                        : _isLoading
+                            ? _stopGeneration
+                            : (_unified
+                                ? hasOwner && (_sourceIntent(value.text) || ready)
+                                : canSend) &&
                                 value.text.trim().isNotEmpty &&
                                 !aiTutorPromptTooLong(value.text)
-                            ? () => _sendMessage(value.text)
+                            ? () => _unified
+                                ? _submitUnified(value.text, lease, sourceEpoch)
+                                : _sendMessage(value.text)
                             : null,
                     icon: Icon(_isLoading
                         ? Icons.stop_rounded
@@ -1140,7 +1470,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         )
                       : const SizedBox.shrink(),
             ),
-            if (!compact && available) ...[
+            if (!_unified && !compact && available) ...[
               const SizedBox(height: AppSpace.s8),
               Text('AI hỗ trợ học tập, không thay thế đánh giá chính thức.',
                   textAlign: TextAlign.center,

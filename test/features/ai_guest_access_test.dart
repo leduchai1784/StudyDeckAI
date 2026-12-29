@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +45,7 @@ void main() {
           path: '/ai-tutor/chat',
           builder: (_, __) => AiTutorChatScreen(
             initialPrompt: 'Guest entry draft',
+            unifiedComposer: true,
             testGateway: gateway,
           ),
         ),
@@ -60,7 +62,8 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text('Đăng nhập để hỏi AI Tutor.'), findsOneWidget);
-      await tester.tap(find.byTooltip('Lịch sử hội thoại'));
+      expect(find.byTooltip('Lịch sử hội thoại'), findsNothing);
+      unawaited(router.push<void>('/ai/history'));
       await tester.pumpAndSettle();
       expect(find.text('Đăng nhập để xem lịch sử hội thoại của bạn.'),
           findsOneWidget);
@@ -81,7 +84,7 @@ void main() {
       expect(tester.widget<TextField>(field).controller!.text, 'Guest entry draft');
       expect(tester.widget<IconButton>(send).onPressed, isNull);
       expect(tester.widget<IconButton>(find.byWidgetPredicate(
-          (widget) => widget is IconButton && widget.tooltip == 'Gợi ý câu hỏi')).onPressed,
+          (widget) => widget is IconButton && widget.tooltip == 'Tải tài liệu chỉ hỗ trợ Web')).onPressed,
           isNull);
       for (final chip in tester.widgetList<ActionChip>(find.byType(ActionChip))) {
         expect(chip.onPressed, isNull);
