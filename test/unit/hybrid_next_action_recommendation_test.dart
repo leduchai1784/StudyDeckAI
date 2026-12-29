@@ -183,6 +183,24 @@ void main() {
     expect(calls, 1);
   });
 
+  test('receipt change during provider call never publishes stale AI choice', () async {
+    var calls = 0;
+    final prompts = await catalog.getPrompts();
+    final selector = LearningChoiceService(scope.capture(), enabled:true,
+        transport: (_) async {
+          calls++;
+          await writing.confirm(prompts.last, essay: essay);
+          return {'slot':'s1'};
+        });
+    final prefs = HybridReviewPreferences(goal: 'Luyện thi IELTS', skills: {'writing'});
+    final choice = await service.suggest(prefs,
+        PracticeReviewDeadline(const Duration(seconds:12)),
+        selector: selector, modelConsent:true);
+    expect(choice?.modelChoiceKey, isNull);
+    expect(choice?.lesson.id, isNot('task2-fixture-1'));
+    expect(calls, 1);
+  });
+
   test('Agent online optional timebox chooses exact second reference, no invented duration', () async {
     var calls = 0;
     final selector = LearningChoiceService(scope.capture(), enabled: true,
