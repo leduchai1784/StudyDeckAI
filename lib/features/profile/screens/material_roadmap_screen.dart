@@ -646,25 +646,31 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         key == _pathPreferenceKey;
     try {
       if (!await service.hasStoredPath()) {
-        if (current()) setState(() {
-          _heldPath = null;
-          _heldUnavailable = false;
-        });
+        if (current()) {
+          setState(() {
+            _heldPath = null;
+            _heldUnavailable = false;
+          });
+        }
         return false;
       }
       final path = await service.resolve(preferenceKey: key);
-      if (current()) setState(() {
-        _heldPath = path;
-        _heldUnavailable = false;
-      });
+      if (current()) {
+        setState(() {
+          _heldPath = path;
+          _heldUnavailable = false;
+        });
+      }
       return true;
     } catch (_) {
       // Existing or uncertain path remains persisted. Never silently choose
       // another lesson when ownership/source/metadata cannot be confirmed.
-      if (current()) setState(() {
-        _heldPath = null;
-        _heldUnavailable = true;
-      });
+      if (current()) {
+        setState(() {
+          _heldPath = null;
+          _heldUnavailable = true;
+        });
+      }
       return true;
     }
   }
@@ -680,11 +686,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     try {
       final path = await service.nominate(
           initialSectionId: sectionId, preferenceKey: key);
-      if (current()) setState(() {
-        _heldPath = path;
-        _heldUnavailable = false;
-        _planning = false;
-      });
+      if (current()) {
+        setState(() {
+          _heldPath = path;
+          _heldUnavailable = false;
+          _planning = false;
+        });
+      }
       return true;
     } catch (_) {
       // A missing new capability must not hide existing ordinary practice.
@@ -695,11 +703,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       } catch (_) {
         // Uncertain storage is not absence.
       }
-      if (stored && current()) setState(() {
-        _heldPath = null;
-        _heldUnavailable = true;
-        _planning = false;
-      });
+      if (stored && current()) {
+        setState(() {
+          _heldPath = null;
+          _heldUnavailable = true;
+          _planning = false;
+        });
+      }
       return stored;
     } finally {
       _heldNominationPending = false;
@@ -1890,18 +1900,22 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   List<Widget> _agentOverview() {
     final data = _data!;
     final held = _heldPath;
-    if (held != null) return [
+    if (held != null) {
+      return [
       AgentNounsPathTimeline(path: held, time: _agentDailyTime,
           onEdit: _opening ? null : _editPlan,
           onStart: _opening ? null : () => _startHeldPath(held),
           onNext: _opening ? null : _nextHeldPath,
           onRetryTime: _opening ? null : _onAgentTimeChanged),
-    ];
-    if (_heldUnavailable) return [
+      ];
+    }
+    if (_heldUnavailable) {
+      return [
       TextButton(onPressed: _editPlan, child: const Text('Chỉnh kế hoạch')),
       LearningStatePanel(kind: LearningStateKind.error,
           message: 'Chưa xác minh được lộ trình đang học.', onRetry: _load),
-    ];
+      ];
+    }
     return [
       _goalPanel(data),
       _panel([
