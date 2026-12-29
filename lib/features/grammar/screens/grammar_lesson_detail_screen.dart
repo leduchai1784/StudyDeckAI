@@ -36,6 +36,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
   final String? initialSubtopicId;
   final String? resumeSubtopicId;
   final String? startSubtopicId;
+  final bool startWithTheory;
   final int? sessionMinutes;
 
   const GrammarLessonDetailScreen({
@@ -46,6 +47,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
     this.initialSubtopicId,
     this.resumeSubtopicId,
     this.startSubtopicId,
+    this.startWithTheory = false,
     this.sessionMinutes,
   });
 
@@ -83,6 +85,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   int? _remainingSeconds;
   bool _resumeUnavailable = false;
   bool _startUnavailable = false;
+  bool _startTheoryFallback = false;
   bool _showExerciseTopics = false;
 
   // subtopicId -> (questionIndex -> selectedOptionIndex)
@@ -423,6 +426,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       _isLoading = true;
       _loadError = false;
       _startUnavailable = false;
+      _startTheoryFallback = false;
       _theoryEndViewedId = null;
     });
     try {
@@ -560,16 +564,34 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         _startUnavailable = true;
         return;
       }
-      _beginTimedSession(index, targetId, minutes);
+      final sub = _effectiveSubtopics[index];
+      var theory = widget.startWithTheory;
+      if (!theory) {
+        // The proposal's earlier successful check is not an authorization.
+        // Never start a fresh assessed session on an unverified release.
+        await _checkExactSection(sub);
+        if (!mounted || !_lease.isCurrent) return;
+        if (_exactState[targetId] != _ExactAvailability.ready) {
+          theory = true;
+          _startTheoryFallback = true;
+        }
+      }
+      if (theory && !_hasTheory(sub)) {
+        _startTheoryFallback = false;
+        _startUnavailable = true;
+        return;
+      }
+      _beginTimedSession(index, targetId, minutes, theory: theory);
     } catch (_) {
       _startUnavailable = true;
     }
   }
 
-  void _beginTimedSession(int index, String targetId, int minutes) {
+  void _beginTimedSession(int index, String targetId, int minutes,
+      {bool theory = false}) {
     _activeSubtopicIndex = index;
     _currentQuestionIndex = _questionPositions[targetId] ?? 0;
-    _tabController.index = 1;
+    _tabController.index = theory ? 0 : 1;
     _sessionTimer?.cancel();
     final total = minutes * 60;
     _remainingSeconds = total;
@@ -1144,6 +1166,11 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                   'Không mở được phiên học đã chọn. Bạn vẫn có thể chọn phần để học.',
                 ),
               ),
+            if (_startTheoryFallback)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Text('Chưa xác minh được chấm điểm. Mở lý thuyết của phần này.'),
+              ),
             if (_remainingSeconds case final int remaining)
               _studySessionBanner(remaining),
             if (_completionSaveFailed && _draftStorage.lease.isCurrent)
@@ -1276,16 +1303,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     ],
   );
 
-  bool _hasTheory(GrammarSubTopic sub) =>
-      sub.theoryContent.any((value) => value.trim().isNotEmpty) ||
-      sub.theoryTables.any((table) =>
-          table.heading.trim().isNotEmpty ||
-          table.headers.any((value) => value.trim().isNotEmpty) ||
-          table.rows.any((row) => row.any((value) => value.trim().isNotEmpty))) ||
-      sub.theoryRows.any((row) =>
-          [row.title, row.formula, row.usage, row.example]
-              .any((value) => value.trim().isNotEmpty)) ||
-      sub.examTips.any((value) => value.trim().isNotEmpty);
+  bool _hasTheory(GrammarSubTopic sub) => hasGrammarTheory(sub);
 
   void _scopeChanged() {
     if (!mounted || _lease.isCurrent) return;

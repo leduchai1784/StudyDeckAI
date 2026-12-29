@@ -150,6 +150,35 @@ function parseSelection(result: unknown, refs: SharedCatalogCitationRef[]): Shar
   return { reportedModel: MODEL, selection: { selected: indexes.map((i) => ({ ...refs[i - 1] })) } };
 }
 
+/** Source-free one-way probe. Never returns the provider response/list or key. */
+export type ExactDeepSeekModelStatus = "listed" | "not_listed" | "unavailable";
+export async function probeExactDeepSeekModel({
+  enabled = false, configuredModel, key, fetcher = fetch,
+}: Options = {}, outer: AbortSignal): Promise<ExactDeepSeekModelStatus> {
+  if (!enabled || configuredModel !== MODEL || !key || key.length > 4096 ||
+    /\s/.test(key) || outer.aborted) return "unavailable";
+  const signal = AbortSignal.any([outer, AbortSignal.timeout(4500)]);
+  try {
+    const response = await withinSignal(() => fetcher(MODELS, {
+      method: "GET", headers: { Authorization: "Bearer " + key }, redirect: "error", signal,
+    }), signal);
+    if (!response || signal.aborted || !response.ok || response.redirected ||
+      (response.url && response.url !== MODELS)) {
+      cancelBody(response); return "unavailable";
+    }
+    const metadata = await boundedJson(response, 32768, signal);
+    if (signal.aborted || !record(metadata) || metadata.object !== "list" ||
+      !Array.isArray(metadata.data) || metadata.data.length > 128 ||
+      !metadata.data.every((entry) => record(entry) && typeof entry.id === "string" &&
+        /^[A-Za-z0-9._:-]{1,120}$/.test(entry.id) && entry.object === "model")) return "unavailable";
+    const ids = metadata.data.map((entry) => entry.id as string);
+    if (new Set(ids).size !== ids.length) return "unavailable";
+    return exactModelListed(metadata) ? "listed" : "not_listed";
+  } catch {
+    return "unavailable";
+  }
+}
+
 export function createExactDeepSeekSelectionTransport({
   enabled = false, configuredModel, key, fetcher = fetch,
 }: Options = {}) {

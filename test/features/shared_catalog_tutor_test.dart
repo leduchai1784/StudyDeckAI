@@ -12,7 +12,9 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_lookup_service.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_synthesis_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/shared_catalog_lookup_pane.dart';
 
 const _chunk = 'a5000000-0000-4000-8000-000000000001';
 const _quote = 'Fixture-only source excerpt.';
@@ -81,6 +83,279 @@ Future<void> _mount(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+
+  test('Metadata preflight route independently opts in and only canonical web', () {
+    final site = Uri.parse('https://studydeck-ai-omega.vercel.app');
+    expect(sharedModelPreflightRouteEnabled(modelPreflightOptIn: true,
+        retrievalOptIn: true, web: true, origin: site), isTrue);
+    for (final options in [
+      (false, true, true, site),
+      (true, false, true, site),
+      (true, true, false, site),
+      (true, true, true, Uri.parse('https://branch.vercel.app')),
+      (true, true, true, Uri.parse('http://studydeck-ai-omega.vercel.app')),
+    ]) {
+      expect(sharedModelPreflightRouteEnabled(modelPreflightOptIn: options.$1,
+          retrievalOptIn: options.$2, web: options.$3, origin: options.$4), isFalse);
+    }
+    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_MODEL_PREFLIGHT')) {
+      expect(SharedCatalogModelPreflightService.maybeProduction(), isNull);
+    }
+  });
+
+  test('Metadata service exact redacted DTO only; no raw payload or guest access', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    final calls = <Map<String, Object?>>[];
+    Object? response = {'output': {'model': sharedSynthesisModel, 'status': 'listed'}};
+    final service = SharedCatalogModelPreflightService.forTesting((body) async {
+      calls.add(Map.of(body));
+      return response;
+    }, scope);
+    expect(await service.check(), SharedModelPreflightStatus.listed);
+    expect(calls, [{'operation': 'metadata_preflight'}]);
+    for (final invalid in [
+      {'model': 'deepseek-flash', 'status': 'listed'},
+      {'model': sharedSynthesisModel, 'status': 'maybe'},
+      {'model': sharedSynthesisModel, 'status': 'listed', 'data': ['secret']},
+    ]) {
+      response = {'output': invalid};
+      await expectLater(service.check(), throwsA(isA<SharedCatalogLookupException>()));
+    }
+    scope.selectForTesting(null);
+    final before = calls.length;
+    await expectLater(service.check(), throwsA(isA<SharedCatalogLookupException>()));
+    expect(calls.length, before);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Metadata-only explicit control at $width, no automatic call or stale result',
+        (tester) async {
+      final scope = UserScope.forTesting()..selectForTesting('A');
+      addTearDown(scope.dispose);
+      final lease = scope.capture();
+      final calls = <Map<String, Object?>>[];
+      var check = Completer<Object?>();
+      final preflight = SharedCatalogModelPreflightService.forTesting((body) {
+        calls.add(Map.of(body));
+        return check.future;
+      }, scope);
+      final lookup = SharedCatalogLookupService.forTesting((_) async =>
+          throw StateError('No source call expected'), scope);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SharedCatalogLookupPane(
+            service: lookup, scope: scope, accessLease: lease,
+            checking: false, onRetryAccess: () {},
+            modelPreflightService: preflight,
+          ),
+        )),
+      ]);
+      await _mount(tester, width, router);
+      final action = find.byKey(const ValueKey('shared-model-preflight-check'));
+      final status = find.byKey(const ValueKey('shared-model-preflight-status'));
+      expect(action, findsOneWidget);
+      expect(calls, isEmpty);
+      expect(status, findsNothing);
+      expect(find.byKey(const ValueKey('shared-synthesis-entry')), findsNothing);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+      expect(calls, [{'operation': 'metadata_preflight'}]);
+      expect(tester.widget<TextButton>(action).onPressed, isNull);
+      check.complete({'output': {'model': sharedSynthesisModel, 'status': 'not_listed'}});
+      await tester.pumpAndSettle();
+      expect(status, findsOneWidget);
+      expect(find.textContaining('không có trong danh sách API.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      check = Completer<Object?>();
+      await tester.tap(action);
+      await tester.pump();
+      expect(calls.length, 2);
+      scope.selectForTesting('B');
+      scope.selectForTesting('A');
+      check.complete({'output': {'model': sharedSynthesisModel, 'status': 'listed'}});
+      await tester.pumpAndSettle();
+      expect(action, findsNothing);
+      expect(status, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  const synthesisQuote = 'Multiply the price by three to find the total.';
+
+  test('Synthesis exact selected excerpt, source and model only', () {
+    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_SYNTHESIS')) {
+      expect(SharedCatalogSynthesisService.maybeProduction(), isNull);
+    }
+    final canonical = Uri.parse('https://studydeck-ai-omega.vercel.app');
+    for (final opt in [false, true]) {
+      expect(sharedSynthesisRouteEnabled(synthesisOptIn: true,
+          retrievalOptIn: opt, web: true, origin: canonical), opt);
+      expect(sharedSynthesisRouteEnabled(synthesisOptIn: opt,
+          retrievalOptIn: true, web: true, origin: canonical), opt);
+    }
+    expect(sharedSynthesisRouteEnabled(synthesisOptIn: true,
+        retrievalOptIn: true, web: false, origin: canonical), isFalse);
+    expect(sharedSynthesisRouteEnabled(synthesisOptIn: true,
+        retrievalOptIn: true, web: true, origin: Uri.parse('https://preview.vercel.app')), isFalse);
+    final citation = {
+      ..._citation(quote: synthesisQuote),
+      'sourceRevision': sharedSynthesisRevision,
+      'sourceId': 'word_atlas_cc_by_4',
+      'locator': 'example',
+    };
+    final response = {
+      'grounding': 'reference_used',
+      'answerKind': 'model_selected_extract_v1',
+      'requestedModel': sharedSynthesisModel,
+      'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $synthesisQuote',
+      'citations': [citation],
+    };
+    expect(SharedSynthesisReply.read(response)?.citation?.excerpt, synthesisQuote);
+    for (final mutation in [
+      {'text': 'Invented answer'},
+      {'requestedModel': 'other'},
+      {'citations': [_citation()]},
+      {'citations': [citation, citation]},
+      {'extra': 'unexpected'},
+    ]) {
+      expect(SharedSynthesisReply.read({...response, ...mutation}), isNull);
+    }
+    expect(SharedSynthesisReply.read(_miss['output'])?.citation, isNull);
+  });
+
+
+  test('Prepared synthesis ticket cannot cross owner generation', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    final calls = <String>[];
+    final service = SharedCatalogSynthesisService.forTesting((body) async {
+      calls.add(body['operation']! as String);
+      return {'output': {
+        'invocationId': _chunk,
+        'expiresAtMs': DateTime.now().millisecondsSinceEpoch + 12000,
+      }};
+    }, scope);
+    final ticket = await service.prepare();
+    scope.selectForTesting('B');
+    scope.selectForTesting('A');
+    await expectLater(service.synthesize(ticket),
+        throwsA(isA<SharedCatalogLookupException>()));
+    expect(calls, ['prepare']);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Independent synthesis consent, exact example, source and revoke at $width',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final scope = UserScope.instance..selectForTesting('synthesis-$width');
+      final calls = <Map<String, Object?>>[];
+      final lookupCalls = <Map<String, Object?>>[];
+      final quote = {
+        ..._citation(quote: synthesisQuote),
+        'sourceRevision': sharedSynthesisRevision,
+        'sourceId': 'word_atlas_cc_by_4',
+        'locator': 'example',
+      };
+      var consent = false;
+      final lookup = SharedCatalogLookupService.forTesting((body) async {
+        lookupCalls.add(Map.of(body));
+        if (body['operation'] == 'availability') return _available;
+        if (body['operation'] == 'open_citation') {
+          return {'output': {'citation': quote}};
+        }
+        throw StateError('Unexpected lookup');
+      }, scope);
+      final service = SharedCatalogSynthesisService.forTesting((body) async {
+        calls.add(Map.of(body));
+        switch (body['operation']) {
+          case 'availability':
+            return _available;
+          case 'accept_consent':
+            expect(body['policyVersion'], sharedSynthesisPolicy);
+            consent = true;
+            return {'output': {'consented': consent, 'policyVersion': sharedSynthesisPolicy}};
+          case 'revoke_consent':
+            expect(body['policyVersion'], sharedSynthesisPolicy);
+            consent = false;
+            return {'output': {'consented': consent, 'policyVersion': sharedSynthesisPolicy}};
+          case 'consent_status':
+            return {'output': {
+              'consented': consent, 'policyVersion': sharedSynthesisPolicy,
+            }};
+          case 'prepare':
+            expect(consent, isTrue);
+            return {'output': {
+              'invocationId': _chunk,
+              'expiresAtMs': DateTime.now().millisecondsSinceEpoch + 12000,
+            }};
+          case 'synthesize':
+            expect(consent, isTrue);
+            expect(body, {
+              'operation': 'synthesize', 'query': sharedSynthesisQuery,
+              'invocationId': _chunk,
+            });
+            return {'output': {
+              'grounding': 'reference_used',
+              'answerKind': 'model_selected_extract_v1',
+              'requestedModel': sharedSynthesisModel,
+              'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $synthesisQuote',
+              'citations': [quote],
+            }};
+        }
+        throw StateError('Unexpected synthesis');
+      }, scope);
+      final gateway = AiGateway.forTesting(
+        userId: () => scope.owner,
+        transport: (_, __) async => throw StateError('Ordinary provider must not run'),
+      );
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+          sharedLookup: lookup, sharedSynthesis: service, testGateway: gateway,
+        )),
+      ]);
+      await _mount(tester, width, router);
+      await tester.tap(_materials);
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('shared-synthesis-entry'));
+      expect(entry, findsOneWidget);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      final accept = find.byKey(const ValueKey('shared-synthesis-accept'));
+      final ask = find.byKey(const ValueKey('shared-synthesis-ask'));
+      final revoke = find.byKey(const ValueKey('shared-synthesis-revoke'));
+      expect(ask, findsNothing);
+      expect(find.textContaining('đến dịch vụ AI bên ngoài DeepSeek'), findsOneWidget);
+      expect(find.textContaining('Không gửi câu hỏi, dữ liệu cá nhân hoặc lịch sử hỏi đáp.'), findsOneWidget);
+      expect(calls.any((b) => b['operation'] == 'synthesize'), isFalse);
+      await tester.ensureVisible(accept);
+      await tester.tap(accept);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(ask);
+      await tester.tap(ask);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shared-synthesis-excerpt')), findsOneWidget);
+      final source = find.byKey(const ValueKey('shared-synthesis-source'));
+      await tester.ensureVisible(source);
+      await tester.tap(source);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(revoke);
+      await tester.tap(revoke);
+      await tester.pumpAndSettle();
+      expect(ask, findsNothing);
+      expect(find.text(synthesisQuote), findsNothing);
+      expect(lookupCalls.where((b) => b['operation'] == 'open_citation').length, 1);
+      expect(calls.where((b) => b['operation'] == 'synthesize').length, 1);
+      expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(_query, findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().map((key) => prefs.get(key)).toString(), isNot(contains(synthesisQuote)));
+    });
+  }
 
   test('default-off service and unauthenticated caller never invoke transport', () async {
     if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL')) {

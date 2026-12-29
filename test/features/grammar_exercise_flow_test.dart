@@ -32,6 +32,7 @@ import 'package:studydeck_ai/services/material_progress_repository.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/models/roadmap_section_progress.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
+import 'package:studydeck_ai/services/study_time_service.dart';
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -795,6 +796,78 @@ void main() {
       });
     }
 
+
+    for (final width in [320.0, 390.0]) {
+      for (final revoked in [false, true]) {
+      testWidgets('Agent Word Forms timebox opens real theory when score check fails at $width revoked=$revoked',
+          (tester) async {
+        final rows = topics['grammar']!;
+        final before = List<Map<String, dynamic>>.of(rows);
+        final wordForms = remainingLessons['grm_01_word_forms']!;
+        rows.remove(wordForms);
+        rows.insert(0, wordForms);
+        remainingReleased = revoked;
+        releaseTransportFails = !revoked; // same unverified transport as live
+        addTearDown(() {
+          rows..clear()..addAll(before);
+          GrammarLessonsRepository.instance.clearCache();
+          CloudLearningCatalog.instance.clearCache();
+        });
+        final storage = UserScopedStorage();
+        await storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setInt('roadmap.minutes', 30);
+          await prefs.setStringList('roadmap.skills', ['grammar']);
+        });
+        final ledger = StudyTimeLedger();
+        await ledger.add({ledger.currentDateKey: 7 * Duration.millisecondsPerMinute});
+        final grammarRoute = userRoutes.whereType<GoRoute>()
+            .singleWhere((r) => r.path == '/grammar/lesson');
+        final router = await open(tester, '/ai/tools/agent', Size(width, 844),
+            1.5, theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+            routes: [
+              GoRoute(path: '/ai/tools/agent', builder: (_, __) =>
+                  MaterialRoadmapScreen(agentFocused: true, repository: _TimeboxPlanRepo(0))),
+              grammarRoute,
+            ]);
+        await tap(tester, find.text('Xem gợi ý hôm nay'));
+        final labelledTheory = find.textContaining('Ngữ pháp · Lý thuyết ·')
+            .evaluate().length == 1;
+        if (revoked) releaseTransportFails = true;
+        await tap(tester, find.text('Học trong 23 phút'));
+        final opened = tester.widget<GrammarLessonDetailScreen>(
+            find.byType(GrammarLessonDetailScreen));
+        expect(router.state.uri.path, '/grammar/lesson');
+        expect(opened.lessonId, 'grm_01_word_forms');
+        expect(opened.startSubtopicId, remainingSections['grm_01_word_forms']!['id']);
+        expect(opened.sessionMinutes, 23);
+        expect(find.textContaining('Phiên học · Còn'), findsOneWidget);
+        expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0,
+            reason: 'Agent must not open blocked exercise; failed scoring banner: '
+                '${find.textContaining('Chưa xác minh được khả năng chấm điểm.').evaluate().length}');
+        expect(labelledTheory, !revoked);
+        expect(find.textContaining('Mở lý thuyết của phần này.'),
+            revoked ? findsOneWidget : findsNothing);
+        expect(find.textContaining('Chưa xác minh được khả năng chấm điểm.'), findsNothing);
+        expect(find.byType(GrammarAnswerOption), findsNothing);
+        expect(beginRequests, isEmpty);
+        expect(await GrammarStudyCheckpointRepository().load(), isNull);
+        expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+        expect((await RoadmapProgressService().getAllCompletedLessonIds())
+            .contains('grm_01_word_forms'), isFalse);
+        // Explicitly choosing practice still respects exact scoring and retry.
+        await toPractice(tester);
+        final failed = find.textContaining('Chưa xác minh được khả năng chấm điểm.');
+        expect(failed, findsOneWidget);
+        expect(tester.widget<GrammarAnswerOption>(
+            find.byType(GrammarAnswerOption).first).onTap, isNull);
+        await tap(tester, find.text('Thử lại kiểm tra chấm điểm'));
+        expect(failed, findsOneWidget);
+        expect(beginRequests, isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+      }
+    }
 
     testWidgets('Roadmap Grammar timebox cannot mount under a different owner',
         (tester) async {

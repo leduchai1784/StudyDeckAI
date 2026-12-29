@@ -95,9 +95,17 @@ class _SpeakingPart23ScreenState extends State<SpeakingPart23Screen> {
         await Navigator.of(context).push<void>(
             _practiceRoute(topic, index, launchLease));
       } else {
-        await Navigator.of(context).push<void>(MaterialPageRoute(
-          builder: (_) => _SpeakingPart23Detail(topic: topic),
-        ));
+        final launch = await Navigator.of(context).push<_Part23PracticeLaunch>(
+          MaterialPageRoute(
+            builder: (_) => _SpeakingPart23Detail(topic: topic),
+          ),
+        );
+        // A detail route returns a selection, not a practice completion.
+        // Wait for the actual practice route before refreshing receipts.
+        if (launch != null && mounted && launch.lease.isCurrent) {
+          await Navigator.of(context).push<void>(
+              _practiceRoute(topic, launch.index, launch.lease));
+        }
       }
     } finally {
       _opening = false;
@@ -384,6 +392,8 @@ class _Part23TopicCard extends StatelessWidget {
   }
 }
 
+typedef _Part23PracticeLaunch = ({int index, UserLease lease});
+
 class _SpeakingPart23Detail extends StatefulWidget {
   const _SpeakingPart23Detail({required this.topic});
   final SpeakingTopic topic;
@@ -417,10 +427,10 @@ class _SpeakingPart23DetailState extends State<_SpeakingPart23Detail> {
     if (_opening || index < 0 || index >= widget.topic.questions.length) return;
     final launchLease = UserScope.instance.capture();
     _opening = true;
-    // The practice screen's existing exit goes back to the retained catalog,
-    // including its search and scroll position, rather than an extra preview.
-    Navigator.of(context).pushReplacement<void, void>(
-        _practiceRoute(widget.topic, index, launchLease));
+    // The retained catalog owns the next push and awaits its completion.
+    // Back still returns directly to that catalog with its search/scroll.
+    Navigator.of(context).pop<_Part23PracticeLaunch>(
+        (index: index, lease: launchLease));
   }
 
   Future<void> _copyTopic() async {
