@@ -1310,6 +1310,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                         borderRadius: BorderRadius.circular(6),
                         child: Container(
                           key: ValueKey('dictation-sentence-tab-$idx'),
+                          constraints: const BoxConstraints(
+                            minWidth: AppDimensions.touchTarget,
+                            minHeight: AppDimensions.touchTarget,
+                          ),
+                          alignment: Alignment.center,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
@@ -1800,22 +1805,31 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
                           ),
                           InkWell(
                             onTap: () => _playCurrentSentence(isSlow: true),
-                            child: Wrap(
-                              runSpacing: AppSpace.s8,
-                              children: [
-                                Icon(Icons.volume_up_rounded,
-                                    size: AppDimensions.iconExtraSmall,
-                                    color: AppColors.of(context).primary),
-                                const SizedBox(width: 3),
-                                Text('Nghe lại',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium!
-                                        .copyWith(
-                                            color:
-                                                AppColors.of(context).primary,
-                                            fontWeight: FontWeight.bold)),
-                              ],
+                            borderRadius: BorderRadius.circular(AppRadius.button),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: AppDimensions.touchTarget,
+                                minHeight: AppDimensions.touchTarget,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.volume_up_rounded,
+                                        size: AppDimensions.iconExtraSmall,
+                                        color: AppColors.of(context).primary),
+                                    const SizedBox(width: 3),
+                                    Text('Nghe lại',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium!
+                                            .copyWith(
+                                                color: AppColors.of(context).primary,
+                                                fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ],

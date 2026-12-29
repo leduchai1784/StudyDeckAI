@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/writing-rubric-preflight.yml'
       - 'tool/writing-rubric-preflight/**'
+      - 'tool/writing_rubric_web_define.sh'
+      - 'tool/test_writing_rubric_web_define.py'
+      - 'tool/vercel_build.sh'
 permissions:
   contents: read
 jobs:
@@ -20,3 +23,6 @@ jobs:
           persist-credentials: false
       - name: Validate four-case quota plans with synthetic test data
         run: python3 -m unittest -v test_prepare.py
+      - name: Verify explicit canonical Writing build opt-in without network
+        working-directory: .
+        run: python3 -m unittest -v tool/test_writing_rubric_web_define.py

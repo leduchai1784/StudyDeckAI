@@ -17,11 +17,42 @@ Installation creates isolated manifest, original source, release, audience and a
 - Public RPC family: `get_grammar_remaining_section(external_id,section_id)` returns key-free content; `begin_grammar_remaining_attempt(external_id,section_id,submission_key)` returns opaque attempt ID and exact total; `submit_grammar_remaining_answers(attempt_id,answers)` requires the full exact answer set, server scores equal indexed matches, immutable same-payload retries, no hidden client score or official band; `get_grammar_remaining_review(attempt_id)` returns prior submission and key/explanation only to the owning consented learner after submit while release remains valid.
 - Nouns remains routed through its existing dedicated RPC family; generic remaining calls reject Nouns IDs, and old generic assessments are not overwritten. Cross-lesson/section pairing and submission-key reuse across resources are denied.
 
-## Separate future client adapter design (not included in this draft)
+## Dedicated client adapter (implemented separately on main; release still pending)
 
-1. A single `GrammarRemainingAssessmentService` uses the exact remaining ID/section count allowlist and the same owner lease pattern as Nouns. New remaining lesson attempts use only the new RPC family, never inferred local answer keys or old generic RPC fallback. Exact Nouns and prior generic attempts keep their original transport.
-2. Before answer selection, compare the authenticated server projection's IDs/order/question text/options to the current public lesson snapshot. Missing, mismatched or disabled release stays reference/preview only, with a retry and no numeric zero-score claim. Keep theory browseable and preserve selected draft data without grading.
-3. Persist an explicit `assessmentBackend: grammar_remaining_v1` marker with submission key before begin; after reopening, verify idempotent begin matches the exact opaque attempt before submitting. A submitted attempt retries review only. Owner lease invalidates old asynchronous results. Only exact `server_exact_v1` scores go to the existing GrammarScoreRepository with lesson/subtopic/fingerprint; legacy receipts remain unchanged. No wrong-only retry gets a new original score and no historical score backfill. Review shows answer keys only after verified submit.
-4. Before learner release: test 320/390 dp existing LearnHub theme, long titles/loading/reference/error/retry, enabled full score/zero/review, section independence, account switch, retry/reopen, existing Nouns regression; report mocked vs actual auth/device evidence separately. Stage all further lessons only with explicit approval per exact release scope, independently verify live safe review and data parity; public activation remains separate. Main-only deployment policy applies.
+1. `lib/services/grammar_remaining_assessment_service.dart` uses the exact remaining ID/section count allowlist and the same owner lease pattern as Nouns. The current `GrammarLessonDetailScreen` routes new remaining lesson attempts only to the new RPC family, never inferred local answer keys or old generic RPC fallback. Exact Nouns and prior generic attempts keep their original transport.
+2. Before answer selection, `_checkExactSection` compares the authenticated server projection's IDs/order/question text/options to the current public lesson snapshot. Missing, mismatched or disabled release stays reference/preview only, with a retry and no numeric zero-score claim. Keep theory browseable and preserve selected draft data without grading.
+3. The screen persists an explicit `assessmentBackend: grammar_remaining_v1` marker with submission key before begin; after reopening, verify idempotent begin matches the exact opaque attempt before submitting. A submitted attempt retries review only. Owner lease invalidates old asynchronous results. Only exact `server_exact_v1` scores go to the existing GrammarScoreRepository with lesson/subtopic/fingerprint; legacy receipts remain unchanged. No wrong-only retry gets a new original score and no historical score backfill. Review shows answer keys only after verified submit.
+4. Existing tests cover exact service identity, count, key leak, drift and stale owner, plus route-level unavailable/mismatch, submission and review at 320/390. Before learner release: verify exact current CI and test 320/390 dp existing LearnHub theme, long titles/loading/reference/error/retry, enabled full score/zero/review, section independence, account switch, retry/reopen, existing Nouns regression; report mocked vs actual auth/device evidence separately. Stage all further lessons only with explicit approval per exact release scope, independently verify live safe review and data parity; public activation remains separate. Main-only deployment policy applies.
 
 No claim of completion based on this proposal, local mocked tests or a disabled staged release. No official band or generalized level inference.
+
+## Release checklist (29 December 2026)
+
+AAA read-only production metadata check at 16:39 VN: 31 Grammar lessons,
+none marked approved; existing Nouns release was enabled/public (6 sections,
+340 items). The separate remaining Grammar release table was absent. This
+confirms the remaining adapter is gated, not an active assessment; source
+structural inventory is separate from live reviewed approval.
+
+
+- [ ] Read live course and lesson metadata and compare exact IDs, order,
+  31/168/7246 total and remaining 30/162/6906 structural candidate counts;
+  compare original envelope and public projection hashes to the existing
+  manifest in memory. Count alone does not prove answer semantics.
+- [ ] Choose one complete existing lesson for independent instructional and
+  authorization review. Check every source question's option order, unique
+  correct index, explanation and intended interpretation. Reject content or
+  manifest drift; do not invent or infer missing keys.
+- [ ] Separately approve pending SQL installation. Confirm the new exact
+  private objects expose no keys, enforce effective grants, preserve existing
+  Nouns and legacy receipt identities, and default to disabled.
+- [ ] Separately approve staging that single reviewed lesson using its exact
+  original/public SHA, then compare reference API projection byte-canonically.
+  Confirm all section releases remain disabled and counts/fingerprints match.
+- [ ] Separately approve exact section SHA and consented test audience; confirm
+  actual client unavailable and eligible states, independent section attempts,
+  frozen answer replay, prior-owner rejection, review and receipt. Preserve
+  learning drafts and old user records; no bulk enable or mastery/band claim.
+- [ ] Verify exact Flutter/SQL CI and real Web/Android test before a broader
+  release decision. If any prerequisite fails, keep the affected section
+  reference-only while theory and the existing Nouns route remain available.

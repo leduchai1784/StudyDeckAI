@@ -2,6 +2,32 @@
 
 This branch wires a real route **only for a permitted private pilot**. Default builds do not enable it and there is no live Edge deployment. The existing Tutor chat and all OAuth/secret/shared permission settings are unchanged.
 
+## Exact single-source QA scope (2026-12-29)
+
+The only eligible pilot prompt is `task2_115` (text Task 2, minimum 250
+words, no image). The owner-authorized original repository prompt and live
+Supabase read-only projection were verified to match **122 UTF-8 bytes**,
+SHA-256 `9d12a476ebe6a272953fb514384b15fa0335caa9ff635041c5e825cfdec47b9d`.
+The existing publication has nine distinct ordered rows (0–8), ready
+`reference_study` release metadata, and exactly one matching prompt. The raw
+course/lesson statuses remain pending/reference, not expert-approved. Prior
+owner approval covered the bounded catalog import, **not** transfer to a
+model provider. This verification is not approval to activate or send.
+
+The isolated client sends only prompt ID and SHA-256 to
+`writing_availability`; no prompt text or essay. The server requires the
+exact embedded QA identity, explicit matching `WRITING_RUBRIC_QA_PROMPT_SHA256`,
+finite expiry and the same isolated release-row pin. It reads current
+learner-RLS catalogue metadata and verifies the exact source text hash even
+for availability. Other Task 2 prompts, changed text, wrong metadata, missing
+pin, expired grant or revoked source all fail closed. The private reservation
+RPC checks the same prompt ID and digest atomically with audience/consent/quota;
+it cannot reserve another prompt. No parent or unrelated source status changes
+are needed or authorized. The pending SQL remains outside migration paths.
+Before any live request, obtain explicit dedicated QA/source-transfer/provider
+approval and follow the operator checklist; a valid digest or compile flag
+alone authorizes nothing.
+
 ## User flow and boundaries
 
 Học tập → Luyện viết IELTS → Task 2 → draft at least 250 words (or prompt minimum) → optional **Chấm bài bằng AI** → explicit one-draft consent → four criterion estimate with exact evidence excerpts and optional corrections. Ordinary **Nộp bài** still opens the local review, including Task 1 and short draft. The text stays in the editor on failure/retry, and editing or signout invalidates the previous result. No file/attachment/OCR is sent. The result is only a formative estimate displayed within that writing session; it is not official IELTS and not stored as learner proficiency.

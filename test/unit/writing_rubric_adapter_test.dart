@@ -8,6 +8,7 @@ import 'package:studydeck_ai/features/ai_tutor/services/ai_error.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/writing_rubric_adapter.dart';
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
+import 'package:studydeck_ai/features/skills/writing/data/writing_mock_data.dart';
 
 const prompt = WritingPrompt(
     id: 'task2-fixture',
@@ -98,6 +99,21 @@ void main() {
     expect(pilot.isAvailable, isFalse);
     await expectLater(pilot.evaluate(prompt: prompt, essay: essay),
         error(AiErrorCode.serviceUnavailable));
+  });
+
+  test('only the exact verified Task2 QA prompt can request capability', () async {
+    final pinned = WritingMockData.prompts.singleWhere(
+        (source) => source.id == AiGateway.writingQaPromptId);
+    expect(pinned.minWords, 250);
+    expect(pinned.imageUrl, isNull);
+    expect(AiGateway.isPinnedWritingRubricPrompt(pinned.id, pinned.promptText),
+        isTrue);
+    expect(AiGateway.isPinnedWritingRubricPrompt('task2_116', pinned.promptText),
+        isFalse);
+    expect(AiGateway.isPinnedWritingRubricPrompt(pinned.id, '${pinned.promptText} '),
+        isFalse);
+    expect(await AiGateway.mayUseWritingRubric(
+        promptId: pinned.id, promptText: pinned.promptText), isFalse);
   });
 
   test('uses only Task 2 rubric input, validates evidence and derives average',

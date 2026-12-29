@@ -577,15 +577,15 @@ void main() {
         expect(await read(), invalidRows);
         expect(calls, 0);
 
-        await tester.tap(find.byTooltip('Hội thoại mới'));
+        await tester.tap(find.byTooltip('Xóa lịch sử hội thoại'));
         await tester.pumpAndSettle();
-        expect(find.text('Bắt đầu lại hội thoại?'), findsOneWidget);
+        expect(find.text('Xóa toàn bộ lịch sử hội thoại?'), findsOneWidget);
         await tester.tap(find.text('Huỷ'));
         await tester.pumpAndSettle();
         expect(await read(), invalidRows);
         expect(error, findsOneWidget);
 
-        await tester.tap(find.byTooltip('Hội thoại mới'));
+        await tester.tap(find.byTooltip('Xóa lịch sử hội thoại'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Xóa lịch sử'));
         await tester.pumpAndSettle();
@@ -625,7 +625,7 @@ void main() {
         await render(tester,
             dark: dark, scale: width == 320 ? 1.5 : 1,
             ragAccessCheck: () async => false, testGateway: gateway);
-        await tester.tap(find.byTooltip('Hội thoại mới'));
+        await tester.tap(find.byTooltip('Xóa lịch sử hội thoại'));
         await tester.pumpAndSettle();
         final label = find.text('Xóa lịch sử');
         final button = find.ancestor(
@@ -1323,7 +1323,7 @@ void main() {
   }
 
   for (final dark in [false, true]) {
-    testWidgets('New conversation icon inherits disabled state in dark=$dark',
+    testWidgets('Delete history icon inherits disabled state in dark=$dark',
         (tester) async {
       final pending = Completer<AiGatewayReply>();
       addTearDown(() {
@@ -1342,14 +1342,21 @@ void main() {
       await render(tester, dark: dark, ragAccessCheck: () async => false,
           testGateway: gateway);
       final button = find.byWidgetPredicate((widget) =>
-          widget is IconButton && widget.tooltip == 'Hội thoại mới');
-      final icon = find.byIcon(Icons.add_comment_outlined);
-      final active = IconTheme.of(tester.element(icon)).color;
-      expect(active,
-          (dark ? AppTheme.darkTheme : AppTheme.lightTheme).colorScheme.primary);
-      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
-      await tester.enterText(find.byType(TextField), 'A fixture question');
+          widget is IconButton && widget.tooltip == 'Xóa lịch sử hội thoại');
+      final icon = find.byIcon(Icons.delete_outline_rounded);
+      final colors = (dark ? AppTheme.darkTheme : AppTheme.lightTheme)
+          .colorScheme;
+      final active = colors.primary;
+      expect(IconTheme.of(tester.element(icon)).color, colors.onSurfaceVariant);
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'A fixture question');
       await tester.pump();
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      await tester.tap(button, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, 'A fixture question');
+      expect(calls, 0);
       await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
       for (var index = 0; index < 20 && calls == 0; index++) {
         await tester.pump(const Duration(milliseconds: 25));

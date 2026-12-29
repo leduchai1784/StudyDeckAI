@@ -413,6 +413,9 @@ class _HomeFoundationState extends State<HomeFoundation> {
             ? 'Chào buổi chiều'
             : 'Chào buổi tối';
     final name = data.name?.trim();
+    final givenName = name?.isNotEmpty == true
+        ? name!.split(RegExp(r'\s+')).last
+        : 'bạn';
     final image = AvatarHelper.imageProvider(data.avatar);
     final hasContinuing = data.continuingDeck != null;
     final savedDue = data.dueCount;
@@ -601,8 +604,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LearningPageHeader(
-          eyebrow: greeting,
-          title: 'Xin chào, ${name?.isNotEmpty == true ? name : 'bạn'}!',
+          title: '$greeting, $givenName!',
           action: IconButton(
             tooltip: 'Cài đặt',
             onPressed: () => context.push('/settings'),
@@ -624,11 +626,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
           ),
         ),
         const ReleasePilotShortcut(),
-        const SizedBox(height: AppSpace.s20),
+        const SizedBox(height: AppSpace.s16),
         DecoratedBox(
           decoration: LearnHub.surface(context, depth: 5, radius: 20),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s20),
+            padding: const EdgeInsets.all(AppSpace.s16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -657,11 +659,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpace.s16),
+                const SizedBox(height: AppSpace.s12),
                 if (hasContinuing || hasReview || personalChoice || firstLesson != null)
                   Text(
                     hasContinuing
-                        ? 'Tiếp tục bộ thẻ đang học'
+                        ? data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'
                         : hasReview
                             ? 'Kiểm tra thẻ đến hạn'
                             : personalChoice
@@ -671,17 +673,15 @@ class _HomeFoundationState extends State<HomeFoundation> {
                                     : firstLesson!.title,
                     style: type.headlineSmall!.copyWith(color: colors.onSurface),
                   ),
-                if (hasContinuing || hasReview || data.suggestionLoading ||
-                    (firstLesson != null && data.entryCheckReason?.trim().isNotEmpty == true)) ...[
+                if (!hasContinuing && (hasReview || data.suggestionLoading ||
+                    (firstLesson != null && data.entryCheckReason?.trim().isNotEmpty == true))) ...[
                   const SizedBox(height: AppSpace.s8),
                   Text(
-                    hasContinuing
-                        ? data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'
-                        : hasReview
-                            ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
-                            : data.suggestionLoading
-                                ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
-                                : data.entryCheckReason!,
+                    hasReview
+                        ? '$savedDue thẻ đến hạn đã lưu. Ứng dụng kiểm tra thẻ nào có thể ôn khi bạn mở.'
+                        : data.suggestionLoading
+                            ? 'Đang tìm bài phù hợp. Bạn vẫn có thể tự chọn bài.'
+                            : data.entryCheckReason!,
                     style: type.bodyMedium!.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -707,7 +707,7 @@ class _HomeFoundationState extends State<HomeFoundation> {
                     ],
                   ),
                 ],
-                const SizedBox(height: AppSpace.s20),
+                const SizedBox(height: AppSpace.s16),
                 HubAction(primaryAction,
                     onPressed: () => _runActivity(startLearning)),
                 if (!hasContinuing && !hasReview && firstLesson != null) ...[
@@ -730,25 +730,14 @@ class _HomeFoundationState extends State<HomeFoundation> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                StudyTimeGoalProgress(time: r.studyTime),
+                StudyTimeGoalProgress(time: r.studyTime, compact: true),
                 const SizedBox(height: AppSpace.s12),
-                _HomeMetrics(
-                  children: [
-                    _HomeMetric(
-                      icon: Icons.task_alt_rounded,
-                      color: LearnHub.ink,
-                      backgroundColor: LearnHub.mint,
-                      value: '${r.completedLessons} bài',
-                      label: 'Bài ngữ pháp hôm nay',
-                    ),
-                    _HomeMetric(
-                      icon: Icons.local_fire_department_outlined,
-                      color: LearnHub.ink,
-                      backgroundColor: LearnHub.gold,
-                      value: '${data.streak} ngày',
-                      label: 'Chuỗi ngày học',
-                    ),
-                  ],
+                _HomeMetric(
+                  icon: Icons.local_fire_department_outlined,
+                  color: LearnHub.ink,
+                  backgroundColor: LearnHub.gold,
+                  value: '${data.streak} ngày',
+                  label: 'Chuỗi ngày học',
                 ),
               ],
             ),
@@ -858,36 +847,6 @@ class _HomeShortcutGroup extends StatelessWidget {
 
 /// Keep the two metrics in a balanced row at regular text size. Let content
 /// expand vertically at higher accessibility scaling.
-class _HomeMetrics extends StatelessWidget {
-  const _HomeMetrics({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-          if (constraints.maxWidth / scale < 232) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                children.first,
-                const SizedBox(height: AppSpace.s12),
-                children.last,
-              ],
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: children.first),
-              const SizedBox(width: AppSpace.s12),
-              Expanded(child: children.last),
-            ],
-          );
-        },
-      );
-}
-
 class _HomeLabel extends StatelessWidget {
   const _HomeLabel({required this.icon, required this.text});
   final IconData icon;
@@ -941,25 +900,28 @@ class _HomeMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpace.s4),
-              decoration: BoxDecoration(
-                color: backgroundColor,
-                borderRadius: BorderRadius.circular(AppRadius.small),
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const SizedBox(width: AppSpace.s8),
-            Expanded(child: Text(value, style: type.titleMedium)),
-          ],
+        Container(
+          padding: const EdgeInsets.all(AppSpace.s4),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(AppRadius.small),
+          ),
+          child: Icon(icon, color: color, size: 20),
         ),
-        const SizedBox(height: AppSpace.s4),
-        Text(label, style: type.bodySmall),
+        const SizedBox(width: AppSpace.s8),
+        Expanded(
+          child: Wrap(
+            spacing: AppSpace.s8,
+            runSpacing: AppSpace.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(value, style: type.titleMedium),
+              Text(label, style: type.bodySmall),
+            ],
+          ),
+        ),
       ],
     );
   }

@@ -61,9 +61,11 @@ void main() {
               find.descendant(of: overview, matching: find.byType(TextField));
           if (!competing) {
             await tester.enterText(search, 'reading');
-            FocusManager.instance.primaryFocus?.unfocus();
             await settle(tester);
+            expect(tester.testTextInput.isVisible, isTrue);
           }
+          final focus = tester.widget<EditableText>(find.descendant(
+              of: overview, matching: find.byType(EditableText))).focusNode;
           final reading = find.widgetWithText(InkWell, 'Reading');
           final listening = find.widgetWithText(InkWell, 'Listening');
           await tester.ensureVisible(reading);
@@ -78,6 +80,9 @@ void main() {
               router.routerDelegate.currentConfiguration.last.matchedLocation,
               '/reading');
           expect(find.byType(CloudReadingScreen), findsOneWidget);
+          expect(focus.canRequestFocus, isFalse);
+          expect(focus.hasFocus, isFalse);
+          expect(tester.testTextInput.isVisible, isFalse);
           final back = find.byTooltip('Quay lại');
           expect(back, findsOneWidget);
           await tester.tap(back);
@@ -88,8 +93,16 @@ void main() {
           expect(overview, findsOneWidget);
           expect(tester.widget<TextField>(search).controller!.text,
               competing ? '' : 'reading');
+          expect(focus.canRequestFocus, isTrue);
+          expect(focus.hasFocus, isFalse);
+          expect(tester.testTextInput.isVisible, isFalse);
           if (!competing) {
             expect(listening, findsNothing);
+            // A deliberate tap should still reopen the keyboard.
+            await tester.tap(search);
+            await settle(tester);
+            expect(focus.hasFocus, isTrue);
+            expect(tester.testTextInput.isVisible, isTrue);
           }
           // The guard must release after return; re-entry is not blocked.
           await tester.ensureVisible(reading);

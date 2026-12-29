@@ -9,6 +9,7 @@ on:
       - 'lib/app/routes/user_routes.dart'
       - 'lib/features/flashcard/screens/flashcard_review_screen.dart'
       - 'lib/shared/widgets/entry_check_shortcut.dart'
+      - 'lib/shared/widgets/study_time_goal_progress.dart'
       - 'test/features/learning_navigation_flow_test.dart'
       - 'test/features/legacy_flashcard_cloud_boundary_test.dart'
       - 'test/features/home_layout_test.dart'
@@ -41,6 +42,14 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze affected routes and fixtures
-        run: flutter analyze --no-pub lib/features/home/screens/home_screen.dart lib/app/routes/user_routes.dart lib/features/flashcard/screens/flashcard_review_screen.dart lib/shared/widgets/entry_check_shortcut.dart test/features/learning_navigation_flow_test.dart test/features/home_layout_test.dart test/features/legacy_flashcard_cloud_boundary_test.dart
+        run: flutter analyze --no-pub lib/features/home/screens/home_screen.dart lib/app/routes/user_routes.dart lib/features/flashcard/screens/flashcard_review_screen.dart lib/shared/widgets/entry_check_shortcut.dart lib/shared/widgets/study_time_goal_progress.dart test/features/learning_navigation_flow_test.dart test/features/home_layout_test.dart test/features/legacy_flashcard_cloud_boundary_test.dart
       - name: Exercise stale and ordinary Home launch
-        run: flutter test --no-pub test/features/learning_navigation_flow_test.dart test/features/home_layout_test.dart test/features/legacy_flashcard_cloud_boundary_test.dart
+        run: flutter test --no-pub --dart-define=CAPTURE_HOME_UI=true test/features/learning_navigation_flow_test.dart test/features/home_layout_test.dart test/features/legacy_flashcard_cloud_boundary_test.dart
+      - name: Upload actual Home widget captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: home-ui-${{ github.run_id }}-${{ github.sha }}
+          path: build/home-visual-review/*.png
+          if-no-files-found: warn
+          retention-days: 7

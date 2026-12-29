@@ -49,10 +49,10 @@ score on viewing the answer.
   changed replay and foreign account rejected.
 - Existing cam-15-4 RPCs, release, receipts, catalog, and private privileges
   remain unchanged. This is not a generalized admission gate or a migration.
-  There are **no production/client modifications**. The existing client
-  still pins cam-15-4 and cannot use this exam. Later, after review, a
-  separate client PR would need a reviewed allowlist of the exact
-  exam/release and dedicated pending contract (not a permissive fallback).
+  This describes the original SQL draft, not current client readiness.
+  The dedicated cam-15-3 client is now implemented on main; see
+  [the exact client contract](READING_CAM15_3_CLIENT.md). It remains
+  fail-closed without a deployed, approved and eligible release.
 
 ## Disposable evidence
 
@@ -80,9 +80,39 @@ suppressed.
 Owner must separately verify permission to grade and independently check all
 40 answer/explanation semantics and instructions (including heading and sentence
 bank labels). Authorized read-only production catalog fingerprint parity and
-privacy/ACL review, separate client work, 320/390 Flutter + actual authenticated
+privacy/ACL review, exact 320/390 Flutter gate and actual authenticated
 limited-audience Web/Android smoke, and an explicit operator decision on the
-exact reviewed release are mandatory. Any mismatch requires a fresh reviewed
+exact reviewed release are mandatory. The client is implemented; do not
+replace its pinned release or relax checks merely to display a grade. Any mismatch requires a fresh reviewed
 candidate, not relaxing pins. AAA owns review/integration and all real release
 operations. Other Cambridge exams stay view-only. No live SQL, no activation,
 no production deployment, no live scores or learning progress evidence here.
+
+## Release checklist (29 December 2026)
+
+AAA read-only production metadata check at 16:39 VN: 12 Reading tests /
+441 questions; 11 full forty-question candidates have sanitized public keys
+and explanations (zero exposed). Only existing cam-15-4 private release was
+present, enabled/public with 40-key map. The dedicated cam15-3 release table
+was absent. These are metadata counts, not semantic review or permission to
+activate.
+
+
+- [ ] Verify the live `cam-15-3` catalog contains exactly three passages,
+  forty unique canonical IDs and all pinned group/order/option labels. Compute
+  catalog fingerprints from answer-free DTO in memory; compare both SQL and
+  Dart projections, without outputting question text or keys.
+- [ ] Independently review all 40 key/instruction/explanation semantics against
+  the authorized existing source; compare the exact source SHA and release
+  fingerprints above. No inferred variants or unreviewed replacements.
+- [ ] Separately approve installation of the pending SQL and exact private
+  candidate; confirm default-disabled, no learner grants on private tables,
+  correct effective ACLs and consent/audience restrictions. Verify existing
+  cam-15-4 release/receipts unchanged. Never install as an automatic migration.
+- [ ] Separately approve a limited consented learner and exact release SHA.
+  Verify absent/denied and eligible states in the actual app, plus blank,
+  completed, wrong-owner, same-answer replay, changed-answer rejection,
+  post-submit review, independent receipt and no IELTS band. Use an isolated
+  authorized QA account/session; preserve ordinary learner history.
+- [ ] Review current exact Flutter/SQL CI and actual Web/Android smoke. The
+  four-RPC dedicated transport and fixtures do not establish live eligibility.
