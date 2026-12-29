@@ -62,7 +62,7 @@ create table studydeck_shared_rag.approved_chunks (
   -- Special pilot grant cannot be widened to another field, source or revision.
   check (rights_scope<>'shared_learning_single_field_v1' or (
     namespace='studydeck.catalog.v1.ielts_open' and source_id='word_atlas_cc_by_4'
-    and source_revision='c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5' and release_sha256='43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1'
+    and source_revision='c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5' and release_sha256='4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb'
     and locator='example' and excerpt_sha256='0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad'
     and source_url='https://github.com/designfuchen/word-atlas'
     and license_url='https://creativecommons.org/licenses/by/4.0/' and license_id='CC-BY-4.0'
@@ -143,7 +143,7 @@ begin
     where m.rights_scope='shared_learning_single_field_v1'
       and m.active and not m.withdrawn and m.review_status='approved' and m.rights_status='allowed'
       and m.namespace='studydeck.catalog.v1.ielts_open' and m.source_id='word_atlas_cc_by_4'
-      and m.source_revision='c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5' and m.release_sha256='43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1'
+      and m.source_revision='c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5' and m.release_sha256='4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb'
       and m.locator='example' and m.excerpt_sha256='0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad'
       and m.source_url='https://github.com/designfuchen/word-atlas'
       and m.license_url='https://creativecommons.org/licenses/by/4.0/' and m.license_id='CC-BY-4.0'

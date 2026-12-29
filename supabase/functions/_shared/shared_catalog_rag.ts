@@ -96,7 +96,7 @@ export type CurrentSingleField = VocabularyIdentity & {
 };
 const SINGLE_SOURCE="word_atlas_cc_by_4";
 const SINGLE_REVISION="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5";
-const SINGLE_RELEASE="43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1";
+const SINGLE_RELEASE="4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb";
 const SINGLE_EXCERPT="0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad";
 export type SharedCatalogReader = (
   bindings: readonly ChunkBinding[],

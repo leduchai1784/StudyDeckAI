@@ -24,7 +24,7 @@ insert into studydeck_shared_rag.qa_audience(user_id,issued_at,expires_at) value
  ('a1000000-0000-4000-8000-000000000001',clock_timestamp()-interval '1 hour',clock_timestamp()+interval '1 hour');
 insert into public.courses(id,title,topic,description,review_status)
  values('a2000000-0000-4000-8000-000000000002','Synthetic','studydeck.catalog.v1.ielts_open',
- '{"format":"studydeck.catalog.release.v1","state":"ready","source_sha256":"43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1"}','pending');
+ '{"format":"studydeck.catalog.release.v1","state":"ready","source_sha256":"4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb"}','pending');
 insert into public.lessons(id,course_id,title,content,review_status)
  values('a3000000-0000-4000-8000-000000000002','a2000000-0000-4000-8000-000000000002','Synthetic',
  '{"format":"studydeck.catalog.lesson.v1","kind":"vocabulary_topic","external_id":"IELTS_OPEN_EDUCATION","source_file":"assets/data/ielts_open_topics.json","vocabulary_bindings":[{"original_id":57431460993,"vocabulary_id":"a4000000-0000-4000-8000-000000000002"}],"payload":{"words":[{"id":57431460993,"title":"multiply","source_id":"word_atlas_cc_by_4","source_entry_id":"multiply","source_sense_index":0,"source_example_index":0,"example":"Multiply the price by three to find the total."}]}}','pending');
@@ -34,10 +34,10 @@ insert into studydeck_shared_rag.approved_chunks(chunk_id,namespace,course_id,le
  review_status,rights_status,rights_scope,active,source_url,license_url,license_id,attribution,rights_reference,review_reference)
 values('a5000000-0000-4000-8000-000000000002','studydeck.catalog.v1.ielts_open','a2000000-0000-4000-8000-000000000002',
  'a3000000-0000-4000-8000-000000000002','a4000000-0000-4000-8000-000000000002','word_atlas_cc_by_4',
- 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5','43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1','example',
+ 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5','4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb','example',
  studydeck_shared_rag.payload_sha(array['studydeck.shared.vocabulary.extract.v1','studydeck.catalog.v1.ielts_open',
  'a2000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000002','a4000000-0000-4000-8000-000000000002',
- 'word_atlas_cc_by_4','c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5','43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1','multiply','example','Multiply the price by three to find the total.']),
+ 'word_atlas_cc_by_4','c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5','4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb','multiply','example','Multiply the price by three to find the total.']),
  '0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad','approved','allowed','shared_learning_single_field_v1',true,
  'https://github.com/designfuchen/word-atlas','https://creativecommons.org/licenses/by/4.0/','CC-BY-4.0',
  'Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].','fixture-display','fixture-review');

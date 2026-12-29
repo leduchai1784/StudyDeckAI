@@ -5,7 +5,7 @@ function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw 
 const OWNER="a1000000-0000-4000-8000-000000000001", TICKET="a7000000-0000-4000-8000-000000000001";
 const SITE="https://studydeck-ai-omega.vercel.app",PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const epoch=Date.parse("2026-12-29T12:00:00Z");
-const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1";
+const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb";
 const excerpt="Multiply the price by three to find the total.";
 async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string}={}){
  const identity={namespace:"studydeck.catalog.v1.ielts_open",courseId:"a2000000-0000-4000-8000-000000000002",

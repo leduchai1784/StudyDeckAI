@@ -3,7 +3,7 @@ on:
   push:
     branches: ['release/rag-account-pilot']
   pull_request:
-    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'test/features/tutor_local_lookup_test.dart', 'test/features/shared_catalog_tutor_test.dart', 'test/fixtures/tutor_local_lookup_cases.json', 'assets/data/tutor_local_lookup_v2.json', 'pubspec.yaml', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/shared_rag_web_define.sh', 'tool/shared_synthesis_web_define.sh', 'tool/vercel_build.sh', 'supabase/functions/_shared/shared_catalog_rag*', 'supabase/functions/shared-catalog-lookup/**', 'supabase/config.toml', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
+    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'test/features/tutor_local_lookup_test.dart', 'test/features/shared_catalog_tutor_test.dart', 'test/fixtures/tutor_local_lookup_cases.json', 'assets/data/tutor_local_lookup_v2.json', 'pubspec.yaml', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/shared_rag_web_define.sh', 'tool/verify_shared_rag_release_provenance.py', 'assets/data/ielts_open_topics.json', 'tool/shared_synthesis_web_define.sh', 'tool/vercel_build.sh', 'supabase/functions/_shared/shared_catalog_rag*', 'supabase/functions/shared-catalog-lookup/**', 'supabase/config.toml', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify exact reviewed Word Atlas release provenance offline
+        run: python3 tool/verify_shared_rag_release_provenance.py
       - name: Verify web gate defaults off and only canonical main can opt in
         run: |
           set -euo pipefail
