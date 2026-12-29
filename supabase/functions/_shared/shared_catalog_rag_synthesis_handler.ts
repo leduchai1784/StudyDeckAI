@@ -4,7 +4,7 @@
  */
 import { createSupabaseSharedCatalogRetriever, type SharedCatalogCallerRpc } from "./shared_catalog_rag_supabase.ts";
 import { createSharedProviderRuntime, type SharedProviderReservationBinding } from "./shared_catalog_rag_provider_runtime.ts";
-import { withinSignal, probeExactDeepSeekModel, DEEPSEEK_PREFLIGHT_MODEL, DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION } from "./shared_catalog_rag_deepseek.ts";
+import { withinSignal, probeExactDeepSeekModel, DEEPSEEK_PREFLIGHT_MODEL, DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION, type SharedDeepSeekDiagnostic } from "./shared_catalog_rag_deepseek.ts";
 import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL } from "./shared_catalog_rag_synthesis.ts";
 const PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const WEB="https://studydeck-ai-omega.vercel.app";
@@ -12,7 +12,7 @@ const POLICY="shared-deepseek-v2";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x:Record<string,unknown>,keys:readonly string[])=>Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-type Options={fetcher?:typeof fetch;env?:(name:string)=>string|undefined;now?:()=>number};
+type Options={fetcher?:typeof fetch;env?:(name:string)=>string|undefined;now?:()=>number;diagnostic?:(category:SharedDeepSeekDiagnostic)=>void};
 class Failure extends Error {
   constructor(public status:number,public code:string){super(code);}
 }
@@ -65,7 +65,7 @@ function supportedQuery(raw:string){
  const query=raw.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
  return ["example of multiply","vi du cua multiply","vi du multiply"].includes(query);
 }
-export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Deno.env.get(name),now=Date.now}:Options={}){
+export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Deno.env.get(name),now=Date.now,diagnostic=category=>console.info("shared_rag_selection:"+category)}:Options={}){
  return async(request:Request):Promise<Response>=>{
   const origin=request.headers.get("Origin");
   const headers:Record<string,string>={"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin",
@@ -156,6 +156,9 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
    let lastProof:unknown;
    const runtime=createSharedProviderRuntime({
     enabled:true,configuredModel:MODEL,providerKey,retriever:createSupabaseSharedCatalogRetriever(caller),fetcher,now,
+    // Explicit temporary operator opt-in, reachable only after authenticated QA claim.
+    diagnostic:env("ENABLE_SHARED_RAG_SYNTHESIS_DIAGNOSTICS")==="true" ?
+      diagnostic : undefined,
     authorizeProvider:async(proof,s)=>{
       if(!await authenticate(s))return undefined;
       // Proof payload excludes the learner question and allows singular source.

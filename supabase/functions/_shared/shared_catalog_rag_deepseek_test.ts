@@ -88,3 +88,45 @@ Deno.test("aborted source-free metadata probe gives unavailable and never retrie
  const fetcher:typeof fetch=()=>{calls++;c.abort();return new Promise(()=>{});};
  eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL,fetcher},c.signal),"unavailable");eq(calls,1);
 });
+
+Deno.test("optional diagnostics emit exactly one finite terminal category and preserve fail-closed behavior",async()=>{
+ const r=await request();
+ const cases=[
+  {cat:"metadata_invalid",meta:{object:"list",data:[]}},
+  {cat:"envelope_invalid",result:"INVALID_SECRET_SENTINEL"},
+  {cat:"model_mismatch",result:selection('{"selected":[2,1]}',"PRIVATE_MODEL_SENTINEL")},
+  {cat:"finish_invalid",result:{model:MODEL,choices:[{finish_reason:"PRIVATE_FINISH_SENTINEL"}]}},
+  {cat:"selector_blank",result:selection("   ")},
+  {cat:"selector_invalid",result:selection("PRIVATE_BODY_SENTINEL")},
+  {cat:"selector_invalid",result:selection('{"selected":[1]}')},
+  {cat:"explicit_abstain",result:selection('{"selected":[]}')},
+  {cat:"selected",result:selection()},
+ ] as const;
+ for(const item of cases){
+  const h=harness("meta" in item?item.meta:metadata,"result" in item?item.result:selection());
+  const seen:string[]=[];
+  const got=await createExactDeepSeekSelectionTransport({...h.options,diagnostic:c=>seen.push(c)}).selectExtracts(r,new AbortController().signal,h.admit);
+  eq(seen,[item.cat]);eq(!!got,item.cat==="selected");eq(h.admissions,item.cat==="metadata_invalid"?0:1);
+ }
+ for(const phase of ["metadata","chat"] as const){
+  for(const [status,family] of [[302,"3xx"],[401,"4xx"],[503,"5xx"],[200,"other"]] as const){
+   const h=harness();const seen:string[]=[];let attempts=0;
+   const fetcher:typeof fetch=async()=>{attempts++;if(phase==="metadata"||attempts===2){const response=new Response("PRIVATE_SENTINEL",{status}); if(status===200)Object.defineProperty(response,"url",{value:"https://untrusted.test/"}); return response;}return new Response(JSON.stringify(metadata));};
+   eq(await createExactDeepSeekSelectionTransport({...h.options,fetcher,diagnostic:c=>seen.push(c)}).selectExtracts(r,new AbortController().signal,h.admit),undefined);
+   eq(seen,[phase+"_http_"+family]);eq(attempts,phase==="metadata"?1:2);eq(h.admissions,phase==="metadata"?0:1);
+  }
+ }
+ const h=harness();const seen:string[]=[];
+ eq(await createExactDeepSeekSelectionTransport({...h.options,diagnostic:c=>seen.push(c)}).selectExtracts(r,new AbortController().signal,async()=>false),undefined);
+ eq(seen,["admission_denied"]);eq(h.calls.length,1);
+ for(const mode of ["abort","exception","malformedInput","badDigest","disabled"] as const){
+  const h=harness();const c=new AbortController();const seen:string[]=[];
+  const fetcher:typeof fetch=async(input,init)=>{if(mode==="abort")c.abort();if(mode==="exception")throw Error("PRIVATE_EXCEPTION_SENTINEL");return h.options.fetcher(input,init);};
+  const raw=mode==="malformedInput"?{...r,query:"PRIVATE_QUERY_SENTINEL"}:mode==="badDigest"?{...r,excerpts:r.excerpts.map(e=>({...e,excerpt:"PRIVATE_TAMPER_SENTINEL"}))}:r;
+  eq(await createExactDeepSeekSelectionTransport({...h.options,enabled:mode!=="disabled",fetcher,diagnostic:k=>seen.push(k)}).selectExtracts(raw,c.signal,h.admit),undefined);
+  eq(seen,[{abort:"aborted",exception:"transport_failed",malformedInput:"input_denied",badDigest:"digest_denied",disabled:"configuration_denied"}[mode]]);
+  eq(h.admissions,0);
+ }
+ const safe=harness();const result=await createExactDeepSeekSelectionTransport({...safe.options,diagnostic:()=>{throw Error("PRIVATE_CALLBACK_SENTINEL");}}).selectExtracts(r,new AbortController().signal,safe.admit);
+ eq(!!result,true);eq(safe.admissions,1);
+});
