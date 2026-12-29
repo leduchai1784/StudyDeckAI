@@ -1,4 +1,4 @@
-import { createExactDeepSeekSelectionTransport, probeExactDeepSeekModel } from "./shared_catalog_rag_deepseek.ts";
+import { createExactDeepSeekSelectionTransport, probeExactDeepSeekModel, DEEPSEEK_PREFLIGHT_MODEL } from "./shared_catalog_rag_deepseek.ts";
 import { sha256Utf8 } from "./shared_catalog_rag.ts";
 import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL, type SharedSelectionRequest } from "./shared_catalog_rag_synthesis.ts";
 function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("unexpected value "+JSON.stringify(a));}
@@ -63,28 +63,28 @@ Deno.test("stalled fake metadata is bounded by invocation cancellation",async()=
 });
 
 Deno.test("source-free model probe returns only exact listed vs not-listed status, fixed GET/no body",async()=>{
- for(const [meta,status] of [[metadata,"listed"],[{object:"list",data:[{id:"deepseek-flash",object:"model"}]},"not_listed"],[{object:"list",data:[]},"not_listed"]] as const){
+ for(const [meta,status] of [[{object:"list",data:[{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"}]},"listed"],[metadata,"not_listed"],[{object:"list",data:[{id:"DeepSeek-V4.1-Flash-1214",object:"model"},{id:"deepseek-v4-pro",object:"model"}]},"not_listed"],[{object:"list",data:[]},"not_listed"]] as const){
   const h=harness(meta);
-  eq(await probeExactDeepSeekModel(h.options,new AbortController().signal),status);
+  eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL},new AbortController().signal),status);
   eq(h.calls.length,1);eq(h.calls[0].url,"https://api.deepseek.com/models");
   eq(h.calls[0].init?.method,"GET");eq(h.calls[0].init?.body,undefined);eq(h.calls[0].init?.redirect,"error");
   eq([...new Headers(h.calls[0].init?.headers).entries()],[["authorization","Bearer synthetic-key"]]);
  }
 });
 Deno.test("source-free model probe rejects disabled/malformed/duplicate/oversized/redirected/unavailable metadata",async()=>{
- for(const patch of [{enabled:false},{configuredModel:"deepseek-flash"},{key:""}]){
-  const h=harness();eq(await probeExactDeepSeekModel({...h.options,...patch},new AbortController().signal),"unavailable");eq(h.calls.length,0);
+ for(const patch of [{enabled:false},{configuredModel:MODEL},{configuredModel:"DeepSeek-V4.1-Flash-1214"},{configuredModel:"deepseek-v4-pro"},{configuredModel:undefined},{key:""}]){
+  const h=harness();eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL,...patch},new AbortController().signal),"unavailable");eq(h.calls.length,0);
  }
- for(const meta of [{model:MODEL},{object:"list",data:[{id:MODEL,object:"alias"}]},{object:"list",data:[...metadata.data,...metadata.data]},
+ for(const meta of [{model:MODEL},{object:"list",data:[{id:MODEL,object:"alias"}]},{object:"list",data:[{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"},{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"}]},
   {object:"list",data:[{id:"a",object:"model",description:"x".repeat(33000)}]}]){
-  const h=harness(meta);eq(await probeExactDeepSeekModel(h.options,new AbortController().signal),"unavailable");eq(h.calls.length,1);
+  const h=harness(meta);eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL},new AbortController().signal),"unavailable");eq(h.calls.length,1);
  }
  for(const fetcher of [async()=>new Response("error",{status:401}),async()=>Response.redirect("https://example.test/redirect"),async()=>{throw Error("failure");}]){
-  const h=harness();eq(await probeExactDeepSeekModel({...h.options,fetcher},new AbortController().signal),"unavailable");
+  const h=harness();eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL,fetcher},new AbortController().signal),"unavailable");
  }
 });
 Deno.test("aborted source-free metadata probe gives unavailable and never retries",async()=>{
  const h=harness();const c=new AbortController();let calls=0;
  const fetcher:typeof fetch=()=>{calls++;c.abort();return new Promise(()=>{});};
- eq(await probeExactDeepSeekModel({...h.options,fetcher},c.signal),"unavailable");eq(calls,1);
+ eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL,fetcher},c.signal),"unavailable");eq(calls,1);
 });

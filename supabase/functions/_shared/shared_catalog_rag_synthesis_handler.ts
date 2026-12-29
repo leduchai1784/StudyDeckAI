@@ -4,7 +4,7 @@
  */
 import { createSupabaseSharedCatalogRetriever, type SharedCatalogCallerRpc } from "./shared_catalog_rag_supabase.ts";
 import { createSharedProviderRuntime, type SharedProviderReservationBinding } from "./shared_catalog_rag_provider_runtime.ts";
-import { withinSignal, probeExactDeepSeekModel } from "./shared_catalog_rag_deepseek.ts";
+import { withinSignal, probeExactDeepSeekModel, DEEPSEEK_PREFLIGHT_MODEL, DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION } from "./shared_catalog_rag_deepseek.ts";
 import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL } from "./shared_catalog_rag_synthesis.ts";
 const PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const WEB="https://studydeck-ai-omega.vercel.app";
@@ -47,9 +47,10 @@ function instant(value:string|undefined):number{
  return Number.isFinite(d)&&new Date(d).toISOString()===(value.includes(".")?value:value.slice(0,-1)+".000Z")?d:NaN;
 }
 function audience(env:NonNullable<Options["env"]>,now:()=>number,preflight=false):string|null{
- if(env("SHARED_RAG_SYNTHESIS_MODEL")!==MODEL||
-   (preflight?env("ENABLE_SHARED_RAG_MODEL_PREFLIGHT")!=="true":
-    env("ENABLE_SHARED_RAG_SYNTHESIS")!=="true"||env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true"))return null;
+ if(preflight ? env("ENABLE_SHARED_RAG_MODEL_PREFLIGHT")!=="true" ||
+   env("SHARED_RAG_PREFLIGHT_MODEL")!==DEEPSEEK_PREFLIGHT_MODEL :
+   env("SHARED_RAG_SYNTHESIS_MODEL")!==MODEL ||
+   env("ENABLE_SHARED_RAG_SYNTHESIS")!=="true" || env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true")return null;
  const uid=env("SHARED_RAG_QA_USER_ID"),start=instant(env("SHARED_RAG_QA_ISSUED_AT")),end=instant(env("SHARED_RAG_QA_EXPIRES_AT")),ts=now();
  return uid&&UUID.test(uid)&&start<=ts&&ts<end&&end-start<=86400000?uid:null;
 }
@@ -124,11 +125,11 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
     };
     // No provider or source contact until the current QA session is proven.
     if(!await permit())throw new Failure(403,"not_available");
-    const status=await probeExactDeepSeekModel({enabled:true,configuredModel:MODEL,key:env("API_TUTOR"),fetcher},signal);
+    const status=await probeExactDeepSeekModel({enabled:true,configuredModel:DEEPSEEK_PREFLIGHT_MODEL,key:env("API_TUTOR"),fetcher},signal);
     assertAudience();
     if(!await authenticate(signal)||!await permit())throw new Failure(403,"forbidden");
     assertAudience();
-    return reply(200,{output:{model:MODEL,status}});
+    return reply(200,{output:{model:DEEPSEEK_PREFLIGHT_MODEL,documentedServedVersion:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION,status}});
    }
    const providerKey=ownConsentOnly?undefined:env("API_TUTOR");
    if(!ownConsentOnly&&(!providerKey||providerKey.length>4096||/\s/.test(providerKey)))throw new Failure(503,"service_unavailable");

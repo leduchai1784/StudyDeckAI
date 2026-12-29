@@ -108,7 +108,7 @@ void main() {
     final scope = UserScope.forTesting()..selectForTesting('A');
     addTearDown(scope.dispose);
     final calls = <Map<String, Object?>>[];
-    Object? response = {'output': {'model': sharedSynthesisModel, 'status': 'listed'}};
+    Object? response = {'output': {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'}};
     final service = SharedCatalogModelPreflightService.forTesting((body) async {
       calls.add(Map.of(body));
       return response;
@@ -116,9 +116,12 @@ void main() {
     expect(await service.check(), SharedModelPreflightStatus.listed);
     expect(calls, [{'operation': 'metadata_preflight'}]);
     for (final invalid in [
-      {'model': 'deepseek-flash', 'status': 'listed'},
-      {'model': sharedSynthesisModel, 'status': 'maybe'},
-      {'model': sharedSynthesisModel, 'status': 'listed', 'data': ['secret']},
+      {'model': sharedSynthesisModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'},
+      {'model': sharedPreflightModel, 'status': 'listed'},
+      {'model': sharedPreflightModel, 'documentedServedVersion': sharedSynthesisModel, 'status': 'listed'},
+      {'model': 'deepseek-v4-pro', 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'},
+      {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'maybe'},
+      {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed', 'data': ['secret']},
     ]) {
       response = {'output': invalid};
       await expectLater(service.check(), throwsA(isA<SharedCatalogLookupException>()));
@@ -164,7 +167,7 @@ void main() {
       await tester.pump();
       expect(calls, [{'operation': 'metadata_preflight'}]);
       expect(tester.widget<TextButton>(action).onPressed, isNull);
-      check.complete({'output': {'model': sharedSynthesisModel, 'status': 'not_listed'}});
+      check.complete({'output': {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'not_listed'}});
       await tester.pumpAndSettle();
       expect(status, findsOneWidget);
       expect(find.textContaining('không có trong danh sách API.'), findsOneWidget);
@@ -175,7 +178,7 @@ void main() {
       expect(calls.length, 2);
       scope.selectForTesting('B');
       scope.selectForTesting('A');
-      check.complete({'output': {'model': sharedSynthesisModel, 'status': 'listed'}});
+      check.complete({'output': {'model': sharedPreflightModel, 'documentedServedVersion': sharedPreflightDocumentedVersion, 'status': 'listed'}});
       await tester.pumpAndSettle();
       expect(action, findsNothing);
       expect(status, findsNothing);

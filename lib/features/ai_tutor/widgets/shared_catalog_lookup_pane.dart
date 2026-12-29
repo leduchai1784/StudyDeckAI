@@ -131,13 +131,14 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
     final String? label;
     switch (status) {
       case SharedModelPreflightStatus.listed:
-        label = '$sharedSynthesisModel: có trong danh sách API.';
+        label = '$sharedPreflightModel: có trong danh sách API. '
+            'Phiên bản theo tài liệu DeepSeek: $sharedPreflightDocumentedVersion.';
         break;
       case SharedModelPreflightStatus.notListed:
-        label = '$sharedSynthesisModel: không có trong danh sách API.';
+        label = '$sharedPreflightModel: không có trong danh sách API.';
         break;
       case SharedModelPreflightStatus.unavailable:
-        label = '$sharedSynthesisModel: chưa xác minh được.';
+        label = '$sharedPreflightModel: chưa xác minh được.';
         break;
       case null:
         label = null;
