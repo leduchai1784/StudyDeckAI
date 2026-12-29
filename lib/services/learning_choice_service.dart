@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/storage/user_scope.dart';
 
 enum LearningChoicePurpose { recommendation, agent }
-enum LearningChoiceProgress { unknown, not_started, partial }
+enum LearningChoiceProgress { unknown, notStarted, partial }
 
 /// The only candidate fields that can cross the provider boundary. IDs,
 /// titles, raw answers, account information and history never enter this DTO.
@@ -117,7 +117,8 @@ class LearningChoiceService {
         'candidates': [
           for (final (index, row) in candidates.indexed)
             {'slot': 's$index', 'skill': row.skill,
-             'progress': row.progress.name, 'goal_match': row.goalMatch},
+             'progress': row.progress == LearningChoiceProgress.notStarted
+                 ? 'not_started' : row.progress.name, 'goal_match': row.goalMatch},
         ],
         'remaining_minutes': remainingMinutes,
       }).timeout(timeout);
