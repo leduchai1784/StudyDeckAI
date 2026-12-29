@@ -9,6 +9,7 @@ import '../../../app/routes/study_time_tracking.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
+import '../../../services/vocabulary_practice_source.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import 'cefr_practice_questions.dart';
 
@@ -20,12 +21,16 @@ class CefrVocabularyPracticeScreen extends StatefulWidget {
     required this.deckTitle,
     required this.words,
     this.deckId,
+    this.sourceBinding,
+    this.sourceLease,
     this.random,
     this.isCurrent,
   });
 
   final String deckTitle;
   final String? deckId;
+  final VocabularyPracticeSourceBinding? sourceBinding;
+  final UserLease? sourceLease;
   final List<EduWord> words;
   final Random? random;
   final bool Function()? isCurrent;
@@ -48,6 +53,24 @@ class _CefrVocabularyPracticeScreenState
   bool _retrying = false;
   bool _expired = false;
   final _lease = UserScope.instance.capture();
+  late final bool _sourceValid = _validateSource();
+  bool _sourceReceiptInvalid = false;
+
+  bool _validateSource() {
+    final origin = widget.sourceLease;
+    if (origin != null &&
+        (!origin.isCurrent || !identical(origin.scope, _lease.scope) ||
+            origin.owner != _lease.owner || origin.generation != _lease.generation)) {
+      return false;
+    }
+    final binding = widget.sourceBinding;
+    if (binding == null) return true;
+    final raw = widget.deckId;
+    if (raw == null || origin == null) return false;
+    final canonical = raw.startsWith('CEFR_') ? raw.substring(5) : raw;
+    return binding.isCefr && binding.deckId == canonical &&
+        binding.matchesWords(widget.words);
+  }
   final _scores = VocabularyPracticeScoreRepository();
   VocabularyPracticeScore? _originalScore;
   int? _originalCorrect, _originalTotal;
@@ -66,7 +89,9 @@ class _CefrVocabularyPracticeScreenState
       _lease.owner != null &&
       widget.deckId?.trim().isNotEmpty == true;
   bool get _current =>
-      !_expired && _lease.isCurrent && (widget.isCurrent?.call() ?? true);
+      !_expired && _lease.isCurrent && _sourceValid &&
+      (widget.sourceLease?.isCurrent ?? true) &&
+      (widget.isCurrent?.call() ?? true);
 
   @override
   void initState() {
@@ -161,12 +186,21 @@ class _CefrVocabularyPracticeScreenState
         !_retrying &&
         _lease.owner != null &&
         widget.deckId?.trim().isNotEmpty == true) {
-      _originalScore ??= VocabularyPracticeScore.firstRound(
-        deckId: widget.deckId!,
-        kind: VocabularyPracticeKind.cefr,
-        correct: _originalCorrect!,
-        total: _originalTotal!,
-      );
+      try {
+        _originalScore ??= VocabularyPracticeScore.firstRound(
+          deckId: widget.deckId!,
+          kind: VocabularyPracticeKind.cefr,
+          correct: _originalCorrect!,
+          total: _originalTotal!,
+          sourceBinding: widget.sourceBinding,
+          questionWordIds: widget.sourceBinding == null ? null
+              : _initialQuestions.map((question) => question.word.id).toList(),
+        );
+      } on FormatException {
+        // Do not turn an invalid supplied source identity into a v1 receipt.
+        setState(() => _sourceReceiptInvalid = true);
+        return;
+      }
       unawaited(_saveOriginalScore());
     }
   }
@@ -192,14 +226,16 @@ class _CefrVocabularyPracticeScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_retrying) Text('Lượt đầu: $_originalCorrect / $_originalTotal'),
-          Text(_scoreSaved
+          Text(_sourceReceiptInvalid
+              ? 'Không xác minh được nguồn để lưu điểm lượt đầu.'
+              : _scoreSaved
               ? 'Đã lưu điểm lượt đầu trên thiết bị.'
               : _savingScore
                   ? 'Đang lưu điểm lượt đầu...'
                   : _saveFailed
                       ? 'Chưa lưu được điểm lượt đầu.'
                       : 'Điểm lượt đầu chưa được lưu vào tài khoản.'),
-          if (_saveFailed)
+          if (_saveFailed && !_sourceReceiptInvalid)
             TextButton(
               onPressed: _saveOriginalScore,
               child: const Text('Thử lưu lại'),

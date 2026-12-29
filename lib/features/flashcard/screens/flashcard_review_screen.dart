@@ -12,6 +12,8 @@ import '../../../services/eduwords_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/smart_review_queue.dart';
 import '../../../services/catalog_study_resume.dart';
+import '../../../services/vocabulary_practice_source.dart';
+import '../../learning/topic_flashcard_entry.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../shared/widgets/learning_ui.dart';
@@ -67,6 +69,7 @@ class FlashcardReviewScreen extends StatefulWidget {
   final UserLease? sourceLease;
   final String mode; // 'study', 'review_all', 'smart_review'
   final List<EduWord>? customWords;
+  final ReviewedVocabularyLaunch? reviewedVocabularyLaunch;
   final int startIndex;
   final bool cefrPractice;
   final bool ieltsPractice;
@@ -79,6 +82,7 @@ class FlashcardReviewScreen extends StatefulWidget {
     this.levelTitle = 'Bộ Thẻ Cấp A1',
     this.mode = 'study',
     this.customWords,
+    this.reviewedVocabularyLaunch,
     this.personalDeckId,
     this.sourceLease,
     this.startIndex = 0,
@@ -102,6 +106,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   late final _lease = widget.sourceLease ?? UserScope.instance.capture();
   bool _ttsStarted = false;
   final Set<int> _answeredWordIds = {};
+  VocabularyPracticeSourceBinding? _practiceSourceBinding;
   // These catalog practice routes submit binary recall or an actual mode
   // answer; the presentation must not imply different scheduling outcomes.
   bool get _usesCatalogRound => widget.cefrPractice || widget.ieltsPractice;
@@ -172,8 +177,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
             // The exercise itself reports whether actual questions are ready.
             builder: (_) => CefrVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
-              deckId: widget.level,
+              deckId: _practiceSourceBinding?.deckId ?? widget.level,
               words: List.unmodifiable(_originalDeckWords),
+              sourceBinding: _practiceSourceBinding,
+              sourceLease: _lease,
               isCurrent: () => _lease.isCurrent,
             ),
           ),
@@ -187,8 +194,10 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           MaterialPageRoute(
             builder: (_) => IeltsVocabularyPracticeScreen(
               deckTitle: widget.levelTitle,
-              deckId: widget.level,
+              deckId: _practiceSourceBinding?.deckId ?? widget.level,
               words: List.unmodifiable(_originalDeckWords),
+              sourceBinding: _practiceSourceBinding,
+              sourceLease: _lease,
               isCurrent: () => _lease.isCurrent,
             ),
           ),
@@ -261,6 +270,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
     setState(() {
       _isLoading = true;
       _loadError = false;
+      _practiceSourceBinding = null;
     });
     try {
       final levelKey = widget.level.toUpperCase();
@@ -274,6 +284,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
           CloudLearningCatalog.enabled &&
           !const {'SM2_REVIEW', 'PERSONAL'}.contains(levelKey);
       final List<EduWord> list;
+      VocabularyPracticeSourceBinding? sourceBinding;
       if (levelKey == 'SM2_REVIEW') {
         list = await smartReviewQueue(_progressService, _lease)
             .timeout(const Duration(seconds: 20));
@@ -301,11 +312,25 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
         list = current;
       } else if (widget.customWords case final words?) {
         list = words;
+        final reviewed = widget.reviewedVocabularyLaunch;
+        if (reviewed != null) {
+          if (!identical(reviewed.lease, _lease) ||
+              !reviewed.lease.isCurrent ||
+              reviewed.deckId.toUpperCase() != levelKey ||
+              (reviewed.sourceBinding != null &&
+                  !reviewed.sourceBinding!.matchesWords(words))) {
+            throw const FormatException('Reviewed vocabulary launch changed');
+          }
+          sourceBinding = reviewed.sourceBinding;
+        }
       } else if (resolvesCurrentCatalog) {
         // Home and older direct routes carry only a deck ID/checkpoint.
         // Resolve the current playable topic, never the raw bulk payload.
-        list = await resolveCatalogStudyDeck(levelKey, _progressService, _lease)
+        final reviewed = await resolveCatalogStudyLaunch(
+            levelKey, _progressService, _lease)
             .timeout(const Duration(seconds: 20));
+        list = reviewed.words;
+        sourceBinding = reviewed.sourceBinding;
       } else {
         list = wordsForDeck(
             await _eduwordsService
@@ -369,6 +394,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
 
       setState(() {
         _originalDeckWords = originalList;
+        _practiceSourceBinding = sourceBinding;
         _words = initialWords;
         _currentIndex = startIdx;
         _answeredWordIds
@@ -416,6 +442,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       setState(() {
         _words = [];
         _originalDeckWords = [];
+        _practiceSourceBinding = null;
         _answeredWordIds.clear();
         _starredWordIds.clear();
         _savedSourceKeys.clear();

@@ -26,14 +26,16 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/roadmap_progress_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
 
 const level = 'A1';
 const owner = 'cefr-starter-owner';
 const lessonId = 'fixture-cefr-A1';
 const wordIds = [7001, 7002];
+bool _distinctGlosses = false;
 
 Map<String, dynamic> word(int id, String title) => {
-      'id': id, 'title': title, 'viword': 'nghĩa',
+      'id': id, 'title': title, 'viword': _distinctGlosses ? 'Nghĩa $id' : 'nghĩa',
       'description': 'definition', 'part_of_speech': 'noun',
       'transcription': '/test/', 'example': 'example', 'level': level,
     };
@@ -127,6 +129,7 @@ void main() {
   tearDownAll(() => Supabase.instance.dispose());
   setUp(() async {
     bind = true;
+    _distinctGlosses = false;
     available = true;
     duplicate = false;
     expandedUnknown = false;
@@ -229,6 +232,41 @@ void main() {
   }
 
   for (final (width, matched) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Home canonical deck writes only actual first-round sample at $width',
+        (tester) async {
+      _distinctGlosses = true;
+      final result = (await tester.runAsync(() => proposal(matched: matched)))!;
+      await home(tester, result, width: width);
+      await openRecommendation(tester);
+      await waitFor(tester, () => find.byType(FlashcardReviewScreen).evaluate().isNotEmpty);
+      await settle(tester);
+      final deck = tester.widget<FlashcardReviewScreen>(
+          find.byType(FlashcardReviewScreen));
+      final binding = deck.reviewedVocabularyLaunch!.sourceBinding!;
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+      await tap(find.text('Đổi chế độ'));
+      await tap(find.text('Luyện từ'));
+      await tap(find.text('Bắt đầu với Luyện từ'));
+      await waitFor(tester, () => find.text('Câu 1/2').evaluate().isNotEmpty);
+      for (var i = 0; i < 2; i++) {
+        await tap(find.byKey(const ValueKey('cefr-option-0')));
+        await tap(find.text('Kiểm tra'));
+        await tap(find.text(i == 0 ? 'Tiếp tục' : 'Xem kết quả'));
+      }
+      final history = await tester.runAsync(() =>
+          VocabularyPracticeScoreRepository().readHistory(VocabularyPracticeKind.cefr));
+      final receipt = history!.single;
+      expect(receipt.total, 2);
+      expect(receipt.sourceBinding!.sameSource(binding), isTrue);
+      expect(receipt.questionWordIds!.toSet(), wordIds.toSet());
+      expect(tester.takeException(), isNull);
+    });
+
+
     testWidgets('current CEFR suggestion opens exact practice at $width', (tester) async {
       final result = (await tester.runAsync(() => proposal(matched: matched)))!;
       expect(result.id, level);
@@ -245,6 +283,12 @@ void main() {
       expect(practice.level, level);
       expect(practice.cefrPractice, isTrue);
       expect(practice.customWords!.map((w) => w.id), wordIds);
+      final proof = practice.reviewedVocabularyLaunch!.sourceBinding!;
+      expect(proof.isCefr, isTrue);
+      expect(proof.deckId, level);
+      expect(proof.wordIds, wordIds);
+      expect(proof.matchesWords(practice.customWords!), isTrue);
+      expect(proof.sourceFingerprint, matches(RegExp(r'^[0-9a-f]{64}$')));
       expect(calls.where((n) => n == 'vocabulary'), hasLength(before + 1));
       final progress = (await FlashcardProgressService().getDeckProgress(level))!;
       expect(progress.contentWordIds, wordIds);

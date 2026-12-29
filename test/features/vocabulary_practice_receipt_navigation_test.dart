@@ -18,6 +18,7 @@ import 'package:studydeck_ai/features/flashcard/screens/ielts_practice_questions
 import 'package:studydeck_ai/features/flashcard/screens/ielts_vocabulary_practice_screen.dart';
 import 'package:studydeck_ai/models/edu_word.dart';
 import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_source.dart';
 
 class _ReceiptStore extends InMemorySharedPreferencesStore {
   _ReceiptStore(this.failures) : super.empty();
@@ -77,6 +78,64 @@ void main() {
   tearDown(() => UserScope.instance.selectForTesting(null));
 
   for (final width in [320.0, 390.0]) {
+    for (final kind in VocabularyPracticeKind.values) {
+      testWidgets('$kind exact sample receipt at $width', (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        final cefr = kind == VocabularyPracticeKind.cefr;
+        final deck = cefr ? 'A1' : 'fixture-deck';
+        final binding = VocabularyPracticeSourceBinding.fromTopic({
+          'id': deck,
+          'catalog_collection': cefr ? 'cefr' : 'ieltsLegacy',
+          'catalog_course_id': 'fixture-course',
+          'catalog_lesson_id': 'fixture-topic',
+          'catalog_release_fingerprint': 'a' * 64,
+          'words': _words.map((word) => word.toJson()).toList(),
+        })!;
+        final lease = UserScope.instance.capture();
+        final qs = cefr
+            ? buildCefrPracticeQuestions(_words, random: Random(17))
+                .map((q) => (q.word.id, q.options, q.correctIndex)).toList()
+            : buildIeltsPracticeQuestions(_words, random: Random(17))
+                .map((q) => (q.word.id, q.options, q.correctIndex)).toList();
+        await tester.pumpWidget(MaterialApp(
+          theme: width == 320 ? AppTheme.darkTheme : AppTheme.lightTheme,
+          home: cefr
+              ? CefrVocabularyPracticeScreen(
+                  deckTitle: 'Fixture', deckId: deck, words: _words,
+                  sourceBinding: binding, sourceLease: lease, random: Random(17))
+              : IeltsVocabularyPracticeScreen(
+                  deckTitle: 'Fixture', deckId: deck, words: _words,
+                  sourceBinding: binding, sourceLease: lease, random: Random(17)),
+        ));
+        await tester.pumpAndSettle();
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+        for (var i = 0; i < qs.length; i++) {
+          final (_, options, correct) = qs[i];
+          final choice = i == 0 ? 1 - correct : correct;
+          await tap(cefr
+              ? find.byKey(ValueKey('cefr-option-$choice'))
+              : find.text(options[choice]));
+          await tap(find.text(cefr ? 'Kiểm tra' : 'Nộp đáp án'));
+          await tap(find.text(i == 0
+              ? 'Tiếp tục' : cefr ? 'Xem kết quả' : 'Tổng kết'));
+        }
+        final history = await tester.runAsync(
+            () => VocabularyPracticeScoreRepository().readHistory(kind));
+        final receipt = history!.single;
+        expect(receipt.correct, 1);
+        expect(receipt.total, 2);
+        expect(receipt.sourceBinding!.sameSource(binding), isTrue);
+        expect(receipt.questionWordIds, qs.map((q) => q.$1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     for (final kind in VocabularyPracticeKind.values) {
       for (final mode in [
         'button',
