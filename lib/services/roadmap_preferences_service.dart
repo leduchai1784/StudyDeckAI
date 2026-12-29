@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/storage/user_scoped_storage.dart';
 import 'learner_setup.dart';
+import 'grammar_nouns_path_service.dart';
+import 'flashcard_progress_service.dart';
 import 'survey_service.dart';
 
 /// Current plan preferences. The saved onboarding survey remains historical;
@@ -36,6 +40,25 @@ class RoadmapPreferences {
         null || PracticePriority.noPreference => <String>{},
         _ => {surveyPriority!.code},
       };
+
+  Set<String> get planSkills => savedSkills != null || skills.isNotEmpty
+      ? skills
+      : switch (profileGoal) {
+          'Luyện thi IELTS' => {'ielts'},
+          'Giao tiếp' => {'speaking'},
+          _ => <String>{},
+        };
+
+  String pathPreferenceKey({double? targetBand}) =>
+      canonicalPathKey(goal: profileGoal, skills: planSkills,
+          targetBand: targetBand);
+
+  static String canonicalPathKey({required String? goal,
+      required Set<String> skills, double? targetBand}) => jsonEncode([
+        goal, if (goal == 'Luyện thi IELTS') targetBand else null,
+        skills.toList()..sort(),
+      ]);
+
 }
 
 class RoadmapPreferencesService {
@@ -51,6 +74,7 @@ class RoadmapPreferencesService {
 
   static const goals = ['Xây nền tảng', 'Giao tiếp', 'Luyện thi IELTS'];
   static const durations = [5, 10, 15, 30];
+  static const maxPreferredSkills = 3;
   static const skillLabels = {
     'cefr': 'Từ vựng CEFR',
     'grammar': 'Ngữ pháp',
@@ -62,6 +86,11 @@ class RoadmapPreferencesService {
     'ipa': 'Luyện âm IPA',
     'dictation': 'Chép chính tả',
   };
+
+  /// Empty is the existing explicit all-skills choice. Historical larger
+  /// selections remain readable; only a new saved selection is bounded.
+  static bool validSkillSelection(Set<String> skills) =>
+      skills.length <= maxPreferredSkills && skills.every(skillLabels.containsKey);
 
   // Home lives in a persistent IndexedStack. Notify after the account-scoped
   // commit succeeds, never while the edit sheet contains an unsaved draft.
@@ -108,22 +137,41 @@ class RoadmapPreferencesService {
     String? goal,
     required int minutes,
     required Set<String> skills,
+    // A daily-time/goal-only edit must not materialize inherited priorities.
+    bool preserveSkills = false,
     // Optional scoped band write shares this commit and its notification.
     Future<void> Function()? saveTargetBand,
   }) async {
+    final checkedSkills = Set<String>.unmodifiable(skills);
     if ((goal != null && !goals.contains(goal)) ||
         !durations.contains(minutes) ||
-        !skills.every(skillLabels.containsKey)) {
+        !validSkillSelection(checkedSkills)) {
       throw ArgumentError('Invalid roadmap preferences');
     }
     await _storage.run(() async {
       final prefs = await _storage.open();
+      final path = GrammarNounsPathService(storage: _storage);
+      final progress = FlashcardProgressService();
+      final before = await path.hasStoredPath()
+          ? (await load()).pathPreferenceKey(
+              targetBand: await progress.getSavedTargetBand())
+          : null;
       // Omitted goal means the learner did not choose a new goal. Preserve
       // any existing override, or the original survey fallback.
       if (goal != null) await prefs.setString('roadmap.goal', goal);
       await prefs.setInt('roadmap.minutes', minutes);
-      await prefs.setStringList('roadmap.skills', skills.toList());
+      if (!preserveSkills) {
+        await prefs.setStringList('roadmap.skills', checkedSkills.toList());
+      }
       if (saveTargetBand != null) await saveTargetBand();
+      if (before != null) {
+        final after = (await load()).pathPreferenceKey(
+            targetBand: await progress.getSavedTargetBand());
+        if (before != after) {
+          await path.clearForPreferenceChange(previousPreferenceKey: before,
+              newPreferenceKey: after);
+        }
+      }
     });
     _storage.lease.validate();
     _changes.value++;

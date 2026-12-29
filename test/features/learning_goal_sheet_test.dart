@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
@@ -56,12 +60,13 @@ void main() {
         addTearDown(
             () => RoadmapPreferencesService.changes.removeListener(changed));
         LearningGoalResult? saved;
+        final boundary = GlobalKey();
         await t.pumpWidget(MaterialApp(
             theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
             builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: const TextScaler.linear(1.5)),
-                child: child!),
+                child: RepaintBoundary(key: boundary, child: child!)),
             home: Scaffold(
                 body: Builder(
                     builder: (context) => Center(
@@ -82,14 +87,31 @@ void main() {
             .widget<FilterChip>(find.widgetWithText(FilterChip, label))
             .selected;
         await tap('Mở');
-        expect(selected('Không ưu tiên'), isTrue);
+        expect(selected('Học đều tất cả'), isTrue);
         await tap('Nghe');
         await tap('Đọc');
-        expect(selected('Không ưu tiên'), isFalse);
+        expect(selected('Học đều tất cả'), isFalse);
         expect(selected('Nghe'), isTrue);
         await tap('Nghe');
         expect(selected('Đọc'), isTrue);
         await tap('Viết');
+        await tap('Nói');
+        expect(selected('Nói'), isTrue);
+        await tap('Nghe');
+        expect(selected('Nghe'), isFalse);
+        expect(find.text('Chỉ chọn tối đa 3 kỹ năng ưu tiên.'), findsOneWidget);
+        if (const bool.fromEnvironment('CAPTURE_SKILL_PICKER')) {
+          final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          await t.runAsync(() async {
+            final shot = await render.toImage(pixelRatio: 1);
+            final bytes = await shot.toByteData(format: ui.ImageByteFormat.png);
+            final folder = Directory('scratch/skill-picker')..createSync(recursive: true);
+            await File('${folder.path}/$width-${dark ? 'dark' : 'light'}.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+            shot.dispose();
+          });
+        }
+        await tap('Nói');
         final minutes =
             dark ? (width == 320 ? 5 : 10) : (width == 320 ? 15 : 30);
         await tap('$minutes phút');
@@ -113,7 +135,7 @@ void main() {
         await tap('Mở');
         expect(selected('Đọc'), isTrue);
         expect(selected('Viết'), isTrue);
-        await tap('Không ưu tiên');
+        await tap('Học đều tất cả');
         expect(selected('Đọc'), isFalse);
         expect(selected('Viết'), isFalse);
         await t.binding.handlePopRoute();
@@ -121,7 +143,7 @@ void main() {
         expect(saved, isNull);
         expect((await roadmap.load()).skills, {'reading', 'writing'});
         await tap('Mở');
-        await tap('Không ưu tiên');
+        await tap('Học đều tất cả');
         await tap('Bỏ mục tiêu IELTS');
         await tap('Lưu mục tiêu');
         expect(saved, isNotNull);
@@ -132,6 +154,30 @@ void main() {
             await storage.run(() async =>
                 (await storage.open()).getString('progress.fixture')),
             'kept');
+        // A legacy >3 selection is read exactly and never auto-truncated.
+        const legacy = ['reading', 'writing', 'listening', 'grammar'];
+        await storage.run(() async => (await storage.open())
+            .setStringList('roadmap.skills', legacy));
+        expect((await roadmap.load()).savedSkills, legacy.toSet());
+        final legacyWrites = store.writes;
+        await tap('Mở');
+        for (final label in ['Đọc', 'Viết', 'Nghe', 'Ngữ pháp']) {
+          expect(selected(label), isTrue);
+        }
+        expect(find.textContaining('Đang ưu tiên 4 kỹ năng'), findsOneWidget);
+        expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Lưu mục tiêu')).onPressed, isNull);
+        await tap('Nói');
+        expect(selected('Nói'), isFalse);
+        await tap('Ngữ pháp');
+        expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Lưu mục tiêu')).onPressed, isNotNull);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        expect(store.writes, legacyWrites);
+        expect((await roadmap.load()).savedSkills, legacy.toSet());
+        await tap('Mở');
+        await tap('Học đều tất cả');
+        await tap('Lưu mục tiêu');
+        expect((await roadmap.load()).savedSkills, isEmpty);
         await tap('Mở');
         await tap('Nghe');
         final writes = store.writes;

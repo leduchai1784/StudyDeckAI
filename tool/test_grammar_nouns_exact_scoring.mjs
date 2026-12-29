@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { exerciseNounsPathMetadata } from './test_grammar_nouns_path_metadata.mjs';
 const req=createRequire(path.join(process.env.STUDYDECK_PGLITE_NODE_MODULES??path.resolve('node_modules'),'../package.json'));
 const {PGlite}=req('@electric-sql/pglite');
 const db=new PGlite();
@@ -148,6 +149,8 @@ try{
   }
   assert.equal(score,340);
  });
+ await exerciseNounsPathMetadata({exec,query,one,as,check,deny,userA,userB,releases,
+   begin,submit,attempt,correct,enable});
  await check('drift denies execution and operator can disable without altering reference content',async()=>{
   const saved=await one('select content v from lessons where id=$1',[lesson]);
   await query("update lessons set content=(content::jsonb||'{\"unexpected\":true}'::jsonb)::text where id=$1",[lesson]);

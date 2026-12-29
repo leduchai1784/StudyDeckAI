@@ -16,6 +16,7 @@ import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/grammar_score_repository.dart';
 import '../../../services/agent_grammar_review_service.dart';
+import '../../../services/grammar_nouns_path_service.dart';
 import '../../../services/grammar_nouns_assessment_service.dart';
 import '../../../services/grammar_remaining_assessment_service.dart';
 import '../../../services/grammar_timebox_service.dart';
@@ -34,6 +35,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
   final String lessonId;
   final UserLease? launchLease;
   final AgentGrammarReviewLaunch? agentReviewLaunch;
+  final AgentNounsPathLaunch? agentNounsPathLaunch;
   final int initialSubtopicIndex;
   final String? initialSubtopicId;
   final String? resumeSubtopicId;
@@ -46,6 +48,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
     required this.lessonId,
     this.launchLease,
     this.agentReviewLaunch,
+    this.agentNounsPathLaunch,
     this.initialSubtopicIndex = 0,
     this.initialSubtopicId,
     this.resumeSubtopicId,
@@ -515,7 +518,24 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       int? recommendedIndex;
       final recommendationId = widget.initialSubtopicId;
       final review = widget.agentReviewLaunch;
-      if (review != null) {
+      final held = widget.agentNounsPathLaunch;
+      if (held != null) {
+        if (!held.matchesLease(_lease) || held.lessonId != widget.lessonId ||
+            review != null || recommendationId != null ||
+            widget.startSubtopicId != null || widget.resumeSubtopicId != null ||
+            widget.sessionMinutes != null) {
+          throw const FormatException('Invalid held Grammar path launch');
+        }
+        final target = await held.revalidate();
+        if (!mounted || !_lease.isCurrent) return;
+        if (target == null || target.lesson.id != widget.lessonId ||
+            target.lesson.subtopics[target.index].id != held.sectionId) {
+          throw const FormatException('Held Grammar path unavailable');
+        }
+        repoLesson = target.lesson;
+        recommendedIndex = target.index;
+        _tabController.index = 0;
+      } else if (review != null) {
         if (!review.matchesLease(_lease) ||
             review.lessonId != widget.lessonId ||
             recommendationId != null ||

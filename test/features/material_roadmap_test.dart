@@ -462,7 +462,16 @@ void main() {
         expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
       }
       final reading = find.widgetWithText(FilterChip, 'Đọc');
+      await tap(find.widgetWithText(FilterChip, 'Học đều tất cả'));
       await tap(reading);
+      await tap(find.widgetWithText(FilterChip, 'Nghe'));
+      await tap(find.widgetWithText(FilterChip, 'Viết'));
+      final fourth = find.widgetWithText(FilterChip, 'Nói');
+      await tap(fourth);
+      expect(tester.widget<FilterChip>(fourth).selected, isFalse);
+      expect(find.text('Chỉ chọn tối đa 3 kỹ năng ưu tiên.'), findsOneWidget);
+      await tap(find.widgetWithText(FilterChip, 'Nghe'));
+      await tap(find.widgetWithText(FilterChip, 'Viết'));
       store.failNext = true;
       await tap(find.text('Lưu kế hoạch'));
       expect(find.text('Thử lại'), findsOneWidget);
