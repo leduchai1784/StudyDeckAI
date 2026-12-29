@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
+import '../../../services/learning_choice_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../profile/screens/material_roadmap_screen.dart';
 import '../widgets/ai_navigation_gate.dart';
@@ -159,7 +160,9 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
                     style: type.bodyMedium),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    'Xếp hạng do AI chưa khả dụng. Hybrid cục bộ chọn giữa các bài ôn hiện có khi đủ dữ liệu; nếu chưa đủ, ứng dụng dùng quy tắc.',
+                    LearningChoiceService.releaseEnabled
+                        ? 'Nếu bạn bật AI, ứng dụng có thể chọn trong các bài cùng ưu tiên. Khi AI không khả dụng, thuật toán vẫn gợi ý.'
+                        : 'Xếp hạng do AI chưa khả dụng. Hybrid cục bộ chọn giữa các bài ôn hiện có khi đủ dữ liệu; nếu chưa đủ, ứng dụng dùng quy tắc.',
                     style: type.bodySmall),
               ],
             ),

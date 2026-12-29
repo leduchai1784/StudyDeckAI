@@ -13,7 +13,8 @@ public_examples_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/shared_public_exa
 synthesis_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/shared_synthesis_web_define.sh")"
 preflight_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/shared_model_preflight_web_define.sh")"
 writing_rubric_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/writing_rubric_web_define.sh")"
-flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define" "$shared_rag_define" "$public_examples_define" "$synthesis_define" "$preflight_define" "$writing_rubric_define"
+learning_selector_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/learning_selector_web_define.sh")"
+flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define" "$shared_rag_define" "$public_examples_define" "$synthesis_define" "$preflight_define" "$writing_rubric_define" "$learning_selector_define"
 for asset in index.html flutter_bootstrap.js main.dart.js canvaskit/canvaskit.wasm assets/assets/images/app_logo_full.png; do
   test -s "build/web/$asset"
 done
