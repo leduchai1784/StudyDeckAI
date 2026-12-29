@@ -47,6 +47,8 @@ function selection(input:unknown):Selection|null{
     !Array.isArray(input.candidates)||input.candidates.length<2||input.candidates.length>8||
     !(input.remaining_minutes===null||typeof input.remaining_minutes==="number"&&
        Number.isInteger(input.remaining_minutes)&&input.remaining_minutes>=1&&input.remaining_minutes<=30))return null;
+  if(input.purpose==="agent"&&input.remaining_minutes===null||
+    input.purpose==="recommendation"&&input.remaining_minutes!==null)return null;
   const candidates:Slot[]=[];
   for(let i=0;i<input.candidates.length;i++){
     const c:unknown=input.candidates[i];

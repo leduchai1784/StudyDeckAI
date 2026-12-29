@@ -6,7 +6,7 @@ const rid="20000000-0000-4000-8000-000000000002";
 const input={operation:"select",purpose:"recommendation",request_id:rid,candidates:[
   {slot:"s0",skill:"cefr",progress:"unknown",goal_match:null},
   {slot:"s1",skill:"grammar",progress:"partial",goal_match:true},
-],remaining_minutes:15};
+],remaining_minutes:null};
 const available={available:true,consent:true};
 const fixtureModel="gemini-fixture";
 const fixtureKey=["fixture","key"].join("-");
@@ -18,7 +18,7 @@ const envFixture:Record<string,string>={
 function request(body:unknown){return new Request("https://app.example.test",{method:"POST",headers:{Authorization:"Bearer "+"fixture.jwt.token","Content-Type":"application/json"},body:JSON.stringify(body)})}
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status});
 const providerReply=(slot="s1")=>({candidates:[{finishReason:"STOP",content:{role:"model",parts:[{text:JSON.stringify({slot})}]}}]});
-type Fixture={overrides?:Record<string,string|undefined>;anonymous?:boolean;reserve?:unknown;settle?:unknown;provider?:unknown;providerStatus?:number;changeOwner?:boolean;availability?:unknown;consent?:unknown};
+type Fixture={expectedPurpose?:"recommendation"|"agent";overrides?:Record<string,string|undefined>;anonymous?:boolean;reserve?:unknown;settle?:unknown;provider?:unknown;providerStatus?:number;changeOwner?:boolean;availability?:unknown;consent?:unknown};
 function setup(options:Fixture={}){
   const calls:string[]=[];const outgoing:unknown[]=[];let authCount=0;
   const handler=createLearningActionSelector({
@@ -36,7 +36,7 @@ function setup(options:Fixture={}){
           eq(body.p_payload.policy_version,"learning-selector-v1");
           return json(options.consent??{consent:body.p_payload.allowed,policy_version:"learning-selector-v1"});
         }
-        eq(body.p_payload,{request_id:rid,purpose:input.purpose});
+        eq(body.p_payload,{request_id:rid,purpose:options.expectedPurpose??input.purpose});
         if(body.p_operation==="reserve")return json(options.reserve===undefined?{reserved:true}:options.reserve);
         if(body.p_operation==="settle")return json(options.settle===undefined?{settled:true}:options.settle);
         throw new Error("unexpected RPC");
@@ -57,8 +57,15 @@ Deno.test("source-free exact finite request and post-call current consent",async
   const raw=JSON.stringify(f.outgoing);
   ok(!raw.includes(rid)&&!raw.includes(uid)&&!raw.includes("fixture.jwt.token"));
   const body=f.outgoing[0] as {contents:{parts:{text:string}[]}[];generationConfig:unknown};
-  eq(JSON.parse(body.contents[0].parts[0].text),{purpose:input.purpose,candidates:input.candidates,remaining_minutes:15});
+  eq(JSON.parse(body.contents[0].parts[0].text),{purpose:input.purpose,candidates:input.candidates,remaining_minutes:null});
   ok(JSON.stringify(body.generationConfig).includes("none"));
+});
+Deno.test("Agent accepts actual remaining minutes and strips request UUID",async()=>{
+  const f=setup({expectedPurpose:"agent"});
+  const agent={...input,purpose:"agent",remaining_minutes:15};
+  eq(await(await f.handler(request(agent))).json(),{slot:"s1"});
+  const body=f.outgoing[0] as {contents:{parts:{text:string}[]}[]};
+  eq(JSON.parse(body.contents[0].parts[0].text),{purpose:"agent",candidates:input.candidates,remaining_minutes:15});
 });
 Deno.test("default off and exact model mismatch never contact model",async()=>{
   for(const overrides of [{ENABLE_LEARNING_ACTION_SELECTOR:undefined},{LEARNING_ACTION_SELECTOR_MODEL:"gemini-other"},{GEMINI_API_KEY:undefined}]){
@@ -84,6 +91,7 @@ Deno.test("reject raw data, reordered/duplicate slots and fabricated score",asyn
     {...input,history:"secret"},{...input,candidates:[...input.candidates,{slot:"s2",skill:"writing",progress:"complete",goal_match:true}]},
     {...input,candidates:[{...input.candidates[0],title:"private"},input.candidates[1]]},
     {...input,candidates:[input.candidates[1],input.candidates[0]]},{...input,remaining_minutes:31},
+    {...input,remaining_minutes:15},{...input,purpose:"agent",remaining_minutes:null},
     {...input,candidates:[input.candidates[0],{...input.candidates[1],goal_match:1}]},
     {...input,candidates:[input.candidates[0]]},
   ]){const f=setup();eq((await f.handler(request(invalid))).status,422);eq(f.calls,[])}
