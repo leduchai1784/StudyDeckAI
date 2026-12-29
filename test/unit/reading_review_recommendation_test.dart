@@ -304,8 +304,8 @@ void main() {
       () async {
     final source = (jsonDecode(File('assets/data/grammar_lessons.json')
         .readAsStringSync()) as List).cast<Map<String, dynamic>>();
-    final row = Map<String, dynamic>.from(publicCatalogContent(source.singleWhere(
-        (r) => r['id'] == 'grm_02_nouns')) as Map);
+    final row = jsonDecode(jsonEncode(publicCatalogContent(source.singleWhere(
+        (r) => r['id'] == 'grm_02_nouns')))) as Map<String, dynamic>;
     final model = GrammarLessonModel.fromJson(row);
     final section = model.subtopics.first;
     expect(section.id, 'grm-nouns_sub_1');
