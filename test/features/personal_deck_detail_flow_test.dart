@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -455,10 +454,12 @@ void main() {
         expect(progress.single.label, isNot(contains(name)),
             reason: 'Progress must not swallow the actionable deck label');
         expect(progress.single.hasAction(ui.SemanticsAction.tap), isFalse);
+        expect(progress.single.role, ui.SemanticsRole.progressBar);
         final open = nodes.where((node) =>
             node.label.contains(name) &&
             node.hasAction(ui.SemanticsAction.tap));
         expect(open, hasLength(1));
+        expect(open.single.role, isNot(ui.SemanticsRole.progressBar));
         expect(open.single.flagsCollection.isButton, isTrue,
             reason: 'A deck row is an actionable button, not a progress bar');
 
