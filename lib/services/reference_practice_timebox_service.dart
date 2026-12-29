@@ -150,6 +150,39 @@ class ReferencePracticeTimeboxService {
     return null;
   }
 
+  /// Enumerate the same exact public routes for new-action ranking.
+  Future<List<ReferencePracticeTimeboxTarget>> collectCurrent(
+      Set<String> explicitSkills, PracticeReviewDeadline deadline) async {
+    if (!_current) return const [];
+    final result = <ReferencePracticeTimeboxTarget>[];
+    for (final kind in ReferencePracticeKind.values) {
+      if (!explicitSkills.contains(kind.name)) continue;
+      if (!_current || deadline.expired) return const [];
+      await _resolve(kind, deadline, collect: result);
+    }
+    return !_current || deadline.expired
+        ? const [] : List.unmodifiable(result);
+  }
+
+  static bool sameSpeakingTopic(SpeakingTopic first, SpeakingTopic second) {
+    final fingerprint = _speakingFingerprint(first);
+    return fingerprint != null && fingerprint == _speakingFingerprint(second);
+  }
+
+  /// Verified completion coverage belongs to the full current source.
+  static bool sameSpeakingSnapshot(ReferencePracticeTimeboxTarget target,
+      List<SpeakingTopic> current) {
+    final catalogue = _speakingCatalogueFingerprint(current);
+    final topic = current.where((row) => row.id == target.id).singleOrNull;
+    if (target.kind != ReferencePracticeKind.speaking ||
+        catalogue == null || topic == null) {
+      return false;
+    }
+    final fingerprint = _speakingFingerprint(topic);
+    return fingerprint != null && target.fingerprint ==
+        sha256.convert(utf8.encode(jsonEncode([catalogue, fingerprint]))).toString();
+  }
+
   Future<ReferencePracticeTimeboxTarget?> revalidate(
       ReferencePracticeTimeboxTarget shown) async {
     if (!_current || !shown.lease.isCurrent ||
@@ -165,6 +198,7 @@ class ReferencePracticeTimeboxService {
     ReferencePracticeKind kind,
     PracticeReviewDeadline deadline, {
     ReferencePracticeTimeboxTarget? shown,
+    List<ReferencePracticeTimeboxTarget>? collect,
   }) async {
     try {
       if (!_current || deadline.expired) return null;
@@ -189,9 +223,11 @@ class ReferencePracticeTimeboxService {
             continue;
           }
           if (!_current || deadline.expired) return null;
-          return ReferencePracticeTimeboxTarget._(
+          final target = ReferencePracticeTimeboxTarget._(
               kind: kind, id: topic.id, title: topic.title,
               fingerprint: fingerprint, lease: lease, topic: topic);
+          if (collect == null) return target;
+          collect.add(target);
         }
       } else {
         final routeRows = await deadline.run(_routeWriting);
@@ -209,9 +245,11 @@ class ReferencePracticeTimeboxService {
           final current = freshRows.where((row) => row.id == prompt.id).singleOrNull;
           if (current == null || _writingFingerprint(current) != fingerprint) continue;
           if (!_current || deadline.expired) return null;
-          return ReferencePracticeTimeboxTarget._(
+          final target = ReferencePracticeTimeboxTarget._(
               kind: kind, id: prompt.id, title: prompt.title,
               fingerprint: fingerprint, lease: lease, prompt: prompt);
+          if (collect == null) return target;
+          collect.add(target);
         }
       }
     } catch (_) {
