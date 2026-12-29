@@ -1,0 +1,74 @@
+-- PENDING ONLY: no catalog, attempt, audience, ACL or data mutation.
+-- Separate explicit operator approval required to install in production.
+begin;
+set local lock_timeout='5s';
+do $$ begin
+ if to_regprocedure('studydeck_private.grammar_nouns_actor()') is null
+ or to_regprocedure('studydeck_private.grammar_nouns_unit(text,boolean)') is null
+ or to_regclass('studydeck_private.grammar_nouns_attempt') is null
+ or to_regclass('studydeck_private.grammar_nouns_release') is null
+ or to_regclass('auth.sessions') is null
+ or not exists(select 1 from pg_catalog.pg_attribute
+   where attrelid=to_regclass('auth.sessions') and attname='not_after'
+   and not attisdropped)
+ then raise exception 'Nouns path metadata prerequisites unavailable'; end if;
+end $$;
+
+-- A current released section gives a SERVER time anchor and release identity.
+-- If a specific attempt is supplied, return only immutable aggregate receipt
+-- metadata belonging to the authenticated actor for the SAME current release.
+-- No answer text, questions, submission key, owner ID, session ID or history.
+create function public.get_grammar_nouns_path_metadata(
+ p_section text,p_attempt_id uuid default null)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare
+ who uuid:=studydeck_private.grammar_nouns_actor();
+ claim jsonb:=auth.jwt();
+ sid uuid;
+ r record;
+ a record;
+ checked_at timestamptz:=statement_timestamp();
+begin
+ if coalesce(claim->>'session_id','') !~
+ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+ then raise exception 'Path metadata unavailable' using errcode='42501'; end if;
+ sid:=(claim->>'session_id')::uuid;
+ if not exists(select 1 from auth.sessions s where s.id=sid and s.user_id=who
+  and (s.not_after is null or s.not_after>checked_at))
+ then raise exception 'Path metadata unavailable' using errcode='42501'; end if;
+
+ -- Same exact source/release/audience/consent validation as existing scorer.
+ -- Unrecognized section is not an alternate route; no attempts are listed.
+ if p_section is null or not exists(
+   select 1 from studydeck_private.grammar_nouns_candidates() c
+   where c.section_id=p_section)
+ then raise exception 'Path metadata unavailable' using errcode='42501'; end if;
+ perform studydeck_private.grammar_nouns_unit(p_section,true);
+ select release_sha,question_count into strict r
+ from studydeck_private.grammar_nouns_release where section_id=p_section;
+
+ if p_attempt_id is null then
+  return jsonb_build_object(
+    'section_id',p_section,'release_sha',r.release_sha,
+    'question_count',r.question_count,'checked_at',checked_at);
+ end if;
+
+ select id,release_sha,question_count,submitted_at,score into a
+ from studydeck_private.grammar_nouns_attempt
+ where id=p_attempt_id and owner_id=who and section_id=p_section
+ and release_sha=r.release_sha and question_count=r.question_count
+ and submitted_at is not null and submitted_at<=checked_at
+ and score between 0 and question_count;
+ if not found then raise exception 'Path metadata unavailable' using errcode='42501'; end if;
+
+ return jsonb_build_object(
+   'section_id',p_section,'release_sha',a.release_sha,
+   'question_count',a.question_count,'checked_at',checked_at,
+   'attempt_id',a.id,'submitted_at',a.submitted_at,'score',a.score);
+end $$;
+revoke all on function public.get_grammar_nouns_path_metadata(text,uuid)
+ from public,anon,authenticated;
+grant execute on function public.get_grammar_nouns_path_metadata(text,uuid)
+ to authenticated;
+-- No changes to pre-existing grants or scorer, no activation or deployment.
+commit;
