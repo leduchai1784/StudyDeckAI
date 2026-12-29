@@ -10,7 +10,7 @@ const epoch=Date.parse("2026-12-29T12:00:00Z");
 const fixtureProviderKey="fixture-provider-key";
 const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb";
 const excerpt="Multiply the price by three to find the total.";
-async function harness({badOwner=false,disabled=false,deny="",model,preflight=false,expired=false,missingKey=false,brokenMetadata=false,wrongConfig=false,preflightConfig=DEEPSEEK_PREFLIGHT_MODEL}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string;preflight?:boolean;expired?:boolean;missingKey?:boolean;brokenMetadata?:boolean;wrongConfig?:boolean;preflightConfig?:string}={}){
+async function harness({badOwner=false,disabled=false,deny="",model,preflight=false,expired=false,missingKey=false,brokenMetadata=false,wrongConfig=false,preflightConfig=DEEPSEEK_PREFLIGHT_MODEL,diagnosticFlag=""}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string;preflight?:boolean;expired?:boolean;missingKey?:boolean;brokenMetadata?:boolean;wrongConfig?:boolean;preflightConfig?:string;diagnosticFlag?:string}={}){
  const identity={namespace:"studydeck.catalog.v1.ielts_open",courseId:"a2000000-0000-4000-8000-000000000002",
  lessonId:"a3000000-0000-4000-8000-000000000002",vocabularyId:"a4000000-0000-4000-8000-000000000002",
  sourceId,sourceRevision,releaseSha256,chunkId:"a5000000-0000-4000-8000-000000000002"};
@@ -19,12 +19,12 @@ async function harness({badOwner=false,disabled=false,deny="",model,preflight=fa
  const manifest={...identity,locator:"example",payloadSha256,excerptSha256,reviewStatus:"approved",rightsStatus:"allowed",
  rightsScope:"shared_learning_single_field_v1",active:true,withdrawn:false,sourceUrl:"https://github.com/designfuchen/word-atlas",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",licenseId:"CC-BY-4.0",attribution:"Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].",rightsReference:"fixture-display",reviewReference:"fixture-review"};
  const row={...identity,term:"multiply",locator:"example",excerpt,fieldReviewStatus:"approved",releaseState:"ready",active:true,withdrawn:false,checkedForRequest:true,accessAllowed:true};
- const events:string[]=[];let claimed=false;let consented=false;let count=0;let proofCount=0;let preflightCount=0;let providerBody:string|undefined;
+ const diagnostics:string[]=[];const events:string[]=[];let claimed=false;let consented=false;let count=0;let proofCount=0;let preflightCount=0;let providerBody:string|undefined;
  const env=(name:string)=>({
   SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:disabled?"false":"true",
   ENABLE_SHARED_RAG_MODEL_PREFLIGHT:preflight?"true":"false",
   SHARED_RAG_PREFLIGHT_MODEL:wrongConfig?"DeepSeek-V4.1-Flash-1017":preflightConfig,
-  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:disabled?"":wrongConfig?"DeepSeek-V4.1-Flash-1017":MODEL,
+  ENABLE_SHARED_RAG_SYNTHESIS_DIAGNOSTICS:diagnosticFlag,ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:disabled?"":wrongConfig?"DeepSeek-V4.1-Flash-1017":MODEL,
   SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:expired?"2026-12-29T11:00:00Z":"2026-12-30T00:00:00Z",
   API_TUTOR:missingKey?"":fixtureProviderKey,
  } as Record<string,string>)[name];
@@ -59,9 +59,9 @@ async function harness({badOwner=false,disabled=false,deny="",model,preflight=fa
     bindingSha256:p.binding.bindingSha256,state:{reserve:"reserved",consume:"consumed",settle:"settled"}[op as "reserve"|"consume"|"settle"]});
   return json(null);
  };
- const handler=createSharedCatalogSynthesisHandler({env,fetcher,now:()=>epoch});
+ const handler=createSharedCatalogSynthesisHandler({env,fetcher,now:()=>epoch,diagnostic:c=>diagnostics.push(c)});
  async function invoke(body:unknown,origin=SITE){const result=await handler(new Request(SITE,{method:"POST",headers:{Origin:origin,Authorization:"Bearer test-session"},body:JSON.stringify(body)}));return {status:result.status,body:await result.json()};}
- return {invoke,events,disable:()=>{disabled=true;},get count(){return count;},get providerBody(){return providerBody;}};
+ return {invoke,events,diagnostics,disable:()=>{disabled=true;},get count(){return count;},get providerBody(){return providerBody;}};
 }
 const accept={operation:"accept_consent",policyVersion:"shared-deepseek-v2"},synth={operation:"synthesize",query:"example of multiply",invocationId:TICKET};
 Deno.test("synthesis endpoint defaults off rejects wrong account and noncanonical origin",async()=>{
@@ -135,4 +135,24 @@ Deno.test("metadata preflight disabled, wrong model config, expired QA, nonpilot
 Deno.test("metadata preflight redacts status if QA authorization revoked during call",async()=>{
  const h=await harness({disabled:true,preflight:true,deny:"preflight_revoked"});
  const result=await h.invoke(preflightRequest);eq(result.status,403);eq(result.body,{error:"forbidden"});eq(h.count,0);eq(h.events.filter(e=>e==="GET").length,1);eq(h.providerBody,undefined);
+});
+
+Deno.test("operator diagnostics default off, exact flag, no preflight/unsupported/unauthorized logging or response changes",async()=>{
+ let baseline:unknown;
+ for(const diagnosticFlag of ["","TRUE","true"]){
+  const h=await harness({diagnosticFlag});
+  await h.invoke(accept);await h.invoke({operation:"prepare"});
+  const result=await h.invoke(synth);
+  if(diagnosticFlag==="")baseline=result;
+  eq(result,baseline);eq(h.count,1);
+  eq(h.diagnostics,diagnosticFlag==="true"?["selected"]:[]);
+ }
+ for(const opts of [{badOwner:true},{disabled:true},{preflight:true}]){
+  const h=await harness({...opts,diagnosticFlag:"true"});
+  await h.invoke(opts.preflight?preflightRequest:synth);
+  eq(h.diagnostics,[]);
+ }
+ const h=await harness({diagnosticFlag:"true"});
+ await h.invoke(accept);await h.invoke({operation:"prepare"});await h.invoke({...synth,query:"private"});
+ eq(h.diagnostics,[]);eq(h.count,0);
 });

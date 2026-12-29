@@ -14,7 +14,7 @@ import {
   type SharedSelectionResponse,
   type SharedSynthesisReply,
 } from "./shared_catalog_rag_synthesis.ts";
-import { createExactDeepSeekSelectionTransport, withinSignal } from "./shared_catalog_rag_deepseek.ts";
+import { createExactDeepSeekSelectionTransport, withinSignal, type SharedDeepSeekDiagnostic } from "./shared_catalog_rag_deepseek.ts";
 
 const SCOPE = "shared_catalog_deepseek_extract_v2";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -86,6 +86,7 @@ type Options = {
   authorizeProvider?: (request: SharedProviderAuthorizationRequest, signal: AbortSignal) => Promise<unknown>;
   reservations?: SharedProviderReservationPort;
   fetcher?: typeof fetch;
+  diagnostic?: (category: SharedDeepSeekDiagnostic) => void;
   now?: () => number;
 };
 const missing = (): SharedSynthesisReply => ({
@@ -147,7 +148,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 
 export function createSharedProviderRuntime({
   enabled = false, configuredModel, providerKey, retriever, authorizeProvider,
-  reservations, fetcher = fetch, now = Date.now,
+  reservations, fetcher = fetch, now = Date.now, diagnostic,
 }: Options = {}) {
   // Local concurrent duplicate guard only; durable reserve/consume is mandatory.
   const inFlight = new Set<string>();
@@ -172,7 +173,7 @@ export function createSharedProviderRuntime({
       let selectionCount = 0;
       try {
         const transport = createExactDeepSeekSelectionTransport({
-          enabled: true, configuredModel: MODEL, key: providerKey, fetcher,
+          enabled: true, configuredModel: MODEL, key: providerKey, fetcher, diagnostic,
         });
         const authorize = async (request: SharedProviderAuthorizationRequest, s: AbortSignal) => {
           const normalized = copy(request);
