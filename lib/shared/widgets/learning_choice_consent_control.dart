@@ -30,7 +30,9 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
 
   Future<void> _load() async {
     final status = await widget.service.availability();
-    if (!mounted || !widget.service.lease.isCurrent) return;
+    if (!mounted || !widget.service.lease.isCurrent) {
+      return;
+    }
     setState(() => _status = status);
     widget.onChanged(status.available && status.consent);
   }
@@ -38,7 +40,9 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
   Future<void> _change() async {
     final status = _status;
     if (status == null || _saving || widget.busy ||
-        !widget.service.lease.isCurrent) return;
+        !widget.service.lease.isCurrent) {
+      return;
+    }
     final allowed = status.available && !status.consent &&
         !widget.service.revokePending;
     if (allowed) {
@@ -58,13 +62,17 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
                   child: const Text('Đồng ý')),
             ],
           ));
-      if (!mounted || approved != true || !widget.service.lease.isCurrent) return;
+      if (!mounted || approved != true || !widget.service.lease.isCurrent) {
+      return;
+    }
     }
     setState(() { _saving = true; _error = null; });
     // Immediately stop model requests on a revoke attempt even if offline.
     if (!allowed) widget.onChanged(false);
     final result = await widget.service.setConsent(allowed);
-    if (!mounted || !widget.service.lease.isCurrent) return;
+    if (!mounted || !widget.service.lease.isCurrent) {
+      return;
+    }
     setState(() {
       _saving = false;
       if (result == null) {
