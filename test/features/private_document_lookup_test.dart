@@ -40,7 +40,7 @@ void main() {
         List.filled(privateDocumentMaxBytes + 1,'x').join())),
         error(PrivateDocumentError.oversized));
     final boundary = PrivateDocument.parse(_input('boundary.txt',
-        'needle ' + List.filled((privateDocumentMaxBytes - 8) ~/ 2, 'x ').join() + 'x'));
+        'needle ${List.filled((privateDocumentMaxBytes - 8) ~/ 2, 'x ').join()}x'));
     expect(boundary.search('needle').single.excerpt.startsWith('needle '), true);
   });
 
@@ -57,7 +57,7 @@ void main() {
     expect(doc.search('photosynthesis banana'), isEmpty);
     expect(doc.search('Plants'), hasLength(3));
     expect(doc.search('Plants').map((e) => e.startLine), [6, 8, 10]);
-    expect(() => PrivateDocument.parse(_input('long.txt', List.filled(801,'x').join() + ' falseMatch')), throwsA(isA<PrivateDocumentException>()));
+    expect(() => PrivateDocument.parse(_input('long.txt', '${List.filled(801,'x').join()} falseMatch')), throwsA(isA<PrivateDocumentException>()));
   });
 
   for (final width in [320.0, 390.0]) {

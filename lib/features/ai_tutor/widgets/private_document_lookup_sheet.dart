@@ -230,7 +230,7 @@ class _PrivateDocumentLookupSheetState extends State<PrivateDocumentLookupSheet>
                       if (hits != null) ...[
                         const SizedBox(height: AppSpace.s16),
                         if (hits.isEmpty)
-                          const Semantics(liveRegion: true, child: Text('Chưa tìm thấy đoạn phù hợp trong tệp.'))
+                          Semantics(liveRegion: true, child: const Text('Chưa tìm thấy đoạn phù hợp trong tệp.'))
                         else ...[
                           Text('Trích đoạn liên quan', style: theme.textTheme.titleMedium),
                           for (final hit in hits)
