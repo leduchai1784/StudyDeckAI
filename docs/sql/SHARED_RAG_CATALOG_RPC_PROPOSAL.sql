@@ -22,12 +22,12 @@ for select to authenticated using (
   and (select public.has_current_learner_consent())
 );
 create function studydeck_shared_rag.has_active_qa()
-returns boolean language sql stable security invoker set search_path='' as $
+returns boolean language sql stable security invoker set search_path='' as $$
   select auth.uid() is not null and (select public.has_current_learner_consent())
     and exists(select 1 from studydeck_shared_rag.qa_audience a
       where a.user_id=auth.uid()
         and a.issued_at<=statement_timestamp() and a.expires_at>statement_timestamp())
-$;
+$$;
 revoke all on function studydeck_shared_rag.has_active_qa() from public,anon,authenticated;
 grant execute on function studydeck_shared_rag.has_active_qa() to authenticated, service_role;
 create table studydeck_shared_rag.approved_chunks (
