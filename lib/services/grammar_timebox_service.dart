@@ -1,13 +1,26 @@
 import 'dart:convert';
 
 import '../core/storage/user_scoped_storage.dart';
+import '../core/storage/user_scope.dart';
 import '../features/grammar/models/grammar_lesson_model.dart';
 import 'cloud_learning_catalog.dart';
 import 'grammar_study_checkpoint_repository.dart';
 import 'grammar_nouns_assessment_service.dart';
 import 'grammar_remaining_assessment_service.dart';
 
-/// An openable exercise section, not an estimate of learning duration.
+/// The same actual theory content that the lesson screen can render.
+bool hasGrammarTheory(GrammarSubTopic sub) =>
+    sub.theoryContent.any((value) => value.trim().isNotEmpty) ||
+    sub.theoryTables.any((table) =>
+        table.heading.trim().isNotEmpty ||
+        table.headers.any((value) => value.trim().isNotEmpty) ||
+        table.rows.any((row) => row.any((value) => value.trim().isNotEmpty))) ||
+    sub.theoryRows.any((row) =>
+        [row.title, row.formula, row.usage, row.example]
+            .any((value) => value.trim().isNotEmpty)) ||
+    sub.examTips.any((value) => value.trim().isNotEmpty);
+
+/// An identified study section, not an estimate of learning duration.
 class GrammarTimeboxTarget {
   const GrammarTimeboxTarget({
     required this.lessonId,
@@ -15,7 +28,9 @@ class GrammarTimeboxTarget {
     required this.subtopicId,
     required this.subtopicTitle,
   }) : _contentIdentity = null,
-       _questionCount = 0;
+       _questionCount = 0,
+       _hasTheory = false,
+       isTheory = false;
 
   const GrammarTimeboxTarget._({
     required this.lessonId,
@@ -24,11 +39,23 @@ class GrammarTimeboxTarget {
     required this.subtopicTitle,
     required String contentIdentity,
     required int questionCount,
+    required bool hasTheory,
+    this.isTheory = false,
   }) : _contentIdentity = contentIdentity,
-       _questionCount = questionCount;
+       _questionCount = questionCount,
+       _hasTheory = hasTheory;
 
   final String? _contentIdentity;
   final int _questionCount;
+  final bool _hasTheory;
+  final bool isTheory;
+
+  GrammarTimeboxTarget _theoryTarget() => GrammarTimeboxTarget._(
+    lessonId: lessonId, lessonTitle: lessonTitle,
+    subtopicId: subtopicId, subtopicTitle: subtopicTitle,
+    contentIdentity: _contentIdentity!, questionCount: _questionCount,
+    hasTheory: true, isTheory: true,
+  );
   final String lessonId, lessonTitle, subtopicId, subtopicTitle;
 
   String get title => '$lessonTitle · $subtopicTitle';
@@ -91,6 +118,12 @@ class GrammarTimeboxTarget {
             (question['options'] as List).every(_text) &&
             (question['correctIndex'] == null || question['correctIndex'] is int));
         if (!playable) continue;
+        GrammarSubTopic projection;
+        try {
+          projection = GrammarSubTopic.fromJson(Map<String, dynamic>.from(section));
+        } catch (_) {
+          continue;
+        }
         targets.add(GrammarTimeboxTarget._(
             lessonId: row['id'] as String,
             lessonTitle: row['title'] as String,
@@ -103,7 +136,8 @@ class GrammarTimeboxTarget {
                 [question['id'], question['questionText'],
                   question['options'], question['correctIndex'] ?? -1],
             ]),
-            questionCount: questions.length));
+            questionCount: questions.length,
+            hasTheory: hasGrammarTheory(projection)));
       }
     }
     return targets;
@@ -258,6 +292,37 @@ class GrammarTimeboxService {
     );
   }
 
+  /// Check only the read-only exact backend; never begin or submit an attempt.
+  /// An unknown/unsupported/failed check is not a usable assessed exercise.
+  Future<bool> _canAssess(GrammarTimeboxTarget target,
+      List<Map<String, dynamic>> rows, Duration timeout) async {
+    final lesson = rows.singleWhere((row) => row['id'] == target.lessonId);
+    final section = (lesson['subtopics'] as List).whereType<Map>()
+        .singleWhere((row) => row['id'] == target.subtopicId);
+    final projection = GrammarSubTopic.fromJson(Map<String, dynamic>.from(section));
+    final scope = _storage.lease.scope;
+    try {
+      if (GrammarNounsAssessmentService.supports(target.lessonId, target.subtopicId)) {
+        await GrammarNounsAssessmentService(CloudLearningCatalog().client, scope: scope)
+            .checkSection(target.lessonId, projection)
+            .timeout(timeout);
+      } else if (GrammarRemainingAssessmentService.supports(target.lessonId, target.subtopicId)) {
+        await GrammarRemainingAssessmentService(CloudLearningCatalog().client, scope: scope)
+            .checkSection(target.lessonId, projection)
+            .timeout(timeout);
+      } else {
+        return false;
+      }
+      _storage.lease.validate();
+      return true;
+    } on UserScopeException {
+      rethrow;
+    } catch (_) {
+      _storage.lease.validate();
+      return false;
+    }
+  }
+
   Future<GrammarTimeboxTarget?> choose({
     required Set<String> eligibleLongLessonIds,
     required Set<String> completedLessonIds,
@@ -269,9 +334,10 @@ class GrammarTimeboxService {
     _storage.lease.validate();
     final rows = await _loadCatalog();
     final targets = GrammarTimeboxTarget.candidates(rows);
-    return _storage.run(() async {
+    final eligible = await _storage.run(() async {
       final prefs = await _storage.open();
       final drafts = <String, Map?>{};
+      final candidates = <GrammarTimeboxTarget>[];
       for (final target in targets) {
         if (!eligibleLongLessonIds.contains(target.lessonId) ||
             completedLessonIds.contains(target.lessonId)) {
@@ -295,9 +361,39 @@ class GrammarTimeboxService {
         // must not hide an independent valid lesson. A corrupt present entry
         // excludes just that section. Leave all storage untouched.
         if (draft == null || !_canStart(draft, target)) continue;
-        return target;
+        candidates.add(target);
       }
-      return null;
+      return candidates;
     });
+    // No network wait while holding the scoped preferences transaction.
+    // Bound the total optional capability work, including multiple sections.
+    final clock = Stopwatch()..start();
+    const budget = Duration(milliseconds: 1800);
+    for (final target in eligible) {
+      _storage.lease.validate();
+      final remaining = budget - clock.elapsed;
+      final ready = remaining > Duration.zero && await _canAssess(target, rows,
+          remaining < const Duration(milliseconds: 900)
+              ? remaining : const Duration(milliseconds: 900));
+      if (!ready && !target._hasTheory) continue;
+      // Re-read against the same owner after the asynchronous capability read.
+      final stillNew = await _storage.run(() async {
+        final prefs = await _storage.open();
+        final key = GrammarStudyCheckpointRepository.draftKey(target.lessonId);
+        if (!prefs.containsKey(key)) return true;
+        try {
+          final raw = prefs.getString(key);
+          final draft = raw == null ? null : jsonDecode(raw);
+          return draft is Map && _canStart(draft, target);
+        } on FormatException {
+          return false;
+        } on TypeError {
+          return false;
+        }
+      });
+      _storage.lease.validate();
+      if (stillNew) return ready ? target : target._theoryTarget();
+    }
+    return null;
   }
 }

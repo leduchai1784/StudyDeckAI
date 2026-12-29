@@ -603,6 +603,7 @@ List<RouteBase> get userRoutes => [
               initialSubtopicId: extra.text('initialSubtopicId'),
               resumeSubtopicId: extra.text('resumeSubtopicId'),
               startSubtopicId: extra.text('startSubtopicId'),
+              startWithTheory: extra.value<bool>('startWithTheory') == true,
               sessionMinutes:
                   minutes != null && minutes > 0 && minutes <= 30 ? minutes : null,
             ),
