@@ -6,7 +6,7 @@ const uid="a1000000-0000-4000-8000-000000000001";
 // Synthetic token, same short noncredential fixture used by existing gateway tests.
 const auth="Bearer test-session";
 const anon="fixture-public-anon-key";
-const env=(name:string)=>({ENABLE_SHARED_RAG_RETRIEVAL:"true",SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:anon} as Record<string,string>)[name];
+const env=(name:string)=>({ENABLE_SHARED_RAG_RETRIEVAL:"true",SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:anon,SHARED_RAG_QA_USER_ID:uid,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:"2026-12-30T00:00:00Z"} as Record<string,string>)[name];
 function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("Expected "+JSON.stringify(b)+" got "+JSON.stringify(a));}
 const json=(x:unknown,status=200)=>new Response(JSON.stringify(x),{status,headers:{"Content-Type":"application/json"}});
 function request(body:unknown,{origin=WEB,authorization=auth,method="POST"}:{origin?:string|null;authorization?:string|null;method?:string}={}){
@@ -35,7 +35,8 @@ async function fixture(){
  payloadSha256:manifest.payloadSha256,excerptSha256:manifest.excerptSha256};
  return {row,manifest,reference};
 }
-type Stage="normal"|"empty"|"partial"|"drift"|"revoked"|"rpcError"|"anonymous"|"unauthorized"|"badRole"|"tooLarge";
+const now=()=>Date.parse("2026-12-29T12:00:00Z");
+type Stage="wrongCaller"|"normal"|"empty"|"partial"|"drift"|"revoked"|"rpcError"|"anonymous"|"unauthorized"|"badRole"|"tooLarge";
 async function harness(stage:Stage="normal"){
  const {row,manifest,reference}=await fixture();let loads=0;const calls:{path:string;body?:unknown}[]=[];
  const fetcher:typeof fetch=async(input,init)=>{
@@ -44,7 +45,7 @@ async function harness(stage:Stage="normal"){
   const body=init?.body?JSON.parse(String(init.body)):undefined;calls.push({path:url.pathname,body});
   if(url.pathname==="/auth/v1/user"){
     if(stage==="unauthorized")return json({private:"DO_NOT_LEAK"},401);
-    return json({id:uid,role:stage==="badRole"?"anon":"authenticated",is_anonymous:stage==="anonymous"});
+    return json({id:stage==="wrongCaller"?"a1000000-0000-4000-8000-000000000002":uid,role:stage==="badRole"?"anon":"authenticated",is_anonymous:stage==="anonymous"});
   }
   if(!["/rest/v1/rpc/shared_rag_manifest_v1","/rest/v1/rpc/shared_rag_read_exact_v1"].includes(url.pathname))throw Error("Unauthorized transport");
   eq(init?.method,"POST");
@@ -86,7 +87,7 @@ Deno.test("strict operation/body: no history, user ID, service URL, arbitrary RP
 });
 Deno.test("missing bearer and invalid authenticated accounts fail without RPC",async()=>{
  const {handler,calls}=await harness();eq((await handler(request({operation:"availability"},{authorization:null}))).status,401);eq(calls,[]);
- for(const [stage,status] of [["anonymous",403],["badRole",403],["unauthorized",401]] as const){
+ for(const [stage,status] of [["wrongCaller",403],["anonymous",403],["badRole",403],["unauthorized",401]] as const){
    const h=await harness(stage);const response=await h.handler(request({operation:"availability"}));
    eq(response.status,status);eq(h.calls.length,1);
    if((await response.text()).includes("DO_NOT_LEAK"))throw Error("Upstream detail leaked");
@@ -123,4 +124,19 @@ Deno.test("citation exact UUID/hash opened, forged revision denied without reade
  const value=await rsp.json();eq(value.output.citation.excerpt,h.row.meaning);eq(h.calls.length,4);
  const bad=await harness();const denied=await bad.handler(request({operation:"open_citation",reference:{...bad.reference,sourceRevision:"wrong"}}));
  eq(await denied.json(),{output:{citation:null}});eq(bad.calls.length,2);
+});
+
+Deno.test("bounded QA config mandatory and fails before network",async()=>{
+ const failCases:Record<string,string|undefined>[]=[
+  {SHARED_RAG_QA_USER_ID:undefined},{SHARED_RAG_QA_USER_ID:"*"},
+  {SHARED_RAG_QA_ISSUED_AT:undefined},{SHARED_RAG_QA_EXPIRES_AT:undefined},
+  {SHARED_RAG_QA_EXPIRES_AT:"2026-12-29T00:00:00Z"},
+  {SHARED_RAG_QA_EXPIRES_AT:"2026-12-31T00:00:00Z"},
+  {SHARED_RAG_QA_ISSUED_AT:"2026-12-32T00:00:00Z"},
+ ];
+ for(const overrides of failCases){
+  let calls=0;
+  const handler=createSharedCatalogLookupHandler({env:n=>Object.hasOwn(overrides,n)?overrides[n]:env(n),fetcher:async()=>{calls++;throw Error("network forbidden")}});
+  eq((await handler(request({operation:"availability"}))).status,503);eq(calls,0);
+ }
 });
