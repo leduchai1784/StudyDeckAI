@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'catalog_fixture.dart' show publicCatalogContent;
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -1756,8 +1755,6 @@ void main() {
     for (final width in [320.0, 390.0]) {
       testWidgets('Entry result keeps route actions and shell Back at $width viaDeck=$viaDeck',
           (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 844);
         addTearDown(tester.view.reset);
@@ -1803,7 +1800,8 @@ void main() {
         ]);
         addTearDown(router.dispose);
         await tester.pumpWidget(MaterialApp.router(
-          theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+          theme: (width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme)
+              .copyWith(platform: TargetPlatform.android),
           routerConfig: router,
         ));
         await settle(tester);

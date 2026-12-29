@@ -539,7 +539,7 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
         unawaited(context.push<void>(route, extra: arguments).then<void>(
           (_) {},
           onError: (Object error, StackTrace stack) {
-            if (_visible) {
+            if (mounted && _visible) {
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                 const SnackBar(content: Text('Chưa mở được bài. Vui lòng thử lại.')),
               );
