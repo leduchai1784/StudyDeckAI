@@ -37,9 +37,13 @@ class SharedCatalogLookupPane extends StatefulWidget {
 class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
   final _controller = TextEditingController();
   late final SharedCatalogSynthesisService? _synthesis =
-      widget.synthesisService ?? SharedCatalogSynthesisService.maybeProduction();
+      widget.service.publicExamples
+          ? null
+          : widget.synthesisService ?? SharedCatalogSynthesisService.maybeProduction();
   late final SharedCatalogModelPreflightService? _preflight =
-      widget.modelPreflightService ?? SharedCatalogModelPreflightService.maybeProduction();
+      widget.service.publicExamples
+          ? null
+          : widget.modelPreflightService ?? SharedCatalogModelPreflightService.maybeProduction();
   late UserLease _lease;
   int _epoch = 0;
   bool _busy = false;
@@ -338,7 +342,9 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
     }
     final result = _result;
     if (result == null) {
-      return const Text('Nhập từ hoặc câu hỏi để tra cứu học liệu.');
+      return Text(widget.service.publicExamples
+          ? 'Nhập từ tiếng Anh để tra cứu ví dụ có nguồn.'
+          : 'Nhập từ hoặc câu hỏi để tra cứu học liệu.');
     }
     if (!result.hasEvidence) {
       return Semantics(
@@ -423,7 +429,9 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (value) => _lookup(value),
                 decoration: InputDecoration(
-                  hintText: 'Tra cứu học liệu…',
+                  hintText: widget.service.publicExamples
+                      ? 'Tra cứu ví dụ có nguồn…'
+                      : 'Tra cứu học liệu…',
                   errorText: text.length > 300 ? 'Tối đa 300 ký tự.' : null,
                   suffixIcon: IconButton(
                     key: const ValueKey('shared-rag-submit'),

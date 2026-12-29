@@ -13,3 +13,7 @@ verify_jwt = false
 [functions.shared-catalog-lookup]
 # Auth /user checks caller JWT, exact account and bounded QA before invoker RPCs.
 verify_jwt = false
+
+[functions.shared-catalog-public-examples]
+# Gateway verification remains on; handler additionally validates the current caller online.
+verify_jwt = true

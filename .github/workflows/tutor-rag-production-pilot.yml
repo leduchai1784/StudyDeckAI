@@ -3,7 +3,7 @@ on:
   push:
     branches: ['release/rag-account-pilot']
   pull_request:
-    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'test/features/tutor_local_lookup_test.dart', 'test/features/shared_catalog_tutor_test.dart', 'test/fixtures/tutor_local_lookup_cases.json', 'assets/data/tutor_local_lookup_v2.json', 'pubspec.yaml', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/shared_rag_web_define.sh', 'tool/verify_shared_rag_release_provenance.py', 'assets/data/ielts_open_topics.json', 'tool/shared_synthesis_web_define.sh', 'tool/shared_model_preflight_web_define.sh', 'tool/vercel_build.sh', 'supabase/functions/_shared/shared_catalog_rag*', 'supabase/functions/shared-catalog-lookup/**', 'supabase/config.toml', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
+    paths: ['lib/features/ai_tutor/**', 'test/features/ai_rule_suggestion_test.dart', 'test/features/tutor_local_lookup_test.dart', 'test/features/shared_catalog_tutor_test.dart', 'test/fixtures/tutor_local_lookup_cases.json', 'assets/data/tutor_local_lookup_v2.json', 'pubspec.yaml', 'tool/rag-qa-isolated/**', 'tool/rag-paired-eval/**', 'tool/rag_pilot_web_define.sh', 'tool/shared_rag_web_define.sh', 'tool/shared_public_examples_web_define.sh', 'tool/verify_shared_rag_release_provenance.py', 'assets/data/ielts_open_topics.json', 'tool/shared_synthesis_web_define.sh', 'tool/shared_model_preflight_web_define.sh', 'tool/vercel_build.sh', 'supabase/functions/_shared/shared_catalog_rag*', 'supabase/functions/shared-catalog-lookup/**', 'supabase/functions/shared-catalog-public-examples/**', 'supabase/config.toml', 'tool/package_rag_production_pilot.sh', '.github/workflows/tutor-rag-production-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -38,6 +38,17 @@ jobs:
           test "$(VERCEL_GIT_COMMIT_REF=feature bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_RETRIEVAL=false'
           test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_RETRIEVAL=false'
           test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_RETRIEVAL=false'
+      - name: Verify public source-only build gate independent, canonical main only
+        run: |
+          set -euo pipefail
+          script=tool/shared_public_examples_web_define.sh
+          export VERCEL_ENV=production VERCEL_TARGET_ENV=production VERCEL_GIT_REPO_ID=1355679284 VERCEL_GIT_COMMIT_REF=main VERCEL_PROJECT_PRODUCTION_URL=studydeck-ai-omega.vercel.app
+          test "$(ENABLE_SHARED_RAG_RETRIEVAL=true bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=false'
+          export ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=true
+          test "$(ENABLE_SHARED_RAG_RETRIEVAL=false bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=true'
+          test "$(VERCEL_GIT_COMMIT_REF=feature bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=false'
+          test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=false'
+          test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=false'
       - name: Verify synthesis build gate default off and canonical retrieval opt-in
         run: |
           set -euo pipefail
@@ -66,6 +77,8 @@ jobs:
           test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_MODEL_PREFLIGHT=false'
       - run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/_shared/shared_catalog_rag_handler_test.ts
       - run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/shared-catalog-lookup/index.ts
+      - run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/_shared/shared_catalog_rag_public_examples_test.ts
+      - run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/shared-catalog-public-examples/index.ts
       - run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-qa-isolated/functions
       - name: Verify paired fixed-source evaluation with injected mocks only
         run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-paired-eval
@@ -105,6 +118,8 @@ jobs:
         run: flutter test --no-pub test/features/shared_catalog_tutor_test.dart
       - name: Verify explicit shared-source build flag stays independent of old lane
         run: flutter test --no-pub --dart-define=ENABLE_SHARED_RAG_RETRIEVAL=true test/features/shared_catalog_tutor_test.dart
+      - name: Verify source-only public examples build, without QA or provider
+        run: flutter test --no-pub --dart-define=ENABLE_SHARED_RAG_PUBLIC_EXAMPLES=true test/features/shared_catalog_tutor_test.dart
       - name: Verify synthesis define with independent retrieval flag
         run: flutter test --no-pub --dart-define=ENABLE_SHARED_RAG_RETRIEVAL=true --dart-define=ENABLE_SHARED_RAG_SYNTHESIS=true test/features/shared_catalog_tutor_test.dart
       - name: Verify preflight-only source pane build define, without synthesis
