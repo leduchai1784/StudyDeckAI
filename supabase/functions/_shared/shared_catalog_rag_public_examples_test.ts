@@ -31,6 +31,7 @@ async function harness(mode="normal"){
   }
   if(u.pathname.endsWith("/shared_rag_public_examples_manifest_v2")){
    eq(JSON.parse(String(init?.body)),{});manifestCalls++;
+   if(mode==="rateLimited"||mode==="lateRateLimited"&&manifestCalls>3)return json({secret:"DO_NOT_LEAK"},429);
    return json(mode==="noConsent"||mode==="revoked"&&manifestCalls>3?[]:[mode==="pilotScope"?{...f.manifest,rightsScope:"shared_learning_single_field_v1"}:f.manifest]);
   }
   if(u.pathname.endsWith("/shared_rag_public_examples_read_v2")){
@@ -79,4 +80,12 @@ Deno.test("public registry is bounded and refuses duplicate or ambiguous vocabul
  const second={...f.manifest,vocabularyId:secondRow.vocabularyId,chunkId:secondRow.chunkId,payloadSha256:await singleFieldSha256(secondRow)};
  const retriever=createSharedCatalogRetriever({publicExamples:true,loadApproved:async()=>[f.manifest,second],readExact:async()=>[f.row,secondRow]});
  eq((await retriever.retrieve("example of fixture")).grounding,"insufficient_evidence");
+});
+
+Deno.test("public RPC rate exhaustion returns redacted 429 including late citation revalidation",async()=>{
+ for(const mode of ["rateLimited","lateRateLimited"]){
+  const h=await harness(mode);const response=await h.handler(request({operation:"lookup",query:"example of fixture"}));
+  eq(response.status,429);eq(await response.json(),{error:"rate_limited"});
+  eq(h.calls.filter(p=>p.endsWith("shared_rag_public_examples_manifest_v2")).length,mode==="rateLimited"?1:4);
+ }
 });
