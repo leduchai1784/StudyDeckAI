@@ -958,14 +958,18 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
 
   Future<void> _startReferenceTimebox(ReferencePracticeTimeboxTarget shown) async {
     if (_opening || !_lease.isCurrent ||
-        !identical(_referenceSession?.target, shown)) return;
+        !identical(_referenceSession?.target, shown)) {
+      return;
+    }
     final version = _planVersion;
     setState(() => _opening = true);
     try {
       final fresh = await ReferencePracticeTimeboxService(_lease).revalidate(shown);
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
           ModalRoute.of(context)?.isCurrent != true ||
-          !identical(_referenceSession?.target, shown)) return;
+          !identical(_referenceSession?.target, shown)) {
+        return;
+      }
       if (fresh == null) {
         setState(() => _referenceSession = null);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

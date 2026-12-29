@@ -85,7 +85,9 @@ class ReferencePracticeTimeboxService {
   // content, not the learner's answer or a title-only comparison.
   static String? _speakingFingerprint(SpeakingTopic topic) {
     if (!_identifier(topic.id) || topic.title.trim().isEmpty ||
-        topic.questions.isEmpty) return null;
+        topic.questions.isEmpty) {
+      return null;
+    }
     final ids = <String>{};
     for (final question in topic.questions) {
       if (!_identifier(question.id) || !ids.add(question.id) ||
@@ -107,6 +109,25 @@ class ReferencePracticeTimeboxService {
           for (final word in question.usefulVocab)
             [word.word, word.ipa, word.type, word.meaning, word.example],
         ],
+    ]))).toString();
+  }
+
+  // Speaking confirmation receipts bind the full Forecast catalogue release,
+  // not only the selected prompt. A changed sibling topic therefore also
+  // invalidates a stale destination cache or the previously shown proposal.
+  static String? _speakingCatalogueFingerprint(List<SpeakingTopic> rows) {
+    if (rows.isEmpty) return null;
+    final fingerprints = <String, String>{};
+    for (final topic in rows) {
+      final fingerprint = _speakingFingerprint(topic);
+      if (fingerprint == null || fingerprints.containsKey(topic.id)) {
+        return null;
+      }
+      fingerprints[topic.id] = fingerprint;
+    }
+    final ids = fingerprints.keys.toList()..sort();
+    return sha256.convert(utf8.encode(jsonEncode([
+      for (final id in ids) [id, fingerprints[id]],
     ]))).toString();
   }
 
@@ -134,7 +155,9 @@ class ReferencePracticeTimeboxService {
     if (!_current || !shown.lease.isCurrent ||
         !identical(lease.scope, shown.lease.scope) ||
         lease.owner != shown.lease.owner ||
-        lease.generation != shown.lease.generation) return null;
+        lease.generation != shown.lease.generation) {
+      return null;
+    }
     return _resolve(shown.kind, PracticeReviewDeadline(maxWait), shown: shown);
   }
 
@@ -150,16 +173,21 @@ class ReferencePracticeTimeboxService {
         if (!_current || deadline.expired) return null;
         final freshRows = await deadline.run(_freshSpeaking);
         if (!_current || deadline.expired) return null;
+        final catalogue = _speakingCatalogueFingerprint(routeRows);
+        if (catalogue == null ||
+            _speakingCatalogueFingerprint(freshRows) != catalogue) {
+          return null;
+        }
         for (final topic in routeRows) {
           if (shown != null && topic.id != shown.id) continue;
-          final fingerprint = _speakingFingerprint(topic);
-          if (fingerprint == null || (shown != null &&
-              (shown.fingerprint != fingerprint || shown.title != topic.title))) {
+          final topicFingerprint = _speakingFingerprint(topic);
+          if (topicFingerprint == null) continue;
+          final fingerprint = sha256.convert(utf8.encode(
+              jsonEncode([catalogue, topicFingerprint]))).toString();
+          if (shown != null &&
+              (shown.fingerprint != fingerprint || shown.title != topic.title)) {
             continue;
           }
-          if (routeRows.where((row) => row.id == topic.id).length != 1) continue;
-          final current = freshRows.where((row) => row.id == topic.id).singleOrNull;
-          if (current == null || _speakingFingerprint(current) != fingerprint) continue;
           if (!_current || deadline.expired) return null;
           return ReferencePracticeTimeboxTarget._(
               kind: kind, id: topic.id, title: topic.title,

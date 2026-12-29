@@ -18,6 +18,7 @@ import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_reposi
 import 'package:studydeck_ai/features/skills/writing/screens/writing_practice_screen.dart';
 import 'package:studydeck_ai/models/material_progress.dart';
 import 'package:studydeck_ai/services/material_progress_repository.dart';
+import 'package:studydeck_ai/services/reference_practice_timebox_service.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
 import 'package:studydeck_ai/services/study_time_service.dart';
 
@@ -188,23 +189,63 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // Speaking resolves a full paged publication twice. A settled animation
+  // alone is not evidence that all asynchronous source reads have completed.
+  Future<void> awaitState(WidgetTester tester, bool Function() ready) async {
+    final elapsed = Stopwatch()..start();
+    while (!ready() && elapsed.elapsed < const Duration(seconds: 10)) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+  }
+
   final target = find.byKey(const ValueKey('agent-reference-timebox'));
 
   for (final width in [320.0, 390.0]) {
     for (final skill in ['speaking', 'writing']) {
       testWidgets('Explicit Agent $skill opens actual current practice at $width',
           (tester) async {
+        if (skill == 'speaking') {
+          // Verify the test transport's complete publication and canonical
+          // route cache independently, then discard it so the actual Agent
+          // test exercises a cold source lookup rather than preloaded data.
+          await tester.runAsync(() async {
+            await SpeakingForecastRepository.ensureLoaded();
+            expect(SpeakingForecastRepository.getAllTopics(), hasLength(112));
+            expect(await SpeakingForecastRepository.loadFreshReferenceTopics(),
+                hasLength(112));
+            final proof = await ReferencePracticeTimeboxService(
+                UserScope.instance.capture()).choose({'speaking'});
+            expect(proof?.topic?.id,
+                SpeakingForecastRepository.getAllTopics().first.id);
+          });
+          SpeakingForecastRepository.clearCache();
+          sourceReads = 0;
+        }
         final router = await mount(tester, skill, width, dark: width == 390);
         expect(sourceReads, 0);
-        await tap(tester, find.text('Xem gợi ý hôm nay'));
-        expect(find.text('2/2 phút đề xuất'), findsOneWidget);
+        final propose = find.text('Xem gợi ý hôm nay');
+        await tester.ensureVisible(propose);
+        await tester.tap(propose);
+        await tester.pump();
+        await awaitState(tester, () => target.evaluate().isNotEmpty ||
+            find.text('Làm mới gợi ý').evaluate().isNotEmpty);
+        expect(find.text('2/2 phút đề xuất'), findsOneWidget,
+            reason: 'Source reads: $sourceReads; skill: $skill');
         expect(target, findsOneWidget);
         expect(find.textContaining('không phải thời lượng làm xong bài'),
             findsOneWidget);
         expect(providerRequests, 0);
         expect(sourceReads, greaterThan(0));
         final before = sourceReads;
-        await tap(tester, target);
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pump();
+        await awaitState(tester, () => skill == 'speaking'
+            ? find.byType(SpeakingPracticeScreen).evaluate().isNotEmpty
+            : find.byType(WritingPracticeScreen).evaluate().isNotEmpty);
         expect(sourceReads, greaterThan(before));
         if (skill == 'speaking') {
           expect(router.state.uri.path, '/speaking/practice');
@@ -227,6 +268,25 @@ void main() {
       });
     }
   }
+
+  testWidgets('Speaking public preview cache cannot bypass unavailable current reference scope',
+      (tester) async {
+    final router = await mount(tester, 'speaking', 390, dark: true);
+    speakingFault = 'wrong-scope';
+    final propose = find.text('Xem gợi ý hôm nay');
+    await tester.ensureVisible(propose);
+    await tester.tap(propose);
+    await tester.pump();
+    await awaitState(tester,
+        () => find.text('Làm mới gợi ý').evaluate().isNotEmpty);
+    expect(find.text('Làm mới gợi ý'), findsOneWidget);
+    expect(target, findsNothing);
+    expect(router.state.uri.path, '/agent');
+    expect(find.byType(SpeakingPracticeScreen), findsNothing);
+    expect(sourceReads, greaterThan(0));
+    expect(providerRequests, 0);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Unavailable or changed source cannot open a stale suggestion',
       (tester) async {

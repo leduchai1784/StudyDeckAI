@@ -6,14 +6,15 @@ import 'package:studydeck_ai/features/skills/speaking/models/speaking_model.dart
 import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/services/reference_practice_timebox_service.dart';
 
-SpeakingTopic _topic({String text = 'Describe a useful place.'}) =>
+SpeakingTopic _topic({String text = 'Describe a useful place.',
+    String id = 'speaking_p23_t1'}) =>
     SpeakingTopic(
-      id: 'speaking_p23_t1', quarter: 'fixture', title: 'Place',
+      id: id, quarter: 'fixture', title: 'Place',
       titleVi: 'Địa điểm', categoryTag: 'daily_life', bandTarget: 'Reference',
       partNumber: 2,
       questions: [
         SpeakingQuestion(
-          id: 'speaking_p23_t1_cue', part: SpeakingPart.part2,
+          id: '${id}_cue', part: SpeakingPart.part2,
           questionText: text, cueCardPrompts: const ['What it is'],
           ideaHints: const [], usefulVocab: const [], sampleAnswerBand8: '',
         ),
@@ -88,6 +89,22 @@ void main() {
     expect(await service.choose({'speaking'}), isNull);
     freshSpeaking = [_topic(), _topic()];
     expect(await service.choose({'speaking'}), isNull);
+  });
+
+  test('Sibling Forecast revision invalidates old full-release proposal',
+      () async {
+    routeSpeaking = [_topic(), _topic(id: 'speaking_p23_t2')];
+    freshSpeaking = [_topic(), _topic(id: 'speaking_p23_t2')];
+    final target = (await service.choose({'speaking'}))!;
+    freshSpeaking = [_topic(),
+      _topic(id: 'speaking_p23_t2', text: 'Changed sibling source.')];
+    expect(await service.revalidate(target), isNull);
+    expect(await service.choose({'speaking'}), isNull);
+    routeSpeaking = freshSpeaking;
+    expect(await service.revalidate(target), isNull);
+    final updated = (await service.choose({'speaking'}))!;
+    expect(updated.id, target.id);
+    expect(updated.fingerprint, isNot(target.fingerprint));
   });
 
   test('same Task2 ID with changed current content or route cache cannot open',
