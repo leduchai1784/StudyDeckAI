@@ -1121,4 +1121,193 @@ void main() {
     expect(find.textContaining('Chưa lưu thành lịch.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  for (final width in [320.0, 390.0]) {
+    for (final finish in ['continue', 'reached', 'changed-owner']) {
+      testWidgets('Agent replans after actual saved review $finish at $width',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        UserScope.instance.selectForTesting('agent-replan');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        final preferences = RoadmapPreferencesService();
+        await preferences.save(
+            goal: 'Xây nền tảng', minutes: 15, skills: {'grammar'});
+        final repo = _LocalPlanRepo();
+        final progress = repo.flashcards;
+        final past = DateTime.now().subtract(const Duration(days: 1));
+        await progress.saveCardStats('A1', {
+          1: CardLearningStat(
+              wordId: 1,
+              deckId: 'A1',
+              incorrectCount: 1,
+              lastReviewedAt: past,
+              nextReviewDue: past),
+        });
+        expect((await repo.load()).dueCards, 1);
+        final ledger = StudyTimeLedger();
+        if (finish == 'reached') {
+          await ledger.add({
+            ledger.currentDateKey: 14 * Duration.millisecondsPerMinute,
+          });
+        }
+        var catalogReads = 0;
+        final router = GoRouter(
+          initialLocation: '/ai/tools/agent',
+          routes: [
+            GoRoute(
+              path: '/ai/tools/agent',
+              builder: (_, __) => MaterialRoadmapScreen(
+                agentFocused: true,
+                repository: repo,
+                grammarCheckpointLoader: () async => null,
+                planGrammarLoader: () async {
+                  catalogReads++;
+                  return const [
+                    StudyPlanLesson(id: 'first', title: 'Phần ngữ pháp một',
+                        skill: 'grammar', minutes: 6),
+                    StudyPlanLesson(id: 'second', title: 'Phần ngữ pháp hai',
+                        skill: 'grammar', minutes: 4, order: 1),
+                  ];
+                },
+              ),
+            ),
+            GoRoute(
+              path: '/flashcard-review',
+              builder: (context, state) {
+                final source = (state.extra! as Map)['sourceLease'] as UserLease;
+                return Scaffold(
+                  body: TextButton(
+                    onPressed: () async {
+                      expect(source.isCurrent, isTrue);
+                      // The review route fixture calls the actual response
+                      // persistence path, not a substituted due-count value.
+                      await progress.recordStudyResponse(
+                        word: EduWord(
+                          id: 1, title: 'Fixture', viword: 'Từ',
+                          description: '', videscription: '',
+                          transcription: '', example: '', level: 'A1',
+                        ),
+                        deckId: 'SM2_REVIEW',
+                        totalCards: 1,
+                        cardIndex: 0,
+                        isMastered: true,
+                        studyMode: false,
+                        completesSession: true,
+                      );
+                      // Simulated measured interval only in this test.
+                      await ledger.add({
+                        ledger.currentDateKey: Duration.millisecondsPerMinute,
+                      });
+                      if (context.mounted) context.pop();
+                    },
+                    child: const Text('Ghi nhận câu ôn đúng'),
+                  ),
+                );
+              },
+            ),
+            GoRoute(
+              path: '/grammar/lesson',
+              builder: (context, state) {
+                final payload = state.extra! as Map;
+                expect(payload['lessonId'], 'first');
+                final source = payload['launchLease'] as UserLease;
+                return Scaffold(
+                  body: TextButton(
+                    onPressed: () async {
+                      expect(source.isCurrent, isTrue);
+                      // Fixture destination represents the existing genuine
+                      // completion event; use the real account-scoped ledger.
+                      await RoadmapProgressService()
+                          .recordLessonCompleted('first');
+                      await ledger.add({
+                        ledger.currentDateKey:
+                            4 * Duration.millisecondsPerMinute,
+                      });
+                      if (context.mounted) context.pop();
+                    },
+                    child: const Text('Ghi nhận hoàn thành phần một'),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          routerConfig: router,
+          theme: ThemeData(brightness:
+              width == 320 ? Brightness.dark : Brightness.light),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        Future<void> tap(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        await tap(find.text('Xem gợi ý hôm nay'));
+        final priorReads = catalogReads;
+        expect(find.text('Ôn thẻ đến hạn'), findsOneWidget);
+        await tap(find.text('Ôn thẻ đến hạn'));
+        expect(router.state.uri.path, '/flashcard-review');
+
+        if (finish == 'changed-owner') {
+          UserScope.instance.selectForTesting('different-agent-owner');
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(find.text('Ôn thẻ đến hạn'), findsNothing);
+          expect(find.text('Phần ngữ pháp một'), findsNothing);
+          expect(catalogReads, priorReads);
+          expect((await RoadmapPreferencesService().load()).minutes, isNull);
+          expect(tester.takeException(), isNull);
+          return;
+        }
+
+        await tap(find.text('Ghi nhận câu ôn đúng'));
+        expect(router.state.uri.path, '/ai/tools/agent');
+        expect((await repo.load()).dueCards, 0);
+        expect((await progress.getCardStats('A1'))[1]?.correctCount, 1);
+        expect(find.text('Ôn thẻ đến hạn'), findsNothing);
+        if (finish == 'reached') {
+          expect(find.text('15/15 phút'), findsOneWidget);
+          expect(find.text('Học thêm'), findsOneWidget);
+          expect(find.text('Phần ngữ pháp một'), findsNothing);
+          expect(catalogReads, priorReads);
+        } else {
+          // No second tap on "Xem gợi ý hôm nay" is required.
+          expect(find.text('10/14 phút đề xuất'), findsOneWidget);
+          expect(find.text('Phần ngữ pháp một'), findsOneWidget);
+          expect(find.text('Phần ngữ pháp hai'), findsOneWidget);
+          expect(catalogReads, priorReads + 1);
+          await tap(find.text('Phần ngữ pháp một'));
+          expect(router.state.uri.path, '/grammar/lesson');
+          await tap(find.text('Ghi nhận hoàn thành phần một'));
+          expect(router.state.uri.path, '/ai/tools/agent');
+          expect(await RoadmapProgressService().getAllCompletedLessonIds(),
+              {'first'});
+          expect(find.text('Phần ngữ pháp một'), findsNothing);
+          expect(find.text('Phần ngữ pháp hai'), findsOneWidget);
+          expect(find.text('4/10 phút đề xuất'), findsOneWidget);
+          expect(catalogReads, priorReads + 2);
+          expect((await ledger.today()).milliseconds,
+              5 * Duration.millisecondsPerMinute);
+        }
+        final samePreferences = await preferences.load();
+        expect(samePreferences.goal, 'Xây nền tảng');
+        expect(samePreferences.minutes, 15);
+        expect(samePreferences.savedSkills, {'grammar'});
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
 }

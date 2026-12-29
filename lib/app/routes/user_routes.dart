@@ -53,6 +53,7 @@ import '../../services/listening_service.dart';
 import '../../features/skills/reading/screens/cloud_reading_screen.dart';
 import '../../features/assessment/screens/server_assessment_screen.dart';
 import '../../features/grammar/screens/grammar_lesson_detail_screen.dart';
+import '../../services/agent_grammar_review_service.dart';
 import '../../features/skills/speaking/screens/speaking_hub_screen.dart';
 import '../../features/skills/speaking/screens/speaking_forecast_screen.dart';
 import '../../features/skills/speaking/screens/speaking_part1_compulsory_screen.dart';
@@ -636,6 +637,7 @@ List<RouteBase> get userRoutes => [
               lessonId: lessonId,
               launchLease: extra.value<UserLease>('launchLease'),
               initialSubtopicIndex: initialSubtopicIndex,
+              agentReviewLaunch: extra.value<AgentGrammarReviewLaunch>('agentReviewLaunch'),
               initialSubtopicId: extra.text('initialSubtopicId'),
               resumeSubtopicId: extra.text('resumeSubtopicId'),
               startSubtopicId: extra.text('startSubtopicId'),
