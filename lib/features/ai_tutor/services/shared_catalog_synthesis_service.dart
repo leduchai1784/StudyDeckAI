@@ -185,6 +185,11 @@ class SharedCatalogSynthesisService {
 }
 
 
+// The API callable ID is separate from the served version listed in provider
+// documentation. A metadata listing is not proof of executed inference.
+const sharedPreflightModel = 'deepseek-flash';
+const sharedPreflightDocumentedVersion = 'DeepSeek-V4.1-Flash-1214';
+
 enum SharedModelPreflightStatus { listed, notListed, unavailable }
 
 bool sharedModelPreflightRouteEnabled({
@@ -246,8 +251,9 @@ class SharedCatalogModelPreflightService {
         .timeout(const Duration(seconds: 15));
     if (!lease.isCurrent) throw const SharedCatalogLookupException();
     final envelope = _exact(raw, {'output'});
-    final output = _exact(envelope?['output'], {'model', 'status'});
-    if (output == null || output['model'] != sharedSynthesisModel) {
+    final output = _exact(envelope?['output'], {'model', 'documentedServedVersion', 'status'});
+    if (output == null || output['model'] != sharedPreflightModel ||
+        output['documentedServedVersion'] != sharedPreflightDocumentedVersion) {
       throw const SharedCatalogLookupException();
     }
     switch (output['status']) {
