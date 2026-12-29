@@ -296,7 +296,7 @@ class _SharedCatalogSynthesisScreenState
               if (_available && _consented == false) ...[
                 const Text(
                   'Thử nghiệm: gửi đúng một trích đoạn Word Atlas đã duyệt '
-                  'đến dịch vụ AI bên ngoài DeepSeek để chọn trích đoạn. '
+                  'đến dịch vụ AI bên ngoài DeepSeek ($sharedSynthesisModel) để chọn trích đoạn. '
                   'Không gửi câu hỏi, dữ liệu cá nhân hoặc lịch sử hỏi đáp. '
                   'Không lưu lịch sử thử nghiệm.',
                 ),
@@ -333,7 +333,7 @@ class _SharedCatalogSynthesisScreenState
                 const Text('Chưa tìm thấy học liệu phù hợp.'),
               if (citation != null) ...[
                 const SizedBox(height: AppSpace.s16),
-                Text('Trích đoạn do AI chọn',
+                Text('Trích đoạn do AI chọn ($sharedSynthesisModel)',
                     style: Theme.of(context).textTheme.titleMedium),
                 SelectableText(citation.excerpt,
                     key: const ValueKey('shared-synthesis-excerpt')),

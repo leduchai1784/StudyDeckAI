@@ -23,8 +23,8 @@ async function harness({badOwner=false,disabled=false,deny="",model,preflight=fa
  const env=(name:string)=>({
   SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:disabled?"false":"true",
   ENABLE_SHARED_RAG_MODEL_PREFLIGHT:preflight?"true":"false",
-  SHARED_RAG_PREFLIGHT_MODEL:wrongConfig?MODEL:preflightConfig,
-  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:disabled?"":wrongConfig?"deepseek-flash":MODEL,
+  SHARED_RAG_PREFLIGHT_MODEL:wrongConfig?"DeepSeek-V4.1-Flash-1017":preflightConfig,
+  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:disabled?"":wrongConfig?"DeepSeek-V4.1-Flash-1017":MODEL,
   SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:expired?"2026-12-29T11:00:00Z":"2026-12-30T00:00:00Z",
   API_TUTOR:missingKey?"":fixtureProviderKey,
  } as Record<string,string>)[name];
@@ -45,13 +45,13 @@ async function harness({badOwner=false,disabled=false,deny="",model,preflight=fa
   if(JSON.stringify(p).includes("example of multiply"))throw Error("raw query leaked to RPC");
   if(op==="preflight_authorized"){preflightCount++;eq(p,{});return json(deny==="preflight_authorized"||deny==="preflight_revoked"&&preflightCount===2?null:{authorized:true});}
   if(op==="availability")return json({available:true});
-  if(op==="consent_status")return json({consented,policyVersion:"shared-deepseek-v1"});
-  if(op==="accept_consent"){consented=true;return json({consented,policyVersion:"shared-deepseek-v1"});}
-  if(op==="revoke_consent"){consented=false;return json({consented,policyVersion:"shared-deepseek-v1"});}
+  if(op==="consent_status")return json({consented,policyVersion:"shared-deepseek-v2"});
+  if(op==="accept_consent"){consented=true;return json({consented,policyVersion:"shared-deepseek-v2"});}
+  if(op==="revoke_consent"){consented=false;return json({consented,policyVersion:"shared-deepseek-v2"});}
   if(!consented)return json(null);
   if(op==="prepare")return json({invocationId:TICKET,expiresAtMs:epoch+12000});
   if(op==="claim"){if(claimed)return json(null);claimed=true;return json({invocationId:TICKET,expiresAtMs:epoch+12000});}
-  if(op==="proof"){proofCount++;return json(deny==="proof"||deny==="last-proof"&&proofCount>=4?null:{model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v1",accountEpoch:"session-1",
+  if(op==="proof"){proofCount++;return json(deny==="proof"||deny==="last-proof"&&proofCount>=4?null:{model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v2",accountEpoch:"session-1",
     consentVersion:"consent-1",consentCurrent:true,grants:[{reference:p.references[0],rightsReference:"provider-fixture",rightsRevision:"1",allowed:true}]});}
   if(deny===op)return json(null);
   if(op==="consume")count++;
@@ -63,7 +63,7 @@ async function harness({badOwner=false,disabled=false,deny="",model,preflight=fa
  async function invoke(body:unknown,origin=SITE){const result=await handler(new Request(SITE,{method:"POST",headers:{Origin:origin,Authorization:"Bearer test-session"},body:JSON.stringify(body)}));return {status:result.status,body:await result.json()};}
  return {invoke,events,disable:()=>{disabled=true;},get count(){return count;},get providerBody(){return providerBody;}};
 }
-const accept={operation:"accept_consent",policyVersion:"shared-deepseek-v1"},synth={operation:"synthesize",query:"example of multiply",invocationId:TICKET};
+const accept={operation:"accept_consent",policyVersion:"shared-deepseek-v2"},synth={operation:"synthesize",query:"example of multiply",invocationId:TICKET};
 Deno.test("synthesis endpoint defaults off rejects wrong account and noncanonical origin",async()=>{
  for(const opts of [{disabled:true},{badOwner:true}]){
   const h=await harness(opts);const result=await h.invoke({operation:"availability"});eq(result.status,opts.disabled?503:403);eq(h.events.includes("GET"),false);
@@ -75,7 +75,7 @@ Deno.test("synthesis endpoint separate consent and ticket, only exact source the
  const h=await harness();
  eq((await h.invoke({operation:"availability"})).body,{output:{available:true}});
  eq((await h.invoke({operation:"prepare"})).status,403);
- eq((await h.invoke(accept)).body,{output:{consented:true,policyVersion:"shared-deepseek-v1"}});
+ eq((await h.invoke(accept)).body,{output:{consented:true,policyVersion:"shared-deepseek-v2"}});
  eq((await h.invoke({operation:"prepare"})).body,{output:{invocationId:TICKET,expiresAtMs:epoch+12000}});
  const result=await h.invoke(synth);
  eq(result.status,200);eq(result.body.output.grounding,"reference_used");
@@ -86,7 +86,7 @@ Deno.test("synthesis endpoint separate consent and ticket, only exact source the
  eq((await h.invoke(synth)).status,403);eq(h.count,1);
 });
 Deno.test("synthesis endpoint alias, rights, reserve and consume deny before excerpt",async()=>{
- for(const options of [{model:"deepseek-flash"},{deny:"proof"},{deny:"reserve"},{deny:"consume"}]){
+ for(const options of [{model:"DeepSeek-V4.1-Flash-1017"},{deny:"proof"},{deny:"reserve"},{deny:"consume"}]){
   const h=await harness(options);await h.invoke(accept);await h.invoke({operation:"prepare"});
   const result=await h.invoke(synth);eq(result.body.output.grounding,"insufficient_evidence");eq(h.events.includes("POST"),false);eq(h.count,0);
  }
@@ -95,7 +95,7 @@ Deno.test("unsupported query burns ticket; revocation requires no provider call"
  const h=await harness();await h.invoke(accept);await h.invoke({operation:"prepare"});
  eq((await h.invoke({...synth,query:"private personal question"})).body.output.grounding,"insufficient_evidence");
  eq((await h.invoke(synth)).status,403);eq(h.events.includes("GET"),false);
- eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v1"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v1"}});
+ eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v2"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v2"}});
 });
 
 Deno.test("last response proof catches consent revocation after charged selection, no refund",async()=>{
@@ -104,9 +104,9 @@ Deno.test("last response proof catches consent revocation after charged selectio
 });
 Deno.test("own consent status/revocation works after pilot off without provider access",async()=>{
  const h=await harness();await h.invoke(accept);h.disable();
- eq((await h.invoke({operation:"consent_status"})).body,{output:{consented:true,policyVersion:"shared-deepseek-v1"}});
+ eq((await h.invoke({operation:"consent_status"})).body,{output:{consented:true,policyVersion:"shared-deepseek-v2"}});
  eq((await h.invoke({operation:"availability"})).status,503);
- eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v1"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v1"}});
+ eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v2"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v2"}});
  eq(h.events.includes("GET"),false);
 });
 
@@ -119,7 +119,7 @@ Deno.test("metadata preflight is independent of stopped synthesis/retrieval and 
  eq((await h.invoke({operation:"availability"})).status,503);
 });
 Deno.test("metadata preflight distinguishes exact absent vs provider unavailable and never exposes list/key",async()=>{
- for(const [options,status] of [[{model:MODEL},"not_listed"],[{model:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION},"not_listed"],[{model:"deepseek-v4-pro"},"not_listed"],[{missingKey:true},"unavailable"],[{brokenMetadata:true},"unavailable"]] as const){
+ for(const [options,status] of [[{model:"DeepSeek-V4.1-Flash-1017"},"not_listed"],[{model:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION},"not_listed"],[{model:"deepseek-v4-pro"},"not_listed"],[{missingKey:true},"unavailable"],[{brokenMetadata:true},"unavailable"]] as const){
   const h=await harness({disabled:true,preflight:true,...options});const result=await h.invoke(preflightRequest);
   eq(result.status,200);eq(result.body,{output:{model:DEEPSEEK_PREFLIGHT_MODEL,documentedServedVersion:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION,status}});
   eq(h.count,0);eq(h.providerBody,undefined);

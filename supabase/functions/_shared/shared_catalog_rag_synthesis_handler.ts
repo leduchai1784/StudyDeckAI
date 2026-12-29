@@ -8,7 +8,7 @@ import { withinSignal, probeExactDeepSeekModel, DEEPSEEK_PREFLIGHT_MODEL, DEEPSE
 import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL } from "./shared_catalog_rag_synthesis.ts";
 const PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const WEB="https://studydeck-ai-omega.vercel.app";
-const POLICY="shared-deepseek-v1";
+const POLICY="shared-deepseek-v2";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x:Record<string,unknown>,keys:readonly string[])=>Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));

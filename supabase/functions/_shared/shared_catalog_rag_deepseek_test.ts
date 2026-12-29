@@ -26,12 +26,12 @@ Deno.test("exact provider metadata before one admitted bounded request; no calle
  eq(h.calls.map(c=>[c.url,c.init?.method,c.init?.redirect]),[["https://api.deepseek.com/models","GET","error"],["https://api.deepseek.com/chat/completions","POST","error"]]);
  eq(h.calls[0].init?.body,undefined);eq(h.admissions,1);
  const body=JSON.parse(String(h.calls[1].init?.body));
- eq(body.model,MODEL);eq(JSON.parse(body.messages[1].content),{wantedLocators:r.wantedLocators,excerpts:r.excerpts.map((e,i)=>({index:i+1,locator:e.locator,excerpt:e.excerpt}))});
+ eq(body.model,MODEL);eq(body.thinking,{type:"disabled"});eq(body.max_tokens,96);eq(Object.hasOwn(body,"tools"),false);eq(JSON.parse(body.messages[1].content),{wantedLocators:r.wantedLocators,excerpts:r.excerpts.map((e,i)=>({index:i+1,locator:e.locator,excerpt:e.excerpt}))});
  for(const forbidden of ["PRIVATE_MARKER","private_ref","a5000000",r.excerpts[0].reference.excerptSha256])if(JSON.stringify(body).includes(forbidden))throw Error("metadata leaked");
 });
 Deno.test("disabled, bad key, alias, digest mismatch, injected input fields deny even metadata",async()=>{
  const r=await request();
- for(const patch of [{enabled:false},{configuredModel:"deepseek-flash"},{key:""},{key:"bad key"}]){
+ for(const patch of [{enabled:false},{configuredModel:"DeepSeek-V4.1-Flash-1017"},{key:""},{key:"bad key"}]){
   const h=harness();eq(await createExactDeepSeekSelectionTransport({...h.options,...patch}).selectExtracts(r,new AbortController().signal,h.admit),undefined);eq(h.calls.length,0);
  }
  for(const bad of [{...r,query:"private"},{...r,excerpts:r.excerpts.map(e=>({...e,excerpt:"tampered"}))}]){
@@ -39,7 +39,7 @@ Deno.test("disabled, bad key, alias, digest mismatch, injected input fields deny
  }
 });
 Deno.test("metadata alias absent duplicate or malformed prevents admission and excerpt request",async()=>{
- for(const meta of [{object:"list",data:[{id:"deepseek-flash",object:"model"}]},{object:"list",data:[...metadata.data,...metadata.data]}, {object:"list",data:[{id:MODEL}]},{model:MODEL}]){
+ for(const meta of [{object:"list",data:[{id:"DeepSeek-V4.1-Flash-1017",object:"model"}]},{object:"list",data:[...metadata.data,...metadata.data]}, {object:"list",data:[{id:MODEL}]},{model:MODEL}]){
   const h=harness(meta);eq(await createExactDeepSeekSelectionTransport(h.options).selectExtracts(await request(),new AbortController().signal,h.admit),undefined);eq(h.calls.length,1);eq(h.admissions,0);
  }
 });
@@ -50,7 +50,7 @@ Deno.test("admission false or cancellation prevents POST",async()=>{
  }
 });
 Deno.test("provider metadata mismatch, freeform, invalid indexes and extra prose fail closed",async()=>{
- for(const result of [selection('{"selected":[2,1]}',"deepseek-flash"), selection('{"selected":[2,1],"model":"Claim"}'),selection('{"selected":[1,1]}'),selection('{"selected":[1,3]}'),selection('{"selected":[1,2.1]}'),selection('{"selected":[1]}'), selection("raw prose"),selection("X".repeat(20000)),{model:MODEL,choices:[{finish_reason:"length",message:{role:"assistant",content:'{"selected":[2,1]}'}}]}, {model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",refusal:"no",content:'{"selected":[2,1]}'}}]}]){
+ for(const result of [selection('{"selected":[2,1]}',"DeepSeek-V4.1-Flash-1017"), selection('{"selected":[2,1],"model":"Claim"}'),selection('{"selected":[1,1]}'),selection('{"selected":[1,3]}'),selection('{"selected":[1,2.1]}'),selection('{"selected":[1]}'), selection("raw prose"),selection("X".repeat(20000)),{model:MODEL,choices:[{finish_reason:"length",message:{role:"assistant",content:'{"selected":[2,1]}'}}]}, {model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",refusal:"no",content:'{"selected":[2,1]}'}}]}]){
   const h=harness(metadata,result);eq(await createExactDeepSeekSelectionTransport(h.options).selectExtracts(await request(),new AbortController().signal,h.admit),undefined);eq(h.calls.length,2);eq(h.admissions,1);
  }
 });
@@ -63,7 +63,7 @@ Deno.test("stalled fake metadata is bounded by invocation cancellation",async()=
 });
 
 Deno.test("source-free model probe returns only exact listed vs not-listed status, fixed GET/no body",async()=>{
- for(const [meta,status] of [[{object:"list",data:[{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"}]},"listed"],[metadata,"not_listed"],[{object:"list",data:[{id:"DeepSeek-V4.1-Flash-1214",object:"model"},{id:"deepseek-v4-pro",object:"model"}]},"not_listed"],[{object:"list",data:[]},"not_listed"]] as const){
+ for(const [meta,status] of [[{object:"list",data:[{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"}]},"listed"],[{object:"list",data:[{id:"DeepSeek-V4.1-Flash-1017",object:"model"}]},"not_listed"],[{object:"list",data:[{id:"DeepSeek-V4.1-Flash-1214",object:"model"},{id:"deepseek-v4-pro",object:"model"}]},"not_listed"],[{object:"list",data:[]},"not_listed"]] as const){
   const h=harness(meta);
   eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL},new AbortController().signal),status);
   eq(h.calls.length,1);eq(h.calls[0].url,"https://api.deepseek.com/models");
@@ -72,7 +72,7 @@ Deno.test("source-free model probe returns only exact listed vs not-listed statu
  }
 });
 Deno.test("source-free model probe rejects disabled/malformed/duplicate/oversized/redirected/unavailable metadata",async()=>{
- for(const patch of [{enabled:false},{configuredModel:MODEL},{configuredModel:"DeepSeek-V4.1-Flash-1214"},{configuredModel:"deepseek-v4-pro"},{configuredModel:undefined},{key:""}]){
+ for(const patch of [{enabled:false},{configuredModel:"DeepSeek-V4.1-Flash-1017"},{configuredModel:"DeepSeek-V4.1-Flash-1214"},{configuredModel:"deepseek-v4-pro"},{configuredModel:undefined},{key:""}]){
   const h=harness();eq(await probeExactDeepSeekModel({...h.options,configuredModel:DEEPSEEK_PREFLIGHT_MODEL,...patch},new AbortController().signal),"unavailable");eq(h.calls.length,0);
  }
  for(const meta of [{model:MODEL},{object:"list",data:[{id:MODEL,object:"alias"}]},{object:"list",data:[{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"},{id:DEEPSEEK_PREFLIGHT_MODEL,object:"model"}]},

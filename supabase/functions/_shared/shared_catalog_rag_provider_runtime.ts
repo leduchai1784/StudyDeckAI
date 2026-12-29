@@ -16,7 +16,7 @@ import {
 } from "./shared_catalog_rag_synthesis.ts";
 import { createExactDeepSeekSelectionTransport, withinSignal } from "./shared_catalog_rag_deepseek.ts";
 
-const SCOPE = "shared_catalog_deepseek_extract_v1";
+const SCOPE = "shared_catalog_deepseek_extract_v2";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const IDENT = /^[A-Za-z0-9._:-]{1,80}$/;
 const SHA = /^[0-9a-f]{64}$/;

@@ -39,7 +39,7 @@ async function harness(locators:Loc[]=["meaning","example","pronunciation"]){
  readExact:async bindings=>{reads++;return bindings.map(b=>({...row,chunkId:b.chunkId}));}
  });
  const proof=(request:SharedProviderAuthorizationRequest)=>({
-  model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v1",accountEpoch:"fixture-epoch-A",
+  model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v2",accountEpoch:"fixture-epoch-A",
   consentVersion:"v1",consentCurrent:true,
   grants:request.references.map(ref=>({reference:{...ref},rightsReference:"fixture-disclosure-only",
     rightsRevision:"g1",allowed:true})),
@@ -63,7 +63,7 @@ function missing(result:Awaited<ReturnType<ReturnType<typeof createSharedGrounde
 
 Deno.test("off, wrong alias and absent provider proof never retrieve or call provider",async()=>{
  const h=await harness();
- for(const options of [{...h.opts,enabled:false},{...h.opts,configuredModel:"deepseek-flash"},
+ for(const options of [{...h.opts,enabled:false},{...h.opts,configuredModel:"DeepSeek-V4.1-Flash-1017"},
    {...h.opts,configuredModel:undefined},{...h.opts,authorizeProvider:undefined},{...h.opts,selectExtracts:undefined}]){
    missing(await createSharedGroundedSynthesis(options).synthesize("fixture"));
  }
@@ -78,7 +78,7 @@ for(const [query,locator,label] of [
  const result=await createSharedGroundedSynthesis(h.opts).synthesize(query);
  eq(result.grounding,"reference_used");
  if(result.grounding!=="reference_used")throw Error("Expected supported quote");
- eq(result.answerKind,"model_selected_extract_v1");eq(result.requestedModel,MODEL);
+ eq(result.answerKind,"model_selected_extract_v2");eq(result.requestedModel,MODEL);eq(result.reportedModel,MODEL);eq(result.documentedServedVersion,"DeepSeek-V4.1-Flash-1214");
  eq(result.citations.map(c=>c.locator),[locator]);
  eq(result.text,"Trích nguyên văn học liệu được chọn:\n\n"+label+": "+row0[locator]);
  eq(h.authCalls.length,2);eq(h.modelCalls.length,1);
@@ -113,7 +113,7 @@ for(const flaw of ["consent","scope","model","missing","wrongRef","rights","extr
     const p=h.proof(req);
     if(flaw==="consent")return {...p,consentCurrent:false};
     if(flaw==="scope")return {...p,rightsScope:"shared_learning_extract_v1"};
-    if(flaw==="model")return {...p,model:"deepseek-flash"};
+    if(flaw==="model")return {...p,model:"DeepSeek-V4.1-Flash-1017"};
     if(flaw==="missing")return {...p,grants:[]};
     if(flaw==="wrongRef")return {...p,grants:p.grants.map(g=>({...g,reference:{...g.reference,excerptSha256:"b".repeat(64)}}))};
     if(flaw==="rights")return {...p,grants:p.grants.map(g=>({...g,rightsReference:""}))};
@@ -127,7 +127,7 @@ for(const flaw of ["alias","unreported","missing","wrong","duplicate","extra","p
   const h=await harness();
   const result=await createSharedGroundedSynthesis({...h.opts,selectExtracts:async req=>{
     h.modelCalls.push(req);const [first,second]=req.excerpts.map(e=>({...e.reference}));
-    if(flaw==="alias")return {reportedModel:"deepseek-flash",selection:{selected:[first,second]}};
+    if(flaw==="alias")return {reportedModel:"DeepSeek-V4.1-Flash-1017",selection:{selected:[first,second]}};
     if(flaw==="unreported")return {model:MODEL,selection:{selected:[first,second]}};
     if(flaw==="missing")return {reportedModel:MODEL,selection:{selected:[first]}};
     if(flaw==="wrong")return {reportedModel:MODEL,selection:{selected:[{...first,sourceRevision:"wrong"},second]}};

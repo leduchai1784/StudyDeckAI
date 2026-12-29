@@ -5,9 +5,16 @@ export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=rag_provider_conc
 : "${PGPASSWORD:?CI local password required}"
 psql -v ON_ERROR_STOP=1 -q -f supabase/tests/shared_rag_provider_concurrency_bootstrap.sql
 psql -v ON_ERROR_STOP=1 -q -f docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql
-psql -v ON_ERROR_STOP=1 -q <<'SQL'
+contract="${RAG_PROVIDER_CONTRACT:-v1}"
+case "$contract" in
+  v1) model='DeepSeek-V4.1-Flash-1017'; scope='shared_catalog_deepseek_extract_v1'; policy='shared-deepseek-v1' ;;
+  v2) model='deepseek-flash'; scope='shared_catalog_deepseek_extract_v2'; policy='shared-deepseek-v2'
+      psql -v ON_ERROR_STOP=1 -q -f docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql ;;
+  *) echo 'Unknown synthetic provider contract' >&2; exit 2 ;;
+esac
+psql -v ON_ERROR_STOP=1 -v model="$model" -v scope="$scope" -q <<'SQL'
 insert into studydeck_shared_rag.provider_grant
-select chunk_id,source_id,source_revision,payload_sha256,excerpt_sha256,'DeepSeek-V4.1-Flash-1017','shared_catalog_deepseek_extract_v1','fixture-provider','1',true
+select chunk_id,source_id,source_revision,payload_sha256,excerpt_sha256, :'model',:'scope','fixture-provider','1',true
 from studydeck_shared_rag.approved_chunks;
 -- Synthetic helper for the two real PostgreSQL connections. Exercises the
 -- exact public RPC as authenticated user, never direct mutation for consume.
@@ -27,7 +34,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 claims='{"sub":"a1000000-0000-4000-8000-000000000001","session_id":"a6000000-0000-4000-8000-000000000001"}'
 sql() { psql -X -qAt -v ON_ERROR_STOP=1 --command "set role authenticated; select set_config('request.jwt.claims','$claims',false); $1" | tail -n 1; }
-sql "select public.shared_rag_provider_control_v1('accept_consent','{\"policyVersion\":\"shared-deepseek-v1\"}');" >/dev/null
+sql "select public.shared_rag_provider_control_v1('accept_consent','{\"policyVersion\":\"$policy\"}');" >/dev/null
 # Two independent clients race on the same ticket. No provider call.
 binding="$(sql 'select public.fixture_provider_binding();')"
 consume() {
@@ -53,4 +60,4 @@ wait "$p1"; wait "$p2"
 test "$(grep -hxc consumed "$tmp/three" "$tmp/four" | awk '{s+=$1} END{print s}')" = 1
 test "$(grep -hxc denied "$tmp/three" "$tmp/four" | awk '{s+=$1} END{print s}')" = 1
 test "$(psql -X -qAt -v ON_ERROR_STOP=1 --command 'select count(*) from studydeck_shared_rag.provider_ticket where consumed_at is not null;')" = 10
-printf '%s\n' 'PASS native PostgreSQL concurrent duplicate consume and final quota slot; exactly 10 charged'
+printf '%s\n' "PASS native PostgreSQL $contract concurrent duplicate consume and final quota slot; exactly 10 charged"

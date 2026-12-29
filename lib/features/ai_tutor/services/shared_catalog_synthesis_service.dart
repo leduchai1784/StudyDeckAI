@@ -4,8 +4,9 @@ import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scope.dart';
 import 'shared_catalog_lookup_service.dart';
 
-const sharedSynthesisPolicy = 'shared-deepseek-v1';
-const sharedSynthesisModel = 'DeepSeek-V4.1-Flash-1017';
+const sharedSynthesisPolicy = 'shared-deepseek-v2';
+const sharedSynthesisModel = 'deepseek-flash';
+const sharedSynthesisDocumentedVersion = 'DeepSeek-V4.1-Flash-1214';
 const sharedSynthesisQuery = 'example of multiply';
 const sharedSynthesisRevision = 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5';
 const sharedSynthesisExcerptSha = '0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad';
@@ -37,11 +38,13 @@ class SharedSynthesisReply {
       return const SharedSynthesisReply._(null);
     }
     final result = _exact(raw,
-        {'grounding', 'answerKind', 'requestedModel', 'text', 'citations'});
+        {'grounding', 'answerKind', 'requestedModel', 'reportedModel', 'documentedServedVersion', 'text', 'citations'});
     if (result == null ||
         result['grounding'] != 'reference_used' ||
-        result['answerKind'] != 'model_selected_extract_v1' ||
+        result['answerKind'] != 'model_selected_extract_v2' ||
         result['requestedModel'] != sharedSynthesisModel ||
+        result['reportedModel'] != sharedSynthesisModel ||
+        result['documentedServedVersion'] != sharedSynthesisDocumentedVersion ||
         result['citations'] is! List ||
         (result['citations']! as List).length != 1) {
       return null;
