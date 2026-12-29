@@ -5,6 +5,7 @@ import '../../../services/entry_check_service.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/current_dictation_review_recommendation.dart';
+import '../../../services/ipa_exact_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/recommendation_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
@@ -43,6 +44,7 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   final grammar = GrammarReviewRecommendation();
   final reading = ReadingReviewRecommendation();
   final dictation = CurrentDictationReviewRecommendation();
+  final ipa = IpaExactReviewRecommendation();
 
   final preferences = await preferencesService.load();
   lease.validate();
@@ -115,13 +117,14 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
                 validateContext: validateNewActionContext)
                 .suggest(rankPreferences, deadline, selector: selector,
                     modelConsent: modelConsent, pinnedModelChoice: pinnedModelChoice),
-        practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) {
+        practiceReviewWithIpa: (allowed, allowGrammar, allowReading, allowDictation, _, allowIpa) {
           lease.validate();
           return VocabularyReviewRecommendation(decks: decks).suggest(
             allowed,
             grammar: allowGrammar ? grammar : null,
             reading: allowReading ? reading : null,
             currentDictation: allowDictation ? dictation : null,
+            ipa: allowIpa ? ipa : null,
             hybrid: dueCount == null ? null : rankPreferences,
             readFreshDecks: () => progress.getAllDeckProgress(strict: true),
             validateHybridContext: () async {

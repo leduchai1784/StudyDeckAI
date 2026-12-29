@@ -15,6 +15,8 @@ enum TtsVoice {
   const TtsVoice(this.label, this.locale);
 }
 
+typedef IpaTtsSettings = ({String locale, double rate, bool browserTts});
+
 enum VocabularyWordSource {
   preferStudyDeck('Ưu tiên bản đọc StudyDeck'),
   device('Giọng đọc thiết bị');
@@ -61,6 +63,23 @@ class TtsService {
   double get speechRate => _speechRate;
   VocabularyWordSource get wordSource => _wordSource;
   bool get isSpeaking => isSpeakingNotifier.value;
+
+  /// Snapshot the persisted IPA TTS request without playback, initialization,
+  /// or any settings write. An unreadable setting cannot prove parity.
+  Future<IpaTtsSettings?> readIpaScoringSettings() async {
+    final pending = _settingsTail;
+    if (pending != null) await pending;
+    final prefs = await SharedPreferences.getInstance();
+    if (_needsReload) await prefs.reload();
+    final voice = prefs.getString(_prefVoiceKey);
+    final rate = prefs.getDouble(_prefRateKey) ?? 0.48;
+    if ((voice != null && voice != 'uk' && voice != 'us') ||
+        !rate.isFinite || rate <= 0) {
+      return null;
+    }
+    return (locale: voice == 'uk' ? TtsVoice.uk.locale : TtsVoice.us.locale,
+        rate: rate, browserTts: kIsWeb);
+  }
 
   Future<void> init() {
     // Flashcards can request a rate and immediately start speaking. Readers
