@@ -7,24 +7,33 @@ import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'hybrid_next_action_ranker.dart';
 import 'hybrid_review_ranker.dart';
+import 'ielts_starter_resolver.dart';
 import 'practice_review_deadline.dart';
 import 'reference_practice_timebox_service.dart';
 
 typedef NextActionEvidence = ({
-  ReferencePracticeTimeboxTarget target,
-  int completed,
-  int total,
+  FirstLessonSuggestion lesson,
+  UserLease lease,
+  String skill,
+  String fingerprint,
+  int? completed,
+  int? total,
 });
 
-/// Bounded current-source starter rank. No writes, score or new permission.
+/// Source-ready starter rank, including cold start when exact progress is
+/// unavailable. No writes, proficiency, new permission or duration estimate.
 class HybridNextActionRecommendation {
   HybridNextActionRecommendation(this.lease, {
     ReferencePracticeTimeboxService? source,
+    CefrStarterResolver? cefr,
+    IeltsStarterResolver? ielts,
     Future<Map<String, SpeakingTopicCompletion>?> Function()? readSpeaking,
     Future<List<WritingTask2CompletionReceipt>> Function()? readWriting,
     List<SpeakingTopic> Function()? currentSpeaking,
     required this.validateContext,
   }) : _source = source ?? ReferencePracticeTimeboxService(lease),
+       _cefr = cefr ?? CefrStarterResolver(scope: lease.scope),
+       _ielts = ielts ?? IeltsStarterResolver(scope: lease.scope),
        _readSpeaking = readSpeaking ?? (() =>
            SpeakingCompletionStore(expectedLease: lease)
                .readVerifiedForecastTopicCoverage(notAfterUtc: DateTime.now().toUtc())),
@@ -34,6 +43,8 @@ class HybridNextActionRecommendation {
   final UserLease lease;
   final Future<bool> Function() validateContext;
   final ReferencePracticeTimeboxService _source;
+  final CefrStarterResolver _cefr;
+  final IeltsStarterResolver _ielts;
   final Future<Map<String, SpeakingTopicCompletion>?> Function() _readSpeaking;
   final Future<List<WritingTask2CompletionReceipt>> Function() _readWriting;
   final List<SpeakingTopic> Function() _currentSpeaking;
@@ -41,7 +52,29 @@ class HybridNextActionRecommendation {
 
   bool get _current => lease.owner != null && lease.isCurrent;
 
-  Future<List<NextActionEvidence>> _sourceEvidence(Set<String> selected,
+  Future<List<NextActionEvidence>> _vocabularyEvidence(String skill,
+      PracticeReviewDeadline deadline) async {
+    try {
+      String? fingerprint;
+      void capture(String source) => fingerprint = source;
+      final lesson = await deadline.run(() => skill == 'cefr'
+          ? _cefr.resolve(onVerifiedSource: capture)
+          : _ielts.resolve(sharedDeadline: deadline, capturedLease: lease,
+              onVerifiedSource: capture));
+      if (!_current || deadline.expired || lesson == null ||
+          fingerprint?.isNotEmpty != true) {
+        return const [];
+      }
+      // The previous sampled quiz and mutable deck checkpoint cannot prove
+      // full current source completion. Keep membership evidence at null.
+      return [(lesson: lesson, lease: lease, skill: skill,
+          fingerprint: fingerprint!, completed: null, total: null)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<NextActionEvidence>> _referenceEvidence(Set<String> selected,
       PracticeReviewDeadline deadline) async {
     final targets = await _source.collectCurrent(selected, deadline);
     if (!_current || deadline.expired) return const [];
@@ -52,7 +85,7 @@ class HybridNextActionRecommendation {
       try {
         speaking = await deadline.run(_readSpeaking);
       } catch (_) {
-        // Unknown current release coverage is not zero.
+        // Source can remain playable, but unknown coverage is not zero.
       }
     }
     if (selected.contains('writing') && targets.any((row) =>
@@ -68,67 +101,134 @@ class HybridNextActionRecommendation {
       }
     }
     if (!_current || deadline.expired) return const [];
-    final currentSpeaking = _currentSpeaking();
+    final speakingFingerprints = selected.contains('speaking')
+        ? ReferencePracticeTimeboxService.currentSpeakingFingerprints(_currentSpeaking())
+        : const <String, String>{};
     final result = <NextActionEvidence>[];
     for (final target in targets) {
+      int? completed, total;
       if (target.kind == ReferencePracticeKind.speaking) {
+        if (speakingFingerprints[target.id] != target.fingerprint) continue;
         final coverage = speaking?[target.id];
-        if (coverage == null ||
-            !ReferencePracticeTimeboxService.sameSpeakingSnapshot(
-                target, currentSpeaking) ||
-            coverage.total != target.topic?.questions.length ||
-            coverage.completed < 0 || coverage.completed > coverage.total) {
-          continue;
+        if (coverage != null &&
+            coverage.total == target.topic?.questions.length &&
+            coverage.completed >= 0 && coverage.completed <= coverage.total) {
+          completed = coverage.completed;
+          total = coverage.total;
         }
-        result.add((target: target, completed: coverage.completed,
-            total: coverage.total));
       } else if (writing != null) {
-        final confirmed = writing.any((row) => row.promptId == target.id &&
-            row.contentFingerprint == target.fingerprint);
-        result.add((target: target, completed: confirmed ? 1 : 0, total: 1));
+        completed = writing.any((row) => row.promptId == target.id &&
+            row.contentFingerprint == target.fingerprint) ? 1 : 0;
+        total = 1;
       }
+      result.add((lesson: FirstLessonSuggestion(
+          id: target.id, title: target.title, route: target.route,
+          extra: {if (target.topic != null) 'topic': target.topic!,
+            if (target.prompt != null) 'prompt': target.prompt!}),
+          lease: target.lease, skill: target.kind.name,
+          fingerprint: target.fingerprint, completed: completed, total: total));
     }
     return result;
   }
 
-  String _key(NextActionEvidence row) =>
-      '${row.target.kind.name}:${row.target.id}';
+  Future<List<NextActionEvidence>> _sourceEvidence(Set<String> selected,
+      PracticeReviewDeadline deadline) async {
+    // Independent current catalogue reads do not wait in enum order. Each
+    // source retains its existing boundary, and the shared budget is final.
+    Future<List<NextActionEvidence>> bounded(
+        Future<List<NextActionEvidence>> Function(PracticeReviewDeadline) read) async {
+      // A slow/unavailable source must not erase already verified siblings.
+      // Keep a smaller per-source budget within the shared action deadline.
+      final local = PracticeReviewDeadline(const Duration(seconds: 4));
+      try {
+        return await local.run(() => read(local));
+      } catch (_) {
+        return const [];
+      }
+    }
+    final futures = <Future<List<NextActionEvidence>>>[
+      for (final skill in ['cefr', 'ielts'])
+        if (selected.contains(skill))
+          bounded((local) => _vocabularyEvidence(skill, local)),
+      for (final skill in ['speaking', 'writing'])
+        if (selected.contains(skill))
+          bounded((local) => _referenceEvidence({skill}, local)),
+    ];
+    final pools = await deadline.run(() => Future.wait(futures));
+    return [for (final pool in pools) ...pool];
+  }
 
-  Future<({NextActionEvidence row, bool ranked})?> _winner(
+  String _key(NextActionEvidence row) => '${row.skill}:${row.lesson.id}';
+
+  Future<({NextActionEvidence row, bool ranked, bool adapted, bool goalUsed})?> _winner(
       HybridReviewPreferences preferences, PracticeReviewDeadline deadline) async {
     if (!_current || deadline.expired) return null;
-    final selected = preferences.skills.intersection({'speaking', 'writing'});
+    final selected = HybridNextActionRanker.eligibleSkills(preferences);
     if (selected.isEmpty) return null;
-    final evidence = await deadline.run(() => _sourceEvidence(selected, deadline));
+    final evidence = await _sourceEvidence(selected, deadline);
     if (!_current || deadline.expired) return null;
     final eligible = <NextActionEvidence>[];
     final ids = <String>{};
+    var adapted = false;
     for (final row in evidence) {
-      final target = row.target;
-      if (!target.lease.isCurrent ||
-          !identical(target.lease.scope, lease.scope) ||
-          target.lease.owner != lease.owner ||
-          target.lease.generation != lease.generation ||
-          !selected.contains(target.kind.name) ||
-          target.id.isEmpty || target.fingerprint.isEmpty ||
+      if (!row.lease.isCurrent ||
+          !identical(row.lease.scope, lease.scope) ||
+          row.lease.owner != lease.owner ||
+          row.lease.generation != lease.generation ||
+          !selected.contains(row.skill) ||
+          row.lesson.id.isEmpty || row.fingerprint.isEmpty ||
           !ids.add(_key(row)) ||
-          row.total <= 0 || row.completed < 0 || row.completed > row.total) {
+          (row.completed == null) != (row.total == null)) {
         return null;
       }
-      if (row.completed < row.total) eligible.add(row);
+      final completed = row.completed, total = row.total;
+      if (completed != null &&
+          (total == null || total <= 0 || completed < 0 || completed > total)) {
+        return null;
+      }
+      if (completed != null && completed > 0) adapted = true;
+      if (completed == null || completed < total!) eligible.add(row);
     }
     if (eligible.isEmpty) return null;
     final ranked = eligible.length >= 2;
     final id = ranked ? HybridNextActionRanker.choose([
       for (final (order, row) in eligible.indexed)
-        HybridNextActionInput(id: _key(row), skill: row.target.kind.name,
+        HybridNextActionInput(id: _key(row), skill: row.skill,
             completed: row.completed, total: row.total, order: order),
     ], preferences) : _key(eligible.single);
     if (id == null) return null;
     if (!await deadline.run(validateContext) || !_current || deadline.expired) {
       return null;
     }
-    return (row: eligible.singleWhere((row) => _key(row) == id), ranked: ranked);
+    return (row: eligible.singleWhere((row) => _key(row) == id),
+        ranked: ranked, adapted: adapted && preferences.skills.isNotEmpty,
+        goalUsed: eligible.any((row) =>
+            HybridNextActionRanker.goalAffinity(row.skill, preferences.goal) != null));
+  }
+
+  String _reason(NextActionEvidence row, HybridReviewPreferences preferences,
+      bool ranked, bool adapted, bool goalUsed) {
+    final heading = !ranked ? 'Bài luyện theo dữ liệu hiện có.'
+        : adapted ? 'Hybrid theo tiến độ xác nhận.'
+        : preferences.skills.isEmpty ? 'Hybrid theo mục tiêu (khởi đầu).'
+        : goalUsed ? 'Hybrid theo mục tiêu và ưu tiên (khởi đầu).'
+        : 'Hybrid theo ưu tiên (khởi đầu).';
+    final skill = switch (row.skill) {
+      'cefr' => 'Từ vựng CEFR',
+      'ielts' => 'Từ vựng IELTS',
+      'speaking' => 'Nói',
+      _ => 'Viết',
+    };
+    final goalMatch =
+        HybridNextActionRanker.goalAffinity(row.skill, preferences.goal) == 1;
+    final rationale = [if (preferences.skills.isNotEmpty) 'Theo ưu tiên $skill.',
+      if (goalMatch) 'Phù hợp mục tiêu đã chọn.',
+      if (preferences.skills.isEmpty && !goalMatch) 'Học liệu $skill đang khả dụng.',
+    ].join(' ');
+    final evidence = row.completed == null
+        ? 'Tiến độ theo nguồn hiện tại chưa xác định.'
+        : 'Đã xác nhận ${row.completed}/${row.total} mục hiện tại trên thiết bị này.';
+    return '$heading $rationale $evidence';
   }
 
   Future<EntryCheckRecommendation?> suggest(HybridReviewPreferences preferences,
@@ -138,18 +238,10 @@ class HybridNextActionRecommendation {
       final choice = await sharedDeadline.run(() =>
           _winner(preferences, PracticeReviewDeadline(maxWait)));
       if (choice == null || !_current || sharedDeadline.expired) return null;
-      final target = choice.row.target;
-      final label = target.kind == ReferencePracticeKind.speaking
-          ? 'câu hỏi Nói' : 'bài Viết';
+      final target = choice.row;
       return EntryCheckRecommendation(
-        FirstLessonSuggestion(id: target.id, title: target.title,
-            route: target.route,
-            extra: {if (target.topic != null) 'topic': target.topic!,
-              if (target.prompt != null) 'prompt': target.prompt!}),
-        '${choice.ranked ? "Hybrid theo tiến độ xác nhận." : "Bài luyện theo tiến độ xác nhận."} '
-        'Trong học liệu hiện tại, đã xác nhận '
-        '${choice.row.completed}/${choice.row.total} $label trên thiết bị này. '
-        'Luyện thêm theo ưu tiên đã chọn; đây không phải điểm IELTS.',
+        target.lesson,
+        _reason(target, preferences, choice.ranked, choice.adapted, choice.goalUsed),
         revalidateHybrid: () async {
           if (!_current) return false;
           try {
@@ -157,10 +249,12 @@ class HybridNextActionRecommendation {
                 preferences, PracticeReviewDeadline(maxWait));
             return _current && current != null &&
                 current.ranked == choice.ranked &&
-                _key(current.row) == _key(choice.row) &&
-                current.row.target.fingerprint == target.fingerprint &&
-                current.row.completed == choice.row.completed &&
-                current.row.total == choice.row.total;
+                current.adapted == choice.adapted &&
+                current.goalUsed == choice.goalUsed &&
+                _key(current.row) == _key(target) &&
+                current.row.fingerprint == target.fingerprint &&
+                current.row.completed == target.completed &&
+                current.row.total == target.total;
           } catch (_) {
             return false;
           }

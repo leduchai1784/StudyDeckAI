@@ -7,6 +7,7 @@ import '../models/vocabulary_catalog.dart';
 import 'cloud_learning_catalog.dart';
 import 'first_lesson_service.dart';
 import 'practice_review_deadline.dart';
+import 'vocabulary_starter_source.dart';
 
 /// A deterministic starter for an explicitly selected IELTS vocabulary skill.
 /// Prefers the exact owner-approved expanded topic source, then the existing
@@ -37,6 +38,7 @@ class IeltsStarterResolver {
   Future<FirstLessonSuggestion?> resolve({
     PracticeReviewDeadline? sharedDeadline,
     UserLease? capturedLease,
+    void Function(String fingerprint)? onVerifiedSource,
   }) async {
     if (!CloudLearningCatalog.enabled) return null;
     final lease = capturedLease ?? captureLease();
@@ -70,7 +72,7 @@ class IeltsStarterResolver {
       final reader = _readPage ??
           ((offset) => catalog.vocabularyPage(collection, offset: offset));
       final result = await _resolveCollection(
-          collection, reader, readTopic, lease, expired, read);
+          collection, reader, readTopic, lease, expired, read, onVerifiedSource);
       if (result != null) return result;
     }
     return null;
@@ -83,6 +85,7 @@ class IeltsStarterResolver {
     UserLease lease,
     bool Function() expired,
     Future<T> Function<T>(Future<T> Function()) read,
+    void Function(String fingerprint)? onVerifiedSource,
   ) async {
     var offset = 0, details = 0;
     String? release, course;
@@ -136,6 +139,9 @@ class IeltsStarterResolver {
             lease.validate();
             if (expired()) return null;
             if (!_playable(collection, summary, topic)) continue;
+            if (onVerifiedSource != null) {
+              onVerifiedSource(vocabularyStarterSourceFingerprint(summary, topic));
+            }
             return FirstLessonSuggestion(
               id: topic['id'] as String,
               title: topic['title'] as String,

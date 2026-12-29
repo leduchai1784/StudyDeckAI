@@ -164,7 +164,11 @@ void main() {
     final next = (await suggest({'speaking', 'writing'}))!;
     expect(next.lesson.route, '/writing/practice');
     expect(next.reason, startsWith('Hybrid'));
-    expect(await suggest({'speaking'}), isNull);
+    final cold = (await suggest({'speaking'}))!;
+    expect(cold.lesson.route, '/speaking/practice');
+    expect(cold.reason, contains('khởi đầu'));
+    expect(cold.reason, contains('chưa xác định'));
+    expect(cold.reason, isNot(contains('0/')));
   });
 
   test('source changes, preference/priority changes and old owner fail closed',
@@ -190,9 +194,14 @@ void main() {
     final missing = HybridNextActionRecommendation(scope.capture(),
         source: source, readWriting: () async => throw StateError('missing'),
         validateContext: () async => true);
-    expect(await missing.suggest(
+    final cold = (await missing.suggest(
         HybridReviewPreferences(skills: {'writing'}),
-        PracticeReviewDeadline(const Duration(seconds: 12))), isNull);
+        PracticeReviewDeadline(const Duration(seconds: 12))))!;
+    expect(cold.lesson.route, '/writing/practice');
+    expect(cold.reason, startsWith('Hybrid theo ưu tiên (khởi đầu)'));
+    expect(cold.reason, contains('chưa xác định'));
+    expect(cold.reason, isNot(contains('0/')));
+    expect(await cold.revalidateHybrid!(), isTrue);
     const review = EntryCheckRecommendation(FirstLessonSuggestion(
         id: 'review', title: 'Review fixture', route: '/learning'), 'Review');
     var ranks = 0;
