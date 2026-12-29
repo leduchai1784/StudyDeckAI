@@ -46,6 +46,9 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   bool _returningToAi = false;
   int? _returnedRequest;
   bool _returnLookupScheduled = false;
+  bool _navigationCovered = false;
+  bool _navigationCompleted = false;
+  Timer? _navigationWatchdog;
 
   @override
   void initState() {
@@ -56,7 +59,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   @override
   void dispose() {
     ++_request;
-    _returnedRequest = null;
+    _clearReturnRequest();
     _scope.removeListener(_invalidate);
     super.dispose();
   }
@@ -64,7 +67,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   void _invalidate() {
     if (!mounted || _lease.isCurrent) return;
     ++_request;
-    _returnedRequest = null;
+    _clearReturnRequest();
     setState(() {
       _busy = false;
       _result = null;
@@ -183,17 +186,43 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         });
         return;
       }
-      setState(() => _result = result);
       if (fresh == null || !_same(shown, fresh)) {
-        setState(() => _message =
-            'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.');
+        setState(() {
+          _result = result;
+          _message = 'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.';
+        });
         return;
       }
+      final validateShown = shown.revalidateHybrid;
+      final validateFresh = fresh.revalidateHybrid;
+      if (validateShown != null || validateFresh != null) {
+        // The old and new results may have the same public lesson ID but
+        // different current source membership or latest receipt. Check both
+        // ephemeral bindings; check the displayed result last, after reload.
+        final freshReady =
+            validateFresh != null && await validateFresh();
+        if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
+        final shownReady = freshReady &&
+            validateShown != null && await validateShown();
+        if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
+        if (!shownReady) {
+          setState(() {
+            _result = null;
+            _message = 'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.';
+          });
+          return;
+        }
+      }
+      setState(() => _result = result);
       final lesson = fresh.lesson;
       final launch = lesson.extra;
       if (launch is ReadingReviewLaunch) {
-        final ready = await launch.revalidate();
-        if (!_owns(request) || !launch.isCurrent ||
+        // The fresh lookup can resolve the same Reading ID under a changed
+        // public view. Revalidate the displayed view/receipt, not merely the
+        // newly returned launch. The target receives no private route extra.
+        final shownLaunch = shown.lesson.extra as ReadingReviewLaunch;
+        final ready = await shownLaunch.revalidate();
+        if (!_owns(request) || !shownLaunch.isCurrent || !launch.isCurrent ||
             !identical(_result?.recommendation, fresh)) {
           return;
         }
@@ -206,6 +235,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         }
         // No private receipt or release/lease marker reaches the route.
         if (!mounted) return;
+        _armReturnLookup(request);
         await context.push<void>(lesson.route);
       } else {
         if (!mounted) return;
@@ -224,20 +254,18 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
             : lesson.route == '/ielts-topic' && launch is VocabularyTopicSummary
                 ? VocabularyTopicLaunch(launch, _lease)
                 : launch;
+        _armReturnLookup(request);
         await context.push<void>(lesson.route, extra: extra);
       }
-      if (mounted && _lease.isCurrent && request == _request) {
-        // GoRouter completes the popped future before the previous route
-        // becomes current. Clear the old suggestion now, and let the actual
-        // route-current dependency consume this one-shot return request.
-        setState(() {
-          _returnedRequest = request;
-          _result = null;
-          _message = null;
-        });
+      if (mounted && _lease.isCurrent && request == _request &&
+          _returnedRequest == request) {
+        // An ordinary pop can complete before the parent route is current.
+        // A loader replacement may instead retire or retain that Future.
+        setState(() => _navigationCompleted = true);
       }
     } on TimeoutException {
       if (_owns(request)) {
+        _clearReturnRequest();
         setState(() {
           _result = null;
           _message = 'Kiểm tra bài gợi ý quá lâu. Hãy kiểm tra lại.';
@@ -245,6 +273,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       }
     } catch (_) {
       if (_owns(request)) {
+        _clearReturnRequest();
         setState(() {
           _result = null;
           _message = 'Chưa mở được bài đã chọn. Hãy kiểm tra và thử lại.';
@@ -258,26 +287,63 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     }
   }
 
-  void _scheduleReturnLookup() {
+  void _clearReturnRequest() {
+    _navigationWatchdog?.cancel();
+    _navigationWatchdog = null;
+    _returnedRequest = null;
+    _navigationCovered = false;
+    _navigationCompleted = false;
+  }
+
+  void _armReturnLookup(int request) {
+    // Arm before pushing, not when the original GoRouter Future resolves:
+    // a vocabulary loader replaces its own page with the actual deck.
+    _clearReturnRequest();
+    setState(() {
+      _returnedRequest = request;
+      _result = null;
+      _message = null;
+    });
+    _navigationWatchdog = Timer(AiRuleSuggestionPanel.lookupTimeout, () {
+      // A one-shot fallback only for an unobserved visible return. It never
+      // interrupts a covered lesson or starts a background lookup.
+      if (!_owns(request) || _returnedRequest != request) return;
+      _clearReturnRequest();
+      ++_request;
+      setState(() {
+        _busy = false;
+        _message = 'Chưa cập nhật được gợi ý. Hãy thử lại.';
+      });
+    });
+  }
+
+  void _scheduleReturnLookup(bool routeCurrent) {
     final request = _returnedRequest;
-    if (request == null || _returnLookupScheduled ||
-        ModalRoute.isCurrentOf(context) != true) {
+    if (request == null) return;
+    if (!routeCurrent) {
+      _navigationCovered = true;
       return;
     }
-    // Observe the route's actual inherited current state in build. No
-    // polling or estimated transition duration; write only after the frame.
+    if (_returnLookupScheduled ||
+        (!_navigationCovered && !_navigationCompleted)) {
+      return;
+    }
     _returnLookupScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _returnLookupScheduled = false;
-      if (!mounted || _returnedRequest != request) return;
-      _returnedRequest = null;
-      if (!_owns(request)) {
-        if (_lease.isCurrent && request == _request) {
-          setState(() => _busy = false);
-        }
+      if (!mounted || _returnedRequest != request || !_owns(request)) {
         return;
       }
-      unawaited(_finishReturnLookup(request));
+      // Consume once and separate the fresh lookup from the original push
+      // Future; a late completion can no longer clear/restart this request.
+      _clearReturnRequest();
+      final refresh = ++_request;
+      setState(() {
+        _busy = true;
+        _result = null;
+        _message = null;
+      });
+      unawaited(_finishReturnLookup(refresh));
     });
   }
 
@@ -293,7 +359,8 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
 
   @override
   Widget build(BuildContext context) {
-    _scheduleReturnLookup();
+    // Register the route-current dependency even before a launch is armed.
+    _scheduleReturnLookup(ModalRoute.isCurrentOf(context) == true);
     final type = Theme.of(context).textTheme;
     final result = _result;
     final suggestion = result?.recommendation;

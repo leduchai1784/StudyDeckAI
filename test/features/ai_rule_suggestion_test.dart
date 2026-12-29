@@ -37,6 +37,33 @@ AiRuleSuggestion _candidate(String id) => AiRuleSuggestion(
       ),
     );
 
+// Mirrors production VocabularyTopicLoader's replacement lifecycle: the
+// original pushed loader is not the route the learner eventually pops.
+class _ReplacingVocabularyLoader extends StatefulWidget {
+  const _ReplacingVocabularyLoader(this.extra);
+  final Object? extra;
+
+  @override
+  State<_ReplacingVocabularyLoader> createState() =>
+      _ReplacingVocabularyLoaderState();
+}
+
+class _ReplacingVocabularyLoaderState extends State<_ReplacingVocabularyLoader> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.pushReplacement('/flashcard-review', extra: widget.extra);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+      body: Text('Đang tải bộ từ fixture'));
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -51,6 +78,8 @@ void main() {
     double width = 390,
     bool dark = false,
     GlobalKey? shotKey,
+    bool replaceVocabularyLoader = false,
+    Future<void> Function()? onQuizReceipt,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -80,8 +109,41 @@ void main() {
         GoRoute(
           path: '/ielts-topic',
           builder: (_, state) {
+            if (replaceVocabularyLoader) {
+              return _ReplacingVocabularyLoader(state.extra);
+            }
             onOpen?.call(state.extra);
             return const Text('Bộ từ fixture');
+          },
+        ),
+        GoRoute(
+          path: '/flashcard-review',
+          builder: (context, state) {
+            onOpen?.call(state.extra);
+            return Scaffold(body: Column(children: [
+              const Text('Bộ từ fixture'),
+              TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) {
+                    var submitted = false;
+                    return StatefulBuilder(builder: (quizContext, update) =>
+                      Scaffold(body: Column(children: [
+                        if (!submitted)
+                          TextButton(onPressed: () async {
+                            await onQuizReceipt?.call();
+                            if (!quizContext.mounted) return;
+                            update(() => submitted = true);
+                          }, child: const Text('Nộp bài fixture'))
+                        else ...[
+                          const Text('Kết quả fixture 5/5'),
+                          TextButton(onPressed: () => Navigator.of(quizContext).pop(),
+                              child: const Text('Về bộ từ fixture')),
+                        ],
+                      ])));
+                  })),
+                child: const Text('Luyện từ fixture'),
+              ),
+            ]));
           },
         ),
         GoRoute(
@@ -211,7 +273,9 @@ void main() {
   }
 
   for (final (width, dark) in [(320.0, false), (390.0, true)]) {
-    testWidgets('return adapts to actual new vocabulary receipt at $width',
+    for (final replaced in [false, true]) {
+    testWidgets('return adapts to actual new vocabulary receipt at $width'
+        '${replaced ? " through replaced loader and nested quiz" : ""}',
         (tester) async {
       await RoadmapPreferencesService().save(
           goal: 'Xây nền tảng', minutes: 15, skills: {'cefr'});
@@ -241,6 +305,8 @@ void main() {
       ];
       var reads = 0, opens = 0;
       final router = await render(tester, width: width, dark: dark,
+          replaceVocabularyLoader: replaced,
+          onQuizReceipt: () => repository.record(score('a1-new-good', 'A1', 5, now)),
           loader: (lease) {
         reads++;
         return loadAiRuleSuggestion(lease, recommendationForDecks: (decks) =>
@@ -277,9 +343,21 @@ void main() {
       expect(find.text('Bộ từ fixture'), findsOneWidget);
       expect(reads, 2);
       expect(opens, 1);
-      // Simulate an acknowledged exercise result using the real local
-      // receipt writer while the lesson is open; back itself writes nothing.
-      await repository.record(score('a1-new-good', 'A1', 5, now));
+      // The replacement case completes and returns from a nested quiz route.
+      // The fixture's real local receipt writer is the only write.
+      if (replaced) {
+        await tap(tester, 'Luyện từ fixture');
+        await tester.pump(AiRuleSuggestionPanel.lookupTimeout +
+            const Duration(seconds: 1));
+        expect(reads, 2);
+        await tap(tester, 'Nộp bài fixture');
+        expect(find.text('Kết quả fixture 5/5'), findsOneWidget);
+        await tap(tester, 'Về bộ từ fixture');
+        expect(find.text('Bộ từ fixture'), findsOneWidget);
+        expect(reads, 2);
+      } else {
+        await repository.record(score('a1-new-good', 'A1', 5, now));
+      }
       final before = (await repository.readHistory(kind))
           .map((row) => row.toJson()).toList();
       router.pop();
@@ -291,8 +369,14 @@ void main() {
       expect(find.textContaining('2/5'), findsOneWidget);
       expect((await repository.readHistory(kind))
           .map((row) => row.toJson()).toList(), before);
+      // Any original push Future that resolves late must not refresh twice.
+      await tester.pump(AiRuleSuggestionPanel.lookupTimeout +
+          const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(reads, 3);
       expect(tester.takeException(), isNull);
     });
+    }
   }
 
   testWidgets('return with no eligible lesson does not retain or reopen the old card',
@@ -496,6 +580,89 @@ void main() {
     expect(opens, 0);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Hybrid same public ID cannot open changed source at $width',
+        (tester) async {
+      const summary = VocabularyTopicSummary(
+        collection: VocabularyCollection.cefr,
+        courseId: 'fixture-course',
+        lessonId: 'fixture-vocabulary',
+        title: 'Bộ từ đã xác minh',
+        orderIndex: 0,
+        releaseDescription: 'Fixture release',
+        cefrLevel: 'A1',
+      );
+      int currentSource = 1, reads = 0;
+      final validated = <int>[];
+      final opened = <Object?>[];
+      final owner = UserScope.instance;
+      await render(tester, width: width, dark: dark, loader: (lease) async {
+        reads++;
+        // The same lesson ID/title/release/route remains visible, but its
+        // canonical word membership changes during the fresh tap lookup.
+        if (reads == 2) currentSource = 2;
+        final captured = currentSource;
+        return AiRuleSuggestion(recommendation: EntryCheckRecommendation(
+          FirstLessonSuggestion(id: summary.lessonId, title: summary.title,
+              route: '/ielts-topic', extra: summary),
+          'Hybrid theo dữ liệu học hiện có.',
+          revalidateHybrid: () async {
+            validated.add(captured);
+            return lease.isCurrent && captured == currentSource;
+          },
+        ));
+      }, onOpen: opened.add);
+      await tap(tester, 'Tìm bài gợi ý');
+      await tap(tester, 'Mở bài gợi ý');
+      expect(validated, [2, 1]);
+      expect(opened, isEmpty);
+      expect(find.text('Bộ từ fixture'), findsNothing);
+      expect(find.text('Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.'),
+          findsOneWidget);
+      await tap(tester, 'Kiểm tra gợi ý lại');
+      await tap(tester, 'Mở bài gợi ý');
+      expect(validated, [2, 1, 2, 2]);
+      expect(opened.single, isA<VocabularyTopicLaunch>());
+      expect((opened.single as VocabularyTopicLaunch).lease.owner,
+          owner.capture().owner);
+      expect(find.text('Bộ từ fixture'), findsOneWidget);
+    });
+
+    testWidgets('Hybrid guard cannot open after account switch at $width',
+        (tester) async {
+      final scope = UserScope.instance;
+      final waiting = Completer<bool>();
+      int reads = 0, oldChecks = 0, opens = 0;
+      await render(tester, width: width, dark: dark, loader: (lease) async {
+        final turn = ++reads;
+        return AiRuleSuggestion(recommendation: EntryCheckRecommendation(
+          const FirstLessonSuggestion(id: 'hybrid-vocabulary',
+              title: 'Bộ từ đã xác minh', route: '/ielts-topic'),
+          'Hybrid theo dữ liệu học hiện có.',
+          revalidateHybrid: () {
+            if (turn == 1) {
+              oldChecks++;
+              return waiting.future;
+            }
+            return Future.value(lease.isCurrent);
+          },
+        ));
+      }, onOpen: (_) => opens++);
+      await tap(tester, 'Tìm bài gợi ý');
+      final target = find.text('Mở bài gợi ý');
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pump();
+      expect(oldChecks, 1);
+      scope.selectForTesting('different-owner');
+      waiting.complete(true);
+      await tester.pumpAndSettle();
+      expect(opens, 0);
+      expect(find.text('Bộ từ fixture'), findsNothing);
+      expect(find.text('Bộ từ đã xác minh'), findsNothing);
+    });
+  }
 
   testWidgets('expired accepted callback cannot recheck or open',
       (tester) async {

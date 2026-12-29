@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import '../core/storage/user_scope.dart';
 import '../core/storage/user_scoped_storage.dart';
 import '../features/learning/topic_flashcard_entry.dart';
@@ -10,6 +14,7 @@ import 'current_dictation_review_recommendation.dart';
 import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
+import 'hybrid_review_ranker.dart';
 import 'original_dictation_review_recommendation.dart';
 import 'original_listening_review_recommendation.dart';
 import 'practice_review_deadline.dart';
@@ -24,9 +29,25 @@ typedef VocabularyReviewPageReader = Future<VocabularyCatalogPage> Function(
 typedef VocabularyReviewTopicReader = Future<Map<String, dynamic>> Function(
     VocabularyTopicSummary summary);
 
-/// A small rule-based review signal from original scored practice rounds.
+typedef _ReviewResolution = ({
+  EntryCheckRecommendation suggestion,
+  String sourceKey,
+});
+typedef _ReviewOption = ({
+  HybridReviewInput evidence,
+  String receiptKey,
+  Future<_ReviewResolution?> Function(bool verifyHybrid) resolve,
+});
+typedef _ReviewChoice = ({
+  _ReviewOption option,
+  _ReviewResolution result,
+  bool ranked,
+});
+
+/// A bounded review signal from original scored practice rounds.
 /// Optional Grammar and Reading reviews share this deadline, not new budgets.
-/// No rates are compared between skills, no learner level or mastery is inferred,
+/// Hybrid can compare observed missed-practice signals, never proficiency;
+/// no learner level or mastery is inferred,
 /// and no result or checkpoint is written during recommendation.
 class VocabularyReviewRecommendation {
   VocabularyReviewRecommendation({
@@ -76,6 +97,58 @@ class VocabularyReviewRecommendation {
       OriginalDictationReviewRecommendation? dictation,
       CurrentDictationReviewRecommendation? currentDictation,
       OriginalListeningReviewRecommendation? listening,
+      HybridReviewPreferences? hybrid,
+      Future<Map<String, UserDeckProgress>> Function()? readFreshDecks,
+      Future<bool> Function()? validateHybridContext,
+  }) async {
+    final choice = await _choose(allowed, grammar: grammar, reading: reading,
+        currentDictation: currentDictation, hybrid: hybrid, decks: _decks);
+    if (choice == null || !_lease.isCurrent) return null;
+    final suggestion = choice.result.suggestion;
+    if (!choice.ranked || hybrid == null) return suggestion;
+    // A displayed Hybrid choice carries no new route permission. At tap,
+    // rerank from fresh local evidence and current source/access, then accept
+    // only the same exact winner. Never place a receipt in the route extra.
+    return EntryCheckRecommendation(suggestion.lesson,
+        'Hybrid theo dữ liệu học hiện có. ${suggestion.reason}',
+        revalidateHybrid: () async {
+          if (!_lease.isCurrent || _lease.owner == null) return false;
+          try {
+            final deadline = PracticeReviewDeadline(_maxWait,
+                monotonicNow: _monotonicNow);
+            if (validateHybridContext != null &&
+                !await deadline.run(validateHybridContext)) {
+              return false;
+            }
+            if (!_lease.isCurrent || deadline.expired) return false;
+            final freshDecks = readFreshDecks == null
+                ? _decks : await deadline.run(readFreshDecks);
+            if (!_lease.isCurrent || deadline.expired) return false;
+            final next = await _choose(allowed, grammar: grammar, reading: reading,
+                currentDictation: currentDictation, hybrid: hybrid,
+                decks: freshDecks, deadline: deadline);
+            return _lease.isCurrent && !deadline.expired && next != null &&
+                next.ranked &&
+                next.option.evidence.id == choice.option.evidence.id &&
+                next.option.receiptKey == choice.option.receiptKey &&
+                next.result.sourceKey == choice.result.sourceKey &&
+                next.result.suggestion.lesson.id == suggestion.lesson.id &&
+                next.result.suggestion.lesson.route == suggestion.lesson.route &&
+                next.result.suggestion.reason == suggestion.reason;
+          } catch (_) {
+            return false;
+          }
+        });
+  }
+
+  Future<_ReviewChoice?> _choose(
+      Set<VocabularyPracticeKind> allowed, {
+      required GrammarReviewRecommendation? grammar,
+      required ReadingReviewRecommendation? reading,
+      required CurrentDictationReviewRecommendation? currentDictation,
+      required HybridReviewPreferences? hybrid,
+      required Map<String, UserDeckProgress> decks,
+      PracticeReviewDeadline? deadline,
   }) async {
     if (_lease.owner == null || !_lease.isCurrent ||
         (allowed.isEmpty && grammar == null && reading == null &&
@@ -85,97 +158,156 @@ class VocabularyReviewRecommendation {
     // Historical original practice receipts are retained, but their bundled
     // lesson routes no longer form an eligible recommendation candidate.
     final now = _now().toUtc();
-    final deadline = PracticeReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
-    final candidates = <({
-      DateTime timestamp,
-      int priority,
-      Future<EntryCheckRecommendation?> Function() resolve,
-    })>[];
+    final budget = deadline ??
+        PracticeReviewDeadline(_maxWait, monotonicNow: _monotonicNow);
+    final candidates = <_ReviewOption>[];
     for (final kind in VocabularyPracticeKind.values.where(allowed.contains)) {
       try {
-        final rows = await deadline.run(() => _readHistory(kind));
+        final rows = await budget.run(() => _readHistory(kind));
         _lease.validate(writing: true);
-        if (deadline.expired) return null;
+        if (budget.expired) return null;
         final candidate = _latestMissed(rows, kind, now);
         if (candidate != null) {
           candidates.add((
-            timestamp: candidate.completedAt,
-            priority: kind.index,
-            resolve: () => _resolve(candidate, deadline),
+            evidence: HybridReviewInput(
+              id: '${kind.name}:${candidate.attemptId}',
+              skill: kind.name, timestamp: candidate.completedAt,
+              tieOrder: kind.index,
+              // The vocabulary score does not bind the attempt to current
+              // exact word IDs. Never use its historical miss ratio here.
+            ),
+            receiptKey: jsonEncode(candidate.toJson()),
+            resolve: (verifyHybrid) => _resolve(candidate, budget, decks,
+                verifyLatest: verifyHybrid),
           ));
         }
       } catch (_) {
         // An unreadable history is not a score of zero.
-        if (!_lease.isCurrent || deadline.expired) return null;
+        if (!_lease.isCurrent || budget.expired) return null;
       }
     }
     final grammarReview = grammar;
     if (grammarReview != null) {
       try {
-        final candidate = await grammarReview.readCandidate(deadline, now);
+        final candidate = await grammarReview.readCandidate(budget, now);
         _lease.validate(writing: true);
-        if (deadline.expired) return null;
+        if (budget.expired) return null;
         if (candidate != null) {
           candidates.add((
-            timestamp: candidate.receivedAt,
-            priority: VocabularyPracticeKind.values.length,
-            resolve: () => grammarReview.resolve(candidate, deadline, now: _now),
+            evidence: HybridReviewInput(
+              id: 'grammar:${candidate.attemptId}', skill: 'grammar',
+              timestamp: candidate.receivedAt,
+              tieOrder: VocabularyPracticeKind.values.length,
+              // Existing Grammar rule opens a numeric index; until the
+              // independently verified stable launch exists, it is not
+              // an eligible Hybrid action. Preserve the rule fallback.
+            ),
+            receiptKey: jsonEncode(candidate.toJson()),
+            resolve: (_) async {
+              final suggestion = await grammarReview.resolve(candidate, budget, now: _now);
+              return suggestion == null ? null :
+                  (suggestion: suggestion, sourceKey: jsonEncode([
+                    candidate.subtopicId, candidate.contentFingerprint,
+                    suggestion.lesson.extra,
+                  ]));
+            },
           ));
         }
       } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
+        if (!_lease.isCurrent || budget.expired) return null;
       }
     }
     final readingReview = reading;
     if (readingReview != null) {
       try {
-        final candidate = await readingReview.readCandidate(deadline, now);
+        final candidate = await readingReview.readCandidate(budget, now);
         _lease.validate(writing: true);
-        if (deadline.expired) return null;
+        if (budget.expired) return null;
         if (candidate != null) {
           candidates.add((
-            timestamp: candidate.receivedAt,
-            priority: VocabularyPracticeKind.values.length + 1,
-            resolve: () => readingReview.resolve(candidate, deadline),
+            evidence: HybridReviewInput(
+              id: 'reading:${candidate.attemptId}', skill: 'reading',
+              timestamp: candidate.receivedAt,
+              tieOrder: VocabularyPracticeKind.values.length + 1,
+              // Blank questions never become a miss-rate denominator.
+              missRate: candidate.answeredCount == null || candidate.answeredCount == 0
+                  ? null : (candidate.answeredCount! - candidate.correct) /
+                      candidate.answeredCount!,
+            ),
+            receiptKey: jsonEncode(candidate.toJson()),
+            resolve: (_) async {
+              final suggestion = await readingReview.resolve(candidate, budget);
+              return suggestion == null ? null :
+                  (suggestion: suggestion, sourceKey: suggestion.lesson.id);
+            },
           ));
         }
       } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
+        if (!_lease.isCurrent || budget.expired) return null;
       }
     }
     final dictationReview = currentDictation;
     if (dictationReview != null) {
       try {
-        final candidate = await dictationReview.readCandidate(deadline, now);
+        final candidate = await dictationReview.readCandidate(budget, now);
         _lease.validate(writing: true);
-        if (deadline.expired) return null;
+        if (budget.expired) return null;
         if (candidate != null) {
           candidates.add((
-            timestamp: candidate.completedAt,
-            priority: VocabularyPracticeKind.values.length + 2,
-            resolve: () => dictationReview.resolve(candidate, deadline),
+            evidence: HybridReviewInput(
+              id: 'dictation:${candidate.attemptId}', skill: 'dictation',
+              timestamp: candidate.completedAt,
+              tieOrder: VocabularyPracticeKind.values.length + 2,
+              missRate: (candidate.checkedCount - candidate.exactCount) /
+                  candidate.checkedCount,
+            ),
+            receiptKey: jsonEncode(candidate.toJson()),
+            resolve: (_) async {
+              final suggestion = await dictationReview.resolve(candidate, budget);
+              final launch = suggestion?.lesson.extra;
+              return suggestion == null || launch is! CurrentDictationReviewLaunch
+                  ? null : (suggestion: suggestion, sourceKey: launch.sourceFingerprint);
+            },
           ));
         }
       } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
+        if (!_lease.isCurrent || budget.expired) return null;
       }
     }
-    // Most recent need, not a comparison of different test percentages.
+    // Stable existing recency policy also owns the truthful fallback.
     candidates.sort((a, b) {
-      final date = b.timestamp.compareTo(a.timestamp);
-      return date != 0 ? date : a.priority.compareTo(b.priority);
+      final date = b.evidence.timestamp.compareTo(a.evidence.timestamp);
+      return date != 0 ? date :
+          a.evidence.tieOrder.compareTo(b.evidence.tieOrder);
     });
+    // Do not hydrate extra catalogs if the known evidence cannot support a
+    // Hybrid choice at all. This preserves the ordinary one-candidate path.
+    final attemptHybrid = hybrid != null && HybridReviewRanker.choose(
+        candidates.where((item) => item.evidence.skill != 'grammar')
+            .map((item) => item.evidence).toList(), hybrid) != null;
+    final resolved = <_ReviewChoice>[];
     for (final candidate in candidates) {
       try {
-        final suggestion = await candidate.resolve();
+        final result = await candidate.resolve(attemptHybrid);
         _lease.validate(writing: true);
-        if (deadline.expired) return null;
-        if (suggestion != null) return suggestion;
+        if (budget.expired) return null;
+        if (result != null) {
+          final choice = (option: candidate, result: result, ranked: false);
+          if (!attemptHybrid) return choice;
+          resolved.add(choice);
+        }
       } catch (_) {
-        if (!_lease.isCurrent || deadline.expired) return null;
+        if (!_lease.isCurrent || budget.expired) return null;
       }
     }
-    return null;
+    if (resolved.isEmpty) return null;
+    final rankable = resolved.where((item) =>
+        item.option.evidence.skill != 'grammar').toList();
+    final winner = hybrid == null ? null : HybridReviewRanker.choose(
+        rankable.map((item) => item.option.evidence).toList(), hybrid);
+    if (winner == null) return resolved.first;
+    final choice = resolved.singleWhere((item) => item.option.evidence.id == winner);
+    return (option: choice.option, result: choice.result, ranked: true);
   }
 
   static int _recentFirst(VocabularyPracticeScore a,
@@ -218,8 +350,9 @@ class VocabularyReviewRecommendation {
     return eligible.firstOrNull;
   }
 
-  Future<EntryCheckRecommendation?> _resolve(VocabularyPracticeScore score,
-      PracticeReviewDeadline deadline) async {
+  Future<_ReviewResolution?> _resolve(VocabularyPracticeScore score,
+      PracticeReviewDeadline deadline, Map<String, UserDeckProgress> decks,
+      {required bool verifyLatest}) async {
     final VocabularyTopicSummary? summary;
     if (score.kind == VocabularyPracticeKind.cefr) {
       if (!cefrLevels.contains(score.deckId)) return null;
@@ -233,7 +366,7 @@ class VocabularyReviewRecommendation {
     } else {
       // Topic receipts use the external payload ID. The already scoped deck
       // checkpoint carries the exact public catalog UUID + collection.
-      final progress = _decks[score.deckId.toUpperCase()];
+      final progress = decks[score.deckId.toUpperCase()];
       if (progress == null ||
           progress.deckId.toUpperCase() != score.deckId.toUpperCase() ||
           progress.catalogLessonId == null) {
@@ -274,8 +407,32 @@ class VocabularyReviewRecommendation {
             topic['catalog_collection'] != selectedSummary.collection.name)) {
       return null;
     }
+    // The receipt may change while the current catalog is being hydrated,
+    // even when only a single eligible rule candidate exists.
+    final latest = _latestMissed(await deadline.run(() => _readHistory(score.kind)),
+        score.kind, _now().toUtc());
+    _lease.validate(writing: true);
+    if (deadline.expired || latest == null ||
+        jsonEncode(latest.toJson()) != jsonEncode(score.toJson())) {
+      return null;
+    }
+    var sourceKey = '';
+    if (verifyLatest) {
+      // The current public route is rechecked at display and tap. This does
+      // NOT bind the old vocabulary attempt to these word IDs for scoring.
+      Object summaryKey(VocabularyTopicSummary summary) => [
+        summary.collection.name, summary.courseId, summary.lessonId,
+        summary.orderIndex, summary.releaseDescription, summary.cefrLevel,
+        for (final source in summary.sources) summaryKey(source),
+      ];
+      sourceKey = sha256.convert(utf8.encode(jsonEncode([
+        summaryKey(selectedSummary),
+        for (final raw in (topic['words'] as List).cast<Map<String, dynamic>>())
+          EduWord.fromJson(raw).toJson(),
+      ]))).toString();
+    }
     final kindLabel = score.kind == VocabularyPracticeKind.cefr ? 'CEFR' : 'IELTS';
-    return EntryCheckRecommendation(
+    final suggestion = EntryCheckRecommendation(
       FirstLessonSuggestion(
         id: score.deckId,
         title: topic['title'] as String,
@@ -286,6 +443,7 @@ class VocabularyReviewRecommendation {
       '${score.correct}/${score.total} câu trong bộ này. '
       'Ôn lại bộ từ để luyện thêm.',
     );
+    return (suggestion: suggestion, sourceKey: sourceKey);
   }
 
   Future<VocabularyTopicSummary?> _uniqueSummary(

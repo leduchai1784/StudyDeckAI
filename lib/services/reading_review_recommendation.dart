@@ -261,15 +261,20 @@ class ReadingReviewRecommendation {
     final initial = await _check(item, deadline);
     _lease.validate(writing: true);
     if (deadline.expired) return null;
+
+    bool same(ReadingFullPracticeScore? latest) =>
+        latest != null &&
+        latest.attemptId == score.attemptId &&
+        latest.correct == score.correct &&
+        latest.answeredCount == answered &&
+        latest.receivedAt == score.receivedAt;
+
+    // The catalog and capability requests can overlap a newly saved receipt.
+    final latest = await readCandidate(deadline, _now().toUtc());
+    if (!_lease.isCurrent || deadline.expired || !same(latest)) return null;
+
     final launch = ReadingReviewLaunch._(_lease, () async {
       final tap = PracticeReviewDeadline(tapMaxWait);
-      // A new result on this device can make the old recommendation stale.
-      bool same(ReadingFullPracticeScore? latest) =>
-          latest != null &&
-          latest.attemptId == score.attemptId &&
-          latest.correct == score.correct &&
-          latest.answeredCount == answered &&
-          latest.receivedAt == score.receivedAt;
       if (!same(await readCandidate(tap, _now().toUtc()))) return false;
       final target = await _target(tap);
       if (target == null || target.title != item.title) return false;

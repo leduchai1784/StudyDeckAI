@@ -20,6 +20,7 @@ import '../../../services/entry_check_service.dart';
 import '../../../services/recommendation_service.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
+import '../../../services/hybrid_review_ranker.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/current_dictation_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
@@ -242,6 +243,8 @@ class _HomeScreenState extends State<HomeScreen> {
         suggestion = await RecommendationService(
           practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) async {
             if (!mounted || !_lease.isCurrent || version != _version) return null;
+            final rankPreferences = HybridReviewPreferences(
+                goal: preferences.goal, skills: preferences.skills);
             final candidate = await VocabularyReviewRecommendation(decks: decks)
                 .suggest(
               allowed,
@@ -249,6 +252,33 @@ class _HomeScreenState extends State<HomeScreen> {
               reading: allowReading ? ReadingReviewRecommendation() : null,
               currentDictation: allowDictation
                   ? CurrentDictationReviewRecommendation() : null,
+              hybrid: dueCount == null ? null : rankPreferences,
+              readFreshDecks: () => _progress.getAllDeckProgress(strict: true),
+              validateHybridContext: () async {
+                if (!mounted || !_lease.isCurrent || version != _version) {
+                  return false;
+                }
+                final fresh = await _preferences.load();
+                if (!rankPreferences.sameContent(HybridReviewPreferences(
+                    goal: fresh.goal, skills: fresh.skills))) {
+                  return false;
+                }
+                final currentDecks = await _progress.getAllDeckProgress(strict: true);
+                if (currentDecks.values.any((deck) =>
+                    !const {'PERSONAL', 'SM2_REVIEW', 'SAMPLE_LIBRARY'}
+                        .contains(deck.deckId.toUpperCase()) &&
+                    deck.status == DeckStatus.inProgress)) {
+                  return false;
+                }
+                final personalNow = await _progress.getPersonalHomeResume();
+                if (personalNow.latest != null || personalNow.needsSelection) {
+                  return false;
+                }
+                final dueNow = await _progress.getGlobalDueFlashcardsSummary(
+                    strict: true, excludeRetiredSampleDeck: true);
+                return mounted && _lease.isCurrent && version == _version &&
+                    dueNow.totalDueCount == 0;
+              },
             );
             final cloudCandidate = isHomeCloudLesson(candidate?.lesson)
                 ? candidate : null;
@@ -561,6 +591,27 @@ class _HomeFoundationState extends State<HomeFoundation> {
 
     Future<void> startLearning() async {
       if (data.ownerLease?.isCurrent == false) return;
+      final selected = data.reviewRecommendation;
+      final revalidate = selected?.revalidateHybrid;
+      if (!hasContinuing && !hasReview && !personalChoice &&
+          identical(selected?.lesson, firstLesson) && revalidate != null) {
+        final ready = await revalidate();
+        if (!context.mounted || !lessonOwner.isCurrent ||
+            !identical(data.reviewRecommendation, selected) ||
+            !identical(data.firstLesson, firstLesson) ||
+            data.continuingDeck != null || (data.dueCount ?? 0) > 0 ||
+            data.personalChoiceRequired ||
+            GoRouter.of(context).routerDelegate.currentConfiguration.uri.path != '/') {
+          return;
+        }
+        if (!ready) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+            content: Text('Gợi ý đã thay đổi. Vui lòng kiểm tra lại.'),
+          ));
+          await onActivityReturned?.call();
+          return;
+        }
+      }
       if (hasContinuing) {
         await openCards(due: false);
       } else if (hasReview) {
