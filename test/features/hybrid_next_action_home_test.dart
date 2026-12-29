@@ -27,7 +27,7 @@ void main() {
       final owner = UserScope.instance.capture();
       var checks = 0, opens = 0, returns = 0;
       var valid = false;
-      final prompt = WritingPrompt(
+      const prompt = WritingPrompt(
           id: 'task2-next-fixture', taskType: WritingTaskType.task2,
           category: WritingCategory.opinion, categoryLabel: 'Opinion',
           title: 'New Writing fixture', promptText: 'Exact prompt fixture.',
