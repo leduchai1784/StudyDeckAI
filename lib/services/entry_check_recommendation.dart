@@ -1,5 +1,6 @@
 import '../features/onboarding/domain/practice_priority.dart';
 import '../features/placement_test/domain/entry_check.dart';
+import '../models/vocabulary_catalog.dart';
 import 'cloud_learning_catalog.dart';
 import 'first_lesson_service.dart';
 import 'grammar_recommendation_source.dart';
@@ -91,6 +92,7 @@ class EntryCheckRecommender {
           deadline,
           currentGrammar,
           allowOtherPriorities: false,
+          explicitPriority: true,
         );
         if (deadline.expired) return null;
         if (result != null) return result;
@@ -114,6 +116,8 @@ class EntryCheckRecommender {
       deadline,
       currentGrammar,
       allowOtherPriorities: allowOtherPriorities,
+      explicitPriority: priority != null &&
+          priority != PracticePriority.noPreference,
     );
   }
 
@@ -125,6 +129,7 @@ class EntryCheckRecommender {
     PracticeReviewDeadline deadline,
     Future<List<Map<String, dynamic>>> Function() currentGrammar, {
     required bool allowOtherPriorities,
+    required bool explicitPriority,
   }) async {
     if (deadline.expired) return null;
     // Use real catalog metadata to select a manageable grammar topic if possible.
@@ -149,9 +154,12 @@ class EntryCheckRecommender {
           });
         }
         if (eligible.isNotEmpty) {
+          final lesson = _grammarLesson(eligible.first);
           return EntryCheckRecommendation(
-            _grammarLesson(eligible.first),
-            _fallbackReason(score, wrong),
+            lesson,
+            _fallbackReason(score, wrong, explicitPriority
+                ? _matchedPriority(fallbackPriority, lesson)
+                : null),
           );
         }
       } catch (_) {
@@ -166,16 +174,52 @@ class EntryCheckRecommender {
     );
     return deadline.expired || lesson == null
         ? null
-        : EntryCheckRecommendation(lesson, _fallbackReason(score, wrong));
+        : EntryCheckRecommendation(
+            lesson,
+            _fallbackReason(score, wrong, explicitPriority
+                ? _matchedPriority(fallbackPriority, lesson)
+                : null),
+          );
   }
 
-  String _fallbackReason(
-          EntryCheckScore? score, List<EntryCheckQuestion> wrong) =>
-      score == null
-          ? 'Bạn chưa làm bài đầu vào; đây là một bài để bắt đầu trong học liệu hiện có.'
+  // A selected module can fall back to another available module. Explain an
+  // explicit priority only if the actual returned lesson belongs to it.
+  // In particular, the shared IELTS-topic route does not by itself prove CEFR.
+  PracticePriority? _matchedPriority(
+      PracticePriority requested, FirstLessonSuggestion lesson) {
+    final route = Uri.tryParse(lesson.route);
+    if (route == null) return null;
+    final extra = lesson.extra;
+    final matched = switch (requested) {
+      PracticePriority.vocabulary => route.path == '/ielts-topic' &&
+          extra is VocabularyTopicSummary && extra.collection.isCefr,
+      PracticePriority.grammar => route.path == '/grammar/lesson',
+      PracticePriority.reading => route.path == '/reading' &&
+          route.queryParameters['test'] == lesson.id,
+      PracticePriority.listening => route.path == '/listening/suggested',
+      PracticePriority.speaking => route.path == '/speaking/practice',
+      PracticePriority.writing => route.path == '/writing/practice',
+      PracticePriority.noPreference => false,
+    };
+    return matched ? requested : null;
+  }
+
+  String _fallbackReason(EntryCheckScore? score,
+      List<EntryCheckQuestion> wrong, PracticePriority? matchedPriority) {
+    if (matchedPriority != null) {
+      final preference = 'Theo ưu tiên ${matchedPriority.label}';
+      return score == null
+          ? '$preference của bạn; bạn chưa làm bài đầu vào.'
           : wrong.isEmpty
-              ? 'Bạn trả lời đúng toàn bộ bài ngắn. Đây là bài học tiếp theo theo thiết lập của bạn.'
-              : 'Thử một bài trong học liệu hiện có; bài ngắn chưa đủ để kết luận trình độ.';
+              ? '$preference của bạn; bài đầu vào ngắn đã trả lời đúng toàn bộ.'
+              : '$preference của bạn; bài đầu vào ngắn chưa đủ để kết luận trình độ.';
+    }
+    return score == null
+        ? 'Bạn chưa làm bài đầu vào; đây là một bài để bắt đầu trong học liệu hiện có.'
+        : wrong.isEmpty
+            ? 'Bạn trả lời đúng toàn bộ bài ngắn. Đây là bài học tiếp theo theo thiết lập của bạn.'
+            : 'Thử một bài trong học liệu hiện có; bài ngắn chưa đủ để kết luận trình độ.';
+  }
 
   Future<EntryCheckRecommendation?> _match(
     EntryCheckQuestion question,

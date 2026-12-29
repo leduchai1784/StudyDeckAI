@@ -467,6 +467,65 @@ void main() {
     expect(picked, [PracticePriority.grammar, PracticePriority.reading]);
   });
 
+  test('explains an explicit available Grammar priority without an AI or duration claim',
+      () async {
+    final result = await RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => [grammar('grm-fixture', 364)],
+      ),
+    ).suggest(
+      roadmapSkills: {'grammar'},
+      studyMinutes: 30,
+    );
+    expect(result?.lesson.id, 'grm-fixture');
+    expect(result?.lesson.route, '/grammar/lesson');
+    expect(result?.reason, 'Theo ưu tiên Ngữ pháp của bạn; bạn chưa làm bài đầu vào.');
+    expect(result?.reason, isNot(contains('30 phút')));
+  });
+
+  test('does not claim a selected priority when its module falls back',
+      () async {
+    final result = await RecommendationService(
+      recommender: EntryCheckRecommender(
+        catalog: (_) async => [],
+        firstLesson: FirstLessonService(
+            load: (priority) async =>
+                priority == PracticePriority.reading ? reading : null),
+      ),
+    ).suggest(priority: PracticePriority.speaking);
+    expect(result?.lesson, same(reading));
+    expect(result?.reason, isNot(contains('Theo ưu tiên')));
+  });
+
+  test('shared vocabulary route needs a CEFR identity to explain CEFR priority',
+      () async {
+    for (final collection in [
+      VocabularyCollection.cefr,
+      VocabularyCollection.ieltsLegacy,
+    ]) {
+      final summary = VocabularyTopicSummary(
+        collection: collection,
+        courseId: 'fixture-course',
+        lessonId: 'fixture-lesson',
+        title: 'Fixture vocabulary',
+        orderIndex: 0,
+        releaseDescription: 'fixture release',
+      );
+      final result = await RecommendationService(
+        recommender: EntryCheckRecommender(
+          firstLesson: FirstLessonService(
+            load: (_) async => FirstLessonSuggestion(
+                id: 'fixture-lesson', title: summary.title,
+                route: '/ielts-topic', extra: summary),
+          ),
+        ),
+      ).suggest(roadmapSkills: {'cefr'});
+      expect(result?.lesson.extra, same(summary));
+      expect(result?.reason.contains('Theo ưu tiên Từ vựng'),
+          collection.isCefr);
+    }
+  });
+
   test('selected skill beats an exam-goal default', () async {
     final service = RecommendationService(
       recommender: EntryCheckRecommender(
@@ -483,6 +542,7 @@ void main() {
     );
     expect(result?.lesson, same(reading));
     expect(result!.reason, contains('chưa làm bài đầu vào'));
+    expect(result.reason, contains('Theo ưu tiên Đọc'));
   });
 
   test(
@@ -548,6 +608,8 @@ void main() {
         roadmapSkills: {'reading', 'listening', 'ipa'},
       );
       expect(result?.lesson, same(reading));
+      expect(result?.reason, contains('Theo ưu tiên Đọc'));
+      expect(result?.reason, isNot(contains('ưu tiên Viết')));
       expect(picked, [PracticePriority.listening, PracticePriority.reading]);
       picked.clear();
       expect(

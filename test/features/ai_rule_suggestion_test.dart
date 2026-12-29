@@ -639,6 +639,7 @@ void main() {
       await tap(tester, 'Tìm bài gợi ý');
       expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsNothing);
       expect(find.text('Grammar eligible'), findsOneWidget);
+      expect(find.textContaining('Theo ưu tiên Ngữ pháp'), findsOneWidget);
       expect(catalogReads, 1);
       await tap(tester, 'Mở bài gợi ý');
       expect(catalogReads, 2);
