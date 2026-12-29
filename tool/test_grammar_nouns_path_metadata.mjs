@@ -124,13 +124,28 @@ export async function exerciseNounsPathMetadata({
       const current = await asSession(userA,a,()=>metadata(r.section_id,fresh.attempt_id));
       assert.equal(current.score,r.question_count);
     });
-  await check('source or release drift blocks metadata without changing score',
+  await check('source drift blocks metadata without changing score',
     async()=>{
       const saved = await one('select content v from public.lessons where id=\'cada0826-3698-4f96-8490-7088c89beb5d\'');
       await exec("update public.lessons set content=(content::jsonb||'{\"path_test_drift\":true}'::jsonb)::text where id='cada0826-3698-4f96-8490-7088c89beb5d'");
       await asSession(userA,a,()=>deny(()=>metadata(r.section_id,fresh.attempt_id)));
       await query("update public.lessons set content=$1 where id='cada0826-3698-4f96-8490-7088c89beb5d'",[saved]);
       const current = await asSession(userA,a,()=>metadata(r.section_id,fresh.attempt_id));
+      assert.equal(current.score,r.question_count);
+    });
+  await check('attempt release/count tamper denies otherwise valid same-owner receipt',
+    async()=>{
+      await query('update studydeck_private.grammar_nouns_attempt set release_sha=$2 where id=$1',
+        [fresh.attempt_id,'f'.repeat(64)]);
+      await asSession(userA,a,()=>deny(()=>metadata(r.section_id,fresh.attempt_id)));
+      await query('update studydeck_private.grammar_nouns_attempt set release_sha=$2,question_count=$3 where id=$1',
+        [fresh.attempt_id,r.release_sha,r.question_count+1]);
+      await asSession(userA,a,()=>deny(()=>metadata(r.section_id,fresh.attempt_id)));
+      await query('update studydeck_private.grammar_nouns_attempt set question_count=$2 where id=$1',
+        [fresh.attempt_id,r.question_count]);
+      const current = await asSession(userA,a,()=>metadata(r.section_id,fresh.attempt_id));
+      assert.equal(current.release_sha,r.release_sha);
+      assert.equal(current.question_count,r.question_count);
       assert.equal(current.score,r.question_count);
     });
 }
