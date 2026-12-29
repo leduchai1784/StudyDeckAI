@@ -77,6 +77,12 @@ void main() {
             expect(rect.right,
                 lessThanOrEqualTo(slotLeft + slotWidth - 4 + 0.01),
                 reason: '${labels[index]} right inset');
+            final rendered = tester.widget<Text>(label).style!.fontSize!;
+            final labelScaler = MediaQuery.textScalerOf(tester.element(label));
+            if (scale > 1) {
+              expect(labelScaler.scale(rendered), greaterThan(12),
+                  reason: 'Large text must remain larger than the base size');
+            }
             final paragraph = tester.renderObject<RenderParagraph>(label);
             expect(paragraph.didExceedMaxLines, isFalse);
             final line = paragraph.getBoxesForSelection(
