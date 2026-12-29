@@ -17,7 +17,7 @@ options in the pending #149 fixture. No answer bank is embedded.
 
 - Public catalog projection: `1360ef85647a3d11a9bc792fcb5f225452f4a0744218e8685bda2b5d8f261e05`
 - Public option banks: `3acb560e532409eae331048748a775749cf49c26a17897d83a1bd4c49b9e9aea`
-- Release SHA: `49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8`
+- Release SHA: `ea9225f33a979ef3d10cb7c2533ca95ec81b7d08a03e2ec5190543ce35624f4c`
 
 Heading codes i–x and each shared bank A–F/A–I are displayed with their
 labels; selections send only exact option codes. Frozen attempt answers
@@ -55,3 +55,5 @@ is explicitly rejected. The read-only 19:16 VN check found no existing
 cam-15-3 private release, so there is no prior release/receipt migration.
 See [the pending amendment record](READING_CAM15_3_PENDING.md). No live
 stage, activation, deployment or source-data write occurred.
+
+The 30 December q34 evidence correction preserves all keys and public fingerprints, but repins the private map and rejects the earlier q6-only release (`49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8`). The source and all-signed-in approval remain separate; this patch does not enable any learner.
