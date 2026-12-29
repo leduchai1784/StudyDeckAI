@@ -12,6 +12,7 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/profile/screens/activity_history_screen.dart';
 import 'package:studydeck_ai/features/profile/screens/quiz_history_screen.dart';
+import 'package:studydeck_ai/features/skills/speaking/services/speaking_completion_store.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_original_completion.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_original_task1.dart';
@@ -61,6 +62,42 @@ void main() {
             completedAt: DateTime(2026, 10, 2, 8),
           ).toJson(),
         ]),
+      );
+      // Historical receipts with a valid stored identity but an unavailable
+      // catalog transport: Part and response kind remain receipt facts.
+      const release = 'studydeck.catalog.v1.speaking_forecast@'
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      await (await storage.open()).setString(
+        SpeakingCompletionStore.storageKey,
+        jsonEncode({
+          'version': 1,
+          'receipts': [
+            {
+              'sourceRelease': release,
+              'topicId': 'speaking_p1_t1',
+              'promptId': 'speaking_p1_t1_q1',
+              'part': 'part1',
+              'confirmedAtUtc': DateTime(2026, 10, 2, 10).toUtc().toIso8601String(),
+              'kind': 'typed',
+            },
+            {
+              'sourceRelease': release,
+              'topicId': 'speaking_p23_t1',
+              'promptId': 'speaking_p23_t1_cue',
+              'part': 'part2',
+              'confirmedAtUtc': DateTime(2026, 10, 1, 10).toUtc().toIso8601String(),
+              'kind': 'recorded',
+            },
+            {
+              'sourceRelease': release,
+              'topicId': 'speaking_p23_t1',
+              'promptId': 'speaking_p23_t1_p3_q1',
+              'part': 'part3',
+              'confirmedAtUtc': DateTime(2026, 9, 30, 10).toUtc().toIso8601String(),
+              'kind': 'typedAndRecorded',
+            },
+          ],
+        }),
       );
     });
     await VocabularyPracticeScoreRepository().record(VocabularyPracticeScore(
@@ -112,6 +149,21 @@ void main() {
         expect(tester.getTopLeft(quiz).dy, lessThan(tester.getTopLeft(vocab).dy));
         expect(find.textContaining('3/5 câu đúng'), findsOneWidget);
         expect(find.textContaining('1/2 câu đúng'), findsOneWidget);
+        final part1 = find.text('Speaking · Part 1');
+        final part2 = find.text('Speaking · Part 2');
+        final part3 = find.text('Speaking · Part 3');
+        expect(part1, findsOneWidget);
+        expect(part2, findsOneWidget);
+        expect(part3, findsOneWidget);
+        expect(find.textContaining('Đã xác nhận câu trả lời · Văn bản',
+            findRichText: true), findsNWidgets(2));
+        expect(find.textContaining('Đã xác nhận câu trả lời · Bản ghi âm'),
+            findsOneWidget);
+        expect(find.textContaining('Văn bản và bản ghi âm'), findsOneWidget);
+        expect(tester.getTopLeft(part1).dy, lessThan(tester.getTopLeft(quiz).dy));
+        expect(tester.getTopLeft(part2).dy, lessThan(tester.getTopLeft(vocab).dy));
+        expect(tester.getTopLeft(vocab).dy, lessThan(tester.getTopLeft(part3).dy));
+        expect(find.text('Speaking'), findsNothing);
         expect(find.text('Lịch sử ngày học'), findsNothing);
         expect(find.text('Một số kết quả chưa tải được'), findsOneWidget);
         expect(find.text('Writing · StudyDeck'), findsOneWidget);
@@ -131,6 +183,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(quiz, findsNothing);
         expect(vocab, findsNothing);
+        expect(part1, findsNothing);
+        expect(part2, findsNothing);
+        expect(part3, findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
