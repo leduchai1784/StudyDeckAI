@@ -7,6 +7,7 @@ import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'hybrid_next_action_ranker.dart';
 import 'hybrid_review_ranker.dart';
+import 'learning_choice_service.dart';
 import 'ielts_starter_resolver.dart';
 import 'practice_review_deadline.dart';
 import 'reference_practice_timebox_service.dart';
@@ -18,6 +19,7 @@ typedef NextActionEvidence = ({
   String fingerprint,
   int? completed,
   int? total,
+  ReferencePracticeTimeboxTarget? reference,
 });
 
 /// Source-ready starter rank, including cold start when exact progress is
@@ -68,7 +70,7 @@ class HybridNextActionRecommendation {
       // The previous sampled quiz and mutable deck checkpoint cannot prove
       // full current source completion. Keep membership evidence at null.
       return [(lesson: lesson, lease: lease, skill: skill,
-          fingerprint: fingerprint!, completed: null, total: null)];
+          fingerprint: fingerprint!, completed: null, total: null, reference: null)];
     } catch (_) {
       return const [];
     }
@@ -126,7 +128,7 @@ class HybridNextActionRecommendation {
           extra: {if (target.topic != null) 'topic': target.topic!,
             if (target.prompt != null) 'prompt': target.prompt!}),
           lease: target.lease, skill: target.kind.name,
-          fingerprint: target.fingerprint, completed: completed, total: total));
+          fingerprint: target.fingerprint, completed: completed, total: total, reference: target));
     }
     return result;
   }
@@ -160,8 +162,13 @@ class HybridNextActionRecommendation {
 
   String _key(NextActionEvidence row) => '${row.skill}:${row.lesson.id}';
 
-  Future<({NextActionEvidence row, bool ranked, bool adapted, bool goalUsed})?> _winner(
-      HybridReviewPreferences preferences, PracticeReviewDeadline deadline) async {
+  Future<({NextActionEvidence row, bool ranked, bool adapted, bool goalUsed, bool modelSelected})?> _winner(
+      HybridReviewPreferences preferences, PracticeReviewDeadline deadline, {
+    LearningChoiceService? selector, bool modelConsent = false,
+    String? pinnedModelChoice,
+    LearningChoicePurpose purpose = LearningChoicePurpose.recommendation,
+    int? remainingMinutes,
+  }) async {
     if (!_current || deadline.expired) return null;
     final selected = HybridNextActionRanker.eligibleSkills(preferences);
     if (selected.isEmpty) return null;
@@ -191,17 +198,94 @@ class HybridNextActionRecommendation {
     }
     if (eligible.isEmpty) return null;
     final ranked = eligible.length >= 2;
-    final id = ranked ? HybridNextActionRanker.choose([
+    final inputs = [
       for (final (order, row) in eligible.indexed)
         HybridNextActionInput(id: _key(row), skill: row.skill,
             completed: row.completed, total: row.total, order: order),
-    ], preferences) : _key(eligible.single);
-    if (id == null) return null;
+    ];
+    final ruleId = ranked ? HybridNextActionRanker.choose(inputs, preferences)
+        : _key(eligible.single);
+    if (ruleId == null) return null;
     if (!await deadline.run(validateContext) || !_current || deadline.expired) {
+      return null;
+    }
+    var id = ruleId;
+    var modelSelected = false;
+    // Model arbitration never weakens the Hybrid score, preferences or
+    // existing priority policy. It chooses only among equal best candidates.
+    if (ranked && (selector != null || pinnedModelChoice != null)) {
+      final top = HybridNextActionRanker.score(
+          inputs.singleWhere((row) => row.id == ruleId), preferences);
+      final pool = eligible.where((row) => top != null &&
+          HybridNextActionRanker.score(
+              inputs.singleWhere((input) => input.id == _key(row)),
+              preferences) == top).take(LearningChoiceService.maxCandidates).toList();
+      if (pinnedModelChoice != null) {
+        // A click checks the previously displayed exact eligible alternative;
+        // no provider call, and no new choice if its rank has changed.
+        if (pool.length < 2 || !pool.any((row) => _key(row) == pinnedModelChoice)) {
+          return null;
+        }
+        id = pinnedModelChoice;
+        modelSelected = true;
+      } else if (selector != null && modelConsent && pool.length >= 2 &&
+          identical(selector.lease.scope, lease.scope) &&
+          selector.lease.owner == lease.owner &&
+          selector.lease.generation == lease.generation) {
+        // Reserve time for the second local context check and fall back
+        // without exhausting the existing optional lookup deadline.
+        final modelBudget = deadline.remaining - const Duration(seconds: 2);
+        if (modelBudget > Duration.zero) {
+          final selected = await selector.select(
+              purpose: purpose, remainingMinutes: remainingMinutes,
+              consent: modelConsent, budget: modelBudget,
+              candidates: [
+                for (final row in pool)
+                  LearningChoiceCandidate(
+                    skill: row.skill,
+                    progress: row.completed == null
+                        ? LearningChoiceProgress.unknown
+                        : row.completed == 0 ? LearningChoiceProgress.notStarted
+                        : LearningChoiceProgress.partial,
+                    goalMatch: switch (HybridNextActionRanker.goalAffinity(
+                        row.skill, preferences.goal)) {
+                      1 => true, 0 => false, _ => null,
+                    },
+                  ),
+              ]);
+          if (!_current || deadline.expired) return null;
+          if (!await deadline.run(validateContext) ||
+              !_current || deadline.expired) {
+            return null;
+          }
+          if (selected != null) {
+            final shown = pool[selected];
+            // Re-read source, completion and complete equal-best pool. A
+            // post-call context check alone cannot prove the source/receipt
+            // stayed current during provider transport. Never call AI twice.
+            try {
+              final fresh = await _winner(preferences, deadline,
+                  pinnedModelChoice: _key(shown));
+              if (fresh != null && _current && !deadline.expired &&
+                  fresh.row.fingerprint == shown.fingerprint &&
+                  fresh.row.completed == shown.completed &&
+                  fresh.row.total == shown.total) {
+                return fresh;
+              }
+              if (!_current || deadline.expired) return null;
+              return await _winner(preferences, deadline);
+            } catch (_) {
+              return null; // ordinary caller fallback; never publish stale AI
+            }
+          }
+        }
+      }
+    } else if (pinnedModelChoice != null) {
       return null;
     }
     return (row: eligible.singleWhere((row) => _key(row) == id),
         ranked: ranked, adapted: adapted && preferences.skills.isNotEmpty,
+        modelSelected: modelSelected,
         goalUsed: eligible.any((row) =>
             HybridNextActionRanker.goalAffinity(row.skill, preferences.goal) != null));
   }
@@ -232,21 +316,31 @@ class HybridNextActionRecommendation {
   }
 
   Future<EntryCheckRecommendation?> suggest(HybridReviewPreferences preferences,
-      PracticeReviewDeadline sharedDeadline) async {
+      PracticeReviewDeadline sharedDeadline, {
+    LearningChoiceService? selector, bool modelConsent = false,
+    String? pinnedModelChoice,
+  }) async {
     if (!_current || sharedDeadline.expired) return null;
     try {
+      final budget = sharedDeadline.remaining < maxWait
+          ? sharedDeadline.remaining : maxWait;
       final choice = await sharedDeadline.run(() =>
-          _winner(preferences, PracticeReviewDeadline(maxWait)));
+          _winner(preferences, PracticeReviewDeadline(budget),
+              selector: selector, modelConsent: modelConsent,
+              pinnedModelChoice: pinnedModelChoice));
       if (choice == null || !_current || sharedDeadline.expired) return null;
       final target = choice.row;
       return EntryCheckRecommendation(
         target.lesson,
-        _reason(target, preferences, choice.ranked, choice.adapted, choice.goalUsed),
+        (choice.modelSelected ? 'AI chọn trong các gợi ý cùng mức ưu tiên. ' : '') +
+            _reason(target, preferences, choice.ranked, choice.adapted, choice.goalUsed),
+        modelChoiceKey: choice.modelSelected ? _key(target) : null,
         revalidateHybrid: () async {
           if (!_current) return false;
           try {
             final current = await _winner(
-                preferences, PracticeReviewDeadline(maxWait));
+                preferences, PracticeReviewDeadline(maxWait),
+                pinnedModelChoice: choice.modelSelected ? _key(target) : null);
             return _current && current != null &&
                 current.ranked == choice.ranked &&
                 current.adapted == choice.adapted &&
@@ -264,4 +358,52 @@ class HybridNextActionRecommendation {
       return null;
     }
   }
+
+  /// Online arbitration only for an otherwise-unused Agent reference
+  /// timebox. The caller already reserves all mandatory actions and retains
+  /// the existing rule target when this optional call cannot choose.
+  Future<({ReferencePracticeTimeboxTarget target,
+      Future<bool> Function() revalidate})?> suggestAgentReference({
+    required Set<String> explicitSkills,
+    required String? goal,
+    required int remainingMinutes,
+    required LearningChoiceService selector,
+    required bool modelConsent,
+  }) async {
+    if (!_current || !selector.enabled || !modelConsent ||
+        remainingMinutes <= 0 || remainingMinutes > 30) {
+      return null;
+    }
+    final selected = explicitSkills.intersection({'speaking', 'writing'});
+    if (selected.isEmpty) return null;
+    final preferences = HybridReviewPreferences(goal: goal, skills: selected);
+    try {
+      final choice = await _winner(preferences,
+          PracticeReviewDeadline(LearningChoiceService.maxWait),
+          selector: selector, modelConsent: modelConsent,
+          purpose: LearningChoicePurpose.agent,
+          remainingMinutes: remainingMinutes);
+      final target = choice?.row.reference;
+      if (!_current || choice == null || !choice.modelSelected ||
+          target == null) {
+        return null;
+      }
+      return (target: target, revalidate: () async {
+        try {
+          final fresh = await _winner(preferences,
+              PracticeReviewDeadline(maxWait),
+              pinnedModelChoice: _key(choice.row));
+          return _current && fresh != null &&
+              fresh.row.fingerprint == choice.row.fingerprint &&
+              fresh.row.completed == choice.row.completed &&
+              fresh.row.total == choice.row.total;
+        } catch (_) {
+          return false;
+        }
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
 }

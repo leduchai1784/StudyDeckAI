@@ -12,9 +12,11 @@ import '../../../services/roadmap_progress_service.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/hybrid_review_ranker.dart';
 import '../../../services/hybrid_next_action_recommendation.dart';
+import '../../../services/learning_choice_service.dart';
 
 /// An explicit, read-only lookup through the same deterministic policy as Home.
-/// A result never grants permission, creates a plan, or invokes an AI model.
+/// A result never grants permission or creates a plan. Optional bounded
+/// model arbitration is admitted only through the independent consent gate.
 class AiRuleSuggestion {
   const AiRuleSuggestion({this.recommendation, this.priorityAction = false})
       : assert(recommendation == null || !priorityAction);
@@ -27,6 +29,9 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   UserLease lease, {
   RecommendationService Function(Map<String, UserDeckProgress>)?
       recommendationForDecks,
+  LearningChoiceService? selector,
+  bool modelConsent = false,
+  String? pinnedModelChoice,
 }) async {
   lease.validate();
   if (lease.owner == null) return const AiRuleSuggestion();
@@ -108,7 +113,8 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
         rankNewAction: dueCount == null ? null : (deadline) =>
             HybridNextActionRecommendation(lease,
                 validateContext: validateNewActionContext)
-                .suggest(rankPreferences, deadline),
+                .suggest(rankPreferences, deadline, selector: selector,
+                    modelConsent: modelConsent, pinnedModelChoice: pinnedModelChoice),
         practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) {
           lease.validate();
           return VocabularyReviewRecommendation(decks: decks).suggest(
