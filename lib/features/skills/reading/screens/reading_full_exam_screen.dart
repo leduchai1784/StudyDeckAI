@@ -278,7 +278,9 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
           final dialogRoute = ModalRoute.of(dialogContext);
           void respond(bool value) {
             if (responded || !dialogContext.mounted ||
-                dialogRoute?.isCurrent != true) return;
+                dialogRoute?.isCurrent != true) {
+              return;
+            }
             responded = true;
             Navigator.of(dialogContext).pop(value);
           }
