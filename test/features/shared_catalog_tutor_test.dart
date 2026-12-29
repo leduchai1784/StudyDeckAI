@@ -690,36 +690,92 @@ void main() {
     expect(_query, findsNothing);
   });
 
-  testWidgets('Overview source entry independently rechecks and never auto-submits',
+  testWidgets('Single Tutor entry routes explicit source queries without ordinary provider',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     final scope = UserScope.instance..selectForTesting('source-overview');
     final calls = <Map<String, Object?>>[];
     final service = SharedCatalogLookupService.forTesting((body) async {
       calls.add(Map.of(body));
-      return _available;
+      return body['operation'] == 'availability' ? _available : _miss;
     }, scope);
+    final gateway = AiGateway.forTesting(
+      userId: () => scope.owner,
+      transport: (_, __) async => throw StateError('Ordinary provider must not run'),
+    );
     final router = GoRouter(routes: [
-      GoRoute(
-        path: '/',
-        builder: (_, __) => AiCenterOverview(sharedLookup: service),
-      ),
+      GoRoute(path: '/', builder: (_, __) => AiCenterOverview(sharedLookup: service)),
       GoRoute(
         path: '/ai-tutor/chat',
-        builder: (_, state) => AiTutorChatScreen(
-          initialMode: (state.extra as Map)['initialMode'] as String,
-          sharedLookup: service,
+        builder: (_, __) => AiTutorChatScreen(
+          unifiedComposer: true, sharedLookup: service, testGateway: gateway,
         ),
       ),
     ]);
     await _mount(tester, 390, router);
-    final target = find.byKey(const ValueKey('ai-overview-rag'));
+    expect(find.byKey(const ValueKey('ai-overview-rag')), findsNothing);
+    expect(calls, isEmpty);
+    final target = find.text('Mở hội thoại');
     await tester.ensureVisible(target);
     await tester.tap(target);
     await tester.pumpAndSettle();
-    expect(_query, findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(_materials, findsNothing);
+    expect(calls, isEmpty);
+    await tester.enterText(find.byType(TextField), 'Học liệu StudyDeck: multiply');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+    await tester.pumpAndSettle();
     expect(calls.map((body) => body['operation']).toList(),
-        ['availability', 'availability']);
+        ['availability', 'lookup']);
+    expect(calls.last['query'], 'multiply');
+    expect(find.text('Chưa tìm thấy học liệu phù hợp.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Unified inline citation rechecks source and clears on owner change',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('inline-source-one');
+    final calls = <String>[];
+    var providerCalls = 0;
+    final service = SharedCatalogLookupService.forTesting((body) async {
+      final op = body['operation']! as String;
+      calls.add(op);
+      if (op == 'availability') return _available;
+      if (op == 'lookup') return _hit();
+      return {'output': {'citation': null}};
+    }, scope);
+    final gateway = AiGateway.forTesting(userId: () => scope.owner,
+      transport: (_, __) async {
+        providerCalls++;
+        throw StateError('No ordinary transport for a source question');
+      },
+    );
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+        unifiedComposer: true, sharedLookup: service, testGateway: gateway,
+      )),
+    ]);
+    await _mount(tester, 390, router);
+    await tester.enterText(find.byType(TextField), 'Học liệu StudyDeck: fixture');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text(_quote), findsOneWidget);
+    final recheck = find.text('Kiểm tra lại nguồn');
+    await tester.ensureVisible(recheck);
+    await tester.tap(recheck);
+    await tester.pumpAndSettle();
+    expect(find.text(_quote), findsNothing);
+    expect(find.text('Nguồn không còn khả dụng.'), findsWidgets);
+    expect(calls, ['availability', 'lookup', 'open_citation']);
+    expect(providerCalls, 0);
+    scope.selectForTesting('inline-source-two');
+    await tester.pumpAndSettle();
+    expect(find.text('Học liệu StudyDeck: fixture'), findsNothing);
+    expect(find.text('Nguồn không còn khả dụng.'), findsNothing);
+    expect(providerCalls, 0);
     expect(tester.takeException(), isNull);
   });
 

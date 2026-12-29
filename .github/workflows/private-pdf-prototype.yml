@@ -1,0 +1,53 @@
+name: Private PDF extraction prototype
+on:
+  pull_request:
+    paths:
+      - 'web/private_pdf/**'
+      - 'lib/features/ai_tutor/services/private_pdf*'
+      - 'test/features/private_pdf_lookup_test.dart'
+      - 'tool/package_private_pdf_web.sh'
+      - 'tool/test_private_pdf_browser.mjs'
+      - '.github/workflows/private-pdf-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Actual local PDF worker browser fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify immutable official npm artifact and package local assets
+        run: bash tool/package_private_pdf_web.sh "$RUNNER_TEMP/private-pdf"
+      - name: Install fixture-only browser runner and encryption utility
+        run: |
+          npm install --prefix scratch/private-pdf-test --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qpdf
+          echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Exercise real Chromium text, scanned, encrypted and malformed fixtures
+        run: node tool/test_private_pdf_browser.mjs "$RUNNER_TEMP/private-pdf"
+  adapter:
+    name: Dart bounded bridge adapter (no live UI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub lib/features/ai_tutor/services/private_pdf_lookup.dart lib/features/ai_tutor/services/private_pdf_platform_stub.dart lib/features/ai_tutor/services/private_pdf_platform_web.dart test/features/private_pdf_lookup_test.dart
+      - run: flutter test --no-pub test/features/private_pdf_lookup_test.dart
