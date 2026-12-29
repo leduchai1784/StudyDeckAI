@@ -500,7 +500,9 @@ class SpeakingCompletionStore {
   /// Catalogue screen must already load the actual complete source. A
   /// source mismatch, guest or unavailable manifest returns unknown (null)
   /// for the entire topic projection; never manufactures zero.
-  Future<Map<String, SpeakingTopicCompletion>?> readVerifiedForecastTopicCoverage() async {
+  Future<Map<String, SpeakingTopicCompletion>?> readVerifiedForecastTopicCoverage({
+    DateTime? notAfterUtc,
+  }) async {
     _validate();
     if (_storage.lease.owner == null) return null;
     final receipts = await read();
@@ -516,7 +518,8 @@ class SpeakingCompletionStore {
     final historical = receipts.where((receipt) =>
         receipt.sourceRelease.startsWith('$_forecastSource@')).toList();
     if (currentKeys.isEmpty || historical.any((receipt) =>
-        receipt.sourceRelease != release || !currentKeys.contains(receipt._key))) {
+        receipt.sourceRelease != release || !currentKeys.contains(receipt._key) ||
+        (notAfterUtc != null && receipt.confirmedAtUtc.isAfter(notAfterUtc)))) {
       return null;
     }
     final confirmed = historical.map((receipt) => receipt._key).toSet();
