@@ -394,7 +394,18 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         _failedSentence = null;
       });
     }
-    await _stopAllAudio(generation: generation);
+    final stopping = _stopAllAudio(generation: generation);
+    if (kIsWeb && useTts && bundled == null) {
+      try {
+        await stopping.timeout(const Duration(seconds: 5));
+      } on TimeoutException {
+        _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
+            generation: generation, ttsMessage: _webTtsTimeoutMessage);
+        return;
+      }
+    } else {
+      await stopping;
+    }
     if (!_isActivePlayback(generation)) return;
     if (!_isFinished && !widget.isWrongReview && index >= 0) {
       _evidence.beginPlayback(index, generation, systemTts: useTts && bundled == null);
@@ -507,13 +518,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     required bool wasTts,
     bool wasBundled = false,
     required int generation,
+    String? ttsMessage,
   }) {
     if (!_isActivePlayback(generation)) return;
     _evidence.markPlaybackFailed(_exercise.sentences.indexOf(sentence), generation);
     setState(() {
       _isPlaying = false;
       _audioError = wasTts
-          ? 'Chưa phát được giọng đọc hệ thống.'
+          ? ttsMessage ?? 'Chưa phát được giọng đọc hệ thống.'
           : wasBundled
               ? 'Chưa phát được bản đọc máy có sẵn.'
               : 'Chưa phát được bản thu của câu này.';
@@ -528,6 +540,17 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     });
   }
 
+  static const _webTtsTimeoutMessage =
+      'Bộ đọc trên trình duyệt không phản hồi. Thử nghe lại hoặc đổi giọng.';
+
+  Future<T> _boundedWebTtsSetup<T>(Future<T> command) => kIsWeb
+      ? command.timeout(const Duration(seconds: 5))
+      : command;
+
+  String get _webVoiceUnavailableMessage =>
+      'Chưa chọn được giọng ${_selectedAccent == 'en-GB' ? 'Anh–Anh' : 'Anh–Mỹ'} '
+      'trên trình duyệt. Hãy thử đổi giọng trong cài đặt.';
+
   Future<void> _speakTts(DictationSentence sentence,
       {required bool isSlow, required int generation, required int index,
       DictationTextSnapshot? proofSource}) async {
@@ -535,17 +558,30 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
     var nativeCompletionConfirmed = false;
     try {
       // _playSentence already stopped the old backend for this generation.
-      final available = await _flutterTts.isLanguageAvailable(_selectedAccent);
+      final available = await _boundedWebTtsSetup(
+          _flutterTts.isLanguageAvailable(_selectedAccent));
       if (!_isActivePlayback(generation)) return;
-      if (kIsWeb ? available != true : available == false || available == 0 || available == null) {
+      if (kIsWeb && available != true) {
+        _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
+            generation: generation, ttsMessage: _webVoiceUnavailableMessage);
+        return;
+      }
+      if (!kIsWeb && (available == false || available == 0 || available == null)) {
         throw StateError('Speech language unavailable');
       }
-      final language = await _flutterTts.setLanguage(_selectedAccent);
+      final language = await _boundedWebTtsSetup(
+          _flutterTts.setLanguage(_selectedAccent));
       if (!_isActivePlayback(generation)) return;
       if (language == false || language == 0) {
+        if (kIsWeb) {
+          _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
+              generation: generation, ttsMessage: _webVoiceUnavailableMessage);
+          return;
+        }
         throw StateError('Speech language unavailable');
       }
-      await _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46);
+      await _boundedWebTtsSetup(
+          _flutterTts.setSpeechRate(isSlow ? 0.30 : 0.46));
       if (!_isActivePlayback(generation)) return;
       // Existing Web contract already awaits the utterance's onEnd. On
       // Android, pinned flutter_tts uses 1 for completion only after the
@@ -569,7 +605,8 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
           await _flutterTts.awaitSpeakCompletion(false);
         }
       } else {
-        final completionEnabled = await _flutterTts.awaitSpeakCompletion(kIsWeb);
+        final completionEnabled = await _boundedWebTtsSetup(
+            _flutterTts.awaitSpeakCompletion(kIsWeb));
         if (!_isActivePlayback(generation)) return;
         if (kIsWeb && completionEnabled != 1) {
           throw StateError('Browser speech unavailable');
@@ -580,8 +617,11 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
       _flutterTts.setErrorHandler((_) => _markAudioFailure(
           sentence, isSlow: isSlow, wasTts: true, generation: generation));
       final speech = _flutterTts.speak(sentence.targetText);
-      final result = nativeCompletionConfirmed
-          ? await speech.timeout(const Duration(seconds: 30)) : await speech;
+      final result = kIsWeb
+          ? await speech.timeout(const Duration(seconds: 60))
+          : nativeCompletionConfirmed
+              ? await speech.timeout(const Duration(seconds: 30))
+              : await speech;
       // flutter_tts Web returns null on utterance completion only after
       // language availability and awaitSpeakCompletion acknowledged above.
       if (result != 1 && !(kIsWeb && result == null)) {
@@ -604,7 +644,14 @@ class _ListeningDictationScreenState extends State<ListeningDictationScreen> {
         _nativeCompletionUnavailable = true;
       }
       _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
-          generation: generation);
+          generation: generation,
+          ttsMessage: kIsWeb ? _webTtsTimeoutMessage : null);
+      // Retire only the still-current timed-out request. A late browser
+      // completion cannot unlock checking, and a later retry owns its lease.
+      if (kIsWeb && _isActivePlayback(generation)) {
+        unawaited(_stopAllAudio(generation: generation)
+            .timeout(const Duration(seconds: 2)).catchError((Object _) {}));
+      }
     } catch (_) {
       _markAudioFailure(sentence, isSlow: isSlow, wasTts: true,
           generation: generation);
