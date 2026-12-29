@@ -17,6 +17,7 @@ import 'package:studydeck_ai/services/study_time_service.dart';
 import 'package:studydeck_ai/shared/widgets/entry_check_shortcut.dart';
 import 'package:studydeck_ai/shared/widgets/learn_hub.dart';
 import 'package:studydeck_ai/shared/widgets/learning_ui.dart';
+import 'package:studydeck_ai/shared/widgets/study_time_goal_progress.dart';
 
 const capture = bool.fromEnvironment('CAPTURE_HOME_UI');
 const captureDir = String.fromEnvironment(
@@ -80,6 +81,7 @@ Future<void> pumpHome(
   double width, {
   double scale = 1,
   GlobalKey? captureKey,
+  bool dark = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -91,7 +93,7 @@ Future<void> pumpHome(
       key: captureKey,
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
@@ -138,6 +140,68 @@ void main() {
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+      testWidgets('Home over-goal compact summary $width dark=$dark scale=$scale',
+          (tester) async {
+        final boundary = GlobalKey();
+        final data = HomeSnapshot(
+          name: 'Nguyễn Văn An',
+          goal: 'Xây nền tảng',
+          streak: 1,
+          dueCount: 0,
+          continuingDeck: 'A1',
+          roadmap: const RoadmapDailyGoalSummary(
+            studyTime: DailyStudyTime(milliseconds: 3180000, goalMinutes: 15),
+            completedLessons: 0,
+            subtitle: '',
+            nextLessonId: '',
+            nextLessonTitle: '',
+            nextLessonRoute: '/learning',
+          ),
+        );
+        final router = homeRouter(data);
+        await pumpHome(tester, router, width, scale: scale, dark: dark,
+            captureKey: boundary);
+        final prefix = '${width.toInt()}-${dark ? "dark" : "light"}-${(scale * 100).toInt()}-over-goal';
+        await saveCapture(tester, boundary, '$prefix-top');
+        await tester.ensureVisible(find.byType(EntryCheckShortcut));
+        await tester.pumpAndSettle();
+        await saveCapture(tester, boundary, '$prefix-shortcuts');
+
+        final heading = tester.widget<LearningPageHeader>(find.byType(LearningPageHeader));
+        expect(heading.eyebrow, isNull);
+        expect(heading.title, startsWith('Chào buổi'));
+        expect(heading.title, endsWith(', An!'));
+        expect(find.text('Bộ A1'), findsOneWidget);
+        expect(find.text('Tiếp tục bộ thẻ đang học'), findsNothing);
+        expect(find.text('53 phút'), findsOneWidget);
+        expect(find.text('53/15 phút'), findsNothing);
+        expect(find.text('Đã đạt mục tiêu 15 phút'), findsOneWidget);
+        expect(find.text('Cộng dồn thời gian học trên thiết bị này.'), findsNothing);
+        expect(find.text('Bài ngữ pháp hôm nay'), findsNothing);
+        expect(find.text('0 bài'), findsNothing);
+        expect(find.text('1 ngày'), findsOneWidget);
+        expect(find.text('Chuỗi ngày học'), findsOneWidget);
+        expect(find.byIcon(Icons.local_fire_department_outlined), findsOneWidget);
+        final progress = find.descendant(
+          of: find.byType(StudyTimeGoalProgress),
+          matching: find.byType(LinearProgressIndicator),
+        );
+        expect(tester.widget<LinearProgressIndicator>(progress).value, 1);
+        expect(data.roadmap.studyTime.milliseconds, 3180000);
+        expect(tester.getRect(find.text('Học tiếp')).bottom,
+            lessThan(tester.getRect(find.text('Hôm nay của bạn')).top));
+        expect(tester.getRect(find.text('Chuỗi ngày học')).bottom,
+            lessThan(tester.getRect(find.text('Tiếp nối việc học')).top));
+        expect(find.byType(EntryCheckShortcut).hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+      }
+    }
+  }
 
   for (final width in [320.0, 390.0]) {
     testWidgets('capture production Home widget at ${width.toInt()} dp',
