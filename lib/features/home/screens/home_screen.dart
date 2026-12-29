@@ -260,12 +260,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
                 final fresh = await _preferences.load();
                 if (!rankPreferences.sameContent(HybridReviewPreferences(
-                    goal: fresh.goal, skills: fresh.skills))) return false;
+                    goal: fresh.goal, skills: fresh.skills))) {
+                  return false;
+                }
                 final currentDecks = await _progress.getAllDeckProgress(strict: true);
                 if (currentDecks.values.any((deck) =>
                     !const {'PERSONAL', 'SM2_REVIEW', 'SAMPLE_LIBRARY'}
                         .contains(deck.deckId.toUpperCase()) &&
-                    deck.status == DeckStatus.inProgress)) return false;
+                    deck.status == DeckStatus.inProgress)) {
+                  return false;
+                }
                 final personalNow = await _progress.getPersonalHomeResume();
                 if (personalNow.latest != null || personalNow.needsSelection) {
                   return false;

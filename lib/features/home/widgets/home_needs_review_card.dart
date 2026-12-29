@@ -182,7 +182,7 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
       final revalidate = suggestion.revalidateHybrid;
       if (revalidate != null) {
         final ready = await revalidate();
-        if (!_stillSelected(lease, suggestion)) return;
+        if (!mounted || !_stillSelected(lease, suggestion)) return;
         if (!ready) {
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(
             const SnackBar(content: Text('Gợi ý đã thay đổi. Vui lòng kiểm tra lại.')),
@@ -206,6 +206,7 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
         await context.push(lesson.route);
       } else {
         // Destination uses its normal current catalog/exact-section checks.
+        if (!mounted) return;
         await context.push(
           lesson.route,
           extra: lesson.route == '/grammar/lesson' && extra is Map
