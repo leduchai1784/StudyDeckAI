@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../app/routes/study_time_tracking.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +51,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   var _part = 0;
   var _questionsOpen = false;
   var _busy = false;
+  bool _discardOpen = false;
   final _viewOffsets = <String, double>{};
   var _scroll = ScrollController(keepScrollOffset: false);
   String get _viewIdentity => '$_part-$_questionsOpen';
@@ -253,6 +256,58 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     }
   }
 
+  // Include partially selected multi-answer questions: the completed-count
+  // may still be zero even though the learner has entered work.
+  bool get _hasUnsubmittedWork => widget.lease.isCurrent &&
+      widget.lease.owner != null &&
+      _frozen == null &&
+      (_text.values.any((value) => value.trim().isNotEmpty) ||
+          _choices.values.any((choices) => choices.isNotEmpty));
+
+  Future<void> _confirmDiscard() async {
+    if (!mounted || !_hasUnsubmittedWork || _discardOpen) return;
+    final editorRoute = ModalRoute.of(context);
+    if (editorRoute?.isCurrent != true) return;
+    _discardOpen = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      var responded = false;
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          final dialogRoute = ModalRoute.of(dialogContext);
+          void respond(bool value) {
+            if (responded || !dialogContext.mounted ||
+                dialogRoute?.isCurrent != true) {
+              return;
+            }
+            responded = true;
+            Navigator.of(dialogContext).pop(value);
+          }
+          return AlertDialog(
+            title: const Text('Rời đề Reading?'),
+            content: const Text(
+                'Đáp án chưa nộp không được lưu. Rời đề sẽ bỏ phần bạn đã làm.'),
+            actions: [
+              TextButton(onPressed: () => respond(false),
+                  child: const Text('Làm tiếp')),
+              TextButton(onPressed: () => respond(true),
+                  child: const Text('Rời đề')),
+            ],
+          );
+        },
+      );
+      responded = true;
+      // Only this exact still-visible editor may leave. This never submits,
+      // writes a score, or transfers the draft to another owner.
+      if (leave == true && mounted && editorRoute?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _discardOpen = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = widget.lease.isCurrent && widget.lease.owner != null;
@@ -261,7 +316,12 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
     final partAnswered =
         part.questions.where((question) => answers.containsKey(question.id)).length;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Scaffold(
+    return PopScope<void>(
+      canPop: !_hasUnsubmittedWork,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_confirmDiscard());
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
         title: Text(widget.exam.title),
@@ -384,6 +444,7 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                       ],
                     ),
                   ),
+      ),
       ),
     );
   }
