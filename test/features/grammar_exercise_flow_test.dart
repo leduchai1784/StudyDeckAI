@@ -138,6 +138,7 @@ void main() {
   Completer<void>? releaseCheckGate;
   var releaseTransportFails = false;
   var nounsReleased = false, nounsMismatch = false;
+  String? nounWrongQuestionId;
   var remainingReleased = false, remainingMismatch = false;
   final remainingSubmitted = <String, Map<String, dynamic>>{};
   const nounAttempt = '10000000-0000-0000-0000-000000000003';
@@ -269,6 +270,12 @@ void main() {
   final nounSections = (nouns['subtopics'] as List).cast<Map<String, dynamic>>();
   final nounQuestions =
       (nounSections.first['questions'] as List).cast<Map<String, dynamic>>();
+  String expectedNounAnswer(Map<String, dynamic> question) {
+    final correct = question['correctIndex'] as int;
+    return question['id'] == nounWrongQuestionId
+        ? (correct == 0 ? 1 : 0).toString()
+        : correct.toString();
+  }
   topics['grammar']!.add(nouns);
   final remainingLessons = {
     for(final id in ['grm_01_word_forms', 'b11_prepositions'])
@@ -428,11 +435,12 @@ void main() {
           expect(body['p_attempt_id'], nounAttempt);
           final submitted = body['p_answers'] as Map;
           expect(submitted.length, nounQuestions.length);
-          expect(nounQuestions.every((q) => submitted[q['id']] == q['correctIndex'].toString()), isTrue);
+          expect(nounQuestions.every((q) => submitted[q['id']] == expectedNounAnswer(q)), isTrue);
           await submitGate?.future;
           result = {
             'result_id': nounAttempt,
-            'score': nounQuestions.length,
+            'score': nounQuestions.where((q) =>
+                submitted[q['id']] == q['correctIndex'].toString()).length,
             'total_questions': nounQuestions.length,
             'band_score': null,
             'score_origin': 'server_exact_v1',
@@ -445,7 +453,7 @@ void main() {
           result = {
             'attempt_id': nounAttempt,
             'transcripts': {},
-            'submitted_answers': {for (final q in nounQuestions) q['id'] as String: q['correctIndex'].toString()},
+            'submitted_answers': {for (final q in nounQuestions) q['id'] as String: expectedNounAnswer(q)},
             'questions': {
               for (final q in nounQuestions)
                 q['id'] as String: {
@@ -573,6 +581,7 @@ void main() {
     mismatchBegin = false;
     nounsReleased = false;
     nounsMismatch = false;
+    nounWrongQuestionId = null;
     remainingReleased = false;
     remainingMismatch = false;
     remainingSubmitted.clear();
@@ -2198,6 +2207,104 @@ void main() {
             expect(beginRequests, isEmpty);
             expect((await GrammarScoreRepository().readEvidence()).correct,
                 isNull);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
+  if (CloudLearningCatalog.enabled) {
+    for (final width in [320.0, 390.0]) {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        testWidgets(
+          'Exact Nouns wrong-answer review projects labels at $width $brightness',
+          (tester) async {
+            nounsReleased = true;
+            final target = nounQuestions[1];
+            nounWrongQuestionId = target['id'] as String;
+            const raw = ['A. a', 'B. an', 'C. some', 'D. many'];
+            const display = ['a', 'an', 'some', 'many'];
+            expect(target['options'], raw);
+            expect(target['correctIndex'], 2);
+            final router = await open(
+              tester,
+              '/learning',
+              Size(width, 844),
+              1.5,
+              theme: brightness == Brightness.dark
+                  ? AppTheme.darkTheme
+                  : AppTheme.lightTheme,
+            );
+            router.push('/grammar/lesson', extra: {'lessonId': 'grm_02_nouns'});
+            await settle(tester);
+            await toPractice(tester);
+            final options = find.byType(GrammarAnswerOption);
+            for (var index = 0; index < nounQuestions.length; index++) {
+              final selected = int.parse(expectedNounAnswer(nounQuestions[index]));
+              await tap(tester, options.at(selected));
+              if (index + 1 < nounQuestions.length) {
+                await tap(tester, find.text('Câu tiếp theo'));
+              }
+            }
+            // The source answers remain private until the exact section is
+            // submitted; navigation and display changes cannot score it early.
+            expect(beginRequests, isEmpty);
+            expect((await GrammarScoreRepository().readEvidence()).correct, isNull);
+            await tap(tester, find.text('Nộp bài để kiểm tra'));
+            expect(beginRequests, hasLength(1));
+            final receipt = await GrammarScoreRepository().readEvidenceForLesson(
+                'grm_02_nouns', subtopicId: nounSections.first['id'] as String);
+            expect((receipt.correct, receipt.total, receipt.count), (48, 49, 1));
+            await tap(tester, find.text('Xem tất cả'));
+            final grid = find.byType(GridView);
+            final finalQuestion = find.descendant(
+                of: grid, matching: find.text('49'));
+            await tester.scrollUntilVisible(finalQuestion, 300,
+                scrollable: find.descendant(of: grid, matching: find.byType(Scrollable)));
+            await tap(tester, finalQuestion);
+            await tap(tester, find.text('Xem kết quả'));
+            expect(find.text('Đúng 48/49 câu'), findsOneWidget);
+            final beforeReview = List.of(calls);
+            await tap(tester, find.text('Ôn câu sai'));
+            final review = find.byKey(const ValueKey('grammar-wrong-review-screen'));
+            expect(review, findsOneWidget);
+            expect(find.text('CÂU 1 / 1'), findsOneWidget);
+            final theme = brightness == Brightness.dark ? 'dark' : 'light';
+            await capture(tester, 'nouns-${width.toInt()}-$theme-wrong-review');
+            expect(options, findsNWidgets(raw.length));
+            for (var i = 0; i < raw.length; i++) {
+              final option = options.at(i);
+              final label = String.fromCharCode(65 + i);
+              final widget = tester.widget<GrammarAnswerOption>(option);
+              expect(widget.answer, raw[i]);
+              expect(widget.label, label);
+              expect(find.descendant(of: option, matching: find.text(label)),
+                  findsOneWidget);
+              expect(find.descendant(of: option, matching: find.text(raw[i])),
+                  findsNothing);
+              expect(find.descendant(of: option, matching: find.text(display[i])),
+                  findsOneWidget);
+              expect(find.descendant(
+                of: option,
+                matching: find.byWidgetPredicate((w) => w is Semantics &&
+                    w.properties.label == '$label. ${display[i]}'),
+              ), findsOneWidget);
+            }
+            await tap(tester, options.at(2));
+            await tap(tester, find.text('Kiểm tra'));
+            final correct = tester.widget<GrammarAnswerOption>(options.at(2));
+            expect(correct.correct, isTrue);
+            expect(correct.selected, isTrue);
+            expect(correct.answer, raw[2]);
+            expect(correct.answered, isTrue);
+            await tap(tester, find.text('Về kết quả'));
+            expect(find.text('Đúng 48/49 câu'), findsOneWidget);
+            expect(calls, beforeReview);
+            final after = await GrammarScoreRepository().readEvidenceForLesson(
+                'grm_02_nouns', subtopicId: nounSections.first['id'] as String);
+            expect((after.correct, after.total, after.count), (48, 49, 1));
+            expect(target['options'], raw);
             expect(tester.takeException(), isNull);
           },
         );

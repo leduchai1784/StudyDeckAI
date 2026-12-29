@@ -190,6 +190,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => _data = ProfileSnapshot(
           user: user!,
           targetBand: band,
+          learningGoal: preferences.goal,
           studyTime: studyTime,
           streak: activity.streak,
           favoriteCount: favorites.length,
@@ -421,6 +422,7 @@ class ProfileSnapshot {
   const ProfileSnapshot(
       {required this.user,
       required this.targetBand,
+      this.learningGoal,
       required this.streak,
       required this.favoriteCount,
       required this.activityDays,
@@ -431,6 +433,7 @@ class ProfileSnapshot {
       this.historyUnavailable = false});
   final UserProfileModel user;
   final double? targetBand;
+  final String? learningGoal;
   final DailyStudyTime studyTime;
   final int streak, favoriteCount, activityDays;
   final int? completedDecks;
@@ -440,6 +443,7 @@ class ProfileSnapshot {
   ProfileSnapshot withTarget(double? value) => ProfileSnapshot(
       user: user,
       targetBand: value,
+      learningGoal: learningGoal,
       studyTime: studyTime,
       streak: streak,
       favoriteCount: favoriteCount,
@@ -453,6 +457,7 @@ class ProfileSnapshot {
       ProfileSnapshot(
           user: user,
           targetBand: targetBand,
+          learningGoal: learningGoal,
           studyTime: studyTime,
           streak: streak,
           favoriteCount: favoriteCount,
@@ -465,6 +470,7 @@ class ProfileSnapshot {
   ProfileSnapshot withCompletedDecks(int? value) => ProfileSnapshot(
       user: user,
       targetBand: targetBand,
+      learningGoal: learningGoal,
       studyTime: studyTime,
       streak: streak,
       favoriteCount: favoriteCount,
@@ -567,12 +573,25 @@ class ProfileFoundation extends StatelessWidget {
                         spacing: AppSpace.s12,
                         runSpacing: AppSpace.s4,
                         children: [
-                          Text(
-                            data.targetBand == null
-                                ? 'Chưa đặt mục tiêu'
-                                : 'Band ${data.targetBand!.toStringAsFixed(1)}',
-                            style: type.titleMedium,
-                          ),
+                          if (data.learningGoal?.trim().isNotEmpty == true)
+                            Text(data.learningGoal!, style: type.titleMedium)
+                          else if (data.targetBand == null)
+                            Text('Chưa đặt mục tiêu', style: type.titleMedium),
+                          if (data.targetBand != null)
+                            Wrap(
+                              spacing: AppSpace.s4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text('IELTS:', style: type.bodyMedium),
+                                Text(
+                                  'Band ${data.targetBand!.toStringAsFixed(1)}',
+                                  style: type.titleMedium,
+                                ),
+                              ],
+                            )
+                          else if (data.learningGoal == 'Luyện thi IELTS')
+                            Text('Mục tiêu IELTS: Chưa đặt',
+                                style: type.bodyMedium),
                           Text(
                             data.studyTime.goalMinutes == null
                                 ? 'Chưa chọn thời lượng'
