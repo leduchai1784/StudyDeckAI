@@ -14,6 +14,7 @@ import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_lookup_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_synthesis_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/shared_catalog_lookup_pane.dart';
 
 const _chunk = 'a5000000-0000-4000-8000-000000000001';
 const _quote = 'Fixture-only source excerpt.';
@@ -83,6 +84,104 @@ Future<void> _mount(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+
+  test('Metadata preflight route independently opts in and only canonical web', () {
+    final site = Uri.parse('https://studydeck-ai-omega.vercel.app');
+    expect(sharedModelPreflightRouteEnabled(modelPreflightOptIn: true,
+        retrievalOptIn: true, web: true, origin: site), isTrue);
+    for (final options in [
+      (false, true, true, site),
+      (true, false, true, site),
+      (true, true, false, site),
+      (true, true, true, Uri.parse('https://branch.vercel.app')),
+      (true, true, true, Uri.parse('http://studydeck-ai-omega.vercel.app')),
+    ]) {
+      expect(sharedModelPreflightRouteEnabled(modelPreflightOptIn: options.$1,
+          retrievalOptIn: options.$2, web: options.$3, origin: options.$4), isFalse);
+    }
+    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_MODEL_PREFLIGHT')) {
+      expect(SharedCatalogModelPreflightService.maybeProduction(), isNull);
+    }
+  });
+
+  test('Metadata service exact redacted DTO only; no raw payload or guest access', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    final calls = <Map<String, Object?>>[];
+    Object? response = {'output': {'model': sharedSynthesisModel, 'status': 'listed'}};
+    final service = SharedCatalogModelPreflightService.forTesting((body) async {
+      calls.add(Map.of(body));
+      return response;
+    }, scope);
+    expect(await service.check(), SharedModelPreflightStatus.listed);
+    expect(calls, [{'operation': 'metadata_preflight'}]);
+    for (final invalid in [
+      {'model': 'deepseek-flash', 'status': 'listed'},
+      {'model': sharedSynthesisModel, 'status': 'maybe'},
+      {'model': sharedSynthesisModel, 'status': 'listed', 'data': ['secret']},
+    ]) {
+      response = {'output': invalid};
+      await expectLater(service.check(), throwsA(isA<SharedCatalogLookupException>()));
+    }
+    scope.selectForTesting(null);
+    final before = calls.length;
+    await expectLater(service.check(), throwsA(isA<SharedCatalogLookupException>()));
+    expect(calls.length, before);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Metadata-only explicit control at $width, no automatic call or stale result',
+        (tester) async {
+      final scope = UserScope.forTesting()..selectForTesting('A');
+      addTearDown(scope.dispose);
+      final lease = scope.capture();
+      final calls = <Map<String, Object?>>[];
+      var check = Completer<Object?>();
+      final preflight = SharedCatalogModelPreflightService.forTesting((body) {
+        calls.add(Map.of(body));
+        return check.future;
+      }, scope);
+      final lookup = SharedCatalogLookupService.forTesting((_) async =>
+          throw StateError('No source call expected'), scope);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SharedCatalogLookupPane(
+            service: lookup, scope: scope, accessLease: lease,
+            checking: false, onRetryAccess: () {},
+            modelPreflightService: preflight,
+          ),
+        )),
+      ]);
+      await _mount(tester, width, router);
+      final action = find.byKey(const ValueKey('shared-model-preflight-check'));
+      final status = find.byKey(const ValueKey('shared-model-preflight-status'));
+      expect(action, findsOneWidget);
+      expect(calls, isEmpty);
+      expect(status, findsNothing);
+      expect(find.byKey(const ValueKey('shared-synthesis-entry')), findsNothing);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pump();
+      expect(calls, [{'operation': 'metadata_preflight'}]);
+      expect(tester.widget<TextButton>(action).onPressed, isNull);
+      check.complete({'output': {'model': sharedSynthesisModel, 'status': 'not_listed'}});
+      await tester.pumpAndSettle();
+      expect(status, findsOneWidget);
+      expect(find.textContaining('không có trong danh sách API.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      check = Completer<Object?>();
+      await tester.tap(action);
+      await tester.pump();
+      expect(calls.length, 2);
+      scope.selectForTesting('B');
+      scope.selectForTesting('A');
+      check.complete({'output': {'model': sharedSynthesisModel, 'status': 'listed'}});
+      await tester.pumpAndSettle();
+      expect(action, findsNothing);
+      expect(status, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   const synthesisQuote = 'Multiply the price by three to find the total.';
 

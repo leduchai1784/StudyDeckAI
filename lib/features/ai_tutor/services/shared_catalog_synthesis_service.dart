@@ -183,3 +183,82 @@ class SharedCatalogSynthesisService {
     return reply;
   }
 }
+
+
+enum SharedModelPreflightStatus { listed, notListed, unavailable }
+
+bool sharedModelPreflightRouteEnabled({
+  required bool modelPreflightOptIn,
+  required bool retrievalOptIn,
+  required bool web,
+  required Uri origin,
+}) => sharedSynthesisRouteEnabled(
+      synthesisOptIn: modelPreflightOptIn,
+      retrievalOptIn: retrievalOptIn,
+      web: web,
+      origin: origin,
+    );
+
+/// Read-only exact-model metadata check, with no question/source/consent payload.
+/// Separate from synthesis and never invoked automatically on page load.
+class SharedCatalogModelPreflightService {
+  SharedCatalogModelPreflightService.forTesting(this._transport, this._scope);
+  final SharedCatalogLookupTransport _transport;
+  final UserScope _scope;
+
+  static SharedCatalogModelPreflightService? maybeProduction() {
+    if (!sharedModelPreflightRouteEnabled(
+      modelPreflightOptIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_MODEL_PREFLIGHT'),
+      retrievalOptIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL'),
+      web: kIsWeb,
+      origin: Uri.base,
+    )) {
+      return null;
+    }
+    final scope = UserScope.instance;
+    return SharedCatalogModelPreflightService.forTesting((body) async {
+      final lease = scope.capture();
+      final client = SupabaseService.instance.client;
+      final session = client.auth.currentSession;
+      if (lease.owner == null || session == null || session.isExpired ||
+          session.user.id != lease.owner) {
+        throw const SharedCatalogLookupException();
+      }
+      lease.validate(writing: true);
+      final response = await client.functions.invoke(
+          'shared-catalog-synthesis',
+          headers: {'Authorization': 'Bearer ${session.accessToken}'},
+          body: body);
+      if (!lease.isCurrent || response.status != 200) {
+        throw const SharedCatalogLookupException();
+      }
+      return response.data;
+    }, scope);
+  }
+
+  Future<SharedModelPreflightStatus> check() async {
+    final lease = _scope.capture();
+    if (lease.owner == null || !lease.isCurrent) {
+      throw const SharedCatalogLookupException();
+    }
+    lease.validate(writing: true);
+    final raw = await _transport({'operation': 'metadata_preflight'})
+        .timeout(const Duration(seconds: 15));
+    if (!lease.isCurrent) throw const SharedCatalogLookupException();
+    final envelope = _exact(raw, {'output'});
+    final output = _exact(envelope?['output'], {'model', 'status'});
+    if (output == null || output['model'] != sharedSynthesisModel) {
+      throw const SharedCatalogLookupException();
+    }
+    switch (output['status']) {
+      case 'listed':
+        return SharedModelPreflightStatus.listed;
+      case 'not_listed':
+        return SharedModelPreflightStatus.notListed;
+      case 'unavailable':
+        return SharedModelPreflightStatus.unavailable;
+      default:
+        throw const SharedCatalogLookupException();
+    }
+  }
+}
