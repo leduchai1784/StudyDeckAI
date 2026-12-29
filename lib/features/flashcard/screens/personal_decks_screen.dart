@@ -411,7 +411,12 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                   final deckBadgeFill = deckTint(deckColor, surface, .12);
 
                                   return Card(
-                                    child: InkWell(
+                                    semanticContainer: false,
+                                    child: Semantics(
+                                      container: true,
+                                      button: true,
+                                      enabled: !_editing && !_navigating,
+                                      child: InkWell(
                                       key: ValueKey('personal-open-${deck.id}'),
                                       onTap: _editing || _navigating
                                           ? null : () => _openDeck(deck),
@@ -479,7 +484,9 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                 ),
                                               ),
                                               const Icon(Icons.chevron_right),
-                                              PopupMenuButton<String>(
+                                              Semantics(
+                                                container: true,
+                                                child: PopupMenuButton<String>(
                                                 icon: Icon(Icons.more_vert,
                                                     size:
                                                         AppDimensions.iconSmall,
@@ -540,6 +547,7 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                     ),
                                                 ],
                                               ),
+                                              ),
                                             ],
                                           ),
                                           const SizedBox(height: AppSpace.s12),
@@ -582,16 +590,22 @@ class _PersonalDecksScreenState extends State<PersonalDecksScreen> {
                                                 style: Theme.of(context).textTheme.bodySmall),
                                             if (reviewed != null) ...[
                                               const SizedBox(height: AppSpace.s4),
-                                              LinearProgressIndicator(
-                                                key: ValueKey('personal-progress-${deck.id}'),
-                                                value: reviewed / words.length,
-                                                minHeight: 6,
-                                                semanticsLabel: 'Tiến độ thẻ đã xác nhận',
+                                              // Keep the progress role off the deck's
+                                              // clickable semantics node on Flutter Web.
+                                              Semantics(
+                                                container: true,
+                                                child: LinearProgressIndicator(
+                                                  key: ValueKey('personal-progress-${deck.id}'),
+                                                  value: reviewed / words.length,
+                                                  minHeight: 6,
+                                                  semanticsLabel: 'Tiến độ thẻ đã xác nhận',
+                                                ),
                                               ),
                                             ],
                                           ],
                                         ],
                                       ),
+                                    ),
                                     ),
                                     ),
                                   );
