@@ -17,6 +17,9 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/practice_review_deadline.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/reference_practice_timebox_service.dart';
+import '../../../services/hybrid_next_action_recommendation.dart';
+import '../../../services/learning_choice_service.dart';
+import '../../../shared/widgets/learning_choice_consent_control.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/agent_grammar_review_service.dart';
 import '../../../services/material_progress_repository.dart';
@@ -60,6 +63,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       freshSpeakingCoverage: !widget.agentFocused && widget.module == null,
       );
   late final _lease = widget.launchLease ?? UserScope.instance.capture();
+  late final _choice = LearningChoiceService(_lease);
+  bool _modelConsent = false;
+  Future<bool> Function()? _referenceModelValidator;
   MaterialProgressSnapshot? _data;
   MaterialActivity? _detailActivity;
   Set<int> _detailAnsweredIds = {};
@@ -527,6 +533,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _vocabularySession = null;
     _readingSession = null;
     _referenceSession = null;
+    _referenceModelValidator = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -643,6 +650,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _vocabularySession = null;
       _readingSession = null;
       _referenceSession = null;
+      _referenceModelValidator = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -807,6 +815,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     ReferencePracticeTimeboxTarget? reference;
+    Future<bool> Function()? modelValidator;
     // Only actual explicit Speaking/Writing preferences (not a goal-derived
     // fallback) may allocate otherwise unused Agent minutes. A suggestion is
     // optional, never an estimate to finish a topic or a graded essay.
@@ -817,6 +826,46 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         (_skills.contains('speaking') || _skills.contains('writing'))) {
       reference = await ReferencePracticeTimeboxService(_lease)
           .choose({..._skills});
+      if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+      // Existing rule target is already available. Only an authorized
+      // optional selector may replace it, using verified equal-best choices.
+      if (reference != null && _choice.enabled && _modelConsent &&
+          data.dueCards == 0 && _agentDailyTime?.remainingMinutes != null) {
+        final originalSkills = {..._skills};
+        final originalGoal = _goal;
+        final candidate = await HybridNextActionRecommendation(_lease,
+            validateContext: () async {
+              bool current() => mounted && _lease.isCurrent &&
+                  version == _planVersion && _modelConsent &&
+                  originalGoal == _goal &&
+                  originalSkills.length == _skills.length &&
+                  originalSkills.containsAll(_skills);
+              if (!current()) return false;
+              final fresh = await _preferences.load();
+              if (!current() || fresh.profileGoal != originalGoal ||
+                  fresh.minutes != dailyBudget ||
+                  fresh.skills.length != originalSkills.length ||
+                  !fresh.skills.containsAll(originalSkills)) {
+                return false;
+              }
+              final due = await _repo.flashcards.getGlobalDueFlashcardsSummary(
+                  strict: true, excludeRetiredSampleDeck: true);
+              if (!current() || due.totalDueCount != 0) return false;
+              final ledger = StudyTimeLedger(scope: _lease.scope);
+              if (ledger.currentDateKey != _agentMeasuredDay) return false;
+              final measured = await ledger.today(goalMinutes: dailyBudget);
+              return current() && measured.remainingMinutes == minutes &&
+                  ledger.currentDateKey == _agentMeasuredDay;
+            })
+            .suggestAgentReference(explicitSkills: originalSkills,
+                goal: originalGoal, remainingMinutes: plan.remainingMinutes,
+                selector: _choice, modelConsent: _modelConsent);
+        if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+        if (candidate != null) {
+          reference = candidate.target;
+          modelValidator = candidate.revalidate;
+        }
+      }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     final resumed = checkpoint;
@@ -835,6 +884,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _readingSession = reading == null
           ? null
           : (recommendation: reading, minutes: plan.remainingMinutes);
+      _referenceModelValidator = modelValidator;
       _referenceSession = reference == null
           ? null
           : (target: reference, minutes: plan.remainingMinutes);
@@ -1043,14 +1093,25 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final version = _planVersion;
     setState(() => _opening = true);
     try {
-      final fresh = await ReferencePracticeTimeboxService(_lease).revalidate(shown);
+      final validateModel = _referenceModelValidator;
+      final modelReady = validateModel == null || await validateModel();
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !identical(_referenceSession?.target, shown)) {
+        return;
+      }
+      final fresh = modelReady
+          ? await ReferencePracticeTimeboxService(_lease).revalidate(shown) : null;
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
           ModalRoute.of(context)?.isCurrent != true ||
           !identical(_referenceSession?.target, shown)) {
         return;
       }
       if (fresh == null) {
-        setState(() => _referenceSession = null);
+        setState(() {
+          _referenceSession = null;
+          _referenceModelValidator = null;
+        });
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Bài luyện hiện không khả dụng. Làm mới gợi ý để kiểm tra lại.'),
         ));
@@ -1061,7 +1122,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       await _open(fresh.route, extra: fresh.routeExtra);
     } catch (_) {
       if (mounted && _lease.isCurrent && version == _planVersion) {
-        setState(() => _referenceSession = null);
+        setState(() {
+          _referenceSession = null;
+          _referenceModelValidator = null;
+        });
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Chưa mở được bài luyện. Hãy làm mới gợi ý.'),
         ));
@@ -1108,6 +1172,15 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _text('Bạn đã đạt mục tiêu phút học hôm nay. Có thể học thêm nếu muốn.'),
       if (_extraPlan && plan != null)
         _text('Gợi ý học thêm tự chọn trong 5 phút, không phải thời gian bắt buộc.'),
+      if (widget.agentFocused && _choice.enabled)
+        LearningChoiceConsentControl(service: _choice, busy: _planning || _opening,
+            onChanged: (allowed) {
+              if (!mounted || !_lease.isCurrent || allowed == _modelConsent) return;
+              setState(() {
+                _modelConsent = allowed;
+                if (!allowed && _referenceModelValidator != null) _clearStudyPlan();
+              });
+            }),
       const SizedBox(height: 8),
       if (data.dueCards == null) ...[
         _text('Chưa đọc được lịch ôn. Gợi ý chưa tính lượt ôn đến hạn.'),
@@ -1252,6 +1325,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             onTap: _opening ? null : _planAction(
                 planVersion, () => _startReferenceTimebox(reference.target)),
           ),
+          if (_referenceModelValidator != null)
+            _text('AI chọn trong các gợi ý cùng mức ưu tiên.'),
           _text('Quỹ phút gợi ý, không phải thời lượng làm xong bài. '
               'Thời gian học thực được ghi riêng.'),
         ],

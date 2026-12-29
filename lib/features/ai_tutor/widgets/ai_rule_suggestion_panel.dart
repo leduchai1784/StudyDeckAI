@@ -11,6 +11,8 @@ import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/reference_practice_timebox_service.dart';
+import '../../../services/learning_choice_service.dart';
+import '../../../shared/widgets/learning_choice_consent_control.dart';
 import '../../skills/speaking/models/speaking_model.dart';
 import '../../skills/writing/models/writing_model.dart';
 import '../../skills/writing/data/writing_task2_completion.dart';
@@ -19,17 +21,19 @@ import '../../../shared/widgets/learning_ui.dart';
 import '../../learning/vocabulary_topic_launch.dart';
 import '../services/ai_rule_suggestion.dart';
 
-/// One real rule suggestion at a time. No ranking claim or provider request.
+/// Real ranked/rule suggestion with optional consent-bound model arbitration.
 class AiRuleSuggestionPanel extends StatefulWidget {
   const AiRuleSuggestionPanel({
     super.key,
     required this.onCatalog,
     required this.onHome,
     this.loader,
+    this.choiceService,
   });
 
   final VoidCallback onCatalog, onHome;
   final Future<AiRuleSuggestion> Function(UserLease)? loader;
+  final LearningChoiceService? choiceService;
 
   // Allow the existing optional receipt (3 s) + fallback catalog (12 s)
   // budgets, with time for scoped preferences and ledger reads. A slow
@@ -43,6 +47,8 @@ class AiRuleSuggestionPanel extends StatefulWidget {
 class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   final _scope = UserScope.instance;
   final _lease = UserScope.instance.capture();
+  late final _choice = widget.choiceService ?? LearningChoiceService(_lease);
+  bool _modelConsent = false;
   AiRuleSuggestion? _result;
   bool _busy = false;
   String? _message;
@@ -97,10 +103,13 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     router.go('/ai');
   }
 
-  Future<AiRuleSuggestion> _load() {
+  Future<AiRuleSuggestion> _load({bool allowModel = true, String? pinnedModelChoice}) {
     _lease.validate();
     final loader = widget.loader;
-    final lookup = loader == null ? loadAiRuleSuggestion(_lease) : loader(_lease);
+    final lookup = loader == null ? loadAiRuleSuggestion(_lease,
+        selector: allowModel && _modelConsent ? _choice : null,
+        modelConsent: allowModel && _modelConsent,
+        pinnedModelChoice: pinnedModelChoice) : loader(_lease);
     // Only read-only work is started. Future.timeout ignores late completion;
     // the next explicit retry obtains a fresh owner-scoped lookup.
     return lookup.timeout(AiRuleSuggestionPanel.lookupTimeout);
@@ -198,7 +207,8 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     try {
       // Re-run the exact rule and rights checks before accepting the tap.
       // Never route with data captured before an account or catalog change.
-      final result = await _load();
+      final result = await _load(allowModel: false,
+          pinnedModelChoice: shown.modelChoiceKey);
       if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
       final fresh = result.recommendation;
       if (fresh != null && isBundledPracticeRoute(fresh.lesson.route)) {
@@ -473,6 +483,17 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
               child: Text(_message!, style: type.bodyMedium),
             ),
           ),
+        if (authorized && _choice.enabled)
+          LearningChoiceConsentControl(service: _choice, busy: _busy,
+              onChanged: (allowed) {
+                if (!mounted || !_lease.isCurrent || allowed == _modelConsent) return;
+                setState(() {
+                  _modelConsent = allowed;
+                  if (!allowed && _result?.recommendation?.modelChoiceKey != null) {
+                    _result = null;
+                  }
+                });
+              }),
         if (authorized && !_busy)
           OutlinedButton.icon(
             onPressed: _find,

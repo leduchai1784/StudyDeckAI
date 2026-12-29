@@ -8,9 +8,12 @@ import 'practice_review_deadline.dart';
 
 class EntryCheckRecommendation {
   const EntryCheckRecommendation(this.lesson, this.reason,
-      {this.revalidateHybrid});
+      {this.revalidateHybrid, this.modelChoiceKey});
   final FirstLessonSuggestion lesson;
   final String reason;
+  /// Local-only pin for a validated model-selected equal-priority action.
+  /// Never transported to the provider or persisted.
+  final String? modelChoiceKey;
 
   /// Transient, owner-bound check for an actual ranked review action. Never
   /// placed into route extras or persisted. Rule suggestions leave it null.
