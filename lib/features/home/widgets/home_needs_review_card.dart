@@ -179,6 +179,18 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
     setState(() => _opening = true);
     Future<void> launch() async {
       if (!_stillSelected(lease, suggestion)) return;
+      final revalidate = suggestion.revalidateHybrid;
+      if (revalidate != null) {
+        final ready = await revalidate();
+        if (!_stillSelected(lease, suggestion)) return;
+        if (!ready) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            const SnackBar(content: Text('Gợi ý đã thay đổi. Vui lòng kiểm tra lại.')),
+          );
+          await widget.onReturned?.call();
+          return;
+        }
+      }
       final lesson = suggestion.lesson;
       final extra = lesson.extra;
       if (extra is ReadingReviewLaunch) {

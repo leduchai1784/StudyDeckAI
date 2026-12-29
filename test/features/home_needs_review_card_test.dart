@@ -117,6 +117,29 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
+    testWidgets('ranked review revalidates before navigating at $width',
+        (tester) async {
+      final result = (await tester.runAsync(() => _fixture(scope)))!;
+      var calls = 0, returned = 0, routeCalls = 0;
+      final recommendation = EntryCheckRecommendation(result.lesson,
+        'Hybrid theo dữ liệu học hiện có. ${result.reason}',
+        revalidateHybrid: () async { calls++; return false; });
+      final router = await open(tester, HomeNeedsReviewCard(
+        state: HomeReviewState.available,
+        recommendation: recommendation, ownerLease: scope.capture(),
+        onReturned: () async { returned++; },
+      ), width: width, onGrammar: (_) { routeCalls++; });
+      expect(find.textContaining('Hybrid theo dữ liệu học hiện có'), findsOneWidget);
+      await tester.tap(find.text('Bài cần ôn lại'));
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      expect(returned, 1);
+      expect(routeCalls, 0);
+      expect(router.canPop(), isFalse);
+      expect(find.textContaining('Gợi ý đã thay đổi'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('shows genuine aggregate and opens exact route once at $width',
         (tester) async {
       final recommendation = (await tester.runAsync(() => _fixture(scope)))!;

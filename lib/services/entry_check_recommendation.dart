@@ -7,9 +7,14 @@ import 'grammar_recommendation_source.dart';
 import 'practice_review_deadline.dart';
 
 class EntryCheckRecommendation {
-  const EntryCheckRecommendation(this.lesson, this.reason);
+  const EntryCheckRecommendation(this.lesson, this.reason,
+      {this.revalidateHybrid});
   final FirstLessonSuggestion lesson;
   final String reason;
+
+  /// Transient, owner-bound check for an actual ranked review action. Never
+  /// placed into route extras or persisted. Rule suggestions leave it null.
+  final Future<bool> Function()? revalidateHybrid;
 }
 
 /// Bounded, rule-based starting point; not a level or mastery assessment.
