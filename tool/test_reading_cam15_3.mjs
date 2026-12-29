@@ -6,7 +6,8 @@ import { PGlite } from '../scratch/phase3-db/node_modules/@electric-sql/pglite/d
 const source = 'c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b';
 const exam = 'cam-15-3';
 const catalogPin = '74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde';
-const releasePin = '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a';
+const releasePin = '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8';
+const supersededReleasePin = '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a';
 const oldExam = 'cam-15-4';
 const owner = '90fd44a9-5a26-4818-b32e-76572ee46276';
 const other = 'a56ccbb3-ead9-43b2-a527-f8500c67f83f';
@@ -73,9 +74,11 @@ raw = SOURCE.read_bytes()
 fingerprints, answers, rows, meta = prepare_private(raw)
 old_fingerprints, old_answers, old_meta = before(raw)
 old_rows = prepare([exam for exam in json.loads(raw) if exam['testId'] == 'cam-15-4'])
+source_exam = next(exam for exam in json.loads(raw) if exam['testId'] == 'cam-15-3')
+source_q6 = next(q for part in source_exam['passages'] for q in part['questions'] if int(q.get('number',q['id'])) == 6)
 print(json.dumps({'fingerprints': fingerprints, 'answers': answers, 'rows': rows,
   'meta': meta, 'old_fingerprints': old_fingerprints, 'old_answers': old_answers,
-  'old_rows': old_rows, 'old_meta': old_meta}))
+  'old_rows': old_rows, 'old_meta': old_meta, 'original_q6_explanation': source_q6['explanation']}))
 `], {cwd: new URL('.',import.meta.url), encoding:'utf8', maxBuffer:4*1024*1024,
     stdio:['ignore','pipe','pipe']}));
   assert.equal(exact.meta.source_sha256, source);
@@ -107,6 +110,15 @@ print(json.dumps({'fingerprints': fingerprints, 'answers': answers, 'rows': rows
   await assert.rejects(get(stage,[args[0],args[1],'a'.repeat(64)]),/inventory mismatch/);
   const missing = {...exact.answers}; delete missing[id(40)];
   await assert.rejects(get(stage,[args[0],JSON.stringify(missing),source]),/inventory mismatch/);
+  // The old q6 wording is not admitted even with the same exact source,
+  // public catalog, all keys and option banks. Reproduce its old pin in
+  // disposable memory, then require the amended candidate only.
+  const superseded = structuredClone(exact.answers);
+  superseded[id(6)].explanation = exact.original_q6_explanation;
+  assert.equal(await get(
+    'select studydeck_private.reading_cam15_3_hash(jsonb_build_array($1::text,$2::text,$3::jsonb)::text) as value',
+    [source,catalogSha,JSON.stringify(superseded)]),supersededReleasePin);
+  await assert.rejects(get(stage,[args[0],JSON.stringify(superseded),source]),/candidate fingerprint mismatch/);
   const changed = structuredClone(exact.answers);
   changed[id(14)].answer = changed[id(14)].options.find(o=>o.value!==changed[id(14)].answer).value;
   // A different but structurally valid key cannot create the initial release.

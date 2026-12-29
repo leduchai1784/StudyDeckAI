@@ -23,7 +23,7 @@ create table studydeck_private.reading_cam15_3_releases (
     check (test_id = 'cam-15-3'),
   source_sha text not null check (source_sha = 'c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b'),
   catalog_sha text not null check (catalog_sha = '74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde'),
-  release_sha text not null check (release_sha = '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a'),
+  release_sha text not null check (release_sha = '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8'),
   answer_map jsonb not null check (jsonb_typeof(answer_map) = 'object'),
   enabled boolean not null default false
 );
@@ -40,7 +40,7 @@ create table studydeck_private.reading_cam15_3_attempts (
   id uuid primary key default pg_catalog.gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   test_id text not null references studydeck_private.reading_cam15_3_releases(test_id),
-  release_sha text not null check (release_sha = '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a'),
+  release_sha text not null check (release_sha = '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8'),
   submission_key uuid not null,
   created_at timestamptz not null default now(),
   submitted_at timestamptz,
@@ -209,9 +209,10 @@ begin
   release_sha := studydeck_private.reading_cam15_3_hash(
     jsonb_build_array(p_source_sha, catalog_sha, p_answers)::text);
   -- Candidate fingerprints from the source-derived disposable fixture. They
-  -- pin this draft; they are NOT proof of rights or operator release approval.
+  -- pin this draft, including the exact private q6 explanation amendment;
+  -- they are NOT proof of rights or operator release approval.
   if catalog_sha is distinct from '74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde'
-    or release_sha is distinct from '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a' then
+    or release_sha is distinct from '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8' then
     raise exception 'Reading candidate fingerprint mismatch' using errcode = '55000';
   end if;
   perform pg_advisory_xact_lock(hashtext('studydeck.reading.cam15_3.release.v1'));

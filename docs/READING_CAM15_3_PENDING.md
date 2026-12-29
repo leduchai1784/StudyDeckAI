@@ -13,7 +13,7 @@ or SQL containing private answers is generated or saved.
 | exam / scope | cam-15-3 exclusively |
 | source SHA256 | c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b |
 | catalog fingerprint (JSONB incl. sanitized group block config) | 74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde |
-| release fingerprint (source + catalog + private map) | 23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a |
+| release fingerprint (source + catalog + private map) | 49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8 |
 | identity | 3 passages / 40 distinct cam-15-3_q1…q40 |
 | q1–7 | TFNG, exact allowed truth domain |
 | q8–13, q21–26 | plain exact text; no inferred alternate forms |
@@ -23,7 +23,8 @@ or SQL containing private answers is generated or saved.
 | q37–40 | four each explicit A–D single choices |
 | status | source-derived structural mapping only, not linguistic/rights reviewed |
 
-The hashes are computed from the existing source in disposable PGlite 0.6.3;
+The hashes are computed from the existing source and one separately pinned
+private q6 explanation amendment in disposable PGlite 0.6.3;
 they are **candidate fingerprints**, not owner/lecturer approval or live
 catalog verification. SQL rejects any other source, catalog or release hash
 including a structurally valid changed key, and never rewrites a release.
@@ -116,3 +117,37 @@ activate.
   authorized QA account/session; preserve ordinary learner history.
 - [ ] Review current exact Flutter/SQL CI and actual Web/Android smoke. The
   four-RPC dedicated transport and fixtures do not establish live eligibility.
+
+## Private question 6 citation amendment (29 December 2026)
+
+Read-only production inspection at **19:16 VN** verified exactly three
+passages, forty questions, forty distinct canonical IDs and the same
+answer-free SQL catalog fingerprint `74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde`.
+The cam-15-3 private release table was absent. No source text/key was output
+and no production data, schema, review flag or permission changed.
+
+The stored q6 source answer was independently plausible against the original
+passage. Its existing explanation presented a non-verbatim paraphrase in
+quotation marks. The pending private-map preparation now replaces only that
+quoted segment with a source-faithful Vietnamese paraphrase explicitly labeled
+as such. No other explanation, answer, question ID, option bank, prompt,
+passage or source byte changes. The original explanation and amended
+explanation each have immutable SHA-256 pins; any mismatch or quote-count
+change fails closed.
+
+| Fingerprint | SHA-256 |
+|---|---|
+| Original unchanged repository source | `c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b` |
+| Unchanged live answer-free catalog | `74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde` |
+| Original q6 explanation | `20e590483c5087f53afb15c274cc4f2761d3caee234c712f885b09c9cdbde599` |
+| Amended private q6 explanation | `548e96af640e9fe8dc13d1755dbec5807644378d83bf74932d4b39bd9774966e` |
+| Superseded candidate release (not activated) | `23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a` |
+| New exact pending release | `49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8` |
+
+The separate client pins the new candidate only; the superseded release is
+not admitted. Existing cam-15-4 release/receipt/transport is unchanged.
+No original cam-15-3 release or learner receipts have been activated.
+Disposable tests reproduce the old pin and reject the old private map,
+verify the exact new release and all existing key/option/owner/replay
+contracts. This is a correction to citation fidelity, not a claim of expert
+language grading or authorization; all remaining explicit release gates stay.
