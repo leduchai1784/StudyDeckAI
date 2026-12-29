@@ -36,11 +36,15 @@ async function digest(audio: Uint8Array): Promise<string> {
 // boundaries. Explicit injection is required; no runtime default fetch/key.
 export function createGeminiShadowingReviewer(config: {
   approvedModel: string;
+  approvedReportedModelVersion: string;
   apiKey: string;
   fetcher: typeof fetch;
 }) {
-  const { approvedModel, apiKey, fetcher } = config;
+  const { approvedModel, approvedReportedModelVersion, apiKey, fetcher } = config;
   if (!/^gemini-[a-z0-9.-]{1,64}$/.test(approvedModel) ||
+    typeof approvedReportedModelVersion !== "string" ||
+    !approvedReportedModelVersion || approvedReportedModelVersion.length > 128 ||
+    /[\s\p{Cc}]/u.test(approvedReportedModelVersion) ||
     typeof apiKey !== "string" || !apiKey.trim() ||
     typeof fetcher !== "function") throw Error();
   return async (clip: Clip, signal: AbortSignal): Promise<Uint8Array> => {
@@ -104,7 +108,8 @@ export function createGeminiShadowingReviewer(config: {
       offset += chunk.byteLength;
     }
     const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(envelope));
-    if (!Array.isArray(data?.candidates) || data.candidates.length !== 1) throw Error();
+    if (data?.modelVersion !== approvedReportedModelVersion ||
+      !Array.isArray(data.candidates) || data.candidates.length !== 1) throw Error();
     const candidate = data.candidates[0];
     if (candidate?.finishReason !== "STOP" || !Array.isArray(candidate?.content?.parts)) throw Error();
     const visible = candidate.content.parts.filter(
