@@ -147,13 +147,13 @@ void main() {
       testWidgets('Home over-goal compact summary $width dark=$dark scale=$scale',
           (tester) async {
         final boundary = GlobalKey();
-        final data = HomeSnapshot(
+        const data = HomeSnapshot(
           name: 'Nguyễn Văn An',
           goal: 'Xây nền tảng',
           streak: 1,
           dueCount: 0,
           continuingDeck: 'A1',
-          roadmap: const RoadmapDailyGoalSummary(
+          roadmap: RoadmapDailyGoalSummary(
             studyTime: DailyStudyTime(milliseconds: 3180000, goalMinutes: 15),
             completedLessons: 0,
             subtitle: '',
