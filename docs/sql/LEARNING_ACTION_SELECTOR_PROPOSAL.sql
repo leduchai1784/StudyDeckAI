@@ -106,8 +106,13 @@ begin
  request_purpose:=p_payload->>'purpose';
  if p_operation='reserve' then
    -- Every attempted paid call spends one slot, including timeouts or failures.
-   -- No refund, no retry credit, no separate quotas by purpose.
+   -- No refund, no retry credit, no separate quotas by purpose or session.
+   -- A single explicitly authorized pilot may spend at most TWO attempts,
+   -- sharing a cap across both purposes and every session of the QA owner.
+   -- The account advisory lock above serializes this count with reservation.
+   -- Gate window is operator-only and must never be reset to retry a pilot.
    if exists(select 1 from studydeck_selector.ticket where user_id=uid and request_id=rid)
+      or (select count(*) from studydeck_selector.ticket where user_id=uid and reserved_at>=g.issued_at)>=2
       or (select count(*) from studydeck_selector.ticket where user_id=uid and reserved_at>ts-interval '24 hours')>=10
       then return null; end if;
    insert into studydeck_selector.ticket(user_id,request_id,session_id,epoch,purpose,reserved_at)
