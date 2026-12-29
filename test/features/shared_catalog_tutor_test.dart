@@ -12,6 +12,7 @@ import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
 import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_lookup_service.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_synthesis_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
 
 const _chunk = 'a5000000-0000-4000-8000-000000000001';
@@ -81,6 +82,144 @@ Future<void> _mount(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+
+  test('Synthesis exact selected excerpt, source and model only', () {
+    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_SYNTHESIS')) {
+      expect(SharedCatalogSynthesisService.maybeProduction(), isNull);
+    }
+    final citation = {
+      ..._citation(),
+      'sourceId': 'word_atlas_cc_by_4',
+      'locator': 'example',
+    };
+    final response = {
+      'grounding': 'reference_used',
+      'answerKind': 'model_selected_extract_v1',
+      'requestedModel': sharedSynthesisModel,
+      'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $_quote',
+      'citations': [citation],
+    };
+    expect(SharedSynthesisReply.read(response)?.citation?.excerpt, _quote);
+    for (final mutation in [
+      {'text': 'Invented answer'},
+      {'requestedModel': 'other'},
+      {'citations': [_citation()]},
+      {'citations': [citation, citation]},
+      {'extra': 'unexpected'},
+    ]) {
+      expect(SharedSynthesisReply.read({...response, ...mutation}), isNull);
+    }
+    expect(SharedSynthesisReply.read(_miss['output'])?.citation, isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Independent synthesis consent, exact example, source and revoke at $width',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final scope = UserScope.instance..selectForTesting('synthesis-$width');
+      final calls = <Map<String, Object?>>[];
+      final lookupCalls = <Map<String, Object?>>[];
+      final quote = {
+        ..._citation(),
+        'sourceId': 'word_atlas_cc_by_4',
+        'locator': 'example',
+      };
+      var consent = false;
+      final lookup = SharedCatalogLookupService.forTesting((body) async {
+        lookupCalls.add(Map.of(body));
+        if (body['operation'] == 'availability') return _available;
+        if (body['operation'] == 'open_citation') {
+          return {'output': {'citation': quote}};
+        }
+        throw StateError('Unexpected lookup');
+      }, scope);
+      final service = SharedCatalogSynthesisService.forTesting((body) async {
+        calls.add(Map.of(body));
+        switch (body['operation']) {
+          case 'availability':
+            return _available;
+          case 'accept_consent':
+            expect(body['policyVersion'], sharedSynthesisPolicy);
+            consent = true;
+            return {'output': {'consented': consent, 'policyVersion': sharedSynthesisPolicy}};
+          case 'revoke_consent':
+            expect(body['policyVersion'], sharedSynthesisPolicy);
+            consent = false;
+            return {'output': {'consented': consent, 'policyVersion': sharedSynthesisPolicy}};
+          case 'consent_status':
+            return {'output': {
+              'consented': consent, 'policyVersion': sharedSynthesisPolicy,
+            }};
+          case 'prepare':
+            expect(consent, isTrue);
+            return {'output': {
+              'invocationId': _chunk,
+              'expiresAtMs': DateTime.now().millisecondsSinceEpoch + 12000,
+            }};
+          case 'synthesize':
+            expect(consent, isTrue);
+            expect(body, {
+              'operation': 'synthesize', 'query': sharedSynthesisQuery,
+              'invocationId': _chunk,
+            });
+            return {'output': {
+              'grounding': 'reference_used',
+              'answerKind': 'model_selected_extract_v1',
+              'requestedModel': sharedSynthesisModel,
+              'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $_quote',
+              'citations': [quote],
+            }};
+        }
+        throw StateError('Unexpected synthesis');
+      }, scope);
+      final gateway = AiGateway.forTesting(
+        userId: () => scope.owner,
+        transport: (_, __) async => throw StateError('Ordinary provider must not run'),
+      );
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+          sharedLookup: lookup, sharedSynthesis: service, testGateway: gateway,
+        )),
+      ]);
+      await _mount(tester, width, router);
+      await tester.tap(_materials);
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('shared-synthesis-entry'));
+      expect(entry, findsOneWidget);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      final accept = find.byKey(const ValueKey('shared-synthesis-accept'));
+      final ask = find.byKey(const ValueKey('shared-synthesis-ask'));
+      final revoke = find.byKey(const ValueKey('shared-synthesis-revoke'));
+      expect(ask, findsNothing);
+      expect(calls.any((b) => b['operation'] == 'synthesize'), isFalse);
+      await tester.ensureVisible(accept);
+      await tester.tap(accept);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(ask);
+      await tester.tap(ask);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shared-synthesis-excerpt')), findsOneWidget);
+      final source = find.byKey(const ValueKey('shared-synthesis-source'));
+      await tester.ensureVisible(source);
+      await tester.tap(source);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(revoke);
+      await tester.tap(revoke);
+      await tester.pumpAndSettle();
+      expect(ask, findsNothing);
+      expect(find.text(_quote), findsNothing);
+      expect(lookupCalls.where((b) => b['operation'] == 'open_citation').length, 1);
+      expect(calls.where((b) => b['operation'] == 'synthesize').length, 1);
+      expect(tester.takeException(), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(_query, findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().map((key) => prefs.get(key)).toString(), isNot(contains(_quote)));
+    });
+  }
 
   test('default-off service and unauthenticated caller never invoke transport', () async {
     if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL')) {

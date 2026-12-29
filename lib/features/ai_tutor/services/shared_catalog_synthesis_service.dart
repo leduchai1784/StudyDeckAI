@@ -1,0 +1,172 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/network/supabase_service.dart';
+import '../../../core/storage/user_scope.dart';
+import 'shared_catalog_lookup_service.dart';
+
+const sharedSynthesisPolicy = 'shared-deepseek-v1';
+const sharedSynthesisModel = 'DeepSeek-V4.1-Flash-1017';
+const sharedSynthesisQuery = 'example of multiply';
+const _answerPrefix = 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: ';
+final _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+
+Map<String, Object?>? _exact(Object? raw, Set<String> keys) {
+  if (raw is! Map ||
+      raw.length != keys.length ||
+      !keys.every(raw.containsKey)) {
+    return null;
+  }
+  return Map<String, Object?>.from(raw);
+}
+
+class SharedSynthesisReply {
+  const SharedSynthesisReply._(this.citation);
+
+  final SharedCatalogCitation? citation;
+
+  static SharedSynthesisReply? read(Object? raw) {
+    final absent = _exact(raw, {'grounding', 'text', 'citations'});
+    if (absent != null &&
+        absent['grounding'] == 'insufficient_evidence' &&
+        absent['text'] is String &&
+        (absent['citations'] is List) &&
+        (absent['citations']! as List).isEmpty) {
+      return const SharedSynthesisReply._(null);
+    }
+    final result = _exact(raw,
+        {'grounding', 'answerKind', 'requestedModel', 'text', 'citations'});
+    if (result == null ||
+        result['grounding'] != 'reference_used' ||
+        result['answerKind'] != 'model_selected_extract_v1' ||
+        result['requestedModel'] != sharedSynthesisModel ||
+        result['citations'] is! List ||
+        (result['citations']! as List).length != 1) {
+      return null;
+    }
+    final citation =
+        SharedCatalogCitation.read((result['citations']! as List).single);
+    if (citation == null ||
+        citation.reference.sourceId != 'word_atlas_cc_by_4' ||
+        citation.locator != 'example' ||
+        result['text'] != '$_answerPrefix${citation.excerpt}') {
+      return null;
+    }
+    return SharedSynthesisReply._(citation);
+  }
+}
+
+class SharedSynthesisTicket {
+  const SharedSynthesisTicket._(this.id, this.expiresAtMs, this._lease);
+  final UserLease _lease;
+  final String id;
+  final int expiresAtMs;
+}
+
+/// Separate ephemeral pilot. No history or ordinary Tutor gateway routing.
+class SharedCatalogSynthesisService {
+  SharedCatalogSynthesisService.forTesting(this._transport, this._scope);
+  final SharedCatalogLookupTransport _transport;
+  final UserScope _scope;
+
+  static SharedCatalogSynthesisService? maybeProduction() {
+    if (!sharedCatalogRouteEnabled(
+      optedIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_SYNTHESIS'),
+      web: kIsWeb,
+      platform: defaultTargetPlatform,
+      origin: Uri.base,
+    )) {
+      return null;
+    }
+    final scope = UserScope.instance;
+    return SharedCatalogSynthesisService.forTesting((body) async {
+      final lease = scope.capture();
+      final client = SupabaseService.instance.client;
+      final session = client.auth.currentSession;
+      if (lease.owner == null ||
+          session == null ||
+          session.isExpired ||
+          session.user.id != lease.owner) {
+        throw const SharedCatalogLookupException();
+      }
+      lease.validate(writing: true);
+      final response = await client.functions.invoke(
+          'shared-catalog-synthesis',
+          headers: {'Authorization': 'Bearer ${session.accessToken}'},
+          body: body);
+      if (!lease.isCurrent || response.status != 200) {
+        throw const SharedCatalogLookupException();
+      }
+      return response.data;
+    }, scope);
+  }
+
+  Future<Object?> _invoke(Map<String, Object?> body) async {
+    final lease = _scope.capture();
+    lease.validate(writing: true);
+    final raw = await _transport(body).timeout(const Duration(seconds: 20));
+    if (!lease.isCurrent) throw const SharedCatalogLookupException();
+    final envelope = _exact(raw, {'output'});
+    if (envelope == null) throw const SharedCatalogLookupException();
+    return envelope['output'];
+  }
+
+  Future<bool> isAvailable() async {
+    try {
+      final output =
+          _exact(await _invoke({'operation': 'availability'}), {'available'});
+      return output?['available'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> consentStatus() => _consent('consent_status');
+  Future<bool> acceptConsent() => _consent('accept_consent');
+  Future<bool> revokeConsent() => _consent('revoke_consent');
+
+  Future<bool> _consent(String operation) async {
+    final output = _exact(
+        await _invoke({
+          'operation': operation,
+          if (operation != 'consent_status') 'policyVersion': sharedSynthesisPolicy,
+        }),
+        {'consented', 'policyVersion'});
+    if (output == null ||
+        output['policyVersion'] != sharedSynthesisPolicy ||
+        output['consented'] is! bool) {
+      throw const SharedCatalogLookupException();
+    }
+    return output['consented']! as bool;
+  }
+
+  Future<SharedSynthesisTicket> prepare() async {
+    final lease = _scope.capture();
+    final result = _exact(
+        await _invoke({'operation': 'prepare'}), {'invocationId', 'expiresAtMs'});
+    final expires = result?['expiresAtMs'];
+    final id = result?['invocationId'];
+    if (id is! String ||
+        !_uuid.hasMatch(id) ||
+        expires is! int ||
+        expires <= DateTime.now().millisecondsSinceEpoch) {
+      throw const SharedCatalogLookupException();
+    }
+    lease.validate(writing: true);
+    return SharedSynthesisTicket._(id, expires, lease);
+  }
+
+  Future<SharedSynthesisReply> synthesize(SharedSynthesisTicket ticket) async {
+    if (ticket._lease.scope != _scope || !ticket._lease.isCurrent ||
+        ticket.expiresAtMs <= DateTime.now().millisecondsSinceEpoch) {
+      throw const SharedCatalogLookupException();
+    }
+    final reply = SharedSynthesisReply.read(await _invoke({
+      'operation': 'synthesize',
+      'query': sharedSynthesisQuery,
+      'invocationId': ticket.id,
+    }));
+    if (reply == null) throw const SharedCatalogLookupException();
+    return reply;
+  }
+}
