@@ -9,9 +9,11 @@ const input={operation:"select",purpose:"recommendation",request_id:rid,candidat
 ],remaining_minutes:15};
 const available={available:true,consent:true};
 const fixtureModel="gemini-fixture";
+const fixtureKey=["fixture","key"].join("-");
+const fixtureAnon=["fixture","anon"].join("-");
 const envFixture:Record<string,string>={
   ENABLE_LEARNING_ACTION_SELECTOR:"true",LEARNING_ACTION_SELECTOR_MODEL:fixtureModel,GEMINI_MODEL:fixtureModel,
-  GEMINI_API_KEY:"fixture"+"-key",SUPABASE_URL:"https://fixture.supabase.co",SUPABASE_ANON_KEY:"fixture"+"-anon",
+  GEMINI_API_KEY:fixtureKey,SUPABASE_URL:"https://fixture.supabase.co",SUPABASE_ANON_KEY:fixtureAnon,
 };
 function request(body:unknown){return new Request("https://app.example.test",{method:"POST",headers:{Authorization:"Bearer "+"fixture.jwt.token","Content-Type":"application/json"},body:JSON.stringify(body)})}
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status});
@@ -67,7 +69,7 @@ Deno.test("availability and opt in/out do not contact provider; revoke while dis
   const f=setup();eq(await (await f.handler(request({operation:"availability"}))).json(),available);
   eq(await (await f.handler(request({operation:"consent",allowed:true,policy_version:"learning-selector-v1"}))).json(),{consent:true,policy_version:"learning-selector-v1"});
   ok(!f.calls.includes("provider"));
-  const off=setup({overrides:{ENABLE_LEARNING_ACTION_SELECTOR:undefined});
+  const off=setup({overrides:{ENABLE_LEARNING_ACTION_SELECTOR:undefined}});
   eq(await (await off.handler(request({operation:"availability"}))).json(),{available:false,consent:true});
   eq(await (await off.handler(request({operation:"consent",allowed:false,policy_version:"learning-selector-v1"}))).json(),{consent:false,policy_version:"learning-selector-v1"});
   const blocked=await off.handler(request({operation:"consent",allowed:true,policy_version:"learning-selector-v1"}));eq(blocked.status,503);ok(!off.calls.includes("provider"));
