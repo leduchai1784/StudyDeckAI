@@ -393,6 +393,44 @@ void main() {
     });
   }
 
+  testWidgets('confirmed Task 2 leave warning is single-shot and reopens after cancel',
+      (t) async {
+    await mount(t, const WritingTestsListScreen(), 390);
+    await tap(t, 'Vào viết bài');
+    await enter(t, essay);
+    await tap(t, 'Nộp bài');
+    await tap(t, 'Xác nhận hoàn thành');
+    await t.pump(const Duration(seconds: 5));
+    final first = (await _receipts()).single;
+    final leave = find.widgetWithText(FilledButton, 'Về danh sách đề');
+    final callback = t.widget<FilledButton>(leave).onPressed!;
+    callback();
+    callback();
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog, skipOffstage: false), findsOneWidget);
+    final cancel = t.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Viết tiếp')).onPressed!;
+    cancel();
+    cancel();
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog, skipOffstage: false), findsNothing);
+    expect(find.byType(WritingPracticeScreen), findsOneWidget);
+
+    await tap(t, 'Về danh sách đề');
+    expect(find.byType(AlertDialog, skipOffstage: false), findsOneWidget);
+    final confirm = t.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Rời bài')).onPressed!;
+    confirm();
+    confirm();
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog, skipOffstage: false), findsNothing);
+    expect(find.byType(WritingPracticeScreen), findsNothing);
+    expect(find.text('Đã xác nhận trên thiết bị'), findsOneWidget);
+    expect(await _receipts(), [first]);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   for (final change in ['prompt', 'release']) {
     testWidgets('Task 2 cannot confirm a $change changed after review was opened', (t) async {
       try {

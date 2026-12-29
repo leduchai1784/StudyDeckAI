@@ -78,6 +78,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   // AI Evaluation state
   bool _isEvaluating = false;
   bool _reviewingLocally = false;
+  bool _leavingPractice = false;
   bool _originalCompletionConfirmed = false;
   late final _task2Completion = WritingTask2CompletionRepository(lease: _lease);
   String? _task2Fingerprint;
@@ -1018,6 +1019,58 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     );
   }
 
+  Future<void> _requestLeavePractice() async {
+    if (_leavingPractice || !_lease.isCurrent || !mounted ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _leavingPractice = true;
+    var responded = false;
+    void respond(BuildContext dialogContext, bool result) {
+      if (responded || !dialogContext.mounted ||
+          ModalRoute.of(dialogContext)?.isCurrent != true ||
+          (result && !_lease.isCurrent)) {
+        return;
+      }
+      responded = true;
+      Navigator.of(dialogContext).pop(result);
+    }
+
+    try {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => ListenableBuilder(
+          listenable: _lease.scope,
+          builder: (_, __) => AlertDialog(
+            title: Text(_lease.isCurrent ? 'Rời bài viết?' : 'Phiên viết đã kết thúc'),
+            content: Text(!_lease.isCurrent
+                ? 'Tài khoản đã thay đổi.'
+                : widget.onDraftChanged == null
+                    ? 'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'
+                    : 'Bản nháp văn bản được giữ đến khi bạn rời danh sách đề. Tệp đính kèm sẽ không được giữ.'),
+            actions: [
+              TextButton(
+                onPressed: () => respond(ctx, false),
+                child: Text(_lease.isCurrent ? 'Viết tiếp' : 'Đóng'),
+              ),
+              if (_lease.isCurrent)
+                TextButton(
+                  onPressed: () => respond(ctx, true),
+                  child: const Text('Rời bài'),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (discard == true && mounted && _lease.isCurrent &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _leavingPractice = false;
+    }
+  }
+
   Widget _buildPracticePage(BuildContext context, {required bool preview}) {
     if (!_lease.isCurrent) {
       return Scaffold(
@@ -1032,26 +1085,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
     return PopScope(
         canPop: _wordCount == 0 && _attachedFile == null,
-        onPopInvokedWithResult: (didPop, _) async {
-          if (didPop) return;
-          final discard = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Rời bài viết?'),
-              content: Text(widget.onDraftChanged == null
-                  ? 'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'
-                  : 'Bản nháp văn bản được giữ đến khi bạn rời danh sách đề. Tệp đính kèm sẽ không được giữ.'),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Viết tiếp')),
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Rời bài')),
-              ],
-            ),
-          );
-          if (discard == true && context.mounted) Navigator.pop(context);
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_requestLeavePractice());
         },
         child: Scaffold(
           backgroundColor: AppColors.backgroundOf(context),
