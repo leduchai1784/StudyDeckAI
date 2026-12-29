@@ -321,6 +321,36 @@ void main() {
     }
   }
 
+  testWidgets('Reading typed answer survives cancelled discard while keyboard closes',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await open(tester, dark: true, scale: 1.5);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    await tester.tap(find.text('Làm đề 40 câu'));
+    await tester.pumpAndSettle();
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tester.tap(find.text('Câu hỏi'));
+    await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('reading-full-answer-2'));
+    await tester.scrollUntilVisible(input, 100,
+        scrollable: find.descendant(of: find.byType(ListView),
+            matching: find.byType(Scrollable)).first);
+    await tester.enterText(input, 'river');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Rời đề Reading?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Làm tiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('river'), findsOneWidget);
+    expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Reading partial multi-choice is unsaved and account changes never submit it',
       (tester) async {
     server.mode = 'multi';
