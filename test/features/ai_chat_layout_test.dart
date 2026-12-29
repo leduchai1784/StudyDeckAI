@@ -462,7 +462,7 @@ void main() {
         final storage = UserScopedStorage();
         await seedHistoryMarkup(storage);
         await render(tester, dark: dark, scale: 1.5,
-            testGateway: AiGateway.disabled());
+            testGateway: const AiGateway.disabled());
         await tester.tap(find.byTooltip('Lịch sử hội thoại'));
         await tester.pumpAndSettle();
         final root = find.byType(DraggableScrollableSheet);
@@ -1239,7 +1239,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       const key = 'studydeck_ai_tutor_chat_history_v1';
       const prefix = 'Trích nguyên văn từ học liệu StudyDeck:\n\n';
-      const excerpt = 'Retained exact synthetic sentence.';
+      const excerpt = 'Retained exact **literal** synthetic sentence.';
       const source = {
         'id': 'sd-vocab-fixture-01',
         'title': 'Retained synthetic source',
@@ -1281,6 +1281,10 @@ void main() {
       final sourceTitle = find.text('Retained synthetic source');
       expect(find.byType(AiHistoryScreen), findsOneWidget);
       expect(sourceTitle, findsOneWidget);
+      // Verified source quotations are literal, not Markdown.
+      expect(find.byWidgetPredicate((widget) =>
+          widget is SelectableText && widget.data == '$prefix$excerpt'),
+          findsOneWidget);
       expect(find.text('Unsupported legacy explanation.'), findsNothing);
       expect(find.text('Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.'),
           findsOneWidget);
