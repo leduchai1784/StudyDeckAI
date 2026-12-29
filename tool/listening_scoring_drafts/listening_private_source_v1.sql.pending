@@ -1,0 +1,123 @@
+-- PROPOSAL ONLY, outside supabase/migrations. No live execution.
+-- Existing legacy keys/transcripts are quarantined only after separate
+-- approval of exact source fingerprint and row counts. Installation creates
+-- two operator-only functions; no private source table or row is created yet.
+begin;
+set local lock_timeout='5s';
+
+create function studydeck_private.listening_private_source_snapshot_v1()
+returns jsonb language sql stable security invoker set search_path='' as $$
+  select jsonb_build_object(
+    'question_count',(select count(*) from public.listening_questions),
+    'section_count',(select count(*) from public.listening_sections),
+    'source_sha256',encode(sha256(convert_to(jsonb_build_array(
+      'studydeck.listening.private.source.v1',
+      (select coalesce(jsonb_agg(jsonb_build_array(q.id,q.section_id,q.question_number,
+        q.correct_answer,q.alternative_answers,q.explanation,q.transcript_evidence)
+        order by q.id collate "C"),'[]'::jsonb) from public.listening_questions q),
+      (select coalesce(jsonb_agg(jsonb_build_array(s.id,s.test_id,s.part_number,s.full_transcript)
+        order by s.id collate "C"),'[]'::jsonb) from public.listening_sections s)
+    )::text,'UTF8')),'hex'))
+$$;
+
+-- Security invoker, operator-only. No answer inference, public-source write,
+-- release stage/enable, learner audience, approval, or legacy ACL repair.
+-- Both private source tables are created together or neither is; existing
+-- complete tables are validated only, never repaired/repopulated implicitly.
+create function studydeck_private.prepare_listening_private_source_v1(
+  p_expected_sha text,p_expected_questions bigint,p_expected_sections bigint)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare current_source jsonb; source_new boolean; app_role text; object_name text;
+begin
+  perform set_config('lock_timeout','5s',true);
+  lock table public.listening_sections,public.listening_questions in share mode;
+  current_source:=studydeck_private.listening_private_source_snapshot_v1();
+  if p_expected_sha is null or p_expected_sha !~ '^[a-f0-9]{64}$'
+    or p_expected_questions is null or p_expected_questions<=0
+    or p_expected_sections is null or p_expected_sections<=0
+    or current_source->>'source_sha256' is distinct from p_expected_sha
+    or (current_source->>'question_count')::bigint is distinct from p_expected_questions
+    or (current_source->>'section_count')::bigint is distinct from p_expected_sections then
+    raise exception 'Listening legacy source snapshot mismatch' using errcode='55000';
+  end if;
+  source_new:=to_regclass('studydeck_private.listening_answer_keys') is null
+    and to_regclass('studydeck_private.listening_transcripts') is null;
+  if not source_new and (
+      to_regclass('studydeck_private.listening_answer_keys') is null
+      or to_regclass('studydeck_private.listening_transcripts') is null) then
+    raise exception 'Partial Listening private source requires independent review' using errcode='55000';
+  end if;
+  if source_new then
+    create table studydeck_private.listening_answer_keys (
+      question_id text primary key references public.listening_questions(id) on delete restrict,
+      correct_answer text not null,alternative_answers jsonb,
+      explanation text,transcript_evidence text);
+    create table studydeck_private.listening_transcripts (
+      section_id text primary key references public.listening_sections(id) on delete restrict,
+      full_transcript text);
+    alter table studydeck_private.listening_answer_keys enable row level security;
+    alter table studydeck_private.listening_transcripts enable row level security;
+    revoke all on studydeck_private.listening_answer_keys,studydeck_private.listening_transcripts
+      from public,anon,authenticated;
+  end if;
+  lock table studydeck_private.listening_answer_keys,studydeck_private.listening_transcripts in share mode;
+  -- Check effective inherited/column privileges before copying any source.
+  foreach object_name in array array['listening_answer_keys','listening_transcripts'] loop
+    if not exists(select 1 from pg_catalog.pg_class where
+        oid=to_regclass('studydeck_private.'||object_name) and relrowsecurity) then
+      raise exception 'Listening private source RLS mismatch' using errcode='42501';
+    end if;
+    foreach app_role in array array['anon','authenticated'] loop
+      if has_table_privilege(app_role,'studydeck_private.'||object_name,
+          'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+        or has_any_column_privilege(app_role,'studydeck_private.'||object_name,
+          'SELECT, INSERT, UPDATE, REFERENCES') then
+        raise exception 'Listening private source ACL mismatch' using errcode='42501';
+      end if;
+    end loop;
+  end loop;
+  if source_new then
+    -- Exact existing values only, same historical quarantine schema.
+    insert into studydeck_private.listening_answer_keys
+      (question_id,correct_answer,alternative_answers,explanation,transcript_evidence)
+      select id,correct_answer,alternative_answers,explanation,transcript_evidence
+      from public.listening_questions;
+    insert into studydeck_private.listening_transcripts(section_id,full_transcript)
+      select id,full_transcript from public.listening_sections;
+  end if;
+  -- Full key identity/count and exact value parity, not a semantic review.
+  if (select count(*) from studydeck_private.listening_answer_keys)<>p_expected_questions
+    or (select count(*) from studydeck_private.listening_transcripts)<>p_expected_sections
+    or exists(select 1 from public.listening_questions q
+      full join studydeck_private.listening_answer_keys k on k.question_id=q.id
+      where q.id is null or k.question_id is null
+        or (q.correct_answer,q.alternative_answers,q.explanation,q.transcript_evidence)
+           is distinct from
+           (k.correct_answer,k.alternative_answers,k.explanation,k.transcript_evidence))
+    or exists(select 1 from public.listening_sections s
+      full join studydeck_private.listening_transcripts t on t.section_id=s.id
+      where s.id is null or t.section_id is null
+        or s.full_transcript is distinct from t.full_transcript) then
+    raise exception 'Listening private source parity mismatch' using errcode='55000';
+  end if;
+  return current_source;
+end
+$$;
+revoke all on function studydeck_private.listening_private_source_snapshot_v1(),
+  studydeck_private.prepare_listening_private_source_v1(text,bigint,bigint)
+  from public,anon,authenticated;
+do $acl$
+declare app_role text; object_name text;
+begin
+  foreach app_role in array array['anon','authenticated'] loop
+    foreach object_name in array array[
+      'studydeck_private.listening_private_source_snapshot_v1()',
+      'studydeck_private.prepare_listening_private_source_v1(text,bigint,bigint)'] loop
+      if has_function_privilege(app_role,object_name,'EXECUTE') then
+        raise exception 'Listening private source operator ACL mismatch' using errcode='42501';
+      end if;
+    end loop;
+  end loop;
+end
+$acl$;
+commit;

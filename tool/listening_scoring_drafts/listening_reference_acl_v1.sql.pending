@@ -34,6 +34,81 @@ returns text language sql stable security invoker set search_path='' as $$
     )::text,'UTF8')),'hex')
 $$;
 
+-- Exact Listening reference shape only. No data access; this inert helper
+-- is not granted to app roles until the separately approved policy step.
+create function public.listening_reference_options_public_v1(p jsonb)
+returns boolean language sql immutable security invoker set search_path='' as $$
+  select case
+    when p is null or jsonb_typeof(p)='null' then true
+    when jsonb_typeof(p)='array' then not exists (
+      select 1 from jsonb_array_elements(p) e(value)
+      where jsonb_typeof(e.value)<>'string'
+        or upper(btrim(e.value#>>'{}'))='SCORER_ONLY'
+        or (e.value#>>'{}') ~* '(^|[[:space:]{"])((correct|alternative|accepted)[_ -]?answers?|answer[_ -]?key|is[_ -]?correct|correct[_ -]?option[_ -]?ids|answer[_ -]?explanation|transcript[_ -]?evidence|full[_ -]?transcript|private[_ -]?(transcript|rubric)|scoring[_ -]?rules|answer|rubric|transcript)"?[[:space:]]*[:=]')
+    else false
+  end
+$$;
+revoke all on function public.listening_reference_options_public_v1(jsonb)
+  from public,anon,authenticated;
+
+-- Counts only. Do not install a restrictive policy if any existing option
+-- payload would be newly quarantined without independent source review.
+create function studydeck_private.listening_reference_option_snapshot_v1()
+returns jsonb language sql stable security invoker set search_path='' as $$
+  select jsonb_build_object('question_count',count(*),
+    'null_options',count(*) filter(where options is null or jsonb_typeof(options)='null'),
+    'array_options',count(*) filter(where jsonb_typeof(options)='array'),
+    'unsafe_options',count(*) filter(where not public.listening_reference_options_public_v1(options)))
+  from public.listening_questions
+$$;
+
+-- Independent operator-only policy step for the observed Cloud drift
+-- (no generic payload helper/policy). No parent policy is replaced.
+create function studydeck_private.install_listening_reference_option_guard_v1(
+  p_expected_acl_sha text,p_expected_questions bigint,p_expected_unsafe bigint)
+returns text language plpgsql security invoker set search_path='' as $$
+declare actual jsonb;
+begin
+  perform set_config('lock_timeout','5s',true);
+  lock table public.listening_questions in share mode;
+  actual:=studydeck_private.listening_reference_option_snapshot_v1();
+  if p_expected_acl_sha is null or p_expected_acl_sha !~ '^[a-f0-9]{64}$'
+    or p_expected_acl_sha is distinct from studydeck_private.listening_reference_acl_snapshot_v1()
+    or p_expected_questions is null or p_expected_questions<=0
+    or (actual->>'question_count')::bigint is distinct from p_expected_questions
+    or p_expected_unsafe is distinct from 0
+    or (actual->>'unsafe_options')::bigint is distinct from 0 then
+    raise exception 'Listening reference option compatibility requires review' using errcode='55000';
+  end if;
+  if not exists(select 1 from pg_catalog.pg_class where
+      oid=to_regclass('public.listening_questions') and relrowsecurity)
+    or not exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+      and tablename='listening_questions' and policyname='approved_catalog_required'
+      and permissive='RESTRICTIVE' and cmd='SELECT'
+      and roles @> array['anon','authenticated']::name[]) then
+    raise exception 'Listening parent reference policy requires independent review' using errcode='42501';
+  end if;
+  if exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+      and tablename='listening_questions' and policyname='no_keys_in_listening_options') then
+    raise exception 'Existing Listening option guard requires independent review' using errcode='55000';
+  end if;
+  if not exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+      and tablename='listening_questions' and policyname='listening_reference_options_guard_v1') then
+    create policy listening_reference_options_guard_v1 on public.listening_questions
+      as restrictive for select to anon,authenticated
+      using(public.listening_reference_options_public_v1(options));
+  elsif not exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+      and tablename='listening_questions' and policyname='listening_reference_options_guard_v1'
+      and permissive='RESTRICTIVE' and cmd='SELECT'
+      and roles @> array['anon','authenticated']::name[]
+      and qual like '%listening_reference_options_public_v1(options)%') then
+    raise exception 'Listening option guard policy drift' using errcode='42501';
+  end if;
+  grant execute on function public.listening_reference_options_public_v1(jsonb) to anon,authenticated;
+  return studydeck_private.listening_reference_acl_snapshot_v1();
+end
+$$;
+
 -- Operator-only, security invoker. Exact fingerprint confirms what was
 -- reviewed; never auto-run, never widen learner rights beyond the existing
 -- documented reference projection. Only SELECT grants on two Listening
@@ -47,8 +122,7 @@ begin
     or to_regclass('public.listening_sections') is null
     or to_regclass('public.listening_questions') is null
     or to_regclass('studydeck_private.listening_answer_keys') is null
-    or to_regclass('studydeck_private.listening_transcripts') is null
-    or to_regprocedure('public.question_payload_is_public(jsonb)') is null then
+    or to_regclass('studydeck_private.listening_transcripts') is null then
     raise exception 'Listening reference prerequisites unavailable';
   end if;
   lock table public.listening_sections,public.listening_questions in share mode;
@@ -67,11 +141,21 @@ begin
       raise exception 'Listening parent reference policy requires independent review' using errcode='42501';
     end if;
   end loop;
-  if not exists(select 1 from pg_catalog.pg_policies where schemaname='public'
-      and tablename='listening_questions' and policyname='no_keys_in_listening_options'
-      and permissive='RESTRICTIVE' and cmd='SELECT'
-      and roles @> array['anon','authenticated']::name[]
-      and qual like '%question_payload_is_public(options)%') then
+  if not (
+    (to_regprocedure('public.question_payload_is_public(jsonb)') is not null
+      and exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+        and tablename='listening_questions' and policyname='no_keys_in_listening_options'
+        and permissive='RESTRICTIVE' and cmd='SELECT'
+        and roles @> array['anon','authenticated']::name[]
+        and qual like '%question_payload_is_public(options)%'))
+    or (exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+        and tablename='listening_questions' and policyname='listening_reference_options_guard_v1'
+        and permissive='RESTRICTIVE' and cmd='SELECT'
+        and roles @> array['anon','authenticated']::name[]
+        and qual like '%listening_reference_options_public_v1(options)%')
+      and has_function_privilege('anon','public.listening_reference_options_public_v1(jsonb)','EXECUTE')
+      and has_function_privilege('authenticated','public.listening_reference_options_public_v1(jsonb)','EXECUTE'))
+    ) then
     raise exception 'Listening option projection requires independent review' using errcode='42501';
   end if;
   foreach object_name in array array['listening_answer_keys','listening_transcripts'] loop
@@ -124,6 +208,8 @@ begin
 end
 $$;
 revoke all on function studydeck_private.listening_reference_acl_snapshot_v1(),
+  studydeck_private.listening_reference_option_snapshot_v1(),
+  studydeck_private.install_listening_reference_option_guard_v1(text,bigint,bigint),
   studydeck_private.restore_listening_reference_acl_v1(text)
   from public,anon,authenticated;
 do $acl$
@@ -132,7 +218,10 @@ begin
   foreach app_role in array array['anon','authenticated'] loop
     foreach object_name in array array[
       'studydeck_private.listening_reference_acl_snapshot_v1()',
-      'studydeck_private.restore_listening_reference_acl_v1(text)'] loop
+      'studydeck_private.listening_reference_option_snapshot_v1()',
+      'studydeck_private.install_listening_reference_option_guard_v1(text,bigint,bigint)',
+      'studydeck_private.restore_listening_reference_acl_v1(text)',
+      'public.listening_reference_options_public_v1(jsonb)'] loop
       if has_function_privilege(app_role,object_name,'EXECUTE') then
         raise exception 'Listening reference operator ACL mismatch' using errcode='42501';
       end if;

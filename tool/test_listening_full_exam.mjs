@@ -95,42 +95,90 @@ try {
     grant select on public.listening_tests,public.listening_sections,public.listening_questions to anon,authenticated;
     grant select(correct_answer) on public.listening_questions to authenticated;
 
-    -- Existing source quarantine from 20261213120638, with synthetic rows only.
-    create table studydeck_private.listening_answer_keys(
-      question_id text primary key references public.listening_questions(id),
-      correct_answer text not null,alternative_answers jsonb,explanation text,transcript_evidence text);
-    create table studydeck_private.listening_transcripts(
-      section_id text primary key references public.listening_sections(id),full_transcript text);
-    insert into studydeck_private.listening_answer_keys
-      select id,correct_answer,alternative_answers,explanation,transcript_evidence from public.listening_questions;
-    insert into studydeck_private.listening_transcripts select id,full_transcript from public.listening_sections;
-    alter table studydeck_private.listening_answer_keys enable row level security;
-    alter table studydeck_private.listening_transcripts enable row level security;
-    revoke all on studydeck_private.listening_answer_keys,studydeck_private.listening_transcripts
-      from public,anon,authenticated;
-  `);
-  const referenceSql=await readFile(new URL(
-    '../supabase/migrations/20261213120638_assessment_security_remediation.sql',import.meta.url),'utf8');
-  const payloadStart=referenceSql.indexOf('create function public.question_payload_is_public');
-  const payloadEnd=referenceSql.indexOf('revoke all on function public.question_payload_is_public',payloadStart);
-  assert(payloadStart>=0&&payloadEnd>payloadStart);
-  await db.exec(referenceSql.slice(payloadStart,payloadEnd));
-  await db.exec(`
-    create policy no_keys_in_listening_options on public.listening_questions as restrictive for select
-      to anon,authenticated using(public.question_payload_is_public(options));
   `);
   await db.query('insert into auth.users values($1),($2)',[owner,other]);
+  await db.exec(await readFile(new URL(
+    './listening_scoring_drafts/listening_private_source_v1.sql.pending',import.meta.url),'utf8'));
+  const sourceSnapshot=()=>get('select studydeck_private.listening_private_source_snapshot_v1() as value');
+  const prepareSource=(sha,questions=40,sections=4)=>get(
+    'select studydeck_private.prepare_listening_private_source_v1($1,$2::bigint,$3::bigint) as value',
+    [sha,questions,sections]);
+  const privateTables=()=>get("select count(*)::integer as value from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='studydeck_private' and c.relname in ('listening_answer_keys','listening_transcripts')");
+  const initialSource=await sourceSnapshot();
+  assert.deepEqual(Object.keys(initialSource).sort(),['question_count','section_count','source_sha256']);
+  assert.equal(initialSource.question_count,40);assert.equal(initialSource.section_count,4);
+  assert.match(initialSource.source_sha256,/^[0-9a-f]{64}$/);
+  assert.equal(await privateTables(),0);
+  assert.equal(await get("select has_function_privilege('authenticated','studydeck_private.prepare_listening_private_source_v1(text,bigint,bigint)','EXECUTE') as value"),false);
+  await assert.rejects(prepareSource('f'.repeat(64)),/snapshot mismatch/);
+  await assert.rejects(prepareSource(initialSource.source_sha256,39),/snapshot mismatch/);
+  assert.equal(await privateTables(),0);pass();
+
+  // Source drift between the read-only fingerprint and operator confirmation.
+  await db.exec("update public.listening_questions set explanation='Synthetic source drift' where question_number=1");
+  await assert.rejects(prepareSource(initialSource.source_sha256),/snapshot mismatch/);
+  assert.equal(await privateTables(),0);
+  await db.exec("update public.listening_questions set explanation='Synthetic explanation' where question_number=1");
+  assert.deepEqual(await sourceSnapshot(),initialSource);pass();
+
+  // A partial pre-existing table is not silently completed or replaced.
+  await db.exec('create table studydeck_private.listening_answer_keys(question_id text)');
+  await assert.rejects(prepareSource(initialSource.source_sha256),/Partial Listening private source/);
+  assert.equal(await privateTables(),1);
+  await db.exec('drop table studydeck_private.listening_answer_keys');pass();
+
+  // Inherited defaults must abort table creation before any source copy.
+  await db.exec('alter default privileges in schema studydeck_private grant select on tables to legacy_reader; grant legacy_reader to authenticated');
+  await assert.rejects(prepareSource(initialSource.source_sha256),/private source ACL mismatch/);
+  assert.equal(await privateTables(),0);
+  await db.exec('revoke legacy_reader from authenticated; alter default privileges in schema studydeck_private revoke select on tables from legacy_reader');pass();
+
+  assert.deepEqual(await prepareSource(initialSource.source_sha256),initialSource);
+  assert.equal(await privateTables(),2);
+  assert.deepEqual(await prepareSource(initialSource.source_sha256),initialSource);
+  assert.equal(await get("select count(*)::integer as value from studydeck_private.listening_answer_keys"),40);
+  assert.equal(await get("select count(*)::integer as value from studydeck_private.listening_transcripts"),4);
+  // Preparing private source alone is not an ACL or release action.
+  assert.equal(await get("select has_column_privilege('anon','public.listening_questions','correct_answer','SELECT') as value"),true);
+  assert.equal(await get("select to_regclass('studydeck_private.listening_full_releases') is null as value"),true);
+  await db.exec("update studydeck_private.listening_answer_keys set explanation='Synthetic private drift' where question_id='fixture-q1'");
+  await assert.rejects(prepareSource(initialSource.source_sha256),/private source parity mismatch/);
+  await db.exec("update studydeck_private.listening_answer_keys set explanation='Synthetic explanation' where question_id='fixture-q1'");
+  assert.deepEqual(await sourceSnapshot(),initialSource);pass();
+
   await db.exec(await readFile(new URL(
     './listening_scoring_drafts/listening_reference_acl_v1.sql.pending',import.meta.url),'utf8'));
   const aclSnapshot=()=>get('select studydeck_private.listening_reference_acl_snapshot_v1() as value');
   const restoreAcl=sha=>get('select studydeck_private.restore_listening_reference_acl_v1($1) as value',[sha]);
   const initialAcl=await aclSnapshot();
   assert.match(initialAcl,/^[0-9a-f]{64}$/);
-  // Installing the proposal is inert: operator has not restored ACL yet.
+  // Installing the proposal is inert: no option guard or ACL action yet.
   assert.equal(await get("select has_column_privilege('anon','public.listening_questions','correct_answer','SELECT') as value"),true);
   assert.equal(await get("select has_function_privilege('authenticated','studydeck_private.restore_listening_reference_acl_v1(text)','EXECUTE') as value"),false);
+  assert.equal(await get("select has_function_privilege('anon','public.listening_reference_options_public_v1(jsonb)','EXECUTE') as value"),false);
+  assert.equal(await get("select count(*)::integer as value from pg_catalog.pg_policies where tablename='listening_questions' and policyname='listening_reference_options_guard_v1'"),0);
   await assert.rejects(restoreAcl('f'.repeat(64)),/snapshot mismatch/);
+  await assert.rejects(restoreAcl(initialAcl),/option projection requires independent review/);
   assert.equal(await aclSnapshot(),initialAcl);pass();
+
+  const optionSnapshot=()=>get('select studydeck_private.listening_reference_option_snapshot_v1() as value');
+  const installGuard=(sha,questions=40,unsafe=0)=>get(
+    'select studydeck_private.install_listening_reference_option_guard_v1($1,$2::bigint,$3::bigint) as value',
+    [sha,questions,unsafe]);
+  assert.deepEqual(await optionSnapshot(),{question_count:40,null_options:38,array_options:2,unsafe_options:0});
+  await assert.rejects(installGuard('f'.repeat(64)),/compatibility requires review/);
+  await db.query('update public.listening_questions set options=$1::jsonb where question_number=1',[JSON.stringify(['SCORER_ONLY'])]);
+  assert.deepEqual(await optionSnapshot(),{question_count:40,null_options:37,array_options:3,unsafe_options:1});
+  await assert.rejects(installGuard(await aclSnapshot()),/compatibility requires review/);
+  await assert.rejects(installGuard(await aclSnapshot(),40,1),/compatibility requires review/);
+  await db.exec("update public.listening_questions set options=null where question_number=1");
+  assert.equal(await aclSnapshot(),initialAcl);
+  const guardedAcl=await installGuard(initialAcl);
+  assert.equal(await aclSnapshot(),guardedAcl);
+  assert.equal(await installGuard(guardedAcl),guardedAcl);
+  assert.equal(await get("select has_column_privilege('anon','public.listening_questions','correct_answer','SELECT') as value"),true);
+  assert.equal(await get("select has_function_privilege('anon','public.listening_reference_options_public_v1(jsonb)','EXECUTE') as value"),true);
+  assert.equal(await get("select has_function_privilege('anon','studydeck_private.install_listening_reference_option_guard_v1(text,bigint,bigint)','EXECUTE') as value"),false);pass();
 
   // Independent inherited grants are not silently modified; the operator
   // step fails atomically and leaves current ACLs unchanged.
@@ -173,10 +221,19 @@ try {
   assert.equal((await db.query(safeSections)).rows.length,0);
   assert.equal((await db.query(safeQuestions)).rows.length,0);
   await db.exec("reset role; update public.listening_tests set review_status='approved',catalog_access='reference'");
-  await db.exec("update public.listening_questions set options='{\"answer_key\":\"synthetic only\"}' where question_number=1");
-  await db.exec('set role anon');
-  assert.equal((await db.query(safeQuestions)).rows.length,39);
-  await db.exec("reset role; update public.listening_questions set options=null where question_number=1");pass();
+  for(const unsafe of [
+    {answer_key:'synthetic only'},
+    [{correct_answer:'synthetic only'}],
+    ['SCORER_ONLY'],
+    ['{"correct_answer":"synthetic only"}'],
+    ['Answer key: synthetic only']
+  ]){
+    await db.query('update public.listening_questions set options=$1::jsonb where question_number=1',[JSON.stringify(unsafe)]);
+    await db.exec('set role anon');
+    assert.equal((await db.query(safeQuestions)).rows.length,39);
+    await db.exec('reset role');
+  }
+  await db.exec("update public.listening_questions set options=null where question_number=1");pass();
 
   await db.exec(await readFile(new URL(
     './listening_scoring_drafts/listening_full_exam_v1.sql.pending',import.meta.url),'utf8'));
@@ -309,5 +366,25 @@ try {
   assert.equal(await get("select count(*)::integer as value from public.listening_questions"),40);
   assert.equal(await get("select public_content->>'kind' as value from studydeck_private.listening_full_releases"),'listening');
   pass();
+  // A different disposable state with the historical generic restrictive
+  // guard already installed must remain compatible. Do not replace it.
+  await db.exec('drop policy listening_reference_options_guard_v1 on public.listening_questions; revoke execute on function public.listening_reference_options_public_v1(jsonb) from anon,authenticated');
+  const referenceSql=await readFile(new URL(
+    '../supabase/migrations/20261213120638_assessment_security_remediation.sql',import.meta.url),'utf8');
+  const payloadStart=referenceSql.indexOf('create function public.question_payload_is_public');
+  const payloadEnd=referenceSql.indexOf('revoke all on function public.question_payload_is_public',payloadStart);
+  assert(payloadStart>=0&&payloadEnd>payloadStart);
+  await db.exec(referenceSql.slice(payloadStart,payloadEnd));
+  await db.exec(`
+    create policy no_keys_in_listening_options on public.listening_questions as restrictive for select
+      to anon,authenticated using(public.question_payload_is_public(options));
+  `);
+  await assert.rejects(installGuard(await aclSnapshot()),/Existing Listening option guard/);
+  const historicalAcl=await restoreAcl(await aclSnapshot());
+  assert.equal(await aclSnapshot(),historicalAcl);
+  await db.exec('set role authenticated');
+  assert.equal((await db.query(safeQuestions)).rows.length,40);
+  await assert.rejects(db.query('select correct_answer from public.listening_questions'),/permission denied/);
+  await db.exec('reset role');pass();
   console.log('PASS '+cases+' isolated Listening contract groups (synthetic only; no provider or live calls).');
 } finally { await db.close(); }
