@@ -38,6 +38,25 @@ alter table studydeck_selector.public_gate force row level security;
 alter table studydeck_selector.public_consent enable row level security;
 alter table studydeck_selector.public_consent force row level security;
 revoke all on studydeck_selector.public_gate, studydeck_selector.public_consent from public,anon,authenticated,service_role;
+-- Serialize gate transitions, preventing concurrent operator grants from
+-- leaving both lanes enabled. Gate rows remain operator-only.
+create function studydeck_selector.exclusive_gate_transition() returns trigger
+language plpgsql volatile security invoker set search_path='' as $
+begin
+ perform pg_advisory_xact_lock(6202703::bigint);
+ if new.enabled and ((tg_table_name='gate' and exists(
+      select 1 from studydeck_selector.public_gate where singleton and enabled))
+   or (tg_table_name='public_gate' and exists(
+      select 1 from studydeck_selector.gate where singleton and enabled)))
+ then raise exception 'selector gates are mutually exclusive'; end if;
+ return new;
+end $;
+revoke all on function studydeck_selector.exclusive_gate_transition() from public,anon,authenticated,service_role;
+create trigger selector_pilot_exclusive before insert or update of enabled
+ on studydeck_selector.gate for each row execute function studydeck_selector.exclusive_gate_transition();
+create trigger selector_public_exclusive before insert or update of enabled
+ on studydeck_selector.public_gate for each row execute function studydeck_selector.exclusive_gate_transition();
+
 -- v1 remains hard-two; public history counts in its account quota. Prevent
 -- both lanes active at the same time and prevent cross-lane settlement.
 create or replace function public.learning_action_selector_control_v1(p_operation text,p_payload jsonb)
