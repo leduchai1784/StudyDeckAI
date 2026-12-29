@@ -821,7 +821,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
 
   Future<void> _startTimebox(GrammarTimeboxTarget target, int minutes) async {
     if (_opening || !_lease.isCurrent ||
-        !identical(_grammarTimebox?.target, target)) return;
+        !identical(_grammarTimebox?.target, target)) {
+      return;
+    }
     setState(() => _opening = true);
     try {
       await _open('/grammar/lesson', extra: {

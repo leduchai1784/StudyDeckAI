@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../core/storage/user_scoped_storage.dart';
+import '../core/storage/user_scope.dart';
 import '../features/grammar/models/grammar_lesson_model.dart';
 import 'cloud_learning_catalog.dart';
 import 'grammar_study_checkpoint_repository.dart';
