@@ -63,6 +63,15 @@ void main() {
     expect(() => PrivateDocument.parse(_input('long.txt', '${List.filled(801,'x').join()} falseMatch')), throwsA(isA<PrivateDocumentException>()));
   });
 
+  test('PDF citations preserve original pages, never cross page boundaries', () async {
+    final doc = await PrivateDocument.parseAsync(_input('fixture.pdf', '%PDF-1.7'),
+        pdfExtractor: (_) async => ['First algebra page.', '', 'Third ecology page.']);
+    expect(doc.search('ecology').single.locator, 'Trang 3');
+    expect(doc.search('ecology').single.excerpt, 'Third ecology page.');
+    expect(doc.search('algebra ecology'), isEmpty);
+    expect(doc.search('algebra').single.locator, 'Trang 1');
+  });
+
   for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
       testWidgets('Unified Tutor file input isolates sources $width $brightness', (tester) async {
@@ -182,6 +191,33 @@ void main() {
     expect(find.text('Sensitive owner-one content'), findsNothing);
     expect(tester.widget<TextField>(_query).controller!.text, isEmpty);
     expect(find.byType(TextField), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('late asynchronous document parse cannot leak after owner switch', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('owner-one');
+    addTearDown(() => scope.selectForTesting(null));
+    final pending = Completer<PrivateDocument>();
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+        unifiedComposer: true,
+        privateDocumentPicker: () async => _input('owner-one.pdf', '%PDF-1.7'),
+        privateDocumentParser: (_) => pending.future,
+      )),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await tester.tap(_pick);
+    await tester.pump();
+    scope.selectForTesting('owner-two');
+    await tester.pumpAndSettle();
+    pending.complete(await PrivateDocument.parseAsync(_input('owner-one.pdf', '%PDF-1.7'),
+        pdfExtractor: (_) async => ['Sensitive owner-one context.']));
+    await tester.pumpAndSettle();
+    expect(find.text('owner-one.pdf'), findsNothing);
+    expect(find.text('Sensitive owner-one context.'), findsNothing);
+    expect(tester.widget<TextField>(_query).controller!.text, isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
