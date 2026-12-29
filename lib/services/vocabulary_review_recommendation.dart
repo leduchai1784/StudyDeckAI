@@ -20,6 +20,7 @@ import 'original_listening_review_recommendation.dart';
 import 'practice_review_deadline.dart';
 import 'reading_review_recommendation.dart';
 import 'vocabulary_practice_score_repository.dart';
+import 'vocabulary_practice_source.dart';
 
 typedef VocabularyReviewHistoryReader = Future<List<VocabularyPracticeScore>> Function(
     VocabularyPracticeKind kind);
@@ -76,7 +77,9 @@ class VocabularyReviewRecommendation {
             ((collection, offset) => CloudLearningCatalog.instance
                 .vocabularyPage(collection, offset: offset)),
         _readTopic =
-            readTopic ?? CloudLearningCatalog.instance.vocabularyTopic;
+            readTopic ?? CloudLearningCatalog.instance.vocabularyTopic,
+        _readFreshTopic = readTopic ??
+            ((summary) => CloudLearningCatalog().vocabularyTopic(summary));
 
   final UserLease _lease;
   final Map<String, UserDeckProgress> _decks;
@@ -86,7 +89,7 @@ class VocabularyReviewRecommendation {
   final VocabularyReviewHistoryReader _readHistory;
   final VocabularyReviewCefrPageReader _readCefrPage;
   final VocabularyReviewPageReader _readPage;
-  final VocabularyReviewTopicReader _readTopic;
+  final VocabularyReviewTopicReader _readTopic, _readFreshTopic;
   static const recentWindow = Duration(days: 14);
   static const defaultMaxWait = Duration(seconds: 3);
 
@@ -173,8 +176,11 @@ class VocabularyReviewRecommendation {
               id: '${kind.name}:${candidate.attemptId}',
               skill: kind.name, timestamp: candidate.completedAt,
               tieOrder: kind.index,
-              // The vocabulary score does not bind the attempt to current
-              // exact word IDs. Never use its historical miss ratio here.
+              // Provisional only until _resolve proves exact current source
+              // and checkpoint membership. V1 history never supplies missRate.
+              missRate: candidate.hasExactSource
+                  ? (candidate.total - candidate.correct) / candidate.total
+                  : null,
             ),
             receiptKey: jsonEncode(candidate.toJson()),
             resolve: (verifyHybrid) => _resolve(candidate, budget, decks,
@@ -331,20 +337,30 @@ class VocabularyReviewRecommendation {
     final tied = <String>{};
     for (final row in rows.toList()..sort(_recentFirst)) {
       if (row.kind != kind || !ids.add(row.attemptId)) return null;
-      final prior = latest[row.deckId];
+      // A newer unbound CEFR alias must suppress an older bound weak round.
+      final key = kind == VocabularyPracticeKind.cefr &&
+              row.deckId.startsWith('CEFR_') &&
+              cefrLevels.contains(row.deckId.substring(5))
+          ? row.deckId.substring(5) : row.deckId;
+      final prior = latest[key];
       if (prior == null) {
-        latest[row.deckId] = row;
+        latest[key] = row;
       } else if (prior.completedAt == row.completedAt &&
-          (prior.correct != row.correct || prior.total != row.total)) {
+          (prior.correct != row.correct || prior.total != row.total ||
+              jsonEncode(prior.sourceBinding?.toJson()) !=
+                  jsonEncode(row.sourceBinding?.toJson()) ||
+              jsonEncode(prior.questionWordIds) != jsonEncode(row.questionWordIds))) {
         // Simultaneous conflicting evidence cannot choose a review target.
-        tied.add(row.deckId);
+        tied.add(key);
       }
     }
-    final eligible = latest.values.where((row) =>
-        !tied.contains(row.deckId) &&
+    final eligible = latest.entries.where((entry) {
+      final row = entry.value;
+      return !tied.contains(entry.key) &&
         !row.completedAt.isAfter(now) &&
         !row.completedAt.isBefore(now.subtract(recentWindow)) &&
-        row.total - row.correct >= 2);
+        row.total - row.correct >= 2;
+    }).map((entry) => entry.value);
     // At most one candidate per kind. If its current catalog ID is absent,
     // try the other kind or the original rule, not an unbounded old score scan.
     return eligible.firstOrNull;
@@ -384,7 +400,8 @@ class VocabularyReviewRecommendation {
     final selectedSummary = summary;
     if (selectedSummary == null) return null;
     _lease.validate(writing: true);
-    final topic = await deadline.run(() => _readTopic(selectedSummary));
+    final topic = await deadline.run(() => score.hasExactSource
+        ? _readFreshTopic(selectedSummary) : _readTopic(selectedSummary));
     _lease.validate(writing: true);
     if (topic['id'] != score.deckId ||
         topic['title'] is! String ||
@@ -407,6 +424,26 @@ class VocabularyReviewRecommendation {
             topic['catalog_collection'] != selectedSummary.collection.name)) {
       return null;
     }
+    final binding = score.sourceBinding;
+    if (binding != null) {
+      final current = VocabularyPracticeSourceBinding.fromTopic(topic);
+      final checkpoint = decks[score.deckId.toUpperCase()];
+      if (current == null || !binding.sameSource(current) ||
+          !_matchesCurrentSummary(selectedSummary, topic) ||
+          checkpoint == null ||
+          checkpoint.deckId.toUpperCase() != score.deckId.toUpperCase() ||
+          checkpoint.contentWordIds == null ||
+          !binding.sameMembership(checkpoint.contentWordIds!) ||
+          (score.kind == VocabularyPracticeKind.cefr &&
+              checkpoint.catalogCollection != 'cefr') ||
+          (score.kind == VocabularyPracticeKind.ielts &&
+              (checkpoint.catalogCollection != selectedSummary.collection.name ||
+                  checkpoint.catalogLessonId != selectedSummary.lessonId))) {
+        // A changed source is not the scored deck. Do not degrade a bound
+        // receipt into an unbound weak signal or attribute it to new words.
+        return null;
+      }
+    }
     // The receipt may change while the current catalog is being hydrated,
     // even when only a single eligible rule candidate exists.
     final latest = _latestMissed(await deadline.run(() => _readHistory(score.kind)),
@@ -419,7 +456,7 @@ class VocabularyReviewRecommendation {
     var sourceKey = '';
     if (verifyLatest) {
       // The current public route is rechecked at display and tap. This does
-      // NOT bind the old vocabulary attempt to these word IDs for scoring.
+      // V1 still does not bind the old attempt; V2 was independently checked above.
       Object summaryKey(VocabularyTopicSummary summary) => [
         summary.collection.name, summary.courseId, summary.lessonId,
         summary.orderIndex, summary.releaseDescription, summary.cefrLevel,
@@ -439,11 +476,33 @@ class VocabularyReviewRecommendation {
         route: '/ielts-topic',
         extra: selectedSummary,
       ),
-      'Lần luyện từ vựng $kindLabel gần đây, bạn đúng '
-      '${score.correct}/${score.total} câu trong bộ này. '
+      'Lần luyện nghĩa từ vựng $kindLabel gần đây, bạn đúng '
+      '${score.correct}/${score.total} câu. '
+      '${binding == null ? 'Kết quả lượt trước, chưa đối chiếu phiên bản hiện tại. ' : ''}'
       'Ôn lại bộ từ để luyện thêm.',
     );
     return (suggestion: suggestion, sourceKey: sourceKey);
+  }
+
+  static bool _matchesCurrentSummary(
+      VocabularyTopicSummary summary, Map<String, dynamic> topic) {
+    String release(VocabularyTopicSummary row) =>
+        sha256.convert(utf8.encode(row.releaseDescription)).toString();
+    bool matches(VocabularyTopicSummary row, Map source) =>
+        source['catalog_collection'] == row.collection.name &&
+        source['catalog_course_id'] == row.courseId &&
+        source['catalog_lesson_id'] == row.lessonId &&
+        source['catalog_release_fingerprint'] == release(row);
+    if (summary.sources.isEmpty) return matches(summary, topic);
+    final sources = topic['catalog_source_topics'];
+    if (sources is! List || sources.length != summary.sources.length) {
+      return false;
+    }
+    for (var i = 0; i < sources.length; i++) {
+      final source = sources[i];
+      if (source is! Map || !matches(summary.sources[i], source)) return false;
+    }
+    return true;
   }
 
   Future<VocabularyTopicSummary?> _uniqueSummary(
