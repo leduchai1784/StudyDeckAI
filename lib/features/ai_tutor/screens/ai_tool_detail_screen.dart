@@ -159,7 +159,7 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
                     style: type.bodyMedium),
                 const SizedBox(height: AppSpace.s8),
                 Text(
-                    'Xếp hạng do AI chưa khả dụng. Gợi ý bên dưới dùng quy tắc và học liệu có thể truy cập.',
+                    'Xếp hạng do AI chưa khả dụng. Hybrid cục bộ chọn giữa các bài ôn hiện có khi đủ dữ liệu; nếu chưa đủ, ứng dụng dùng quy tắc.',
                     style: type.bodySmall),
               ],
             ),

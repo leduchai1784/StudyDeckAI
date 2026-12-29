@@ -10,6 +10,7 @@ import '../../../services/recommendation_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
+import '../../../services/hybrid_review_ranker.dart';
 
 /// An explicit, read-only lookup through the same deterministic policy as Home.
 /// A result never grants permission, creates a plan, or invokes an AI model.
@@ -77,6 +78,8 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   // caller can retry without inventing a proficiency or completion status.
   final entryCheck = await entryCheckService.load();
   lease.validate();
+  final rankPreferences = HybridReviewPreferences(
+      goal: preferences.goal, skills: preferences.skills);
   final service = recommendationForDecks?.call(decks) ??
       RecommendationService(
         practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) {
@@ -86,6 +89,15 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
             grammar: allowGrammar ? grammar : null,
             reading: allowReading ? reading : null,
             currentDictation: allowDictation ? dictation : null,
+            hybrid: dueCount == null ? null : rankPreferences,
+            readFreshDecks: () => progress.getAllDeckProgress(strict: true),
+            validateHybridContext: () async {
+              if (!lease.isCurrent) return false;
+              final fresh = await preferencesService.load();
+              return lease.isCurrent &&
+                  rankPreferences.sameContent(HybridReviewPreferences(
+                      goal: fresh.goal, skills: fresh.skills));
+            },
           );
         },
       );

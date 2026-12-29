@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
+import 'package:studydeck_ai/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart';
+import 'package:studydeck_ai/features/grammar/models/grammar_lesson_model.dart';
+import 'package:studydeck_ai/services/grammar_review_recommendation.dart';
+import 'package:studydeck_ai/services/grammar_score_repository.dart';
+import 'package:studydeck_ai/services/hybrid_review_ranker.dart';
+import '../features/catalog_fixture.dart' show publicCatalogContent;
 import 'package:studydeck_ai/features/onboarding/domain/practice_priority.dart';
 import 'package:studydeck_ai/features/skills/reading/models/cloud_reading_models.dart';
 import 'package:studydeck_ai/features/skills/reading/screens/cloud_reading_screen.dart';
@@ -213,6 +221,118 @@ void main() {
     UserScope.instance.selectForTesting(null);
   });
 
+  test('Hybrid compares current exact Reading and CEFR route; changed receipt reranks',
+      () async {
+    // Exact route/access and receipt contracts, synthetic test results only.
+    // 20 answered, zero correct -> miss 1.0; 20 blank are not scored as misses.
+    f.history = [_receipt(0, 22, 201, answered: 20)];
+    final vocabularyRepo = VocabularyPracticeScoreRepository();
+    final vocab = VocabularyPracticeScore(
+        attemptId: 'hybrid-vocab', deckId: 'A1', kind: VocabularyPracticeKind.cefr,
+        correct: 1, total: 5, completedAt: DateTime.utc(2026, 12, 23));
+    await vocabularyRepo.record(vocab);
+    final resolver = f.combined(readVocab: vocabularyRepo.readHistory);
+    final preferences = HybridReviewPreferences(skills: {'cefr', 'reading'});
+    Future<EntryCheckRecommendation?> ranked() => resolver.suggest(
+        {VocabularyPracticeKind.cefr}, reading: f.resolver(), hybrid: preferences);
+    final shown = (await ranked())!;
+    expect(shown.lesson.id, _item.id);
+    expect(shown.reason, startsWith('Hybrid theo dữ liệu học hiện có.'));
+    expect(await shown.revalidateHybrid!(), isTrue);
+    expect(f.calls.every((call) => call == 'get_reading_full_exam'), isTrue);
+    expect((await vocabularyRepo.readHistory(VocabularyPracticeKind.cefr)).length, 1);
+
+    f.history = [_receipt(18, 23, 202, answered: 20)];
+    expect(await shown.revalidateHybrid!(), isFalse);
+    final current = (await ranked())!;
+    expect(current.lesson.id, 'A1');
+    expect(current.reason, startsWith('Hybrid theo dữ liệu học hiện có.'));
+    // Current Reading denial reduces the pool to a truthful rule fallback.
+    f.mode = 'denied';
+    expect(await current.revalidateHybrid!(), isFalse);
+    final rule = (await ranked())!;
+    expect(rule.lesson.id, 'A1');
+    expect(rule.revalidateHybrid, isNull);
+    expect(rule.reason, isNot(contains('Hybrid')));
+    f.mode = 'ready';
+    final live = (await ranked())!;
+    final calls = f.calls.length;
+    UserScope.instance.selectForTesting('other-owner');
+    expect(await live.revalidateHybrid!(), isFalse);
+    expect(f.calls.length, calls);
+    expect((await VocabularyPracticeScoreRepository()
+        .readHistory(VocabularyPracticeKind.cefr)), isEmpty);
+  });
+
+  test('same vocabulary deck ID source drift invalidates tap, no historical miss weight',
+      () async {
+    f.history = [_receipt(18, 23, 201, answered: 20)];
+    var correct = 0, wordId = 1;
+    const summary = VocabularyTopicSummary(collection: VocabularyCollection.cefr,
+      courseId: 'combined-cefr', lessonId: 'combined-cefr-A1', title: 'CEFR A1',
+      cefrLevel: 'A1', orderIndex: 0, releaseDescription: 'fixture');
+    final review = VocabularyReviewRecommendation(decks: {}, scope: f.scope,
+      now: () => _now, readCefrPage: (_) async => VocabularyCatalogPage(
+        items: [summary], totalTopics: 1, nextOffset: null, releaseDescription: 'fixture'),
+      readTopic: (_) async => {'id': 'A1', 'title': 'CEFR A1',
+        'catalog_preview': false, 'words': [{'id': wordId, 'title': 'fixture', 'viword': 'từ'}]},
+      readHistory: (kind) async => [
+        VocabularyPracticeScore(attemptId: 'vocab-$correct', deckId: 'A1',
+          kind: kind, correct: correct, total: 5, completedAt: _now.subtract(
+            const Duration(days: 1))),
+      ],
+    );
+    final preferences = HybridReviewPreferences(skills: {'reading', 'cefr'});
+    Future<EntryCheckRecommendation?> ranked() => review.suggest(
+        {VocabularyPracticeKind.cefr}, reading: f.resolver(), hybrid: preferences);
+    // Vocabulary does not bind the attempt to exact membership, so its miss
+    // ratio is omitted. Current source and preference remain valid inputs.
+    final first = (await ranked())!;
+    expect(first.lesson.id, 'A1');
+    expect(first.reason, startsWith('Hybrid'));
+    correct = 3;
+    expect(await first.revalidateHybrid!(), isFalse);
+    final current = (await ranked())!;
+    expect(current.lesson.id, 'A1');
+    expect(await current.revalidateHybrid!(), isTrue);
+    wordId = 2;
+    expect(await current.revalidateHybrid!(), isFalse);
+    final changedSource = (await ranked())!;
+    expect(changedSource.lesson.id, 'A1');
+    expect(changedSource.reason, startsWith('Hybrid'));
+  });
+
+  test('actual Nouns source with numeric route remains rule until stable binding',
+      () async {
+    final source = (jsonDecode(File('assets/data/grammar_lessons.json')
+        .readAsStringSync()) as List).cast<Map<String, dynamic>>();
+    final row = jsonDecode(jsonEncode(publicCatalogContent(source.singleWhere(
+        (r) => r['id'] == 'grm_02_nouns')))) as Map<String, dynamic>;
+    final model = GrammarLessonModel.fromJson(row);
+    final section = model.subtopics.first;
+    expect(section.id, 'grm-nouns_sub_1');
+    expect(section.questions.length, 49);
+    const attempt = '00000000-0000-4000-8000-000000000501';
+    final actual = GrammarPracticeScore.fromOutcome(
+      attemptId: attempt, expectedTotal: section.questions.length,
+      receivedAt: _now.subtract(const Duration(hours: 1)), lessonId: model.id,
+      subtopicId: section.id, contentFingerprint: grammarSectionFingerprint(section),
+      outcome: const {'result_id': attempt, 'score': 10, 'total_questions': 49,
+        'band_score': null, 'score_origin': 'server_exact_v1'},
+    );
+    final grammar = GrammarReviewRecommendation(scope: f.scope, cloudEnabled: true,
+      readHistory: () async => [actual], readCatalog: () async => [row],
+      readModels: () async => [model], checkSection: (_, __) async {});
+    f.history = [_receipt(18, 23, 201, answered: 20)];
+    final result = (await f.combined().suggest({}, grammar: grammar,
+        reading: f.resolver(), hybrid: HybridReviewPreferences(
+            skills: {'grammar', 'reading'})))!;
+    expect(result.lesson.id, model.id);
+    expect(result.lesson.extra, {'lessonId': model.id, 'initialSubtopicIndex': 0});
+    expect(result.revalidateHybrid, isNull);
+    expect(result.reason, isNot(contains('Hybrid')));
+  });
+
   test('acknowledged result + current access gives exact Reading review', () async {
     final result = (await f.suggest())!;
     expect(result.lesson.id, 'cam-15-4');
@@ -229,7 +349,7 @@ void main() {
     expect(await launch.revalidate(), isTrue);
     expect(f.calls, ['get_reading_full_exam', 'get_reading_full_exam']);
     expect(f.catalog.calls, ['list', 'detail', 'list', 'detail']);
-    expect(f.historyReads, 3);
+    expect(f.historyReads, 4);
   });
 
   test('latest good/blank/legacy, stale/future, ties, duplicate and guest never read catalog',
@@ -421,6 +541,110 @@ void main() {
   }
 
   for (final width in [320.0, 390.0]) {
+    testWidgets('Home primary rejects changed Hybrid winner at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      final result = (await tester.runAsync(f.suggest))!;
+      var checks = 0, returns = 0, routeCalls = 0;
+      final shown = EntryCheckRecommendation(result.lesson,
+          'Hybrid theo dữ liệu học hiện có. ${result.reason}',
+          revalidateHybrid: () async { checks++; return false; });
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SingleChildScrollView(child: HomeFoundation(
+            onActivityReturned: () async { returns++; },
+            data: HomeSnapshot(
+              streak: 0, dueCount: 0, warmup: true,
+              ownerLease: f.scope.capture(), firstLesson: shown.lesson,
+              entryCheckReason: shown.reason, reviewRecommendation: shown,
+              roadmap: const RoadmapDailyGoalSummary(
+                studyTime: DailyStudyTime(), completedLessons: 0, subtitle: '',
+                nextLessonId: '', nextLessonTitle: '', nextLessonRoute: '/learning',
+              ),
+            ),
+          )),
+        )),
+        GoRoute(path: '/reading', builder: (_, __) {
+          routeCalls++;
+          return const Text('Reading destination');
+        }),
+        GoRoute(path: '/learning', builder: (_, __) => const Text('Catalog')),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+      final action = find.text('Luyện lại đề');
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(checks, 1);
+      expect(returns, 1);
+      expect(routeCalls, 0);
+      expect(f.calls, ['get_reading_full_exam']);
+      expect(find.textContaining('Gợi ý đã thay đổi'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('AI Reading tap rejects changed displayed view at $width',
+        (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.reset);
+      final shown = (await tester.runAsync(f.suggest))!;
+      // The changed current DTO remains valid with the same exam identity
+      // but a different public choice set and view fingerprint.
+      f.mode = 'changed-option';
+      final fresh = (await tester.runAsync(f.suggest))!;
+      expect(fresh.lesson.id, shown.lesson.id);
+      expect(fresh.reason, shown.reason);
+      var reads = 0, opens = 0;
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SingleChildScrollView(child: AiRuleSuggestionPanel(
+            onCatalog: () {}, onHome: () {},
+            loader: (_) async => AiRuleSuggestion(
+                recommendation: ++reads == 1 ? shown : fresh),
+          )),
+        )),
+        GoRoute(path: '/reading', builder: (_, state) {
+          opens++;
+          expect(state.extra, isNull);
+          expect(state.uri.queryParameters['test'], _item.id);
+          return const Scaffold(body: Text('Reading destination'));
+        }),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+          theme: AppTheme.lightTheme, routerConfig: router));
+      await tester.pumpAndSettle();
+      final findAction = find.text('Tìm bài gợi ý');
+      await tester.ensureVisible(findAction);
+      await tester.tap(findAction);
+      await tester.pumpAndSettle();
+      final open = find.text('Mở bài gợi ý');
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pump();
+      await waitFor(tester, find.textContaining('Đề Reading hiện không khả dụng'));
+      expect(opens, 0);
+      expect(router.canPop(), isFalse);
+      // Explicit retry displays the now-current source, which may be opened.
+      final retry = find.text('Kiểm tra gợi ý lại');
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pump();
+      await waitFor(tester, find.text('Reading destination'));
+      expect(opens, 1);
+      expect(reads, 4);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Home Reading review rechecks tap and destination at $width',
         (tester) async {
       tester.view.devicePixelRatio = 1;
