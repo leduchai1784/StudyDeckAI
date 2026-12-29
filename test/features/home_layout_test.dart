@@ -25,8 +25,10 @@ const captureDir = String.fromEnvironment(
   defaultValue: 'build/home-visual-review',
 );
 
-HomeSnapshot snapshot({bool longTitle = false, UserLease? ownerLease}) => HomeSnapshot(
+HomeSnapshot snapshot({bool longTitle = false, UserLease? ownerLease,
+    bool suggestionLoading = false}) => HomeSnapshot(
       ownerLease: ownerLease,
+      suggestionLoading: suggestionLoading,
       name: longTitle ? 'Người học với tên hiển thị rất dài' : 'Hải',
       goal: 'Luyện thi IELTS',
       streak: 3,
@@ -139,6 +141,57 @@ void main() {
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets('Home settled fallback status and real catalog route '
+            '${width.toInt()}dp dark=$dark scale=$scale', (tester) async {
+          final router = homeRouter(snapshot());
+          final shot = GlobalKey();
+          await pumpHome(tester, router, width, captureKey: shot, dark: dark, scale: scale);
+          // Capture even if RED confirms the previously blank state.
+          await saveCapture(tester, shot,
+              '${width.toInt()}-${dark ? 'dark' : 'light'}-${(scale * 100).round()}-settled-fallback');
+          expect(find.text('Hôm nay học gì?'), findsOneWidget);
+          expect(find.text('Chưa có đề xuất'), findsOneWidget);
+          expect(find.textContaining('Đang tìm bài phù hợp'), findsNothing);
+          expect(find.text('Học bài này'), findsNothing);
+          expect(find.text('Học tiếp'), findsNothing);
+          expect(find.text('Ôn ngay'), findsNothing);
+          expect(find.text('Tự chọn bài'), findsNothing);
+          final action = find.text('Chọn bài');
+          expect(action, findsOneWidget);
+          await tester.ensureVisible(action);
+          await tester.tap(action);
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, '/learning');
+          expect(find.text('Fixture learning route'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+
+  testWidgets('Home pending suggestion is not the settled fallback',
+      (tester) async {
+    final router = homeRouter(snapshot(suggestionLoading: true));
+    await pumpHome(tester, router, 320);
+    expect(find.text('Chưa có đề xuất'), findsNothing);
+    expect(find.textContaining('Đang tìm bài phù hợp'), findsOneWidget);
+    expect(find.text('Chọn bài'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home verified lesson is not the settled fallback',
+      (tester) async {
+    final router = homeRouter(snapshot(longTitle: true));
+    await pumpHome(tester, router, 390);
+    expect(find.text('Chưa có đề xuất'), findsNothing);
+    expect(find.text('Học bài này'), findsOneWidget);
+    expect(find.text('Tự chọn bài'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final width in [320.0, 390.0]) {
