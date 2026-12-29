@@ -4,6 +4,8 @@ import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../services/shared_catalog_lookup_service.dart';
+import '../services/shared_catalog_synthesis_service.dart';
+import 'shared_catalog_synthesis_screen.dart';
 
 /// Dedicated, ephemeral source-only pane. Never writes Tutor chat history.
 class SharedCatalogLookupPane extends StatefulWidget {
@@ -15,6 +17,8 @@ class SharedCatalogLookupPane extends StatefulWidget {
     required this.checking,
     required this.onRetryAccess,
     this.initialPrompt,
+    this.synthesisService,
+    this.modelPreflightService,
   });
 
   final SharedCatalogLookupService service;
@@ -23,6 +27,8 @@ class SharedCatalogLookupPane extends StatefulWidget {
   final bool checking;
   final VoidCallback onRetryAccess;
   final String? initialPrompt;
+  final SharedCatalogSynthesisService? synthesisService;
+  final SharedCatalogModelPreflightService? modelPreflightService;
 
   @override
   State<SharedCatalogLookupPane> createState() => _SharedCatalogLookupPaneState();
@@ -30,10 +36,16 @@ class SharedCatalogLookupPane extends StatefulWidget {
 
 class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
   final _controller = TextEditingController();
+  late final SharedCatalogSynthesisService? _synthesis =
+      widget.synthesisService ?? SharedCatalogSynthesisService.maybeProduction();
+  late final SharedCatalogModelPreflightService? _preflight =
+      widget.modelPreflightService ?? SharedCatalogModelPreflightService.maybeProduction();
   late UserLease _lease;
   int _epoch = 0;
   bool _busy = false;
   bool _opening = false;
+  bool _preflightBusy = false;
+  SharedModelPreflightStatus? _modelStatus;
   bool _sourceSheetOpen = false;
   SharedCatalogLookupReply? _result;
   String? _error, _retryQuery;
@@ -60,7 +72,8 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
       _result = null;
       _error = null;
       _retryQuery = null;
-      _busy = _opening = _sourceSheetOpen = false;
+      _busy = _opening = _sourceSheetOpen = _preflightBusy = false;
+      _modelStatus = null;
     }
   }
 
@@ -72,7 +85,8 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
       _controller.clear();
       _result = null;
       _error = _retryQuery = null;
-      _busy = _opening = _sourceSheetOpen = false;
+      _busy = _opening = _sourceSheetOpen = _preflightBusy = false;
+      _modelStatus = null;
     });
   }
 
@@ -87,9 +101,76 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
   bool _owns(UserLease lease, int epoch) =>
       mounted && lease.isCurrent && _epoch == epoch && _authorized;
 
+  Future<void> _checkModel() async {
+    final service = _preflight;
+    if (service == null || !_authorized || _busy || _opening ||
+        _sourceSheetOpen || _preflightBusy) {
+      return;
+    }
+    final lease = _lease;
+    final epoch = ++_epoch;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _preflightBusy = true;
+      _modelStatus = null;
+    });
+    try {
+      final status = await service.check();
+      if (!_owns(lease, epoch)) return;
+      setState(() => _modelStatus = status);
+    } catch (_) {
+      if (!_owns(lease, epoch)) return;
+      setState(() => _modelStatus = SharedModelPreflightStatus.unavailable);
+    } finally {
+      if (_owns(lease, epoch)) setState(() => _preflightBusy = false);
+    }
+  }
+
+  Widget _modelPreflightControl(BuildContext context, bool enabled) {
+    final status = _modelStatus;
+    final String? label;
+    switch (status) {
+      case SharedModelPreflightStatus.listed:
+        label = '$sharedSynthesisModel: có trong danh sách API.';
+        break;
+      case SharedModelPreflightStatus.notListed:
+        label = '$sharedSynthesisModel: không có trong danh sách API.';
+        break;
+      case SharedModelPreflightStatus.unavailable:
+        label = '$sharedSynthesisModel: chưa xác minh được.';
+        break;
+      case null:
+        label = null;
+        break;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton.icon(
+          key: const ValueKey('shared-model-preflight-check'),
+          onPressed: enabled ? _checkModel : null,
+          icon: _preflightBusy
+              ? const SizedBox(
+                  width: 18, height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.verified_outlined),
+          label: const Text('Kiểm tra model DeepSeek'),
+        ),
+        if (label != null)
+          Semantics(
+            liveRegion: true,
+            child: Text(label,
+                key: const ValueKey('shared-model-preflight-status'),
+                style: Theme.of(context).textTheme.bodyMedium),
+          ),
+      ],
+    );
+  }
+
   Future<void> _lookup(String raw) async {
     final query = raw.trim();
-    if (!_authorized || _busy || _opening || _sourceSheetOpen || query.isEmpty || query.length > 300) {
+    if (!_authorized || _busy || _opening || _sourceSheetOpen || _preflightBusy || query.isEmpty || query.length > 300) {
       return;
     }
     final lease = _lease;
@@ -122,6 +203,7 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
         _busy ||
         _opening ||
         _sourceSheetOpen ||
+        _preflightBusy ||
         _result?.citations.contains(citation) != true) {
       return;
     }
@@ -303,15 +385,26 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = _authorized && !_busy && !_opening && !_sourceSheetOpen;
+    final enabled = _authorized && !_busy && !_opening && !_sourceSheetOpen && !_preflightBusy;
     return Column(
       children: [
+        if (_authorized && _synthesis != null)
+          SharedCatalogSynthesisEntry(
+            key: ValueKey('shared-synthesis-${_lease.generation}'),
+            service: _synthesis!,
+            lookup: widget.service,
+            scope: widget.scope,
+          ),
         Expanded(
           child: ListView(
             physics: const ClampingScrollPhysics(),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(AppSpace.s16),
-            children: [_buildResults(context)],
+            children: [
+              if (_authorized && _preflight != null)
+                _modelPreflightControl(context, enabled),
+              _buildResults(context),
+            ],
           ),
         ),
         Padding(

@@ -7,6 +7,8 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - 'docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'
+      - 'docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'
+      - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
       - 'tool/test_database.mjs'
@@ -20,6 +22,8 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - 'docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'
+      - 'docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'
+      - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
       - 'tool/test_database.mjs'
@@ -59,3 +63,29 @@ jobs:
       - name: AI quota regression (disposable local database)
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node tool/test_ai_chat_quota.mjs
+
+  provider-concurrency:
+    name: Shared RAG provider native PostgreSQL concurrency (synthetic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: rag_provider_concurrency
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rag_provider_concurrency"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Independent sessions race for same ticket and last budget slot
+        env:
+          PGPASSWORD: fixture_only
+        run: bash tool/test_shared_rag_provider_concurrency.sh
