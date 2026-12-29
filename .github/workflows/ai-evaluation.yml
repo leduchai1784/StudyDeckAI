@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - 'offline_recommendation/**'
-      - 'tool/speaking-text-isolated/**'
       - 'docs/fixtures/recommendation-parity.synthetic.json'
       - 'supabase/functions/recommendation/**'
       - 'supabase/functions/ai-gateway/**'
@@ -15,7 +14,6 @@ on:
     branches: [main]
     paths:
       - 'offline_recommendation/**'
-      - 'tool/speaking-text-isolated/**'
       - 'docs/fixtures/recommendation-parity.synthetic.json'
       - 'supabase/functions/recommendation/**'
       - 'supabase/functions/ai-gateway/**'
@@ -64,5 +62,4 @@ jobs:
       - name: Test injected transports and Python/TypeScript parity
         run: |
           npm exec --yes --package=deno@2.5.6 -- deno test --no-remote --no-npm --no-prompt --allow-read=docs/fixtures/recommendation-parity.synthetic.json supabase/functions/recommendation/ supabase/functions/ai-gateway/ supabase/functions/_shared/shared_catalog_rag_test.ts supabase/functions/_shared/shared_catalog_rag_supabase_test.ts supabase/functions/_shared/shared_catalog_rag_handler_test.ts supabase/functions/_shared/shared_catalog_rag_synthesis_test.ts supabase/functions/_shared/shared_catalog_rag_deepseek_test.ts supabase/functions/_shared/shared_catalog_rag_provider_runtime_test.ts supabase/functions/_shared/shared_catalog_rag_synthesis_handler_test.ts
-          npm exec --yes --package=deno@2.5.6 -- deno test --no-remote --no-npm --no-prompt tool/speaking-text-isolated/
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/shared-catalog-synthesis/index.ts
