@@ -17,8 +17,8 @@ class _LocalMaterials extends MaterialProgressRepository {
   _LocalMaterials() : super(loadIpa: false);
 
   @override
-  Future<MaterialProgressSnapshot> load() async => MaterialProgressSnapshot(
-    modules: const [MaterialModuleProgress(MaterialModule.grammar, [])],
+  Future<MaterialProgressSnapshot> load() async => const MaterialProgressSnapshot(
+    modules: [MaterialModuleProgress(MaterialModule.grammar, [])],
     dueCards: 0,
     reviewedToday: 0,
     completedDecks: 0,
