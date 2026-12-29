@@ -41,6 +41,8 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text('Học tập'), findsOneWidget);
+      expect(find.text('Tìm kỹ năng, công cụ'), findsOneWidget);
+      expect(find.text('Tìm học liệu'), findsNothing);
       expect(find.text('Xây nền tảng, luyện từng kỹ năng.'), findsNothing);
       Future<void> frame(String name) async {
         if (capture == null || scale != 1) return;
@@ -79,6 +81,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(listening, findsOneWidget);
       expect(tester.getRect(reading).width, closeTo(original.width, 1));
+      expect(tester.takeException(), isNull);
+      await tester.enterText(search, 'Stepwells');
+      await tester.pumpAndSettle();
+      expect(find.text('Không tìm thấy kỹ năng phù hợp'), findsOneWidget);
+      expect(find.text('Thử tên kỹ năng hoặc công cụ.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+      await tester.pumpAndSettle();
+      expect(reading, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
