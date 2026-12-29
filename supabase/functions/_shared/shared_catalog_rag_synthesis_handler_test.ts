@@ -7,7 +7,7 @@ const SITE="https://studydeck-ai-omega.vercel.app",PROJECT="https://sxrbxlsuuqid
 const epoch=Date.parse("2026-12-29T12:00:00Z");
 const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb";
 const excerpt="Multiply the price by three to find the total.";
-async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string}={}){
+async function harness({badOwner=false,disabled=false,deny="",model=MODEL,preflight=false,expired=false,missingKey=false,brokenMetadata=false,wrongConfig=false}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string;preflight?:boolean;expired?:boolean;missingKey?:boolean;brokenMetadata?:boolean;wrongConfig?:boolean}={}){
  const identity={namespace:"studydeck.catalog.v1.ielts_open",courseId:"a2000000-0000-4000-8000-000000000002",
  lessonId:"a3000000-0000-4000-8000-000000000002",vocabularyId:"a4000000-0000-4000-8000-000000000002",
  sourceId,sourceRevision,releaseSha256,chunkId:"a5000000-0000-4000-8000-000000000002"};
@@ -16,24 +16,30 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badO
  const manifest={...identity,locator:"example",payloadSha256,excerptSha256,reviewStatus:"approved",rightsStatus:"allowed",
  rightsScope:"shared_learning_single_field_v1",active:true,withdrawn:false,sourceUrl:"https://github.com/designfuchen/word-atlas",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",licenseId:"CC-BY-4.0",attribution:"Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].",rightsReference:"fixture-display",reviewReference:"fixture-review"};
  const row={...identity,term:"multiply",locator:"example",excerpt,fieldReviewStatus:"approved",releaseState:"ready",active:true,withdrawn:false,checkedForRequest:true,accessAllowed:true};
- const events:string[]=[];let claimed=false;let consented=false;let count=0;let proofCount=0;let providerBody:string|undefined;
+ const events:string[]=[];let claimed=false;let consented=false;let count=0;let proofCount=0;let preflightCount=0;let providerBody:string|undefined;
  const env=(name:string)=>({
-  SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:"true",
-  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:MODEL,
-  SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:"2026-12-30T00:00:00Z",
-  API_TUTOR:"fixture-provider-key",
+  SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:disabled?"false":"true",
+  ENABLE_SHARED_RAG_MODEL_PREFLIGHT:preflight?"true":"false",
+  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:wrongConfig?"deepseek-flash":MODEL,
+  SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:expired?"2026-12-29T11:00:00Z":"2026-12-30T00:00:00Z",
+  API_TUTOR:missingKey?"":"fixture-provider-key",
  } as Record<string,string>)[name];
  const json=(value:unknown)=>new Response(JSON.stringify(value));
  const fetcher:typeof fetch=async(request,init)=>{
   const url=String(request);
   if(url===PROJECT+"/auth/v1/user"){events.push("auth");return json({id:badOwner?"a1000000-0000-4000-8000-000000000002":OWNER,role:"authenticated"});}
-  if(url==="https://api.deepseek.com/models"){events.push("GET");return json({object:"list",data:[{id:model,object:"model"}]});}
+  if(url==="https://api.deepseek.com/models"){
+   events.push("GET");eq(init?.method,"GET");eq(init?.body,undefined);eq(init?.redirect,"error");
+   eq([...new Headers(init?.headers).entries()],[["authorization","Bearer fixture-provider-key"]]);
+   return brokenMetadata?new Response("secret-provider-error",{status:503}):json({object:"list",data:[{id:model,object:"model"}]});
+  }
   if(url==="https://api.deepseek.com/chat/completions"){events.push("POST");providerBody=String(init?.body);return json({model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"selected":[1]}'}}]});}
   if(url.endsWith("/shared_rag_manifest_v1")){events.push("manifest");return json([manifest]);}
   if(url.endsWith("/shared_rag_read_exact_v1")){events.push("read");return json([row]);}
   if(!url.endsWith("/shared_rag_provider_control_v1"))throw Error("unexpected URL");
   const data=JSON.parse(String(init?.body));const op=data.p_operation;const p=data.p_payload;events.push(op);
   if(JSON.stringify(p).includes("example of multiply"))throw Error("raw query leaked to RPC");
+  if(op==="preflight_authorized"){preflightCount++;eq(p,{});return json(deny==="preflight_authorized"||deny==="preflight_revoked"&&preflightCount===2?null:{authorized:true});}
   if(op==="availability")return json({available:true});
   if(op==="consent_status")return json({consented,policyVersion:"shared-deepseek-v1"});
   if(op==="accept_consent"){consented=true;return json({consented,policyVersion:"shared-deepseek-v1"});}
@@ -98,4 +104,31 @@ Deno.test("own consent status/revocation works after pilot off without provider 
  eq((await h.invoke({operation:"availability"})).status,503);
  eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v1"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v1"}});
  eq(h.events.includes("GET"),false);
+});
+
+const preflightRequest={operation:"metadata_preflight"};
+Deno.test("metadata preflight is independent of stopped synthesis/retrieval and consent, redacted, no source or charge",async()=>{
+ const h=await harness({disabled:true,preflight:true});
+ eq((await h.invoke(preflightRequest)).body,{output:{model:MODEL,status:"listed"}});
+ eq(h.events,["auth","preflight_authorized","GET","auth","preflight_authorized"]);
+ eq(h.count,0);eq(h.providerBody,undefined);
+ eq((await h.invoke({operation:"availability"})).status,503);
+});
+Deno.test("metadata preflight distinguishes exact absent vs provider unavailable and never exposes list/key",async()=>{
+ for(const [options,status] of [[{model:"deepseek-flash"},"not_listed"],[{missingKey:true},"unavailable"],[{brokenMetadata:true},"unavailable"]] as const){
+  const h=await harness({disabled:true,preflight:true,...options});const result=await h.invoke(preflightRequest);
+  eq(result.status,200);eq(result.body,{output:{model:MODEL,status}});
+  eq(h.count,0);eq(h.providerBody,undefined);
+  eq(h.events.includes("GET"),!("missingKey" in options));
+ }
+});
+Deno.test("metadata preflight disabled, wrong model config, expired QA, nonpilot, denied DB session, malformed input prevent GET",async()=>{
+ for(const opts of [{disabled:true},{preflight:true,expired:true},{preflight:true,badOwner:true},{preflight:true,wrongConfig:true},{preflight:true,deny:"preflight_authorized"}]){
+  const h=await harness(opts);const result=await h.invoke(preflightRequest);eq(result.status>=400,true);eq(h.events.includes("GET"),false);eq(h.count,0);
+ }
+ const h=await harness({preflight:true});eq((await h.invoke({...preflightRequest,query:"private"})).status,422);eq(h.events,[]);
+});
+Deno.test("metadata preflight redacts status if QA authorization revoked during call",async()=>{
+ const h=await harness({disabled:true,preflight:true,deny:"preflight_revoked"});
+ const result=await h.invoke(preflightRequest);eq(result.status,403);eq(result.body,{error:"forbidden"});eq(h.count,0);eq(h.events.filter(e=>e==="GET").length,1);eq(h.providerBody,undefined);
 });

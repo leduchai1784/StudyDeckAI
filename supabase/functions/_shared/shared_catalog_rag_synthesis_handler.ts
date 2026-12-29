@@ -4,7 +4,7 @@
  */
 import { createSupabaseSharedCatalogRetriever, type SharedCatalogCallerRpc } from "./shared_catalog_rag_supabase.ts";
 import { createSharedProviderRuntime, type SharedProviderReservationBinding } from "./shared_catalog_rag_provider_runtime.ts";
-import { withinSignal } from "./shared_catalog_rag_deepseek.ts";
+import { withinSignal, probeExactDeepSeekModel } from "./shared_catalog_rag_deepseek.ts";
 import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL } from "./shared_catalog_rag_synthesis.ts";
 const PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const WEB="https://studydeck-ai-omega.vercel.app";
@@ -46,9 +46,10 @@ function instant(value:string|undefined):number{
  const d=Date.parse(value);
  return Number.isFinite(d)&&new Date(d).toISOString()===(value.includes(".")?value:value.slice(0,-1)+".000Z")?d:NaN;
 }
-function audience(env:NonNullable<Options["env"]>,now:()=>number):string|null{
- if(env("ENABLE_SHARED_RAG_SYNTHESIS")!=="true"||env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true"||
-    env("SHARED_RAG_SYNTHESIS_MODEL")!==MODEL)return null;
+function audience(env:NonNullable<Options["env"]>,now:()=>number,preflight=false):string|null{
+ if(env("SHARED_RAG_SYNTHESIS_MODEL")!==MODEL||
+   (preflight?env("ENABLE_SHARED_RAG_MODEL_PREFLIGHT")!=="true":
+    env("ENABLE_SHARED_RAG_SYNTHESIS")!=="true"||env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true"))return null;
  const uid=env("SHARED_RAG_QA_USER_ID"),start=instant(env("SHARED_RAG_QA_ISSUED_AT")),end=instant(env("SHARED_RAG_QA_EXPIRES_AT")),ts=now();
  return uid&&UUID.test(uid)&&start<=ts&&ts<end&&end-start<=86400000?uid:null;
 }
@@ -80,11 +81,12 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
    const input=await readJson(request.body,4096,signal);
    if(!object(input))throw new Failure(422,"invalid_input");
    const op=input.operation;
-   if(!((op==="availability"||op==="consent_status"||op==="prepare")&&exact(input,["operation"])||
+   if(!((op==="availability"||op==="consent_status"||op==="prepare"||op==="metadata_preflight")&&exact(input,["operation"])||
     (op==="accept_consent"||op==="revoke_consent")&&exact(input,["operation","policyVersion"])&&input.policyVersion===POLICY||
     op==="synthesize"&&exact(input,["operation","query","invocationId"])&&typeof input.query==="string"&&input.query.trim().length>0&&input.query.length<=300&&
       typeof input.invocationId==="string"&&UUID.test(input.invocationId)))throw new Failure(422,"invalid_input");
-   const allowed=audience(env,now);
+   const metadataOnly=op==="metadata_preflight";
+   const allowed=audience(env,now,metadataOnly);
    const ownConsentOnly=op==="revoke_consent"||op==="consent_status";
    // Only own consent revocation survives a stopped pilot; it sends no source.
    if(!ownConsentOnly&&!allowed)throw new Failure(503,"service_unavailable");
@@ -102,7 +104,7 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
    };
    if(!await authenticate(signal))throw new Failure(403,"forbidden");
    const assertAudience=()=>{
-    if(signal.aborted||!ownConsentOnly&&audience(env,now)!==allowed)throw new Failure(503,"service_unavailable");
+    if(signal.aborted||!ownConsentOnly&&audience(env,now,metadataOnly)!==allowed)throw new Failure(503,"service_unavailable");
    };
    assertAudience();
    const rpc=async(name:string,args:Record<string,unknown>,s:AbortSignal)=>{
@@ -115,6 +117,19 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
    };
    const control=(operation:string,payload:Record<string,unknown>={},s=signal)=>
       rpc("shared_rag_provider_control_v1",{p_operation:operation,p_payload:payload},s);
+   if(metadataOnly){
+    const permit=async()=>{
+      const value=await control("preflight_authorized");
+      return object(value)&&exact(value,["authorized"])&&value.authorized===true;
+    };
+    // No provider or source contact until the current QA session is proven.
+    if(!await permit())throw new Failure(403,"not_available");
+    const status=await probeExactDeepSeekModel({enabled:true,configuredModel:MODEL,key:env("API_TUTOR"),fetcher},signal);
+    assertAudience();
+    if(!await authenticate(signal)||!await permit())throw new Failure(403,"forbidden");
+    assertAudience();
+    return reply(200,{output:{model:MODEL,status}});
+   }
    const providerKey=ownConsentOnly?undefined:env("API_TUTOR");
    if(!ownConsentOnly&&(!providerKey||providerKey.length>4096||/\s/.test(providerKey)))throw new Failure(503,"service_unavailable");
    if(op!=="synthesize"){

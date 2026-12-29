@@ -22,6 +22,22 @@ select public.accept_learner_consent('a1000000-0000-4000-8000-000000000001',1,1,
 reset role;
 insert into studydeck_shared_rag.qa_audience(user_id,issued_at,expires_at) values
  ('a1000000-0000-4000-8000-000000000001',clock_timestamp()-interval '1 hour',clock_timestamp()+interval '1 hour');
+set local role authenticated;
+do $ begin
+ if public.shared_rag_provider_control_v1('preflight_authorized','{}') is distinct from '{"authorized":true}'::jsonb
+   or public.shared_rag_provider_control_v1('preflight_authorized','{"query":"PRIVATE"}') is not null
+   or public.shared_rag_provider_control_v1('prepare','{}') is not null then raise exception 'Source-free permit requires QA/session only'; end if;
+end $;
+reset role;
+do $ begin if (select count(*) from studydeck_shared_rag.provider_grant)<>0
+ or (select count(*) from studydeck_shared_rag.provider_consent)<>0 or (select count(*) from studydeck_shared_rag.provider_ticket)<>0
+ then raise exception 'Metadata permit created source grant, consent or ticket'; end if; end $;
+update studydeck_shared_rag.qa_audience set issued_at=clock_timestamp()-interval '2 hours',expires_at=clock_timestamp()-interval '1 hour';
+set local role authenticated;
+do $ begin if public.shared_rag_provider_control_v1('preflight_authorized','{}') is not null then raise exception 'Expired metadata audience escaped'; end if; end $;
+reset role;
+update studydeck_shared_rag.qa_audience set issued_at=clock_timestamp()-interval '1 hour',expires_at=clock_timestamp()+interval '1 hour';
+
 insert into public.courses(id,title,topic,description,review_status)
  values('a2000000-0000-4000-8000-000000000002','Synthetic','studydeck.catalog.v1.ielts_open',
  '{"format":"studydeck.catalog.release.v1","state":"ready","source_sha256":"4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb"}','pending');
@@ -82,7 +98,7 @@ select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-00000000
 do $$ begin if public.shared_rag_provider_control_v1('proof',jsonb_build_object('references',current_setting('provider.fixture.ref')::jsonb)) is not null
  or public.shared_rag_provider_control_v1('prepare','{}') is not null then raise exception 'Session bleed'; end if; end $$;
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-000000000002","session_id":"a6000000-0000-4000-8000-000000000002","email":"provider-two@example.test"}',true);
-do $$ begin if public.shared_rag_provider_control_v1('prepare','{}') is not null or public.shared_rag_provider_control_v1('claim',jsonb_build_object('invocationId',current_setting('provider.fixture.ticket')::jsonb->>'invocationId')) is not null then raise exception 'Cross owner'; end if; end $$;
+do $$ begin if public.shared_rag_provider_control_v1('preflight_authorized','{}') is not null or public.shared_rag_provider_control_v1('prepare','{}') is not null or public.shared_rag_provider_control_v1('claim',jsonb_build_object('invocationId',current_setting('provider.fixture.ticket')::jsonb->>'invocationId')) is not null then raise exception 'Cross owner'; end if; end $$;
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-000000000001","session_id":"a6000000-0000-4000-8000-000000000001","email":"provider-one@example.test"}',true);
 do $$ declare p jsonb;t jsonb;b jsonb;
 begin
@@ -126,6 +142,6 @@ reset role;
 do $$ begin if (select count(*) from studydeck_shared_rag.provider_ticket where consumed_at is not null)<>10 then raise exception 'Charge accounting wrong'; end if; end $$;
 delete from auth.sessions where id='a6000000-0000-4000-8000-000000000001';
 set local role authenticated;
-do $$ begin if public.shared_rag_provider_control_v1('availability','{}') is not null then raise exception 'Revoked session escaped'; end if; end $$;
+do $$ begin if public.shared_rag_provider_control_v1('availability','{}') is not null or public.shared_rag_provider_control_v1('preflight_authorized','{}') is not null then raise exception 'Revoked session escaped'; end if; end $$;
 reset role;
 rollback;

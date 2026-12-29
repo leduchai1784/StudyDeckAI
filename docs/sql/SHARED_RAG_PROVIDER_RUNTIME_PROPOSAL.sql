@@ -114,6 +114,12 @@ begin
   now_ts:=clock_timestamp(); now_ms:=floor(extract(epoch from now_ts)*1000)::bigint;
   if not found or a.issued_at>now_ts or a.expires_at<=now_ts or not public.has_current_learner_consent()
     then return null; end if;
+  -- Source-free metadata permit: current JWT session + QA + general learner
+  -- consent only. No external disclosure grant, provider consent or quota
+  -- allocation, and no source/corpus lookup.
+  if p_operation='preflight_authorized' and p_payload='{}'::jsonb then
+    return jsonb_build_object('authorized',true);
+  end if;
   select * into c from studydeck_shared_rag.provider_consent where user_id=uid for update;
   consented:=found and c.consented and c.session_id=sid and c.policy_version=policy;
   if p_operation='availability' and p_payload='{}'::jsonb then
