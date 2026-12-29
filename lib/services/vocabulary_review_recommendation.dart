@@ -117,7 +117,9 @@ class VocabularyReviewRecommendation {
             final deadline = PracticeReviewDeadline(_maxWait,
                 monotonicNow: _monotonicNow);
             if (validateHybridContext != null &&
-                !await deadline.run(validateHybridContext)) return false;
+                !await deadline.run(validateHybridContext)) {
+              return false;
+            }
             if (!_lease.isCurrent || deadline.expired) return false;
             final freshDecks = readFreshDecks == null
                 ? _decks : await deadline.run(readFreshDecks);
@@ -411,7 +413,9 @@ class VocabularyReviewRecommendation {
           score.kind, _now().toUtc());
       _lease.validate(writing: true);
       if (deadline.expired || latest == null ||
-          jsonEncode(latest.toJson()) != jsonEncode(score.toJson())) return null;
+          jsonEncode(latest.toJson()) != jsonEncode(score.toJson())) {
+        return null;
+      }
       // The current public route is rechecked at display and tap. This does
       // NOT bind the old vocabulary attempt to these word IDs for scoring.
       Object summaryKey(VocabularyTopicSummary summary) => [
