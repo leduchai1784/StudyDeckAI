@@ -353,11 +353,31 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         (!mounted || !_lease.isCurrent || _focusedRouteOpening)) {
       return;
     }
+    // Only refresh a proposal the learner already requested. Returning from
+    // ordinary catalog navigation must not automatically start planning.
+    final refreshProposal = widget.agentFocused && _studyPlan != null;
     if (widget.agentFocused) _focusedRouteOpening = true;
     if (catalogPath != null) _catalogRouteOpening = true;
     try {
       await context.push(catalogPath ?? path, extra: extra);
-      if (mounted && _lease.isCurrent) await _load();
+      if (mounted && _lease.isCurrent) {
+        final request = _request + 1;
+        await _load();
+        final fresh = _data;
+        if (refreshProposal &&
+            mounted &&
+            _lease.isCurrent &&
+            request == _request &&
+            !_loading &&
+            _error == null &&
+            fresh != null &&
+            ModalRoute.of(context)?.isCurrent == true &&
+            (_agentDailyTime?.remainingMinutes ?? 0) > 0) {
+          // Recompute only with actual remaining allowance. Missing time or
+          // a reached/unset goal requires an explicit retry/new suggestion.
+          await _proposeStudyPlan(fresh, automaticRefresh: true);
+        }
+      }
     } finally {
       if (catalogPath != null) _catalogRouteOpening = false;
       if (widget.agentFocused) _focusedRouteOpening = false;
@@ -594,7 +614,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     await _proposeStudyPlan(data, extraPractice: extraPractice);
   }
 
-  Future<void> _proposeStudyPlan(MaterialProgressSnapshot data, {bool extraPractice = false}) async {
+  Future<void> _proposeStudyPlan(MaterialProgressSnapshot data, {
+    bool extraPractice = false,
+    bool automaticRefresh = false,
+  }) async {
     if (_planning || _readingDue || !_lease.isCurrent) return;
     final version = ++_planVersion;
     final dailyBudget = _duration;
@@ -628,6 +651,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _agentMeasuredTime = measured;
       });
       final allowance = _agentDailyTime?.remainingMinutes;
+      if (automaticRefresh && (allowance == null || allowance <= 0)) {
+        // Time can become unreadable between the return snapshot and this
+        // planning read. Never silently propose the full budget on Back.
+        setState(() => _planning = false);
+        return;
+      }
       if (allowance == 0 && !extraPractice) {
         // The target may have been reached since the button was displayed.
         // Ask explicitly for optional extra practice instead of auto-adding it.
