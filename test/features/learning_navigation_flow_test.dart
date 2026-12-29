@@ -1752,8 +1752,8 @@ void main() {
     expect(find.text('Không tìm thấy bài học'), findsOneWidget);
     expect(find.text('Grammar test'), findsNothing);
   });
-  for (final width in [320.0, 390.0]) {
-    for (final viaDeck in [false, true]) {
+  for (final viaDeck in [true, false]) {
+    for (final width in [320.0, 390.0]) {
       testWidgets('Entry result keeps route actions and shell Back at $width viaDeck=$viaDeck',
           (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -1813,6 +1813,13 @@ void main() {
           await tester.tap(target);
           await settle(tester);
         }
+        Future<void> doubleTap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
+          await tester.tap(target);
+          await tester.tap(target);
+          await settle(tester);
+        }
         String path() => router.routerDelegate.currentConfiguration.last.matchedLocation;
         unawaited(router.push<void>('/entry-check'));
         await settle(tester);
@@ -1822,7 +1829,11 @@ void main() {
           // Actual production topic loader replaces itself with the real deck.
           // Back must resume the completed result, not leave a stale push guard.
           for (var visit = 0; visit < 2; visit++) {
-            await tap(find.text('Mở bài đề xuất'));
+            if (visit == 0) {
+              await doubleTap(find.text('Mở bài đề xuất'));
+            } else {
+              await tap(find.text('Mở bài đề xuất'));
+            }
             expect(find.byType(FlashcardReviewScreen), findsOneWidget, reason: 'visit $visit');
             expect(path(), '/flashcard-review');
             expect((await tester.runAsync(() => progress.getDeckProgress('A1')))!.lastStudiedIndex, 1);
@@ -1849,8 +1860,13 @@ void main() {
           // Pushing another shell child must not duplicate navigator keys.
           await tap(find.text('Học liệu'));
           for (var visit = 0; visit < 2; visit++) {
-            await tap(find.byWidgetPredicate((widget) => widget is ListTile &&
-                widget.title is Text && (widget.title as Text).data == 'Từ vựng CEFR'));
+            final tile = find.byWidgetPredicate((widget) => widget is ListTile &&
+                widget.title is Text && (widget.title as Text).data == 'Từ vựng CEFR');
+            if (visit == 0) {
+              await doubleTap(tile);
+            } else {
+              await tap(tile);
+            }
             expect(tester.takeException(), isNull);
             expect(find.byType(LearningRoadmapScreen), findsOneWidget);
             expect(find.text('Từ vựng · CEFR'), findsOneWidget);

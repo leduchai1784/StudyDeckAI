@@ -249,14 +249,21 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
     });
   }
 
+  bool get _visible {
+    if (!_current || ModalRoute.of(context)?.isCurrent != true) return false;
+    final router = GoRouter.of(context);
+    return router.routerDelegate.currentConfiguration.last.matchedLocation ==
+        GoRouterState.of(context).matchedLocation;
+  }
+
   void _exit() {
-    if (!_current || _busy || _openingResult) return;
+    if (!_visible || _busy || _openingResult) return;
     _setup?.suspendEntryCheck();
     context.go('/');
   }
 
   void _back() {
-    if (!_current || _busy || _openingResult) return;
+    if (!_visible || _busy || _openingResult) return;
     final value = _data;
     if (value?.status == EntryCheckStatus.inProgress &&
         value!.currentIndex > 0) {
@@ -507,12 +514,13 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
     ];
   }
 
-  Future<void> _openResultRoute(String route,
-      {Object? extra, bool replace = false}) async {
-    // The result may be retained while auth or a sync action changes. A tap
-    // queued before the next rebuild cannot dispatch another owner's action.
-    if (!_current || _busy || _openingResult || _data?.isComplete != true ||
-        ModalRoute.of(context)?.isCurrent != true) {
+  void _openResultRoute(String route,
+      {Object? extra, bool replace = false}) {
+    // This guard covers queued actions in the same frame, not the lifetime
+    // of a child route. A vocabulary loader replaces its route with a deck;
+    // waiting for the old imperative push Future can leave this result locked
+    // forever even after Android Back returns here.
+    if (!_visible || _busy || _openingResult || _data?.isComplete != true) {
       return;
     }
     _openingResult = true;
@@ -520,17 +528,31 @@ class _EntryCheckScreenState extends State<EntryCheckScreen> {
       if (replace) {
         context.go(route);
       } else {
-        await context.push(
-          route,
-          extra: route == '/grammar/lesson' && extra is Map
-              ? {...extra, 'launchLease': _lease}
-              : route == '/ielts-topic' && extra is VocabularyTopicSummary
-                  ? VocabularyTopicLaunch(extra, _lease)
-                  : extra,
-        );
+        final arguments = switch (route) {
+          '/profile/roadmap' => <String, dynamic>{'launchLease': _lease},
+          '/grammar/lesson' || '/speaking/practice' || '/writing/practice'
+              when extra is Map => {...extra, 'launchLease': _lease},
+          '/ielts-topic' when extra is VocabularyTopicSummary =>
+            VocabularyTopicLaunch(extra, _lease),
+          _ => extra,
+        };
+        unawaited(context.push<void>(route, extra: arguments).then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stack) {
+            if (_visible) {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                const SnackBar(content: Text('Chưa mở được bài. Vui lòng thử lại.')),
+              );
+            }
+          },
+        ));
       }
     } finally {
-      _openingResult = false;
+      // A still-covered result rejects callbacks via its own route identity.
+      // Release after dispatch paints, independently of replacement/pop.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openingResult = false;
+      });
     }
   }
 
