@@ -57,7 +57,7 @@ export type ChunkBinding = VocabularyIdentity & {
 export type ApprovedSharedChunk = ChunkBinding & {
   reviewStatus: "approved";
   rightsStatus: "allowed";
-  rightsScope: "shared_learning_extract_v1";
+  rightsScope: "shared_learning_extract_v1" | "shared_learning_single_field_v1";
   active: true;
   withdrawn: false;
   sourceUrl: string;
@@ -81,6 +81,23 @@ export type CurrentSharedChunk = VocabularyPayload & {
   accessAllowed: true;
 };
 
+/** Exact English example separately reviewed; no claim about parent or other fields. */
+export type CurrentSingleField = VocabularyIdentity & {
+  chunkId:string;
+  term:string;
+  locator:"example";
+  excerpt:string;
+  fieldReviewStatus:"approved";
+  releaseState:"ready";
+  active:true;
+  withdrawn:false;
+  checkedForRequest:true;
+  accessAllowed:true;
+};
+const SINGLE_SOURCE="word_atlas_cc_by_4";
+const SINGLE_REVISION="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5";
+const SINGLE_RELEASE="43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1";
+const SINGLE_EXCERPT="0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad";
 export type SharedCatalogReader = (
   bindings: readonly ChunkBinding[],
 ) => Promise<unknown>;
@@ -139,6 +156,10 @@ const CURRENT_KEYS = [
   "vocabularyReviewStatus", "releaseState", "active", "withdrawn",
   "checkedForRequest", "accessAllowed",
 ] as const;
+const SINGLE_KEYS = [
+  ...IDENTITY_KEYS,"chunkId","term","locator","excerpt","fieldReviewStatus","releaseState",
+  "active","withdrawn","checkedForRequest","accessAllowed",
+] as const;
 const REFERENCE_KEYS = [
   "chunkId", "sourceId", "sourceRevision", "payloadSha256", "excerptSha256",
 ] as const;
@@ -190,7 +211,12 @@ function isApproved(value: unknown): value is ApprovedSharedChunk {
     LOCATORS.includes(value.locator as SharedVocabularyLocator) &&
     matches(value.payloadSha256, SHA256) && matches(value.excerptSha256, SHA256) &&
     value.reviewStatus === "approved" && value.rightsStatus === "allowed" &&
-    value.rightsScope === "shared_learning_extract_v1" &&
+    (value.rightsScope === "shared_learning_extract_v1" ||
+      value.rightsScope === "shared_learning_single_field_v1" && exactSingleSource(value) &&
+      value.locator==="example" && value.excerptSha256===SINGLE_EXCERPT &&
+      value.sourceUrl==="https://github.com/designfuchen/word-atlas" &&
+      value.licenseId==="CC-BY-4.0" && value.licenseUrl==="https://creativecommons.org/licenses/by/4.0/" &&
+      value.attribution==="Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].") &&
     value.active === true && value.withdrawn === false &&
     permittedSourceUrl(value.sourceUrl) && httpsUrl(value.licenseUrl) !== undefined &&
     boundedText(value.licenseId, 80) && boundedText(value.attribution, 300) &&
@@ -211,6 +237,19 @@ function isCurrent(value: unknown): value is CurrentSharedChunk {
     value.accessAllowed === true;
 }
 
+function exactSingleSource(value:Record<string,unknown>):boolean {
+  return value.namespace==="studydeck.catalog.v1.ielts_open" &&
+    value.sourceId===SINGLE_SOURCE && value.sourceRevision===SINGLE_REVISION &&
+    value.releaseSha256===SINGLE_RELEASE;
+}
+function isSingleCurrent(value:unknown):value is CurrentSingleField {
+  return record(value) && exactKeys(value,SINGLE_KEYS) && identity(value) &&
+    exactSingleSource(value) && matches(value.chunkId,UUID) && value.term==="multiply" &&
+    value.locator==="example" && boundedText(value.excerpt,MAX_EXCERPT_LENGTH) &&
+    value.fieldReviewStatus==="approved" && value.releaseState==="ready" &&
+    value.active===true && value.withdrawn===false && value.checkedForRequest===true &&
+    value.accessAllowed===true;
+}
 /** Stable byte-level hash (no normalization of source text). */
 export async function sha256Utf8(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
@@ -231,6 +270,12 @@ export function canonicalVocabularyPayload(row: VocabularyPayload): string {
 
 export async function vocabularyPayloadSha256(row: VocabularyPayload): Promise<string> {
   return await sha256Utf8(canonicalVocabularyPayload(row));
+}
+
+export async function singleFieldSha256(row:CurrentSingleField):Promise<string> {
+  return await sha256Utf8(JSON.stringify(["studydeck.shared.vocabulary.extract.v1",
+    row.namespace,row.courseId,row.lessonId,row.vocabularyId,row.sourceId,
+    row.sourceRevision,row.releaseSha256,row.term,row.locator,row.excerpt]));
 }
 
 function binding(entry: ApprovedSharedChunk): ChunkBinding {
@@ -284,6 +329,7 @@ async function currentManifest(
   if (!Array.isArray(raw) || raw.length > MAX_SHARED_APPROVED_CHUNKS) return undefined;
   if (!raw.every(isApproved)) return undefined;
   const entries = raw.map((entry) => ({ ...entry }));
+  if(entries.filter(entry=>entry.rightsScope==="shared_learning_single_field_v1").length>1)return undefined;
   const chunkIds = new Set<string>(), fields = new Set<string>();
   for (const entry of entries) {
     const key = entry.vocabularyId + ":" + entry.locator;
@@ -299,7 +345,7 @@ function sameManifest(a: ApprovedSharedChunk[], b: ApprovedSharedChunk[]): boole
     APPROVED_KEYS.every((key) => entry[key] === b[i][key]));
 }
 
-type MatchedChunk = { entry: ApprovedSharedChunk; current: CurrentSharedChunk; quote: string };
+type MatchedChunk = { entry: ApprovedSharedChunk; current: CurrentSharedChunk | CurrentSingleField; quote: string };
 
 async function readCurrent(
   entries: ApprovedSharedChunk[],
@@ -308,8 +354,8 @@ async function readCurrent(
   const raw = await readExact(entries.map(binding));
   // An incomplete or changed current catalog is not an eligible subset.
   if (!Array.isArray(raw) || raw.length !== entries.length ||
-    !raw.every(isCurrent)) return undefined;
-  const byChunk = new Map<string, CurrentSharedChunk>();
+    !raw.every((row)=>isCurrent(row)||isSingleCurrent(row))) return undefined;
+  const byChunk = new Map<string, CurrentSharedChunk | CurrentSingleField>();
   for (const row of raw) {
     if (byChunk.has(row.chunkId)) return undefined;
     // All DTO values are primitives; snapshot the validated response before
@@ -322,9 +368,19 @@ async function readCurrent(
     if (!current || !(IDENTITY_KEYS.every((key) => entry[key] === current[key]))) {
       return undefined;
     }
-    const quote = current[entry.locator];
+    let quote:unknown;
+    let digest:string;
+    if(entry.rightsScope==="shared_learning_single_field_v1"){
+      if(!isSingleCurrent(current)||current.locator!==entry.locator)return undefined;
+      quote=current.excerpt;
+      digest=await singleFieldSha256(current);
+    }else{
+      if(!isCurrent(current))return undefined;
+      quote=current[entry.locator];
+      digest=await vocabularyPayloadSha256(current);
+    }
     if (!boundedText(quote, MAX_EXCERPT_LENGTH) ||
-      await vocabularyPayloadSha256(current) !== entry.payloadSha256 ||
+      digest !== entry.payloadSha256 ||
       await sha256Utf8(quote) !== entry.excerptSha256) {
       return undefined;
     }
@@ -378,8 +434,14 @@ export function createSharedCatalogRetriever({
         const current = await readCurrent(manifest, readExact);
         if (!current) return missing();
         const intent = LEARNING_INTENT.some((term) => hasPhrase(normalized, term));
-        const matches = current.filter(({ current: item }) => {
+        const matches = current.filter(({ current: item,entry }) => {
           const term = normalize(item.term);
+          if(entry.rightsScope==="shared_learning_single_field_v1"){
+            const exampleIntent=["vi du","example"].some(v=>hasPhrase(normalized,v));
+            const otherIntent=["nghia","mean","meaning","definition","dich","phat am","pronunciation","pronounce",
+              "collocation","synonym","antonym","compare","so sanh"].some(v=>hasPhrase(normalized,v));
+            return normalized===term || exampleIntent&&!otherIntent&&hasPhrase(normalized,term);
+          }
           return normalized === term || (intent && hasPhrase(normalized, term));
         });
         // A comparison or ambiguous homograph needs a fuller evidence model.

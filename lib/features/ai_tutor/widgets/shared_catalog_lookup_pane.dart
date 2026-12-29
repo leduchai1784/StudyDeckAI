@@ -4,6 +4,8 @@ import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../services/shared_catalog_lookup_service.dart';
+import '../services/shared_catalog_synthesis_service.dart';
+import 'shared_catalog_synthesis_screen.dart';
 
 /// Dedicated, ephemeral source-only pane. Never writes Tutor chat history.
 class SharedCatalogLookupPane extends StatefulWidget {
@@ -15,6 +17,7 @@ class SharedCatalogLookupPane extends StatefulWidget {
     required this.checking,
     required this.onRetryAccess,
     this.initialPrompt,
+    this.synthesisService,
   });
 
   final SharedCatalogLookupService service;
@@ -23,6 +26,7 @@ class SharedCatalogLookupPane extends StatefulWidget {
   final bool checking;
   final VoidCallback onRetryAccess;
   final String? initialPrompt;
+  final SharedCatalogSynthesisService? synthesisService;
 
   @override
   State<SharedCatalogLookupPane> createState() => _SharedCatalogLookupPaneState();
@@ -30,6 +34,8 @@ class SharedCatalogLookupPane extends StatefulWidget {
 
 class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
   final _controller = TextEditingController();
+  late final SharedCatalogSynthesisService? _synthesis =
+      widget.synthesisService ?? SharedCatalogSynthesisService.maybeProduction();
   late UserLease _lease;
   int _epoch = 0;
   bool _busy = false;
@@ -306,6 +312,13 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
     final enabled = _authorized && !_busy && !_opening && !_sourceSheetOpen;
     return Column(
       children: [
+        if (_authorized && _synthesis != null)
+          SharedCatalogSynthesisEntry(
+            key: ValueKey('shared-synthesis-${_lease.generation}'),
+            service: _synthesis!,
+            lookup: widget.service,
+            scope: widget.scope,
+          ),
         Expanded(
           child: ListView(
             physics: const ClampingScrollPhysics(),
