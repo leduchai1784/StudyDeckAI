@@ -97,7 +97,7 @@ void main() {
                   'total_questions': 40,
                   'score_origin': Cam15ThreeReceipt.origin,
                   'release_sha':
-                      '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8',
+                      'ea9225f33a979ef3d10cb7c2533ca95ec81b7d08a03e2ec5190543ce35624f4c',
                   'band_score': null,
                 },
                 date),

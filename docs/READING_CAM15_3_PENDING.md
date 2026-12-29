@@ -13,7 +13,7 @@ or SQL containing private answers is generated or saved.
 | exam / scope | cam-15-3 exclusively |
 | source SHA256 | c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b |
 | catalog fingerprint (JSONB incl. sanitized group block config) | 74dca6e9be93c857af788061e25b80c066989cb88bf163ac64837ea60ed5ebde |
-| release fingerprint (source + catalog + private map) | 49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8 |
+| release fingerprint (source + catalog + private map) | ea9225f33a979ef3d10cb7c2533ca95ec81b7d08a03e2ec5190543ce35624f4c |
 | identity | 3 passages / 40 distinct cam-15-3_q1…q40 |
 | q1–7 | TFNG, exact allowed truth domain |
 | q8–13, q21–26 | plain exact text; no inferred alternate forms |
@@ -24,7 +24,7 @@ or SQL containing private answers is generated or saved.
 | status | source-derived structural mapping only, not linguistic/rights reviewed |
 
 The hashes are computed from the existing source and one separately pinned
-private q6 explanation amendment in disposable PGlite 0.6.3;
+private q6 and q34 explanation amendments in disposable PGlite 0.6.3;
 they are **candidate fingerprints**, not owner/lecturer approval or live
 catalog verification. SQL rejects any other source, catalog or release hash
 including a structurally valid changed key, and never rewrites a release.
@@ -151,3 +151,14 @@ Disposable tests reproduce the old pin and reject the old private map,
 verify the exact new release and all existing key/option/owner/replay
 contracts. This is a correction to citation fidelity, not a claim of expert
 language grading or authorization; all remaining explicit release gates stay.
+
+## Private q34 evidence amendment (30 December 2026)
+
+Independent read-only inspection found the source key plausible, but its explanation cited only the stability of certain episodes, omitting the actual finding that events and characters change at comparable rates and that the flexibility of events is comparable across story sections. The private explanation now labels a source-faithful paraphrase of those findings. The original source asset, answer, bank, other explanations (including corrected q6), and answer-free catalog remain unchanged.
+
+- Original q34 explanation SHA: `82e45056d68c281eb3b99729065200a0857085c5c7bb7e68eb5f8e7c79b812b4`
+- Amended q34 explanation SHA: `fff19165bd29196c6f3437e2dc4ab55374f8edaf193e045fabdab0cdafb8e413`
+- Superseded q6-only release SHA: `49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8`
+- Current pending release SHA: `ea9225f33a979ef3d10cb7c2533ca95ec81b7d08a03e2ec5190543ce35624f4c`
+
+Both earlier candidate maps are rejected. This does not confer grading rights, install SQL, change the audience-only gate, or open scoring. A separate reviewed consent-gated all-signed-in release is still required for general availability.
