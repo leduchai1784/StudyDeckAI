@@ -1,0 +1,105 @@
+name: Android selector QA APK (manual exact main only)
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact approved 40-character main SHA
+        required: true
+        type: string
+      enable_selector_pilot:
+        description: Compile temporary QA selector control (server remains independently gated)
+        required: true
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/android-selector-pilot-apk.yml'
+      - 'tool/android_selector_pilot_define.sh'
+permissions:
+  contents: read
+concurrency:
+  group: android-selector-pilot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-flag:
+    name: Validate exact main-only Android selector define
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prove default off, no PR/branch activation and SHA pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          script=tool/android_selector_pilot_define.sh
+          bash -n "$script"
+          unset SELECTOR_OPT_IN EXPECTED_SHA
+          test "$(bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          export GITHUB_EVENT_NAME=workflow_dispatch GITHUB_REF=refs/heads/main SELECTOR_OPT_IN=true GITHUB_SHA=0123456789abcdef0123456789abcdef01234567 EXPECTED_SHA=0123456789abcdef0123456789abcdef01234567
+          test "$(bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=true'
+          test "$(GITHUB_EVENT_NAME=pull_request bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          test "$(GITHUB_REF=refs/heads/feature bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          test "$(SELECTOR_OPT_IN=false bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          test "$(EXPECTED_SHA=ffffffffffffffffffffffffffffffffffffffff bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+  apk:
+    name: Build exact Android selector QA APK (no provider or deployment)
+    if: github.event_name == 'workflow_dispatch'
+    needs: verify-flag
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      SELECTOR_OPT_IN: ${{ inputs.enable_selector_pilot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reject any non-approved flag or source revision
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(bash tool/android_selector_pilot_define.sh)" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=true'
+      - name: Set up JDK 17 and pinned Flutter SDK
+        run: |
+          set -euo pipefail
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: |
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+      - name: Verify owner, consent and rule fallback fixture (no provider)
+        run: flutter test --no-pub test/unit/learning_choice_service_test.dart test/unit/hybrid_next_action_recommendation_test.dart test/features/learning_choice_consent_control_test.dart
+      - name: Build approved debug APK with only nonsecret QA flag
+        run: flutter build apk --debug --no-pub "$(bash tool/android_selector_pilot_define.sh)"
+      - name: Verify and record exact artifact
+        run: |
+          set -euo pipefail
+          apk="build/app/outputs/flutter-apk/app-debug.apk"
+          test -s "$apk"
+          unzip -tq "$apk"
+          python3 -B tool/check_speaking_fixture_bundle.py --apk "$apk"
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          "$signer" verify "$apk"
+          mkdir -p apk-artifact
+          cp "$apk" apk-artifact/
+          printf '%s\n' "$EXPECTED_SHA" > apk-artifact/source-revision.txt
+          bash tool/android_selector_pilot_define.sh > apk-artifact/android-selector-pilot-flag.txt
+          flutter --version > apk-artifact/flutter-version.txt
+          (cd apk-artifact && sha256sum app-debug.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: studydeck-selector-qa-android-${{ github.sha }}
+          path: apk-artifact/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
