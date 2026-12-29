@@ -240,4 +240,22 @@ end $$;
 
 revoke all on function public.learning_action_selector_control_v2(text,jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.learning_action_selector_control_v2(text,jsonb) to authenticated;
+-- Compact public receipts are retained seven days, safely beyond both
+-- rolling quota and settlement periods; no pilot receipt is deleted here.
+create function public.learning_action_selector_purge_public_v2() returns integer
+language plpgsql volatile security definer set search_path='' as $$
+declare removed integer;
+begin
+ with expired as (
+   select user_id,request_id from studydeck_selector.ticket
+   where lane='public' and reserved_at<clock_timestamp()-interval '7 days'
+   order by reserved_at,user_id,request_id limit 5000 for update skip locked
+ )
+ delete from studydeck_selector.ticket t using expired e
+ where t.user_id=e.user_id and t.request_id=e.request_id and t.lane='public';
+ get diagnostics removed=row_count;
+ return removed;
+end $$;
+revoke all on function public.learning_action_selector_purge_public_v2() from public,anon,authenticated,service_role;
+grant execute on function public.learning_action_selector_purge_public_v2() to service_role;
 commit;
