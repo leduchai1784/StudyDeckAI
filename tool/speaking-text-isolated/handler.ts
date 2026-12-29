@@ -1,6 +1,6 @@
 // Default-off, in-process boundary for formative feedback on typed text.
 // No listener, network, secrets, storage, or audio assessment in this module.
-export const version = "speaking-typed-content-v1";
+export const version = "speaking-typed-content-v2";
 export const criteria = ["relevance", "organization", "vocabulary", "grammar"] as const;
 export type Criterion = typeof criteria[number];
 export type Fields = Record<string, unknown>;
@@ -12,6 +12,7 @@ export type Binding = Readonly<{
   promptId: string;
   part: Part;
   digest: string;
+  sourceDigest: string;
 }>;
 export type Grant = Readonly<{
   owner: string;
@@ -21,12 +22,16 @@ export type Grant = Readonly<{
   authenticated: boolean;
   expiresAt: number;
   model: string;
+  // The fixture grant is scoped to one exact reviewed prompt snapshot.
+  promptId: string;
+  part: Part;
+  sourceDigest: string;
 }>;
 export type Attempt = Binding & Readonly<{
   owner: string;
   generation: string;
   model: string;
-  consentVersion: "typed-review-local-fixture-v1";
+  consentVersion: "typed-review-local-fixture-v2";
 }>;
 export type Prompt = Readonly<{
   id: string;
@@ -76,6 +81,12 @@ export async function sha256(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
+// The client submits only this source digest, never the question/cue text.
+// Hash the immutable source projection, not mutable UI hints or sample answers.
+export function sourceDigest(prompt: Pick<Prompt, "id" | "part" | "question" | "cuePoints">): Promise<string> {
+  return sha256(JSON.stringify([prompt.id, prompt.part, prompt.question, [...prompt.cuePoints]]));
+}
+
 function canonical(value: unknown, min: number, max: number): value is string {
   return typeof value === "string" && value.length >= min &&
     value.length <= max && value.trim() === value && [...value].every((character) => {
@@ -125,7 +136,8 @@ export function createSpeakingTextHandler(dep?: Dependencies) {
     async function run(d: Dependencies) {
       const original = d.current();
       if (!original) return denied;
-      const { owner, generation, model, expiresAt } = original;
+      const { owner, generation, model, expiresAt, promptId: approvedPromptId,
+        part: approvedPart, sourceDigest: approvedSourceDigest } = original;
       function live(attempt?: Attempt) {
         const now = Date.now();
         const grant = d.current();
@@ -135,28 +147,33 @@ export function createSpeakingTextHandler(dep?: Dependencies) {
           canonical(owner, 1, 160) && grant.generation === generation &&
           canonical(generation, 1, 160) && grant.model === model &&
           /^gemini-[a-z0-9.-]{1,64}$/.test(model) &&
+          grant.promptId === approvedPromptId && canonical(approvedPromptId, 1, 160) &&
+          grant.part === approvedPart && part(approvedPart) &&
+          grant.sourceDigest === approvedSourceDigest && /^[a-f0-9]{64}$/.test(approvedSourceDigest) &&
           grant.expiresAt === expiresAt && Number.isSafeInteger(expiresAt) &&
           expiresAt > now && expiresAt - now <= 24 * 60 * 60 * 1000 &&
-          (!attempt || d.consented(attempt) === true);
+          (!attempt || (attempt.promptId === approvedPromptId && attempt.part === approvedPart &&
+            attempt.sourceDigest === approvedSourceDigest && d.consented(attempt) === true));
       }
       if (!live() || typeof d.corroborate !== "function") return denied;
       const input = parse(bytes, 32768);
       if (!exact(input, ["version", "requestId", "promptId", "part", "digest",
-        "typedAnswer", "consent", "consentVersion"]) ||
+        "sourceDigest", "typedAnswer", "consent", "consentVersion"]) ||
         input.version !== version ||
         typeof input.requestId !== "string" || !/^[a-f0-9]{32}$/.test(input.requestId) ||
         !canonical(input.promptId, 1, 160) || !part(input.part) ||
         typeof input.digest !== "string" || !/^[a-f0-9]{64}$/.test(input.digest) ||
+        typeof input.sourceDigest !== "string" || !/^[a-f0-9]{64}$/.test(input.sourceDigest) ||
         !canonical(input.typedAnswer, 24, 4000) ||
         (input.typedAnswer.match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g) ?? []).length < 8 ||
-        input.consent !== true || input.consentVersion !== "typed-review-local-fixture-v1") return missing;
+        input.consent !== true || input.consentVersion !== "typed-review-local-fixture-v2") return missing;
       const binding: Binding = Object.freeze({
         version, requestId: input.requestId, promptId: input.promptId,
-        part: input.part, digest: input.digest,
+        part: input.part, digest: input.digest, sourceDigest: input.sourceDigest,
       });
       const attempt: Attempt = Object.freeze({
         ...binding, owner, generation, model,
-        consentVersion: "typed-review-local-fixture-v1",
+        consentVersion: "typed-review-local-fixture-v2",
       });
       if (!live(attempt)) return denied;
       const answer = input.typedAnswer;
@@ -174,6 +191,10 @@ export function createSpeakingTextHandler(dep?: Dependencies) {
         id: prompt.id, part: prompt.part, approved: true,
         question: prompt.question, cuePoints: Object.freeze([...prompt.cuePoints]),
       });
+      // A reused ID or edited cue cannot assess an old answer, even if the
+      // current resolver says approved. Freeze before awaiting the hash.
+      if (await sourceDigest(trustedPrompt) !== binding.sourceDigest) return missing;
+      if (!live(attempt)) return denied;
       const reviewInput: ReviewInput = Object.freeze({
         ...binding, typedAnswer: answer, prompt: trustedPrompt, model,
       });
