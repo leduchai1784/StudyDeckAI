@@ -29,6 +29,8 @@ class AiTutorChatScreen extends StatefulWidget {
   @visibleForTesting
   final PrivateDocumentPicker? privateDocumentPicker;
   @visibleForTesting
+  final Future<PrivateDocument> Function(PrivateDocumentInput)? privateDocumentParser;
+  @visibleForTesting
   final Future<bool> Function()? ragAccessCheck;
 
   @visibleForTesting
@@ -49,6 +51,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.centerOverview = false,
     this.unifiedComposer = false,
     this.privateDocumentPicker,
+    this.privateDocumentParser,
     this.ragAccessCheck,
     this.testGateway,
     this.localLookupLoader,
@@ -120,7 +123,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   int _sourceEpoch = 0;
   String _ordinaryDraft = '';
   String? _sourceNotice;
-  bool get _canPickDocument => kIsWeb || widget.privateDocumentPicker != null;
+  bool get _canPickDocument => supportsPrivateDocumentPicker || widget.privateDocumentPicker != null;
   bool get _unified => widget.unifiedComposer;
   bool get _inlineBusy => _sourceBusy || _pickingDocument;
   bool _catalogIntent(String text) => _forcedSource || RegExp(
@@ -548,7 +551,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     try {
       final input = await (widget.privateDocumentPicker ?? pickPrivateDocument)();
       if (!mounted || !lease.isCurrent || epoch != _sourceEpoch || input == null) return;
-      final parsed = PrivateDocument.parse(input);
+      final parsed = await (widget.privateDocumentParser ?? PrivateDocument.parseAsync)(input);
       if (!mounted || !lease.isCurrent || epoch != _sourceEpoch) return;
       setState(() {
         if (_privateDocument == null) {
@@ -562,10 +565,17 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         _sourceNotice = null;
         _lastError = _failedPrompt = _failedMode = null;
       });
-    } catch (_) {
+    } catch (error) {
       if (mounted && lease.isCurrent && epoch == _sourceEpoch) {
-        setState(() => _sourceNotice =
-            'Không đọc được tệp. Chọn tệp .txt UTF-8 hoặc .docx, tối đa 256 KB.');
+        final kind = error is PrivateDocumentException ? error.kind : null;
+        setState(() => _sourceNotice = switch (kind) {
+          PrivateDocumentError.noText => 'PDF không có văn bản đọc được.',
+          PrivateDocumentError.encrypted => 'Không đọc được PDF có mật khẩu.',
+          PrivateDocumentError.oversized => 'Tệp vượt quá 256 KB.',
+          _ => kIsWeb
+              ? 'Không đọc được tệp. Chọn .txt UTF-8, .docx hoặc PDF có văn bản, tối đa 256 KB.'
+              : 'Không đọc được tệp. Chọn .txt UTF-8 hoặc .docx, tối đa 256 KB.',
+        });
       }
     } finally {
       if (mounted && lease.isCurrent && epoch == _sourceEpoch) {
@@ -1433,7 +1443,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     : 'Viết câu hỏi của bạn…',
                 prefixIcon: IconButton(
                   tooltip: _unified
-                      ? (_canPickDocument ? 'Tải tài liệu .txt/.docx' : 'Tải tài liệu chỉ hỗ trợ Web')
+                      ? (_canPickDocument ? (kIsWeb ? 'Tải tài liệu .txt/.docx/.pdf' : 'Tải tài liệu .txt/.docx') : 'Tải tài liệu chưa hỗ trợ trên thiết bị này')
                       : 'Gợi ý câu hỏi',
                   onPressed: _unified
                       ? (_canPickDocument && hasOwner && !_isLoading && !_inlineBusy

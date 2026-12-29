@@ -1,0 +1,46 @@
+name: Private document release integration
+on:
+  pull_request:
+    paths:
+      - 'lib/features/ai_tutor/services/private_document*'
+      - 'lib/features/ai_tutor/services/private_pdf*'
+      - 'lib/features/ai_tutor/screens/ai_tutor_chat_screen.dart'
+      - 'web/private_pdf/**'
+      - 'web/index.html'
+      - 'tool/install_private_pdf_release_assets.sh'
+      - 'tool/private_document_web_fixture.dart'
+      - 'tool/test_private_document_web_integration.mjs'
+      - 'tool/vercel_build.sh'
+      - 'vercel.json'
+      - '.github/workflows/private-document-integration.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Real local Flutter document selection and citation
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub test/features/private_document_lookup_test.dart test/features/private_docx_lookup_test.dart test/features/private_pdf_lookup_test.dart test/services/private_document_android_picker_test.dart
+      - name: Build separately targeted fixture and install exact release assets
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --target=tool/private_document_web_fixture.dart
+          bash tool/install_private_pdf_release_assets.sh build/web
+          bash -n tool/vercel_build.sh
+      - name: Run genuine local file chooser (no provider, no remote documents)
+        run: |
+          npm install --prefix scratch/private-pdf-test --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          CHROME_BIN="$(command -v google-chrome)" node tool/test_private_document_web_integration.mjs build/web
