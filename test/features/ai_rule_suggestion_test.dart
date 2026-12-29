@@ -497,6 +497,89 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('Hybrid same public ID cannot open changed source at $width',
+        (tester) async {
+      const summary = VocabularyTopicSummary(
+        collection: VocabularyCollection.cefr,
+        courseId: 'fixture-course',
+        lessonId: 'fixture-vocabulary',
+        title: 'Bộ từ đã xác minh',
+        orderIndex: 0,
+        releaseDescription: 'Fixture release',
+        cefrLevel: 'A1',
+      );
+      int currentSource = 1, reads = 0;
+      final validated = <int>[];
+      final opened = <Object?>[];
+      final owner = UserScope.instance;
+      await render(tester, width: width, dark: dark, loader: (lease) async {
+        reads++;
+        // The same lesson ID/title/release/route remains visible, but its
+        // canonical word membership changes during the fresh tap lookup.
+        if (reads == 2) currentSource = 2;
+        final captured = currentSource;
+        return AiRuleSuggestion(recommendation: EntryCheckRecommendation(
+          FirstLessonSuggestion(id: summary.lessonId, title: summary.title,
+              route: '/ielts-topic', extra: summary),
+          'Hybrid theo dữ liệu học hiện có.',
+          revalidateHybrid: () async {
+            validated.add(captured);
+            return lease.isCurrent && captured == currentSource;
+          },
+        ));
+      }, onOpen: opened.add);
+      await tap(tester, 'Tìm bài gợi ý');
+      await tap(tester, 'Mở bài gợi ý');
+      expect(validated, [2, 1]);
+      expect(opened, isEmpty);
+      expect(find.text('Bộ từ fixture'), findsNothing);
+      expect(find.text('Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.'),
+          findsOneWidget);
+      await tap(tester, 'Kiểm tra gợi ý lại');
+      await tap(tester, 'Mở bài gợi ý');
+      expect(validated, [2, 1, 2, 2]);
+      expect(opened.single, isA<VocabularyTopicLaunch>());
+      expect((opened.single as VocabularyTopicLaunch).lease.owner,
+          owner.capture().owner);
+      expect(find.text('Bộ từ fixture'), findsOneWidget);
+    });
+
+    testWidgets('Hybrid guard cannot open after account switch at $width',
+        (tester) async {
+      final scope = UserScope.instance;
+      final waiting = Completer<bool>();
+      int reads = 0, oldChecks = 0, opens = 0;
+      await render(tester, width: width, dark: dark, loader: (lease) async {
+        final turn = ++reads;
+        return AiRuleSuggestion(recommendation: EntryCheckRecommendation(
+          const FirstLessonSuggestion(id: 'hybrid-vocabulary',
+              title: 'Bộ từ đã xác minh', route: '/ielts-topic'),
+          'Hybrid theo dữ liệu học hiện có.',
+          revalidateHybrid: () {
+            if (turn == 1) {
+              oldChecks++;
+              return waiting.future;
+            }
+            return Future.value(lease.isCurrent);
+          },
+        ));
+      }, onOpen: (_) => opens++);
+      await tap(tester, 'Tìm bài gợi ý');
+      final target = find.text('Mở bài gợi ý');
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pump();
+      expect(oldChecks, 1);
+      scope.selectForTesting('different-owner');
+      waiting.complete(true);
+      await tester.pumpAndSettle();
+      expect(opens, 0);
+      expect(find.text('Bộ từ fixture'), findsNothing);
+      expect(find.text('Bộ từ đã xác minh'), findsNothing);
+    });
+  }
+
   testWidgets('expired accepted callback cannot recheck or open',
       (tester) async {
     var reads = 0, opens = 0;

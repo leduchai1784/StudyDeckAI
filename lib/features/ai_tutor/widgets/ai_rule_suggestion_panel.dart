@@ -183,12 +183,34 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         });
         return;
       }
-      setState(() => _result = result);
       if (fresh == null || !_same(shown, fresh)) {
-        setState(() => _message =
-            'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.');
+        setState(() {
+          _result = result;
+          _message = 'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.';
+        });
         return;
       }
+      final validateShown = shown.revalidateHybrid;
+      final validateFresh = fresh.revalidateHybrid;
+      if (validateShown != null || validateFresh != null) {
+        // The old and new results may have the same public lesson ID but
+        // different current source membership or latest receipt. Check both
+        // ephemeral bindings; check the displayed result last, after reload.
+        final freshReady =
+            validateFresh != null && await validateFresh();
+        if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
+        final shownReady = freshReady &&
+            validateShown != null && await validateShown();
+        if (!_owns(request) || !identical(_result?.recommendation, shown)) return;
+        if (!shownReady) {
+          setState(() {
+            _result = null;
+            _message = 'Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.';
+          });
+          return;
+        }
+      }
+      setState(() => _result = result);
       final lesson = fresh.lesson;
       final launch = lesson.extra;
       if (launch is ReadingReviewLaunch) {
