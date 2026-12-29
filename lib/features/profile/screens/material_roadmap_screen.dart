@@ -353,11 +353,31 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         (!mounted || !_lease.isCurrent || _focusedRouteOpening)) {
       return;
     }
+    // Only refresh a proposal the learner already requested. Returning from
+    // ordinary catalog navigation must not automatically start planning.
+    final refreshProposal = widget.agentFocused && _studyPlan != null;
     if (widget.agentFocused) _focusedRouteOpening = true;
     if (catalogPath != null) _catalogRouteOpening = true;
     try {
       await context.push(catalogPath ?? path, extra: extra);
-      if (mounted && _lease.isCurrent) await _load();
+      if (mounted && _lease.isCurrent) {
+        final request = _request + 1;
+        await _load();
+        final fresh = _data;
+        if (refreshProposal &&
+            mounted &&
+            _lease.isCurrent &&
+            request == _request &&
+            !_loading &&
+            _error == null &&
+            fresh != null &&
+            ModalRoute.of(context)?.isCurrent == true &&
+            _agentDailyTime?.remainingMinutes != 0) {
+          // Recompute from the fresh local receipt/progress snapshot and
+          // measured allowance. Never auto-add extra practice at goal.
+          await _proposeStudyPlan(fresh);
+        }
+      }
     } finally {
       if (catalogPath != null) _catalogRouteOpening = false;
       if (widget.agentFocused) _focusedRouteOpening = false;

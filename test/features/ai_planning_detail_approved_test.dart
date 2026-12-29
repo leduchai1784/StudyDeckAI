@@ -158,7 +158,14 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(MaterialRoadmapScreen), findsOneWidget);
-    expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
+    // No completion or time receipt was saved by this fixture lesson.
+    // Back must read fresh evidence and offer the same eligible lesson,
+    // without asking the learner to start the planning flow again.
+    expect(catalogReads, 2);
+    expect(find.text('5/5 phút đề xuất'), findsOneWidget);
+    expect(find.text('Bài đã xác minh'), findsOneWidget);
+    expect(find.text('Làm mới gợi ý'), findsOneWidget);
+    expect(find.text('Xem gợi ý hôm nay'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
