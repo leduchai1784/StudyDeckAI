@@ -31,6 +31,7 @@ class ListeningHubScreen extends StatefulWidget {
 
 class _ListeningHubScreenState extends State<ListeningHubScreen> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   List<ListeningTest> _allTests = const [];
   bool _isLoading = true;
   bool _openingVolume = false;
@@ -45,6 +46,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -84,38 +86,45 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
             test.id.toLowerCase().contains(compact));
   }
 
-  Future<void> _openVolume(int volume, List<ListeningTest> tests) async {
-    if (_openingVolume) return;
+  Future<void> _openFromSearch(MaterialPageRoute<void> route) async {
+    if (_openingVolume || !mounted) return;
     _openingVolume = true;
+    // Avoid restoring the search's keyboard focus when returning from a
+    // book. Preserve the query; only an intentional tap reopens the IME.
+    _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
+    _searchFocus.canRequestFocus = false;
     FocusScope.of(context).unfocus();
     try {
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => CambridgeTestsListScreen(
-          volume: volume, tests: tests, loadCatalogParts: true),
-      ));
+      await Navigator.of(context).push(route);
+      // The push future resolves when popping starts, not when the covered
+      // route has finished restoring its focus scope.
+      await route.completed;
     } finally {
       _openingVolume = false;
+      if (mounted) {
+        _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
+        _searchFocus.canRequestFocus = true;
+      }
     }
   }
 
-  Future<void> _openOriginal(String sourceId) async {
-    if (_openingVolume) return;
-    _openingVolume = true;
-    FocusScope.of(context).unfocus();
-    final lease = UserScope.instance.capture();
-    try {
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        settings: activeStudyRouteSettings,
-        builder: (_) => ListeningTestScreen.original(
-          launchLease: lease,
-          speechFactory: widget.originalSpeechFactory,
-          audioFactory: widget.originalAudioFactory,
-          sourceId: sourceId,
-        ),
+  Future<void> _openVolume(int volume, List<ListeningTest> tests) =>
+      _openFromSearch(MaterialPageRoute<void>(
+        builder: (_) => CambridgeTestsListScreen(
+          volume: volume, tests: tests, loadCatalogParts: true),
       ));
-    } finally {
-      _openingVolume = false;
-    }
+
+  Future<void> _openOriginal(String sourceId) {
+    final lease = UserScope.instance.capture();
+    return _openFromSearch(MaterialPageRoute<void>(
+      settings: activeStudyRouteSettings,
+      builder: (_) => ListeningTestScreen.original(
+        launchLease: lease,
+        speechFactory: widget.originalSpeechFactory,
+        audioFactory: widget.originalAudioFactory,
+        sourceId: sourceId,
+      ),
+    ));
   }
 
   bool _matchesOriginal(String sourceId) {
@@ -161,6 +170,7 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
                 TextField(
                   key: const ValueKey('listening-book-search'),
                   controller: _search,
+                  focusNode: _searchFocus,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Tìm bộ đề',
