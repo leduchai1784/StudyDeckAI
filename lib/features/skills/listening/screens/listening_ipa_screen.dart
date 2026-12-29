@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/storage/user_scope.dart';
 import '../../../../services/ipa_progress_service.dart';
+import '../../../../services/ipa_exact_review_recommendation.dart';
 import '../../../../services/ipa_scoring_fingerprint.dart';
 import '../../../../services/listening_service.dart';
 import '../../../../services/tts_service.dart';
@@ -36,7 +37,7 @@ class ListeningIpaScreen extends StatefulWidget {
       this.initialAttemptId,
       this.progress,
       this.bundledPlayer})
-      : _reviewLease = null;
+      : _reviewLease = null, _exactReview = null;
 
   /// Internal, typed entry for an approved review suggestion. Intentionally not
   /// registered with GoRouter, and does not accept a cached catalog object.
@@ -48,12 +49,24 @@ class ListeningIpaScreen extends StatefulWidget {
     this.bundledPlayer,
   })  : initialSoundPairId = pairId,
         initialAttemptId = null,
-        _reviewLease = lease;
+        _reviewLease = lease,
+        _exactReview = null;
+
+  ListeningIpaScreen.forExactReview({
+    super.key,
+    required IpaExactReviewLaunch launch,
+    this.progress,
+    this.bundledPlayer,
+  }) : initialSoundPairId = launch.pairId,
+       initialAttemptId = null,
+       _reviewLease = launch.lease,
+       _exactReview = launch;
   final String? initialSoundPairId;
   final String? initialAttemptId;
   final IpaProgressService? progress;
   final IpaBundledPlayer? bundledPlayer;
   final UserLease? _reviewLease;
+  final IpaExactReviewLaunch? _exactReview;
 
   @override
   State<ListeningIpaScreen> createState() => _ListeningIpaScreenState();
@@ -202,8 +215,10 @@ class _ListeningIpaScreenState extends State<ListeningIpaScreen> {
     if (!_reviewLeaseIsCurrent) {
       throw const UserScopeException();
     }
-    final approved = await ListeningService.effective
-        .fetchApprovedIpaReviewPair(widget.initialSoundPairId!);
+    final exact = widget._exactReview;
+    final approved = exact == null
+        ? await ListeningService.effective.fetchApprovedIpaReviewPair(widget.initialSoundPairId!)
+        : await exact.resolvePair();
     if (!mounted) return;
     if (!_reviewLeaseIsCurrent || approved == null || !_canPractice(approved)) {
       throw const UserScopeException();
