@@ -297,7 +297,358 @@ void main() {
       expect(home.data.reviewRecommendation, isNull);
       expect(home.data.roadmap.studyTime.goalMinutes, 10);
       expect(find.textContaining('Đang tìm bài phù hợp'), findsOneWidget);
-      expect(find.text('Xin chào, Fixture Learner!'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Chào buổi (sáng|chiều|tối), Learner!
+      expect(find.text('Kiểm tra đầu vào'), findsOneWidget);
+      expect(find.text('Khám phá học liệu'), findsNothing);
+      expect(find.text('Không gian AI'), findsNothing);
+      expect(find.text('0/10 phút'), findsOneWidget);
+      expect(requests, isNot(contains('/auth/v1/user')));
+      expect(requests, isNot(contains('/rest/v1/users')));
+      final choose = find.text('Chọn bài');
+      // UserScope renews its session-expiry timer on the actual tap. Use the
+      // same real clock as the test's sign-in and production service reads.
+      await tester.runAsync(() async {
+        await tester.ensureVisible(choose);
+        await tester.tap(choose);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Learning catalog'), findsOneWidget);
+      await tester.runAsync(() async {
+        gate.complete();
+        recommendationGate = null;
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Learning catalog'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+
+  for (final (width, mixed) in [(320.0, false), (390.0, true)]) {
+    testWidgets('retired sample-only due records cannot trigger Home review at ${width.toInt()} dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const archivedId = 2100000001;
+      const ambiguousId = 2100000002;
+      late Map<int, Map<String, dynamic>> archivedBefore;
+      var rawCount = 0;
+      await tester.runAsync(() async {
+        await signIn('archive-due-${width.toInt()}');
+        final progress = FlashcardProgressService();
+        await progress.saveDeckProgress(UserDeckProgress(
+          deckId: 'SAMPLE_LIBRARY',
+          totalCards: 4,
+          completedCards: 4,
+          status: DeckStatus.completed,
+        ));
+        await progress.saveCardStats('SAMPLE_LIBRARY', {
+          for (final id in [archivedId, ambiguousId])
+            id: CardLearningStat(wordId: id, deckId: 'SAMPLE_LIBRARY',
+                incorrectCount: 1),
+        });
+        if (mixed) {
+          await progress.saveCardStats('A1', {
+            for (final id in [11, ambiguousId])
+              id: CardLearningStat(wordId: id, deckId: 'A1',
+                  incorrectCount: 1),
+          });
+          await progress.addCustomWord(title: 'Fixture private word',
+              viword: 'Từ riêng trong kiểm thử');
+          final personalId = (await progress.getCustomWords()).single.id;
+          await progress.saveCardStats('PERSONAL', {
+            personalId: CardLearningStat(wordId: personalId,
+                deckId: 'PERSONAL', incorrectCount: 1),
+          });
+        }
+        archivedBefore = (await progress.getCardStats('SAMPLE_LIBRARY'))
+            .map((id, stat) => MapEntry(id, stat.toJson()));
+        rawCount = (await progress.getGlobalDueFlashcardsSummary(strict: true))
+            .totalDueCount;
+      });
+      expect(rawCount, mixed ? 4 : 2);
+
+      Object? launch;
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/learning', builder: (_, __) =>
+            const Scaffold(body: Text('Learning catalog'))),
+        GoRoute(path: '/flashcard-review', builder: (_, state) {
+          launch = state.extra;
+          return const Scaffold(body: Text('Fixture current review'));
+        }),
+      ]);
+      addTearDown(router.dispose);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(MaterialApp.router(
+            theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: child!,
+            )));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(home.data.dueCount, mixed ? 3 : 0);
+      expect(find.text('Ôn ngay'), mixed ? findsOneWidget : findsNothing);
+      final button = mixed
+          ? find.text('Ôn ngay')
+          : find.text(home.data.firstLesson == null ? 'Chọn bài' : 'Tự chọn bài');
+      await tester.runAsync(() async {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      if (mixed) {
+        expect(find.text('Fixture current review'), findsOneWidget);
+        expect((launch as Map)['level'], 'SM2_REVIEW');
+      } else {
+        expect(find.text('Learning catalog'), findsOneWidget);
+        expect(launch, isNull);
+      }
+      await tester.runAsync(() async {
+        final progress = FlashcardProgressService();
+        expect((await progress.getCardStats('SAMPLE_LIBRARY'))
+            .map((id, stat) => MapEntry(id, stat.toJson())), archivedBefore);
+        expect((await progress.getGlobalDueFlashcardsSummary(strict: true))
+            .totalDueCount, rawCount);
+      });
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final (width, expected) in [(320.0, 0), (390.0, 2)]) {
+    testWidgets('Home strict local schedule retry at ${width.toInt()} dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.runAsync(() async {
+        await signIn('due-fixture-${width.toInt()}');
+        final storage = UserScopedStorage();
+        await storage.run(() async =>
+            (await storage.open()).setString(statsKey, 'not valid JSON'));
+        requests.clear();
+      });
+
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(
+          path: '/flashcard-review',
+          builder: (_, state) => Scaffold(
+            body: Text('Review ${(state.extra as Map)['level']}'),
+          ),
+        ),
+      ]);
+      addTearDown(router.dispose);
+
+      Future<void> settle(Future<void> Function() action) async {
+        await tester.runAsync(() async {
+          await action();
+          for (var i = 0; i < 60; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tap(Finder finder) async {
+        await settle(() async {
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+        });
+      }
+
+      int? due() =>
+          tester.widget<HomeFoundation>(find.byType(HomeFoundation)).data.dueCount;
+
+      await settle(() => tester.pumpWidget(MaterialApp.router(
+            theme: AppTheme.lightTheme,
+            routerConfig: router,
+          )));
+      expect(due(), isNull);
+      expect(find.text('Chưa đọc được lịch ôn'), findsOneWidget);
+      expect(find.text('Chưa có thẻ đến hạn'), findsNothing);
+      expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+      expect(find.text('Chọn bài'), findsOneWidget);
+      expect(find.text('Ôn ngay'), findsNothing);
+      // Reading the saved schedule must not repair or erase corrupted data.
+      await tester.runAsync(() async {
+        final storage = UserScopedStorage();
+        expect(await storage.run(() async =>
+            (await storage.open()).getString(statsKey)), 'not valid JSON');
+        if (expected == 0) {
+          await storage.run(() async =>
+              (await storage.open()).setString(statsKey, '{}'));
+        } else {
+          await FlashcardProgressService().saveCardStats('A1', {
+            for (final id in [11, 12])
+              id: CardLearningStat(wordId: id, deckId: 'A1', incorrectCount: 1),
+          });
+        }
+      });
+      final requestsBeforeRetry = requests.length;
+      await tap(find.text('Chưa đọc được lịch ôn'));
+      expect(due(), expected);
+      final reviewedHome = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      // Positive saved due takes the primary action, so the optional review
+      // is intentionally deferred, not a failed or empty history check.
+      expect(reviewedHome.data.reviewState.name,
+          expected > 0 ? 'deferred' : HomeReviewState.unavailable.name);
+      expect(reviewedHome.data.reviewRecommendation, isNull);
+      if (expected > 0) {
+        expect(find.text('Ưu tiên học tiếp hoặc ôn thẻ đến hạn trước.'),
+            findsOneWidget);
+        expect(find.text('Chưa kiểm tra được bài cần ôn. Không có dữ liệu lỗi cụ thể.'),
+            findsNothing);
+      }
+      expect(find.text('Chưa đọc được lịch ôn'), findsNothing);
+      if (expected == 0) {
+        expect(find.text('Chưa có thẻ đến hạn'), findsOneWidget);
+        expect(find.text('Luyện đọc StudyDeck · 6 câu'), findsNothing);
+      expect(find.text('Chọn bài'), findsOneWidget);
+      } else {
+        expect(find.textContaining('2 thẻ đến hạn đã lưu'), findsOneWidget);
+        expect(find.textContaining('kiểm tra thẻ nào có thể ôn'), findsOneWidget);
+        expect(find.text('Ôn ngay'), findsOneWidget);
+      }
+      // Preview Reading must never become a playable fallback. A normal
+      // published catalog lookup may occur without due cards, but a positive
+      // saved schedule must suppress that optional lookup on refresh.
+      expect(requests, isNot(contains('/rest/v1/reading_tests')));
+      if (expected > 0) {
+        expect(requests.skip(requestsBeforeRetry).where((path) =>
+            const ['/rest/v1/courses', '/rest/v1/lessons', '/rest/v1/vocabulary',
+              '/rest/v1/rpc/get_catalog_lessons'].contains(path)), isEmpty);
+      }
+
+      if (expected > 0) {
+        await tap(find.text('Ôn ngay'));
+        expect(find.text('Review SM2_REVIEW'), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+  for (final (width, hasRealDeck) in [(320.0, false), (390.0, true)]) {
+    testWidgets('archived sample progress cannot become Home resume at ${width.toInt()} dp',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      late Map<String, dynamic> archiveBefore;
+      await tester.runAsync(() async {
+        await signIn('archived-home-${width.toInt()}');
+        final progress = FlashcardProgressService();
+        if (hasRealDeck) {
+          await progress.saveDeckProgress(UserDeckProgress(
+            deckId: 'A1',
+            totalCards: 30,
+            completedCards: 1,
+            status: DeckStatus.inProgress,
+            lastStudiedIndex: 1,
+            lastStudiedAt: DateTime(2026, 12, 1),
+          ));
+        }
+        await progress.saveDeckProgress(UserDeckProgress(
+          deckId: 'SAMPLE_LIBRARY',
+          totalCards: 4,
+          completedCards: 2,
+          status: DeckStatus.inProgress,
+          lastStudiedIndex: 2,
+          lastStudiedAt: DateTime(2026, 12, 28),
+        ));
+        archiveBefore = (await progress.getDeckProgress('SAMPLE_LIBRARY'))!.toJson();
+      });
+
+      Object? launch;
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/learning', builder: (_, __) =>
+            const Scaffold(body: Text('Learning catalog'))),
+        GoRoute(path: '/flashcard-review', builder: (_, state) {
+          launch = state.extra;
+          return const Scaffold(body: Text('Fixture resumed deck'));
+        }),
+      ]);
+      addTearDown(router.dispose);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(MaterialApp.router(
+            theme: width == 320 ? AppTheme.lightTheme : AppTheme.darkTheme,
+            routerConfig: router,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: child!,
+            )));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      final home = tester.widget<HomeFoundation>(find.byType(HomeFoundation));
+      expect(home.data.continuingDeck, hasRealDeck ? 'A1' : isNull);
+      expect(find.text('Bộ SAMPLE_LIBRARY'), findsNothing);
+      expect(find.text('Học tiếp'), hasRealDeck ? findsOneWidget : findsNothing);
+      final button = hasRealDeck
+          ? find.text('Học tiếp')
+          : find.text(home.data.firstLesson == null ? 'Chọn bài' : 'Tự chọn bài');
+      await tester.runAsync(() async {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 40));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      if (hasRealDeck) {
+        expect(find.text('Fixture resumed deck'), findsOneWidget);
+        expect((launch as Map)['level'], 'A1');
+        expect((launch as Map)['startIndex'], 1);
+      } else {
+        expect(find.text('Learning catalog'), findsOneWidget);
+        expect(launch, isNull);
+      }
+      await tester.runAsync(() async {
+        expect((await FlashcardProgressService()
+            .getDeckProgress('SAMPLE_LIBRARY'))!.toJson(), archiveBefore);
+      });
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+}
+)), findsOneWidget);
       expect(find.text('Kiểm tra đầu vào'), findsOneWidget);
       expect(find.text('Khám phá học liệu'), findsNothing);
       expect(find.text('Không gian AI'), findsNothing);
