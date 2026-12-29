@@ -22,6 +22,8 @@ import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
 import 'package:studydeck_ai/services/roadmap_preferences_service.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
+import 'package:studydeck_ai/services/vocabulary_review_recommendation.dart';
 
 AiRuleSuggestion _candidate(String id) => AiRuleSuggestion(
       recommendation: EntryCheckRecommendation(
@@ -188,12 +190,194 @@ void main() {
         expect(find.text('Bài học fixture'), findsOneWidget);
         router.pop();
         await tester.pumpAndSettle();
-        expect(find.text('Bài verified'), findsNothing);
-        expect(find.text('Tìm bài gợi ý'), findsOneWidget);
+        expect(reads, 3); // Exactly one fresh lookup on return.
+        expect(opens, 1); // Never automatically open another lesson.
+        expect(find.text('Bài verified'), findsOneWidget);
+        expect(find.text('Kiểm tra gợi ý lại'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
   }
+
+  for (final (width, dark) in [(320.0, false), (390.0, true)]) {
+    testWidgets('return adapts to actual new vocabulary receipt at $width',
+        (tester) async {
+      await RoadmapPreferencesService().save(
+          goal: 'Xây nền tảng', minutes: 15, skills: {'cefr'});
+      final repository = VocabularyPracticeScoreRepository();
+      final now = DateTime.now().toUtc();
+      const kind = VocabularyPracticeKind.cefr;
+      VocabularyPracticeScore score(String id, String deck, int correct,
+              DateTime completedAt) =>
+          VocabularyPracticeScore(
+              attemptId: id, deckId: deck, kind: kind,
+              correct: correct, total: 5, completedAt: completedAt);
+      // The latest A1 result needs review; the older A2 receipt is also
+      // eligible. Real repository read and actual ranking policy, not a
+      // preprogrammed result sequence or invented learning outcome.
+      await repository.record(score(
+          'a2-old', 'A2', 2, now.subtract(const Duration(days: 1))));
+      await repository.record(score(
+          'a1-recent', 'A1', 1, now.subtract(const Duration(minutes: 2))));
+      const release = 'current-source-fixture';
+      final summaries = [
+        for (final (index, code) in ['A1', 'A2'].indexed)
+          VocabularyTopicSummary(
+              courseId: 'combined-cefr', collection: VocabularyCollection.cefr,
+              lessonId: 'combined-cefr-$code', title: 'Current CEFR $code',
+              orderIndex: index, cefrLevel: code,
+              releaseDescription: release),
+      ];
+      var reads = 0, opens = 0;
+      final router = await render(tester, width: width, dark: dark,
+          loader: (lease) {
+        reads++;
+        return loadAiRuleSuggestion(lease, recommendationForDecks: (decks) =>
+            RecommendationService(
+              vocabularyReview: (allowed) =>
+                  VocabularyReviewRecommendation(
+                    decks: decks,
+                    readCefrPage: (offset) async {
+                      expect(offset, 0);
+                      return VocabularyCatalogPage(
+                          items: summaries, totalTopics: summaries.length,
+                          nextOffset: null, releaseDescription: release);
+                    },
+                    readTopic: (summary) async => {
+                      'id': summary.cefrLevel!,
+                      'title': summary.title,
+                      'catalog_preview': false,
+                      'catalog_lesson_id': summary.lessonId,
+                      'catalog_collection': summary.collection.name,
+                      'review_status': 'approved',
+                      'words': [
+                        for (var i = 1; i <= 5; i++)
+                          {'id': i, 'title': 'Word $i', 'viword': 'Từ $i'},
+                      ],
+                    },
+                  ).suggest(allowed),
+            ));
+      }, onOpen: (_) => opens++);
+      expect(reads, 0);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(find.text('Current CEFR A1'), findsOneWidget);
+      expect(find.textContaining('1/5'), findsOneWidget);
+      await tap(tester, 'Mở bài gợi ý');
+      expect(find.text('Bộ từ fixture'), findsOneWidget);
+      expect(reads, 2);
+      expect(opens, 1);
+      // Simulate an acknowledged exercise result using the real local
+      // receipt writer while the lesson is open; back itself writes nothing.
+      await repository.record(score('a1-new-good', 'A1', 5, now));
+      final before = (await repository.readHistory(kind))
+          .map((row) => row.toJson()).toList();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(reads, 3);
+      expect(opens, 1);
+      expect(find.text('Current CEFR A1'), findsNothing);
+      expect(find.text('Current CEFR A2'), findsOneWidget);
+      expect(find.textContaining('2/5'), findsOneWidget);
+      expect((await repository.readHistory(kind))
+          .map((row) => row.toJson()).toList(), before);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('return with no eligible lesson does not retain or reopen the old card',
+      (tester) async {
+    var reads = 0, opens = 0;
+    final router = await render(tester, loader: (_) async {
+      reads++;
+      return reads <= 2 ? _candidate('old') : const AiRuleSuggestion();
+    }, onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    await tap(tester, 'Mở bài gợi ý');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(reads, 3);
+    expect(opens, 1);
+    expect(find.text('Bài old'), findsNothing);
+    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('return refresh times out and late result cannot overwrite retry',
+      (tester) async {
+    final pending = Completer<AiRuleSuggestion>();
+    var reads = 0, opens = 0;
+    final router = await render(tester, loader: (_) {
+      reads++;
+      return switch (reads) {
+        1 || 2 => Future.value(_candidate('old')),
+        3 => pending.future,
+        _ => Future.value(_candidate('fresh')),
+      };
+    }, onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    await tap(tester, 'Mở bài gợi ý');
+    router.pop();
+    await tester.pump();
+    expect(reads, 3);
+    await tester.pump(AiRuleSuggestionPanel.lookupTimeout);
+    await tester.pumpAndSettle();
+    expect(find.text('Kiểm tra gợi ý quá lâu. Hãy thử lại.'), findsOneWidget);
+    expect(find.text('Bài old'), findsNothing);
+    await tap(tester, 'Kiểm tra gợi ý lại');
+    pending.complete(_candidate('old'));
+    await tester.pumpAndSettle();
+    expect(reads, 4);
+    expect(opens, 1);
+    expect(find.text('Bài fresh'), findsOneWidget);
+    expect(find.text('Bài old'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('account switches during lesson do not read or show old return data',
+      (tester) async {
+    var reads = 0, opens = 0;
+    final router = await render(tester,
+        loader: (_) async {
+          reads++;
+          return _candidate('old-owner');
+        }, onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    await tap(tester, 'Mở bài gợi ý');
+    UserScope.instance.selectForTesting('new-owner');
+    UserScope.instance.selectForTesting('ai-rule-fixture');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    expect(opens, 1);
+    expect(find.text('Bài old-owner'), findsNothing);
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('account switch during return refresh discards late result',
+      (tester) async {
+    final pending = Completer<AiRuleSuggestion>();
+    var reads = 0, opens = 0;
+    final router = await render(tester, loader: (_) {
+      reads++;
+      return reads <= 2 ? Future.value(_candidate('old-owner')) : pending.future;
+    }, onOpen: (_) => opens++);
+    await tap(tester, 'Tìm bài gợi ý');
+    await tap(tester, 'Mở bài gợi ý');
+    router.pop();
+    await tester.pump();
+    expect(reads, 3);
+    UserScope.instance.selectForTesting('other-owner');
+    UserScope.instance.selectForTesting('ai-rule-fixture');
+    pending.complete(_candidate('old-owner'));
+    await tester.pumpAndSettle();
+    expect(opens, 1);
+    expect(find.text('Bài old-owner'), findsNothing);
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('source-backed Writing recommendation keeps launch owner', (tester) async {
     final owner = UserScope.instance.capture();

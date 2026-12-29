@@ -95,14 +95,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     return lookup.timeout(AiRuleSuggestionPanel.lookupTimeout);
   }
 
-  Future<void> _find() async {
-    if (!_visible || _busy || _lease.owner == null) return;
-    final request = ++_request;
-    setState(() {
-      _busy = true;
-      _result = null;
-      _message = null;
-    });
+  Future<void> _readSuggestion(int request) async {
     try {
       final result = await _load();
       if (_owns(request)) {
@@ -119,6 +112,19 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       if (_owns(request)) {
         setState(() => _message = 'Chưa đọc được dữ liệu gợi ý. Hãy thử lại.');
       }
+    }
+  }
+
+  Future<void> _find() async {
+    if (!_visible || _busy || _lease.owner == null) return;
+    final request = ++_request;
+    setState(() {
+      _busy = true;
+      _result = null;
+      _message = null;
+    });
+    try {
+      await _readSuggestion(request);
     } finally {
       if (mounted && _lease.isCurrent && request == _request) {
         setState(() => _busy = false);
@@ -216,7 +222,17 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
                 : launch;
         await context.push<void>(lesson.route, extra: extra);
       }
-      if (_owns(request)) setState(() => _result = null);
+      if (_owns(request)) {
+        // The learner already requested this rule lookup. On returning from
+        // that lesson, read current committed receipts/resume/due evidence
+        // once instead of hiding the result or reusing the old suggestion.
+        // This does not mark completion or automatically launch another lesson.
+        setState(() {
+          _result = null;
+          _message = null;
+        });
+        await _readSuggestion(request);
+      }
     } on TimeoutException {
       if (_owns(request)) {
         setState(() {
