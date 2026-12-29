@@ -11,6 +11,8 @@ on:
       - 'docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'
+      - 'docs/sql/LEARNING_ACTION_SELECTOR_PROPOSAL.sql'
+      - 'tool/test_learning_selector_concurrency.sh'
       - 'tool/test_shared_rag_public_examples_rate.sh'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
@@ -30,6 +32,8 @@ on:
       - 'docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'
+      - 'docs/sql/LEARNING_ACTION_SELECTOR_PROPOSAL.sql'
+      - 'tool/test_learning_selector_concurrency.sh'
       - 'tool/test_shared_rag_public_examples_rate.sh'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
@@ -128,3 +132,29 @@ jobs:
         env:
           PGPASSWORD: fixture_only
         run: bash tool/test_shared_rag_public_examples_rate.sh
+
+  learning-selector-concurrency:
+    name: Learning selector native PostgreSQL quota race (synthetic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: learning_selector
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d learning_selector"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Concurrent same UUID and last shared budget slot
+        env:
+          PGPASSWORD: fixture_only
+        run: bash tool/test_learning_selector_concurrency.sh
