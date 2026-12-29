@@ -145,6 +145,19 @@ class IpaExactPracticeReceipt {
       .where((entry) => entry.value == _attempt.targetWords[entry.key])
       .length;
 
+  bool belongsTo(UserLease lease) => _lease.owner != null &&
+      _lease.isCurrent && lease.isCurrent &&
+      identical(_lease.scope, lease.scope) && _lease.owner == lease.owner;
+
+  bool sameReceipt(IpaExactPracticeReceipt other) {
+    _lease.validate(writing: true);
+    other._lease.validate(writing: true);
+    return identical(_lease.scope, other._lease.scope) &&
+        _lease.owner == other._lease.owner &&
+        _fingerprint == other._fingerprint &&
+        jsonEncode(_snapshot.toJson()) == jsonEncode(other._snapshot.toJson());
+  }
+
   /// This is content parity, not current publication/access authorization.
   bool matchesPair(IpaMinimalPairCategory pair,
           {required String locale,
@@ -237,6 +250,47 @@ class IpaProgressService extends ChangeNotifier {
       }
     }
     return List.unmodifiable(result);
+  }
+
+  /// Select the newest exact, completed original missed attempt, at most one
+  /// per pair. Newer clean/unbound originals suppress older exact scores.
+  /// Uncertain completed identities and equal-time competing originals cannot
+  /// supply a recommendation. Strict local storage read; no sync or writes.
+  Future<IpaExactPracticeReceipt?> readLatestExactMissedReview(DateTime now) async {
+    lease.validate(writing: true);
+    final entries = await _storage.run(() async =>
+        _readEntries(await _storage.open(), strictIdentity: true));
+    lease.validate(writing: true);
+    final completed = _originalScores(entries.values);
+    final acceptedIds = completed.map((attempt) => attempt.id).toSet();
+    final uncertain = <String>{
+      for (final entry in entries.values)
+        if (entry.attempt.parentId == null && entry.attempt.completed &&
+            !acceptedIds.contains(entry.attempt.id))
+          entry.attempt.categoryId,
+    };
+    final newest = <String, IpaPracticeAttempt>{};
+    for (final attempt in completed) {
+      final existing = newest[attempt.categoryId];
+      if (existing == null) {
+        newest[attempt.categoryId] = attempt;
+      } else if (existing.completedAt == attempt.completedAt) {
+        uncertain.add(attempt.categoryId);
+      }
+    }
+    final oldest = now.subtract(const Duration(days: 14));
+    for (final attempt in newest.values) {
+      final hash = entries[attempt.id]?.contentFingerprint;
+      if (uncertain.contains(attempt.categoryId) ||
+          attempt.completedAt!.isAfter(now) ||
+          attempt.completedAt!.isBefore(oldest) ||
+          _score(attempt).correct == attempt.questionIds.length ||
+          hash == null || !isIpaScoringFingerprint(hash)) {
+        continue;
+      }
+      return IpaExactPracticeReceipt._(attempt, hash, lease);
+    }
+    return null;
   }
 
   /// Distinct pair IDs in retained, completed original attempts on this

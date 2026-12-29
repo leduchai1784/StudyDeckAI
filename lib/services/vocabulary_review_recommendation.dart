@@ -15,6 +15,7 @@ import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'grammar_review_recommendation.dart';
 import 'hybrid_review_ranker.dart';
+import 'ipa_exact_review_recommendation.dart';
 import 'original_dictation_review_recommendation.dart';
 import 'original_listening_review_recommendation.dart';
 import 'practice_review_deadline.dart';
@@ -99,13 +100,14 @@ class VocabularyReviewRecommendation {
       ReadingReviewRecommendation? reading,
       OriginalDictationReviewRecommendation? dictation,
       CurrentDictationReviewRecommendation? currentDictation,
+      IpaExactReviewRecommendation? ipa,
       OriginalListeningReviewRecommendation? listening,
       HybridReviewPreferences? hybrid,
       Future<Map<String, UserDeckProgress>> Function()? readFreshDecks,
       Future<bool> Function()? validateHybridContext,
   }) async {
     final choice = await _choose(allowed, grammar: grammar, reading: reading,
-        currentDictation: currentDictation, hybrid: hybrid, decks: _decks);
+        currentDictation: currentDictation, ipa: ipa, hybrid: hybrid, decks: _decks);
     if (choice == null || !_lease.isCurrent) return null;
     final suggestion = choice.result.suggestion;
     if (!choice.ranked || hybrid == null) return suggestion;
@@ -128,7 +130,7 @@ class VocabularyReviewRecommendation {
                 ? _decks : await deadline.run(readFreshDecks);
             if (!_lease.isCurrent || deadline.expired) return false;
             final next = await _choose(allowed, grammar: grammar, reading: reading,
-                currentDictation: currentDictation, hybrid: hybrid,
+                currentDictation: currentDictation, ipa: ipa, hybrid: hybrid,
                 decks: freshDecks, deadline: deadline);
             return _lease.isCurrent && !deadline.expired && next != null &&
                 next.ranked &&
@@ -137,11 +139,21 @@ class VocabularyReviewRecommendation {
                 next.result.sourceKey == choice.result.sourceKey &&
                 next.result.suggestion.lesson.id == suggestion.lesson.id &&
                 next.result.suggestion.lesson.route == suggestion.lesson.route &&
-                next.result.suggestion.reason == suggestion.reason;
+                next.result.suggestion.reason == suggestion.reason &&
+                _sameTypedReview(suggestion.lesson.extra,
+                    next.result.suggestion.lesson.extra);
           } catch (_) {
             return false;
           }
         });
+  }
+
+  static bool _sameTypedReview(Object? shown, Object? fresh) {
+    if (shown is IpaExactReviewLaunch || fresh is IpaExactReviewLaunch) {
+      return shown is IpaExactReviewLaunch && fresh is IpaExactReviewLaunch &&
+          shown.sameIdentity(fresh);
+    }
+    return true;
   }
 
   Future<_ReviewChoice?> _choose(
@@ -149,13 +161,14 @@ class VocabularyReviewRecommendation {
       required GrammarReviewRecommendation? grammar,
       required ReadingReviewRecommendation? reading,
       required CurrentDictationReviewRecommendation? currentDictation,
+      required IpaExactReviewRecommendation? ipa,
       required HybridReviewPreferences? hybrid,
       required Map<String, UserDeckProgress> decks,
       PracticeReviewDeadline? deadline,
   }) async {
     if (_lease.owner == null || !_lease.isCurrent ||
         (allowed.isEmpty && grammar == null && reading == null &&
-            currentDictation == null)) {
+            currentDictation == null && ipa == null)) {
       return null;
     }
     // Historical original practice receipts are retained, but their bundled
@@ -272,6 +285,35 @@ class VocabularyReviewRecommendation {
               final suggestion = await dictationReview.resolve(candidate, budget);
               final launch = suggestion?.lesson.extra;
               return suggestion == null || launch is! CurrentDictationReviewLaunch
+                  ? null : (suggestion: suggestion, sourceKey: launch.sourceFingerprint);
+            },
+          ));
+        }
+      } catch (_) {
+        if (!_lease.isCurrent || budget.expired) return null;
+      }
+    }
+    if (ipa != null) {
+      try {
+        final candidate = await ipa.readCandidate(budget, now);
+        _lease.validate(writing: true);
+        if (budget.expired) return null;
+        if (candidate != null) {
+          candidates.add((
+            evidence: HybridReviewInput(
+              id: 'ipa:${candidate.attemptId}', skill: 'ipa',
+              timestamp: candidate.completedAt,
+              tieOrder: VocabularyPracticeKind.values.length + 3,
+              // Completed original answer choices, never a Listening band.
+              missRate: (candidate.total - candidate.correct) / candidate.total,
+            ),
+            receiptKey: jsonEncode([candidate.attemptId, candidate.categoryId,
+                candidate.completedAt.toIso8601String(), candidate.correct,
+                candidate.total, candidate.contentFingerprint]),
+            resolve: (_) async {
+              final suggestion = await ipa.resolve(candidate, budget);
+              final launch = suggestion?.lesson.extra;
+              return suggestion == null || launch is! IpaExactReviewLaunch
                   ? null : (suggestion: suggestion, sourceKey: launch.sourceFingerprint);
             },
           ));
