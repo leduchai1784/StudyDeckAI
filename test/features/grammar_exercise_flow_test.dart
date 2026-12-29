@@ -1698,15 +1698,24 @@ void main() {
   });
 
   for (final scenario in [(false, false, 320.0, false), (true, false, 390.0, false),
-      (false, true, 390.0, false), (false, false, 390.0, true)]) {
+      (true, false, 320.0, false), (false, true, 390.0, false),
+      (false, false, 390.0, true)]) {
     final (nouns, switchOwner, width, zero) = scenario;
-    testWidgets('Delayed Grammar score after Back (nouns=$nouns switch=$switchOwner zero=$zero)',
+    testWidgets('Delayed Grammar score after Back (nouns=$nouns switch=$switchOwner zero=$zero width=$width)',
         (tester) async {
       if (!CloudLearningCatalog.enabled) return;
       nounsReleased = nouns;
       zeroCorrect = zero;
       final lessonId = nouns ? 'grm_02_nouns' : 'grm_test';
       final sectionId = nouns ? 'grm-nouns_sub_1' : 'test-sub';
+      final originalStore = SharedPreferencesStorePlatform.instance;
+      final store = _RejectGrammarSubmissionDraft(
+        lessonId: lessonId, sectionId: sectionId, afterBegin: true,
+      )..rejecting = false;
+      if (nouns) {
+        SharedPreferencesStorePlatform.instance = store;
+        addTearDown(() => SharedPreferencesStorePlatform.instance = originalStore);
+      }
       final rpc = nouns ? '/rpc/submit_grammar_nouns_answers'
           : '/rpc/submit_assessment_answers';
       final beginRpc = nouns ? '/rpc/begin_grammar_nouns_attempt'
@@ -1778,11 +1787,67 @@ void main() {
       openLesson();
       await settle(tester);
       await toPractice(tester);
-      await tap(tester, find.text('Thử lại'));
+      final reviewAction = find.text(nouns ? 'Xem lại lời giải' : 'Thử lại');
+      if (nouns) {
+        expect(find.text('Thử lại'), findsNothing);
+        expect(find.textContaining('Đã có kết quả'), findsOneWidget);
+        // The explicit receipt-backed path is read-only: even a storage
+        // implementation rejecting any rewrite of that attempt draft must
+        // not be invoked by opening the already acknowledged review.
+        final storage = UserScopedStorage();
+        final originalReceipt = await tester.runAsync(() => storage.run(() async {
+          final prefs = await storage.open();
+          final raw = prefs.getString(GrammarScoreRepository.key)!;
+          await prefs.remove(GrammarScoreRepository.key);
+          return raw;
+        }));
+        final before = List<String>.of(calls);
+        store.rejecting = true;
+        await tap(tester, reviewAction);
+        expect(find.textContaining('Chưa xác minh được lượt đã lưu'), findsOneWidget);
+        expect(find.text('Xem lại lời giải'), findsOneWidget);
+        expect(find.text('Thử lại'), findsNothing);
+        expect(calls, before);
+        expect(store.rejectedKeys, isEmpty);
+        store.rejecting = false;
+        await tester.runAsync(() => storage.run(() async {
+          final prefs = await storage.open();
+          await prefs.setString(GrammarScoreRepository.key, originalReceipt!);
+        }));
+        store.rejecting = true;
+      }
+      final staleReviewAction = nouns
+          ? tester.widget<HubAction>(find.byWidgetPredicate((widget) =>
+              widget is HubAction && widget.label == 'Xem lại lời giải')).onPressed
+          : null;
+      final reviewCount = calls.where((p) =>
+          p.endsWith('/rpc/get_grammar_nouns_review')).length;
+      await tap(tester, reviewAction);
       expect(calls.where((p)=>p.endsWith(beginRpc)), hasLength(1));
       expect(calls.where((p)=>p.endsWith(rpc)), hasLength(1));
       expect(tester.widget<GrammarAnswerOption>(options.first).answered, isTrue);
       expect((await readReceipt())!.count, 1);
+      if (nouns) {
+        expect(store.rejectedKeys, isEmpty);
+        expect(calls.where((p) => p.endsWith('/rpc/get_grammar_nouns_review')),
+            hasLength(reviewCount + 1));
+        expect(await RoadmapProgressService().getAllCompletedLessonIds(),
+            isNot(contains(lessonId)));
+        store.rejecting = false;
+        router.pop();
+        await settle(tester);
+        await selectOwner('$firstOwner-review-other');
+        openLesson();
+        await settle(tester);
+        await toPractice(tester);
+        expect(find.text('Xem lại lời giải'), findsNothing);
+        staleReviewAction!();
+        await settle(tester);
+        expect((await readReceipt())!.count, 0);
+        expect(calls.where((p) => p.endsWith('/rpc/get_grammar_nouns_review')),
+            hasLength(reviewCount + 1));
+        expect(calls.where((p)=>p.endsWith(rpc)), hasLength(1));
+      }
     });
   }
 
@@ -2386,7 +2451,7 @@ void main() {
       } else {
         await tap(tester, find.text('Thử lại kết nối'));
       }
-      await tap(tester, find.text('Thử lại'));
+      await tap(tester, find.text(width == 390 ? 'Xem lại lời giải' : 'Thử lại'));
       score = await GrammarScoreRepository().readEvidenceForLesson(
           'grm_02_nouns', subtopicId: 'grm-nouns_sub_1');
       expect((score.correct, score.total, score.count), (49, 49, 1));
@@ -2477,7 +2542,7 @@ void main() {
       } else {
         await tap(tester, find.text('Thử lại kết nối'));
       }
-      await tap(tester, find.text('Thử lại'));
+      await tap(tester, find.text(width == 390 ? 'Xem lại lời giải' : 'Thử lại'));
       receipt = await GrammarScoreRepository().readEvidenceForLesson(lesson, subtopicId: section);
       expect((receipt.correct,receipt.total,receipt.count), (expected,questions.length,1));
       expect(calls.where((p) => p.endsWith('/rpc/begin_grammar_remaining_attempt')), hasLength(1));
