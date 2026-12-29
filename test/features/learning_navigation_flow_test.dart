@@ -1823,7 +1823,7 @@ void main() {
           // Back must resume the completed result, not leave a stale push guard.
           for (var visit = 0; visit < 2; visit++) {
             await tap(find.text('Mở bài đề xuất'));
-            expect(find.byType(FlashcardReviewScreen), findsOneWidget);
+            expect(find.byType(FlashcardReviewScreen), findsOneWidget, reason: 'visit $visit');
             expect(path(), '/flashcard-review');
             expect((await tester.runAsync(() => progress.getDeckProgress('A1')))!.lastStudiedIndex, 1);
             await tester.binding.handlePopRoute();
@@ -1831,6 +1831,14 @@ void main() {
             expect(find.byType(EntryCheckScreen), findsOneWidget);
             expect(path(), '/entry-check');
             expect((await entry.load())!.toJson(), before);
+            await tap(find.text('Xem lộ trình'));
+            expect(find.byType(MaterialRoadmapScreen), findsOneWidget,
+                reason: 'Roadmap action after replacement deck Back, visit $visit');
+            expect(path(), '/profile/roadmap');
+            await tester.binding.handlePopRoute();
+            await settle(tester);
+            expect(find.byType(EntryCheckScreen), findsOneWidget);
+            expect(path(), '/entry-check');
           }
         }
         await tap(find.text('Xem lộ trình'));
@@ -1841,7 +1849,8 @@ void main() {
           // Pushing another shell child must not duplicate navigator keys.
           await tap(find.text('Học liệu'));
           for (var visit = 0; visit < 2; visit++) {
-            await tap(find.text('Từ vựng CEFR'));
+            await tap(find.byWidgetPredicate((widget) => widget is ListTile &&
+                widget.title is Text && (widget.title as Text).data == 'Từ vựng CEFR'));
             expect(tester.takeException(), isNull);
             expect(find.byType(LearningRoadmapScreen), findsOneWidget);
             expect(find.text('Từ vựng · CEFR'), findsOneWidget);
