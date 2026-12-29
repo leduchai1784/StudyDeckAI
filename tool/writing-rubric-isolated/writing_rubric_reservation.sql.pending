@@ -8,7 +8,9 @@ create table writing_rubric_private.release (
   singleton boolean primary key default true check(singleton),
   enabled boolean not null default false,
   expires_at timestamptz,
-  check(not enabled or expires_at is not null)
+  prompt_id text check(prompt_id is null or prompt_id='task2_115'),
+  prompt_sha256 text check(prompt_sha256 is null or prompt_sha256='9d12a476ebe6a272953fb514384b15fa0335caa9ff635041c5e825cfdec47b9d'),
+  check(not enabled or (expires_at is not null and prompt_id is not null and prompt_sha256 is not null))
 );
 insert into writing_rubric_private.release(singleton) values (true);
 create table writing_rubric_private.audience (
@@ -17,7 +19,8 @@ create table writing_rubric_private.audience (
 create table writing_rubric_private.requests (
   user_id uuid not null references auth.users(id) on delete cascade,
   request_id text not null check(request_id ~ '^[a-f0-9]{32}$'),
-  prompt_id text not null check(length(prompt_id) between 1 and 160),
+  prompt_id text not null check(prompt_id='task2_115'),
+  prompt_sha256 text not null check(prompt_sha256='9d12a476ebe6a272953fb514384b15fa0335caa9ff635041c5e825cfdec47b9d'),
   consent_version text not null check(consent_version = 'writing_essay_to_provider_v1'),
   created_at timestamptz not null default now(),
   primary key(user_id,request_id)
@@ -29,14 +32,16 @@ alter table writing_rubric_private.audience enable row level security;
 alter table writing_rubric_private.requests enable row level security;
 revoke all on all tables in schema writing_rubric_private from public, anon, authenticated;
 
-create function writing_rubric_private.may_use()
+create function writing_rubric_private.may_use(p_prompt_id text,p_prompt_sha256 text)
 returns boolean language sql security definer set search_path = '' as $$
   select auth.uid() is not null
     and auth.jwt()->>'role' = 'authenticated'
     and coalesce(auth.jwt()->>'is_anonymous','false') <> 'true'
     and exists(select 1 from writing_rubric_private.release
       where singleton and enabled and expires_at > now()
-        and expires_at <= now() + interval '24 hours')
+        and expires_at <= now() + interval '24 hours'
+        and prompt_id='task2_115' and prompt_id=p_prompt_id
+        and prompt_sha256=p_prompt_sha256)
     and exists(select 1 from writing_rubric_private.audience where user_id=auth.uid())
     and exists(select 1 from public.learner_onboarding where user_id=auth.uid()
       and terms_version=1 and privacy_policy_version=1
@@ -44,44 +49,45 @@ returns boolean language sql security definer set search_path = '' as $$
       and age_declaration='over16_or_guardian_consent' and age_declaration_at is not null
       and onboarding_completed_at is not null)
 $$;
-create function writing_rubric_private.reserve(p_request_id text, p_prompt_id text, p_consent text)
+create function writing_rubric_private.reserve(p_request_id text,p_prompt_id text,p_prompt_sha256 text,p_consent text)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
   owner_id uuid := auth.uid();
   day_start timestamptz := date_trunc('day',now() at time zone 'UTC') at time zone 'UTC';
 begin
-  if writing_rubric_private.may_use() is distinct from true then return 403; end if;
+  if writing_rubric_private.may_use(p_prompt_id,p_prompt_sha256) is distinct from true then return 403; end if;
   if p_request_id is null or p_request_id !~ '^[a-f0-9]{32}$'
-     or p_prompt_id is null or length(p_prompt_id) not between 1 and 160 or btrim(p_prompt_id)=''
+     or p_prompt_id is distinct from 'task2_115'
+     or p_prompt_sha256 is null or p_prompt_sha256 !~ '^[a-f0-9]{64}$'
      or p_consent is distinct from 'writing_essay_to_provider_v1' then return 422; end if;
   -- Separate transaction lock and conservative pilot quotas, no ordinary chat reservation.
   perform pg_advisory_xact_lock(714032202);
-  if writing_rubric_private.may_use() is distinct from true then return 403; end if;
+  if writing_rubric_private.may_use(p_prompt_id,p_prompt_sha256) is distinct from true then return 403; end if;
   if exists(select 1 from writing_rubric_private.requests
       where user_id=owner_id and request_id=p_request_id) then return 409; end if;
   if (select count(*) from writing_rubric_private.requests where created_at>=day_start)>=6
      or (select count(*) from writing_rubric_private.requests where user_id=owner_id and created_at>=day_start)>=2
      or (select count(*) from writing_rubric_private.requests where user_id=owner_id and created_at > now()-interval '1 minute')>=1
      then return 429; end if;
-  insert into writing_rubric_private.requests(user_id,request_id,prompt_id,consent_version)
-    values(owner_id,p_request_id,p_prompt_id,p_consent);
+  insert into writing_rubric_private.requests(user_id,request_id,prompt_id,prompt_sha256,consent_version)
+    values(owner_id,p_request_id,p_prompt_id,p_prompt_sha256,p_consent);
   return 200;
 end
 $$;
-revoke all on function writing_rubric_private.may_use(),writing_rubric_private.reserve(text,text,text) from public,anon,authenticated;
+revoke all on function writing_rubric_private.may_use(text,text),writing_rubric_private.reserve(text,text,text,text) from public,anon,authenticated;
 grant usage on schema writing_rubric_private to authenticated;
-grant execute on function writing_rubric_private.may_use(),writing_rubric_private.reserve(text,text,text) to authenticated;
+grant execute on function writing_rubric_private.may_use(text,text),writing_rubric_private.reserve(text,text,text,text) to authenticated;
 
-create function public.may_use_ai_writing_rubric()
+create function public.may_use_ai_writing_rubric(p_prompt_id text,p_prompt_sha256 text)
 returns boolean language sql security invoker set search_path = '' as $$
-  select writing_rubric_private.may_use()
+  select writing_rubric_private.may_use(p_prompt_id,p_prompt_sha256)
 $$;
-create function public.reserve_ai_writing_request(p_request_id text,p_prompt_id text,p_consent text)
+create function public.reserve_ai_writing_request(p_request_id text,p_prompt_id text,p_prompt_sha256 text,p_consent text)
 returns integer language sql security invoker set search_path = '' as $$
-  select writing_rubric_private.reserve(p_request_id,p_prompt_id,p_consent)
+  select writing_rubric_private.reserve(p_request_id,p_prompt_id,p_prompt_sha256,p_consent)
 $$;
-revoke all on function public.may_use_ai_writing_rubric(),public.reserve_ai_writing_request(text,text,text) from public,anon,authenticated;
-grant execute on function public.may_use_ai_writing_rubric(),public.reserve_ai_writing_request(text,text,text) to authenticated;
+revoke all on function public.may_use_ai_writing_rubric(text,text),public.reserve_ai_writing_request(text,text,text,text) from public,anon,authenticated;
+grant execute on function public.may_use_ai_writing_rubric(text,text),public.reserve_ai_writing_request(text,text,text,text) to authenticated;
 -- Guard effective ACL even in environments with inherited/default privileges.
 do $$
 begin
@@ -91,10 +97,10 @@ begin
      or has_table_privilege('authenticated','writing_rubric_private.audience','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
      or has_table_privilege('anon','writing_rubric_private.requests','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
      or has_table_privilege('authenticated','writing_rubric_private.requests','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-     or has_function_privilege('anon','public.may_use_ai_writing_rubric()','EXECUTE')
-     or has_function_privilege('anon','public.reserve_ai_writing_request(text,text,text)','EXECUTE')
-     or has_function_privilege('anon','writing_rubric_private.may_use()','EXECUTE')
-     or has_function_privilege('anon','writing_rubric_private.reserve(text,text,text)','EXECUTE')
+     or has_function_privilege('anon','public.may_use_ai_writing_rubric(text,text)','EXECUTE')
+     or has_function_privilege('anon','public.reserve_ai_writing_request(text,text,text,text)','EXECUTE')
+     or has_function_privilege('anon','writing_rubric_private.may_use(text,text)','EXECUTE')
+     or has_function_privilege('anon','writing_rubric_private.reserve(text,text,text,text)','EXECUTE')
   then raise exception 'Unexpected effective writing rubric ACL'; end if;
 end $$;
 commit;

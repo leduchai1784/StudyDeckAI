@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/network/supabase_service.dart';
@@ -139,6 +141,14 @@ class AiGateway {
 
   /// Distinct pilot for Task 2. It never routes essays to ordinary chat.
   /// Both the compile gate and live account capability are required by the UI.
+  static const writingQaPromptId = 'task2_115';
+  static const writingQaPromptSha256 =
+      '9d12a476ebe6a272953fb514384b15fa0335caa9ff635041c5e825cfdec47b9d';
+
+  static bool isPinnedWritingRubricPrompt(String id, String promptText) =>
+      id == writingQaPromptId &&
+      sha256.convert(utf8.encode(promptText)).toString() == writingQaPromptSha256;
+
   static bool get writingPilotEnabled =>
       const bool.fromEnvironment('ENABLE_WRITING_RUBRIC') &&
       tutorRagProductionHost(Uri.base);
@@ -150,7 +160,10 @@ class AiGateway {
 
   static Future<AiGatewayReply> _writingTransport(
       String operation, Map<String, dynamic> input) async {
-    if (!writingPilotEnabled || operation != 'writing_rubric_v1') {
+    if (!writingPilotEnabled || operation != 'writing_rubric_v1' ||
+        input['prompt_id'] is! String || input['prompt_text'] is! String ||
+        !isPinnedWritingRubricPrompt(input['prompt_id'] as String,
+            input['prompt_text'] as String)) {
       throw const AiException(AiErrorCode.serviceUnavailable);
     }
     final lease = UserScope.instance.capture();
@@ -181,9 +194,12 @@ class AiGateway {
     }
   }
 
-  /// Metadata only. No essay or provider request is sent by this check.
-  static Future<bool> mayUseWritingRubric() async {
-    if (!writingPilotEnabled) return false;
+  /// Metadata only. Neither prompt text nor essay is sent by this check.
+  static Future<bool> mayUseWritingRubric({required String promptId,
+      required String promptText}) async {
+    if (!writingPilotEnabled || !isPinnedWritingRubricPrompt(promptId, promptText)) {
+      return false;
+    }
     try {
       final lease = UserScope.instance.capture();
       final client = SupabaseService.instance.client;
@@ -194,7 +210,11 @@ class AiGateway {
       }
       final reply = await client.functions.invoke('ai-writing-rubric-pilot',
           headers: {'Authorization': 'Bearer ${session.accessToken}'},
-          body: {'operation': 'writing_availability'}).timeout(
+          body: {
+            'operation': 'writing_availability',
+            'prompt_id': writingQaPromptId,
+            'prompt_sha256': writingQaPromptSha256,
+          }).timeout(
               const Duration(seconds: 8));
       final data = reply.data;
       return lease.isCurrent && reply.status == 200 && data is Map &&

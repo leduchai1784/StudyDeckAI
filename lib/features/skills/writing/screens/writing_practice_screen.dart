@@ -127,8 +127,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   Future<void> _checkRubricAccess() async {
     if (!_isTask2 || !_rubric.isAvailable || !_lease.isCurrent) return;
     try {
-      final allowed = await (widget.rubricAccessCheck ??
-          AiGateway.mayUseWritingRubric)();
+      final allowed = await (widget.rubricAccessCheck ?? () =>
+          AiGateway.mayUseWritingRubric(promptId: widget.prompt.id,
+              promptText: widget.prompt.promptText))();
       if (mounted && _lease.isCurrent) setState(() => _rubricGranted = allowed);
     } catch (_) {
       // No pilot access is the safe fallback.
