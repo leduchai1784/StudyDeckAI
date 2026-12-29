@@ -13,12 +13,32 @@ class GrammarAnswerOption extends StatelessWidget {
     required this.correct,
     required this.onTap,
     this.reviewPractice = false,
+    this.displayAnswer,
   });
 
   final bool reviewPractice;
   final String label, answer;
+  final String? displayAnswer;
   final bool answered, selected, correct;
   final VoidCallback? onTap;
+
+  /// Strip a single repeated label only when every source option has the
+  /// explicit, matching A. / B. / ... format. Mixed, empty, or ambiguous
+  /// prefixes stay untouched. This projection is never used for scoring.
+  static List<String> displayAnswers(List<String> rawAnswers) {
+    if (rawAnswers.length < 2 || rawAnswers.length > 26) return rawAnswers;
+    final prefix = RegExp(r'^([A-Z])\.[ \t]+(?=\S)');
+    final result = <String>[];
+    for (var i = 0; i < rawAnswers.length; i++) {
+      final answer = rawAnswers[i];
+      final match = prefix.firstMatch(answer);
+      if (match == null || match.group(1) != String.fromCharCode(65 + i)) {
+        return rawAnswers;
+      }
+      result.add(answer.substring(match.end));
+    }
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,11 +55,12 @@ class GrammarAnswerOption extends StatelessWidget {
         : skySelected
         ? AppColors.sky
         : Theme.of(context).colorScheme.surface;
+    final shownAnswer = displayAnswer ?? answer;
     final answerText = Text(
-      answer,
+      shownAnswer,
       style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: foreground),
     );
-    var description = '$label. $answer';
+    var description = '$label. $shownAnswer';
     if (highlighted) {
       description += correct ? '. Đáp án đúng' : '. Đáp án đã chọn chưa đúng';
     }

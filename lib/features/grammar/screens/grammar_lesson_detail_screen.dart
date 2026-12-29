@@ -1796,6 +1796,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
     final questions = subtopic.questions;
     final q = _reviewQuestion(questions[_currentQuestionIndex]);
+    final displayOptions = GrammarAnswerOption.displayAnswers(q.options);
     final answers = _currentAnswers;
     final selectedOpt = answers[_currentQuestionIndex];
     final isAnswered =
@@ -1994,6 +1995,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             (idx) => GrammarAnswerOption(
               label: String.fromCharCode(65 + idx),
               answer: q.options[idx],
+              displayAnswer: displayOptions[idx],
               answered: isAnswered,
               selected: selectedOpt == idx,
               correct: isAnswered && q.correctIndex == idx,
