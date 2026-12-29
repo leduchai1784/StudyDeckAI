@@ -1,0 +1,44 @@
+name: Private document evidence evaluation
+on:
+  pull_request:
+    paths:
+      - 'tool/private_document_eval*'
+      - 'tool/test_private_document_eval.mjs'
+      - '.github/workflows/private-document-evaluation.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Actual 24-query PDF TXT DOCX benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Build separately targeted fixture and install exact release assets
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --target=tool/private_document_eval_fixture.dart
+          bash tool/install_private_pdf_release_assets.sh build/web
+          bash -n tool/vercel_build.sh
+      - name: Run predeclared 24-query matrix with real browser files
+        run: |
+          npm install --prefix scratch/private-pdf-test --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          CHROME_BIN="$(command -v google-chrome)" node tool/test_private_document_eval.mjs build/web private-document-evaluation.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: private-document-evaluation-${{ github.sha }}
+          path: private-document-evaluation.json
+          if-no-files-found: warn
+          retention-days: 14
