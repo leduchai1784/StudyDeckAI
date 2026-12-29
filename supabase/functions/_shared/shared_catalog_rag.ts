@@ -443,7 +443,7 @@ export function createSharedCatalogRetriever({
         const intent = LEARNING_INTENT.some((term) => hasPhrase(normalized, term));
         const matches = current.filter(({ current: item,entry }) => {
           const term = normalize(item.term);
-          if(entry.rightsScope==="shared_learning_single_field_v1"){
+          if(entry.rightsScope==="shared_learning_single_field_v1"||entry.rightsScope==="shared_learning_public_examples_v2"){
             const exampleIntent=["vi du","example"].some(v=>hasPhrase(normalized,v));
             const otherIntent=["nghia","mean","meaning","definition","dich","phat am","pronunciation","pronounce",
               "collocation","synonym","antonym","compare","so sanh"].some(v=>hasPhrase(normalized,v));
