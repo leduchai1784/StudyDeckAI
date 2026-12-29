@@ -11,6 +11,7 @@ do $$ begin
   or has_table_privilege('authenticated','studydeck_selector.public_consent','select,insert,update,delete')
   or has_table_privilege('authenticated','studydeck_selector.public_gate','select,insert,update,delete')
   or has_function_privilege('anon','public.learning_action_selector_control_v2(text,jsonb)','execute')
+  or has_function_privilege('authenticated','public.learning_action_selector_purge_public_v2()','execute')
  then raise exception 'public gate must start inert and ACL closed'; end if;
 end $$;
 update studydeck_selector.gate set enabled=true,pilot_user_id='e1000000-0000-4000-8000-000000000001',
@@ -72,4 +73,19 @@ do $$ begin
  then raise exception 'kill switch or revoke failed'; end if;
 end $$;
 reset role;
+-- Old public records alone are eligible for bounded maintenance.
+insert into studydeck_selector.ticket(user_id,request_id,session_id,epoch,purpose,reserved_at,lane,policy_version)
+select user_id,'e3000000-0000-4000-8000-000000000099',session_id,epoch,'agent',
+       clock_timestamp()-interval '8 days','public','learning-selector-v2-public'
+from studydeck_selector.public_consent where user_id='e1000000-0000-4000-8000-000000000001';
+set local role service_role;
+do $$ begin
+ if public.learning_action_selector_purge_public_v2()<>1 then raise exception 'public retention did not remove exactly one old row'; end if;
+end $$;
+reset role;
+do $$ begin
+ if (select count(*) from studydeck_selector.ticket where lane='pilot')<>9
+ or (select count(*) from studydeck_selector.ticket where lane='public')<>3
+ then raise exception 'retention removed pilot or current records'; end if;
+end $$;
 rollback;
