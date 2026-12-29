@@ -134,6 +134,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> waitForReturnLookup(WidgetTester tester,
+      bool Function() started) async {
+    // A real Navigator pop may complete before the previous route's
+    // current-state dependency rebuilds. Advance frames only until the
+    // observed lookup starts; never settle an intentionally pending spinner.
+    for (var i = 0; i < 60 && !started(); i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(started(), isTrue);
+  }
+
   Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
     final dir = Platform.environment['AI_RULE_CAPTURE_DIR'];
     if (dir == null) return;
@@ -319,7 +330,7 @@ void main() {
     await tap(tester, 'Tìm bài gợi ý');
     await tap(tester, 'Mở bài gợi ý');
     router.pop();
-    await tester.pump();
+    await waitForReturnLookup(tester, () => reads == 3);
     expect(reads, 3);
     await tester.pump(AiRuleSuggestionPanel.lookupTimeout);
     await tester.pumpAndSettle();
@@ -367,7 +378,7 @@ void main() {
     await tap(tester, 'Tìm bài gợi ý');
     await tap(tester, 'Mở bài gợi ý');
     router.pop();
-    await tester.pump();
+    await waitForReturnLookup(tester, () => reads == 3);
     expect(reads, 3);
     UserScope.instance.selectForTesting('other-owner');
     UserScope.instance.selectForTesting('ai-rule-fixture');

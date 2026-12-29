@@ -44,6 +44,8 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   String? _message;
   int _request = 0;
   bool _returningToAi = false;
+  int? _returnedRequest;
+  bool _returnLookupScheduled = false;
 
   @override
   void initState() {
@@ -54,6 +56,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   @override
   void dispose() {
     ++_request;
+    _returnedRequest = null;
     _scope.removeListener(_invalidate);
     super.dispose();
   }
@@ -61,6 +64,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
   void _invalidate() {
     if (!mounted || _lease.isCurrent) return;
     ++_request;
+    _returnedRequest = null;
     setState(() {
       _busy = false;
       _result = null;
@@ -222,16 +226,15 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
                 : launch;
         await context.push<void>(lesson.route, extra: extra);
       }
-      if (_owns(request)) {
-        // The learner already requested this rule lookup. On returning from
-        // that lesson, read current committed receipts/resume/due evidence
-        // once instead of hiding the result or reusing the old suggestion.
-        // This does not mark completion or automatically launch another lesson.
+      if (mounted && _lease.isCurrent && request == _request) {
+        // GoRouter completes the popped future before the previous route
+        // becomes current. Clear the old suggestion now, and let the actual
+        // route-current dependency consume this one-shot return request.
         setState(() {
+          _returnedRequest = request;
           _result = null;
           _message = null;
         });
-        await _readSuggestion(request);
       }
     } on TimeoutException {
       if (_owns(request)) {
@@ -248,6 +251,40 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         });
       }
     } finally {
+      if (mounted && _lease.isCurrent && request == _request &&
+          _returnedRequest != request) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  void _scheduleReturnLookup() {
+    final request = _returnedRequest;
+    if (request == null || _returnLookupScheduled ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    // Observe the route's actual inherited current state in build. No
+    // polling or estimated transition duration; write only after the frame.
+    _returnLookupScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _returnLookupScheduled = false;
+      if (!mounted || _returnedRequest != request) return;
+      _returnedRequest = null;
+      if (!_owns(request)) {
+        if (_lease.isCurrent && request == _request) {
+          setState(() => _busy = false);
+        }
+        return;
+      }
+      unawaited(_finishReturnLookup(request));
+    });
+  }
+
+  Future<void> _finishReturnLookup(int request) async {
+    try {
+      await _readSuggestion(request);
+    } finally {
       if (mounted && _lease.isCurrent && request == _request) {
         setState(() => _busy = false);
       }
@@ -256,6 +293,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
 
   @override
   Widget build(BuildContext context) {
+    _scheduleReturnLookup();
     final type = Theme.of(context).textTheme;
     final result = _result;
     final suggestion = result?.recommendation;
