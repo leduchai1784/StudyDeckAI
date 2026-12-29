@@ -11,6 +11,7 @@ on:
       - 'test/unit/hybrid_next_action_recommendation_test.dart'
       - 'test/features/learning_choice_consent_control_test.dart'
       - 'tool/learning_selector_web_define.sh'
+      - 'tool/learning_selector_public_web_define.sh'
       - 'tool/vercel_build.sh'
       - '.github/workflows/learning-choice-client.yml'
 permissions:
@@ -38,6 +39,13 @@ jobs:
           test "$(VERCEL_GIT_COMMIT_REF=feature bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
           test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
           test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR=false'
+          public_script=tool/learning_selector_public_web_define.sh
+          test "$(bash "$public_script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC=false'
+          export ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC=true
+          test "$(bash "$public_script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC=true'
+          test "$(VERCEL_GIT_COMMIT_REF=feature bash "$public_script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC=false'
+          test "$(VERCEL_TARGET_ENV=preview bash "$public_script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC=false'
+          test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$public_script")" = '--dart-define=ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC=false'
       - name: Set up pinned Flutter SDK
         run: |
           sdk="$RUNNER_TEMP/studydeck-flutter"
