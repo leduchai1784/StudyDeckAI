@@ -845,7 +845,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               if (!current() || fresh.profileGoal != originalGoal ||
                   fresh.minutes != dailyBudget ||
                   fresh.skills.length != originalSkills.length ||
-                  !fresh.skills.containsAll(originalSkills)) return false;
+                  !fresh.skills.containsAll(originalSkills)) {
+                return false;
+              }
               final due = await _repo.flashcards.getGlobalDueFlashcardsSummary(
                   strict: true, excludeRetiredSampleDeck: true);
               if (!current() || due.totalDueCount != 0) return false;
@@ -1095,7 +1097,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       final modelReady = validateModel == null || await validateModel();
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
           ModalRoute.of(context)?.isCurrent != true ||
-          !identical(_referenceSession?.target, shown)) return;
+          !identical(_referenceSession?.target, shown)) {
+        return;
+      }
       final fresh = modelReady
           ? await ReferencePracticeTimeboxService(_lease).revalidate(shown) : null;
       if (!mounted || !_lease.isCurrent || version != _planVersion ||
