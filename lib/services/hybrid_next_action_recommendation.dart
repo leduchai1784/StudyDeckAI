@@ -7,6 +7,7 @@ import 'entry_check_recommendation.dart';
 import 'first_lesson_service.dart';
 import 'hybrid_next_action_ranker.dart';
 import 'hybrid_review_ranker.dart';
+import 'learning_choice_service.dart';
 import 'ielts_starter_resolver.dart';
 import 'practice_review_deadline.dart';
 import 'reference_practice_timebox_service.dart';
@@ -160,8 +161,11 @@ class HybridNextActionRecommendation {
 
   String _key(NextActionEvidence row) => '${row.skill}:${row.lesson.id}';
 
-  Future<({NextActionEvidence row, bool ranked, bool adapted, bool goalUsed})?> _winner(
-      HybridReviewPreferences preferences, PracticeReviewDeadline deadline) async {
+  Future<({NextActionEvidence row, bool ranked, bool adapted, bool goalUsed, bool modelSelected})?> _winner(
+      HybridReviewPreferences preferences, PracticeReviewDeadline deadline, {
+    LearningChoiceService? selector, bool modelConsent = false,
+    String? pinnedModelChoice,
+  }) async {
     if (!_current || deadline.expired) return null;
     final selected = HybridNextActionRanker.eligibleSkills(preferences);
     if (selected.isEmpty) return null;
@@ -191,17 +195,78 @@ class HybridNextActionRecommendation {
     }
     if (eligible.isEmpty) return null;
     final ranked = eligible.length >= 2;
-    final id = ranked ? HybridNextActionRanker.choose([
+    final inputs = [
       for (final (order, row) in eligible.indexed)
         HybridNextActionInput(id: _key(row), skill: row.skill,
             completed: row.completed, total: row.total, order: order),
-    ], preferences) : _key(eligible.single);
-    if (id == null) return null;
+    ];
+    final ruleId = ranked ? HybridNextActionRanker.choose(inputs, preferences)
+        : _key(eligible.single);
+    if (ruleId == null) return null;
     if (!await deadline.run(validateContext) || !_current || deadline.expired) {
+      return null;
+    }
+    var id = ruleId;
+    var modelSelected = false;
+    // Model arbitration never weakens the Hybrid score, preferences or
+    // existing priority policy. It chooses only among equal best candidates.
+    if (ranked && (selector != null || pinnedModelChoice != null)) {
+      final top = HybridNextActionRanker.score(
+          inputs.singleWhere((row) => row.id == ruleId), preferences);
+      final pool = eligible.where((row) => top != null &&
+          HybridNextActionRanker.score(
+              inputs.singleWhere((input) => input.id == _key(row)),
+              preferences) == top).take(LearningChoiceService.maxCandidates).toList();
+      if (pinnedModelChoice != null) {
+        // A click checks the previously displayed exact eligible alternative;
+        // no provider call, and no new choice if its rank has changed.
+        if (pool.length < 2 || !pool.any((row) => _key(row) == pinnedModelChoice)) {
+          return null;
+        }
+        id = pinnedModelChoice;
+        modelSelected = true;
+      } else if (selector != null && modelConsent && pool.length >= 2 &&
+          identical(selector.lease.scope, lease.scope) &&
+          selector.lease.owner == lease.owner &&
+          selector.lease.generation == lease.generation) {
+        // Reserve time for the second local context check and fall back
+        // without exhausting the existing optional lookup deadline.
+        final modelBudget = deadline.remaining - const Duration(seconds: 2);
+        if (modelBudget > Duration.zero) {
+          final selected = await selector.select(
+              purpose: LearningChoicePurpose.recommendation,
+              consent: modelConsent, budget: modelBudget,
+              candidates: [
+                for (final row in pool)
+                  LearningChoiceCandidate(
+                    skill: row.skill,
+                    progress: row.completed == null
+                        ? LearningChoiceProgress.unknown
+                        : row.completed == 0 ? LearningChoiceProgress.notStarted
+                        : LearningChoiceProgress.partial,
+                    goalMatch: switch (HybridNextActionRanker.goalAffinity(
+                        row.skill, preferences.goal)) {
+                      1 => true, 0 => false, _ => null,
+                    },
+                  ),
+              ]);
+          if (!_current || deadline.expired) return null;
+          if (!await deadline.run(validateContext) ||
+              !_current || deadline.expired) {
+            return null;
+          }
+          if (selected != null) {
+            id = _key(pool[selected]);
+            modelSelected = true;
+          }
+        }
+      }
+    } else if (pinnedModelChoice != null) {
       return null;
     }
     return (row: eligible.singleWhere((row) => _key(row) == id),
         ranked: ranked, adapted: adapted && preferences.skills.isNotEmpty,
+        modelSelected: modelSelected,
         goalUsed: eligible.any((row) =>
             HybridNextActionRanker.goalAffinity(row.skill, preferences.goal) != null));
   }
@@ -232,21 +297,31 @@ class HybridNextActionRecommendation {
   }
 
   Future<EntryCheckRecommendation?> suggest(HybridReviewPreferences preferences,
-      PracticeReviewDeadline sharedDeadline) async {
+      PracticeReviewDeadline sharedDeadline, {
+    LearningChoiceService? selector, bool modelConsent = false,
+    String? pinnedModelChoice,
+  }) async {
     if (!_current || sharedDeadline.expired) return null;
     try {
+      final budget = sharedDeadline.remaining < maxWait
+          ? sharedDeadline.remaining : maxWait;
       final choice = await sharedDeadline.run(() =>
-          _winner(preferences, PracticeReviewDeadline(maxWait)));
+          _winner(preferences, PracticeReviewDeadline(budget),
+              selector: selector, modelConsent: modelConsent,
+              pinnedModelChoice: pinnedModelChoice));
       if (choice == null || !_current || sharedDeadline.expired) return null;
       final target = choice.row;
       return EntryCheckRecommendation(
         target.lesson,
-        _reason(target, preferences, choice.ranked, choice.adapted, choice.goalUsed),
+        (choice.modelSelected ? 'AI chọn trong các gợi ý cùng mức ưu tiên. ' : '') +
+            _reason(target, preferences, choice.ranked, choice.adapted, choice.goalUsed),
+        modelChoiceKey: choice.modelSelected ? _key(target) : null,
         revalidateHybrid: () async {
           if (!_current) return false;
           try {
             final current = await _winner(
-                preferences, PracticeReviewDeadline(maxWait));
+                preferences, PracticeReviewDeadline(maxWait),
+                pinnedModelChoice: choice.modelSelected ? _key(target) : null);
             return _current && current != null &&
                 current.ranked == choice.ranked &&
                 current.adapted == choice.adapted &&
