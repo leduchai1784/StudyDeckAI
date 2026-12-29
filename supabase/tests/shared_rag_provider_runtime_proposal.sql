@@ -23,18 +23,18 @@ reset role;
 insert into studydeck_shared_rag.qa_audience(user_id,issued_at,expires_at) values
  ('a1000000-0000-4000-8000-000000000001',clock_timestamp()-interval '1 hour',clock_timestamp()+interval '1 hour');
 set local role authenticated;
-do $ begin
+do $$ begin
  if public.shared_rag_provider_control_v1('preflight_authorized','{}') is distinct from '{"authorized":true}'::jsonb
    or public.shared_rag_provider_control_v1('preflight_authorized','{"query":"PRIVATE"}') is not null
    or public.shared_rag_provider_control_v1('prepare','{}') is not null then raise exception 'Source-free permit requires QA/session only'; end if;
-end $;
+end $$;
 reset role;
-do $ begin if (select count(*) from studydeck_shared_rag.provider_grant)<>0
+do $$ begin if (select count(*) from studydeck_shared_rag.provider_grant)<>0
  or (select count(*) from studydeck_shared_rag.provider_consent)<>0 or (select count(*) from studydeck_shared_rag.provider_ticket)<>0
- then raise exception 'Metadata permit created source grant, consent or ticket'; end if; end $;
+ then raise exception 'Metadata permit created source grant, consent or ticket'; end if; end $$;
 update studydeck_shared_rag.qa_audience set issued_at=clock_timestamp()-interval '2 hours',expires_at=clock_timestamp()-interval '1 hour';
 set local role authenticated;
-do $ begin if public.shared_rag_provider_control_v1('preflight_authorized','{}') is not null then raise exception 'Expired metadata audience escaped'; end if; end $;
+do $$ begin if public.shared_rag_provider_control_v1('preflight_authorized','{}') is not null then raise exception 'Expired metadata audience escaped'; end if; end $$;
 reset role;
 update studydeck_shared_rag.qa_audience set issued_at=clock_timestamp()-interval '1 hour',expires_at=clock_timestamp()+interval '1 hour';
 
