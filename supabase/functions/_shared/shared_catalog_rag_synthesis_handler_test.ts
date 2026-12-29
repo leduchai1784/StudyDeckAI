@@ -16,7 +16,7 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badO
  const manifest={...identity,locator:"example",payloadSha256,excerptSha256,reviewStatus:"approved",rightsStatus:"allowed",
  rightsScope:"shared_learning_single_field_v1",active:true,withdrawn:false,sourceUrl:"https://github.com/designfuchen/word-atlas",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",licenseId:"CC-BY-4.0",attribution:"Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].",rightsReference:"fixture-display",reviewReference:"fixture-review"};
  const row={...identity,term:"multiply",locator:"example",excerpt,fieldReviewStatus:"approved",releaseState:"ready",active:true,withdrawn:false,checkedForRequest:true,accessAllowed:true};
- const events:string[]=[];let claimed=false;let consented=false;let count=0;let providerBody:string|undefined;
+ const events:string[]=[];let claimed=false;let consented=false;let count=0;let proofCount=0;let providerBody:string|undefined;
  const env=(name:string)=>({
   SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:"true",
   ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:MODEL,
@@ -41,8 +41,8 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badO
   if(!consented)return json(null);
   if(op==="prepare")return json({invocationId:TICKET,expiresAtMs:epoch+12000});
   if(op==="claim"){if(claimed)return json(null);claimed=true;return json({invocationId:TICKET,expiresAtMs:epoch+12000});}
-  if(op==="proof")return json(deny==="proof"?null:{model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v1",accountEpoch:"session-1",
-    consentVersion:"consent-1",consentCurrent:true,grants:[{reference:p.references[0],rightsReference:"provider-fixture",rightsRevision:"1",allowed:true}]});
+  if(op==="proof"){proofCount++;return json(deny==="proof"||deny==="last-proof"&&proofCount>=4?null:{model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v1",accountEpoch:"session-1",
+    consentVersion:"consent-1",consentCurrent:true,grants:[{reference:p.references[0],rightsReference:"provider-fixture",rightsRevision:"1",allowed:true}]});}
   if(deny===op)return json(null);
   if(op==="consume")count++;
   if(["reserve","consume","settle"].includes(op))return json({reservationId:TICKET,invocationId:TICKET,expiresAtMs:p.binding.expiresAtMs,
@@ -51,7 +51,7 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badO
  };
  const handler=createSharedCatalogSynthesisHandler({env,fetcher,now:()=>epoch});
  async function invoke(body:unknown,origin=SITE){const result=await handler(new Request(SITE,{method:"POST",headers:{Origin:origin,Authorization:"Bearer test-session"},body:JSON.stringify(body)}));return {status:result.status,body:await result.json()};}
- return {invoke,events,get count(){return count;},get providerBody(){return providerBody;}};
+ return {invoke,events,disable:()=>{disabled=true;},get count(){return count;},get providerBody(){return providerBody;}};
 }
 const accept={operation:"accept_consent",policyVersion:"shared-deepseek-v1"},synth={operation:"synthesize",query:"example of multiply",invocationId:TICKET};
 Deno.test("synthesis endpoint defaults off rejects wrong account and noncanonical origin",async()=>{
@@ -86,4 +86,16 @@ Deno.test("unsupported query burns ticket; revocation requires no provider call"
  eq((await h.invoke({...synth,query:"private personal question"})).body.output.grounding,"insufficient_evidence");
  eq((await h.invoke(synth)).status,403);eq(h.events.includes("GET"),false);
  eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v1"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v1"}});
+});
+
+Deno.test("last response proof catches consent revocation after charged selection, no refund",async()=>{
+ const h=await harness({deny:"last-proof"});await h.invoke(accept);await h.invoke({operation:"prepare"});
+ const result=await h.invoke(synth);eq(result.body.output.grounding,"insufficient_evidence");eq(h.count,1);eq(h.events.filter(e=>e==="POST").length,1);
+});
+Deno.test("own consent status/revocation works after pilot off without provider access",async()=>{
+ const h=await harness();await h.invoke(accept);h.disable();
+ eq((await h.invoke({operation:"consent_status"})).body,{output:{consented:true,policyVersion:"shared-deepseek-v1"}});
+ eq((await h.invoke({operation:"availability"})).status,503);
+ eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v1"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v1"}});
+ eq(h.events.includes("GET"),false);
 });

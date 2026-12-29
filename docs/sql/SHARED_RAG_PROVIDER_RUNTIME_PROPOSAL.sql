@@ -147,7 +147,7 @@ begin
     grant_result:=studydeck_shared_rag.provider_current_reference();
     if grant_result is null or p_payload->'references'->0 is distinct from grant_result->'reference' then return null; end if;
     return jsonb_build_object('model',model,'rightsScope','shared_catalog_deepseek_extract_v1',
-      'accountEpoch',sid::text,'consentVersion',c.epoch::text,'consentCurrent',true,'grants',jsonb_build_array(grant_result));
+      'accountEpoch',encode(sha256(convert_to(sid::text,'UTF8')),'hex'),'consentVersion',encode(sha256(convert_to(c.epoch::text,'UTF8')),'hex'),'consentCurrent',true,'grants',jsonb_build_array(grant_result));
   end if;
   if p_operation='claim' then
     if (select count(*) from jsonb_object_keys(p_payload))<>1 or coalesce(p_payload->>'invocationId','') !~ uuid_pattern then return null; end if;
@@ -181,7 +181,7 @@ begin
     grant_result:=studydeck_shared_rag.provider_current_reference();
     if grant_result is null then return null; end if;
     proof:=jsonb_build_object('model',model,'rightsScope','shared_catalog_deepseek_extract_v1',
-      'accountEpoch',sid::text,'consentVersion',c.epoch::text,'consentCurrent',true,'grants',jsonb_build_array(grant_result));
+      'accountEpoch',encode(sha256(convert_to(sid::text,'UTF8')),'hex'),'consentVersion',encode(sha256(convert_to(c.epoch::text,'UTF8')),'hex'),'consentCurrent',true,'grants',jsonb_build_array(grant_result));
     if b->'authorization' is distinct from proof then return null; end if;
     if p_operation='reserve' then
       if t.state<>'claimed' then return null; end if;

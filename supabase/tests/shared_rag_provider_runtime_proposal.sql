@@ -60,7 +60,7 @@ begin
  if public.shared_rag_provider_control_v1('accept_consent','{"policyVersion":"wrong"}') is not null
   or public.shared_rag_provider_control_v1('accept_consent','{"policyVersion":"shared-deepseek-v1"}')->>'consented'<>'true' then raise exception 'Explicit consent wrong'; end if;
  p:=public.shared_rag_provider_control_v1('proof',jsonb_build_object('references',current_setting('provider.fixture.ref')::jsonb));
- if p is null or p->>'consentCurrent'<>'true' or p::text like '%SYNTHETIC_PRIVATE_MEANING%' then raise exception 'Provider proof unsafe or missing'; end if;
+ if p is null or p->>'consentCurrent'<>'true' or p::text like '%SYNTHETIC_PRIVATE_MEANING%' or p::text like '%a6000000-0000-4000-8000-000000000001%' then raise exception 'Provider proof unsafe or missing'; end if;
  if public.shared_rag_provider_control_v1('proof','{"references":[{"chunkId":"bad"}]}') is not null then raise exception 'Forged proof'; end if;
  t:=public.shared_rag_provider_control_v1('prepare','{}');
  if t is null or public.shared_rag_provider_control_v1('claim',jsonb_build_object('invocationId',t->>'invocationId')) is distinct from t

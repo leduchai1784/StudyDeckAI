@@ -137,6 +137,7 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
     const result=await rpc(name,args??{},signal);
     return {data:result,error:result===undefined};
    }};
+   let lastProof:unknown;
    const runtime=createSharedProviderRuntime({
     enabled:true,configuredModel:MODEL,providerKey,retriever:createSupabaseSharedCatalogRetriever(caller),fetcher,now,
     authorizeProvider:async(proof,s)=>{
@@ -145,7 +146,9 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
       if(proof.references.length!==1||proof.references[0].sourceId!=="word_atlas_cc_by_4"||
        proof.references[0].sourceRevision!=="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5"||
        proof.references[0].excerptSha256!=="0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad")return undefined;
-      return await control("proof",{references:proof.references},s);
+      const currentProof=await control("proof",{references:proof.references},s);
+      lastProof=structuredClone(currentProof);
+      return currentProof;
     },
     reservations:{
       reserve:(binding:SharedProviderReservationBinding,s:AbortSignal)=>control("reserve",{binding},s),
@@ -161,6 +164,17 @@ export function createSharedCatalogSynthesisHandler({fetcher=fetch,env=name=>Den
    // DTO may never claim another source, field or model.
    if(result.grounding==="reference_used"&&(result.citations.length!==1||result.citations[0].locator!=="example"||
     result.citations[0].sourceId!=="word_atlas_cc_by_4"||result.citations[0].sourceRevision!=="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5"||result.citations[0].excerptSha256!=="0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad"))return reply(200,{output:missing()});
+   if(result.grounding==="reference_used"){
+      const references=result.citations.map(c=>({
+        chunkId:c.chunkId,sourceId:c.sourceId,sourceRevision:c.sourceRevision,
+        payloadSha256:c.payloadSha256,excerptSha256:c.excerptSha256,
+      }));
+      // Last operation before returning: the same exact consent epoch and
+      // current source/provider grant after the final online Auth check.
+      const fresh=await control("proof",{references},signal);
+      assertAudience();
+      if(!fresh||!lastProof||JSON.stringify(fresh)!==JSON.stringify(lastProof))return reply(200,{output:missing()});
+   }
    return reply(200,{output:result});
   }catch(error){
    const failure=error instanceof Failure?error:new Failure(signal.aborted?504:503,signal.aborted?"timeout":"service_unavailable");
