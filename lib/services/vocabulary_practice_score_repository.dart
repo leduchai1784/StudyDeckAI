@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../core/storage/user_scoped_storage.dart';
 import 'skill_evidence_service.dart';
+import 'vocabulary_practice_source.dart';
 
 enum VocabularyPracticeKind { cefr, ielts }
 
@@ -11,18 +12,30 @@ enum VocabularyPracticeKind { cefr, ielts }
 class VocabularyPracticeScore {
   VocabularyPracticeScore({
     required this.attemptId,
-    required this.deckId,
+    required String deckId,
     required this.kind,
     required this.correct,
     required this.total,
     required DateTime completedAt,
-  }) : completedAt = completedAt.toUtc() {
+    this.sourceBinding,
+    List<int>? questionWordIds,
+  }) : deckId = sourceBinding != null && kind == VocabularyPracticeKind.cefr &&
+            deckId.startsWith('CEFR_') ? deckId.substring(5) : deckId,
+       completedAt = completedAt.toUtc(),
+       questionWordIds = questionWordIds == null ? null : List.unmodifiable(questionWordIds) {
+    final binding = this.sourceBinding;
+    final prompts = this.questionWordIds;
     if (attemptId.trim().isEmpty ||
-        deckId.trim().isEmpty ||
+        this.deckId.trim().isEmpty ||
         total <= 0 ||
         correct < 0 ||
         correct > total ||
-        (kind == VocabularyPracticeKind.cefr && total > 5)) {
+        (kind == VocabularyPracticeKind.cefr && total > 5) ||
+        (binding == null) != (prompts == null) ||
+        (binding != null && (prompts == null || binding.deckId != this.deckId ||
+            binding.isCefr != (kind == VocabularyPracticeKind.cefr) ||
+            prompts.length != total || prompts.toSet().length != total ||
+            !binding.wordIds.toSet().containsAll(prompts)))) {
       throw const FormatException('Invalid vocabulary practice receipt');
     }
   }
@@ -32,6 +45,8 @@ class VocabularyPracticeScore {
     required VocabularyPracticeKind kind,
     required int correct,
     required int total,
+    VocabularyPracticeSourceBinding? sourceBinding,
+    List<int>? questionWordIds,
   }) {
     final rng = Random.secure();
     final id = List.generate(16, (_) => rng.nextInt(256))
@@ -44,6 +59,8 @@ class VocabularyPracticeScore {
       correct: correct,
       total: total,
       completedAt: DateTime.now(),
+      sourceBinding: sourceBinding,
+      questionWordIds: questionWordIds,
     );
   }
 
@@ -51,6 +68,9 @@ class VocabularyPracticeScore {
   final VocabularyPracticeKind kind;
   final int correct, total;
   final DateTime completedAt;
+  final VocabularyPracticeSourceBinding? sourceBinding;
+  final List<int>? questionWordIds;
+  bool get hasExactSource => sourceBinding != null;
 
   Map<String, Object> toJson() => {
         'attemptId': attemptId,
@@ -59,13 +79,15 @@ class VocabularyPracticeScore {
         'correct': correct,
         'total': total,
         'completedAt': completedAt.toIso8601String(),
-        'origin': 'local_answer_key_v1',
+        'origin': hasExactSource ? 'local_answer_key_v2' : 'local_answer_key_v1',
+        if (hasExactSource) 'sourceBinding': sourceBinding!.toJson(),
+        if (hasExactSource) 'questionWordIds': questionWordIds!,
       };
 
   factory VocabularyPracticeScore.fromJson(
       Object? raw, VocabularyPracticeKind kind) {
     if (raw is! Map ||
-        raw.length != 7 ||
+        (raw.length != 7 && raw.length != 9) ||
         raw['attemptId'] is! String ||
         raw['deckId'] is! String ||
         raw['kind'] != kind.name ||
@@ -73,7 +95,10 @@ class VocabularyPracticeScore {
         raw['total'] is! int ||
         raw['completedAt'] is! String ||
         DateTime.tryParse(raw['completedAt'] as String) == null ||
-        raw['origin'] != 'local_answer_key_v1') {
+        (raw.length == 7 && raw['origin'] != 'local_answer_key_v1') ||
+        (raw.length == 9 && (raw['origin'] != 'local_answer_key_v2' ||
+            raw['sourceBinding'] is! Map || raw['questionWordIds'] is! List ||
+            (raw['questionWordIds'] as List).any((id) => id is! int)))) {
       throw const FormatException('Invalid vocabulary practice receipt');
     }
     return VocabularyPracticeScore(
@@ -83,6 +108,10 @@ class VocabularyPracticeScore {
       correct: raw['correct'] as int,
       total: raw['total'] as int,
       completedAt: DateTime.parse(raw['completedAt'] as String),
+      sourceBinding: raw.length == 9
+          ? VocabularyPracticeSourceBinding.fromJson(raw['sourceBinding']) : null,
+      questionWordIds: raw.length == 9
+          ? (raw['questionWordIds'] as List).cast<int>() : null,
     );
   }
 }
@@ -107,10 +136,7 @@ class VocabularyPracticeScoreRepository {
           scores.where((entry) => entry.attemptId == score.attemptId);
       if (matches.isNotEmpty) {
         final prior = matches.single;
-        if (prior.deckId != score.deckId ||
-            prior.correct != score.correct ||
-            prior.total != score.total ||
-            prior.completedAt != score.completedAt) {
+        if (jsonEncode(prior.toJson()) != jsonEncode(score.toJson())) {
           throw const FormatException('Conflicting vocabulary practice receipt');
         }
         return;
