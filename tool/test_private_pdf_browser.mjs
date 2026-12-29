@@ -21,8 +21,9 @@ function pdf(pageSpecs,{action=""}={}){
     const id=pageIds[i],spec=pageSpecs[i];
     const image=spec==="__image__";
     if(image)imageResource=true;
-    const content=image?"q 20 0 0 20 10 10 cm /Im0 Do Q":spec===null?"":"BT /F1 12 Tf 20 100 Td ("+spec+") Tj ET";
-    objects.set(id,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] "+
+    const multiline=spec!==null&&typeof spec==="object"&&Array.isArray(spec.lines);
+    const content=multiline?"BT /F1 8 Tf 20 4980 Td "+spec.lines.map((line,i)=>(i?"0 -10 Td ":"")+"("+line+") Tj").join(" ")+" ET":image?"q 20 0 0 20 10 10 cm /Im0 Do Q":spec===null?"":"BT /F1 12 Tf 20 100 Td ("+spec+") Tj ET";
+    objects.set(id,"<< /Type /Page /Parent 2 0 R /MediaBox "+(multiline?"[0 0 1000 5000]":"[0 0 200 200]")+" "+
       "/Resources << /Font << /F1 3 0 R >> "+(image?"/XObject << /Im0 "+imageId+" 0 R >>":"")+" >> /Contents "+(id+1)+" 0 R >>");
     objects.set(id+1,"<< /Length "+Buffer.byteLength(content)+" >>\nstream\n"+content+"\nendstream");
   }
@@ -84,13 +85,18 @@ try{
   assert.deepEqual(await run(await readFile(join(files,"encrypted.pdf"))),{status:"encrypted"});
   assert.deepEqual(await run(await readFile(join(files,"empty-password.pdf"))),{status:"encrypted"});
   assert.deepEqual(await run(pdf(Array(25).fill("page"))),{status:"too_complex"});
-  assert.deepEqual(await run(pdf(["a".repeat(35000)])),{status:"too_complex"});
+  // Contain every glyph inside the declared page; an off-page long Tj is
+  // correctly clipped by PDF.js and would not exercise the extraction cap.
+  const longPage={lines:Array.from({length:350},(_,i)=>String(i).padStart(3,"0")+" "+"word ".repeat(20))};
+  assert.deepEqual(await run(pdf([longPage])),{status:"too_complex"});
   assert.deepEqual(await run(Buffer.alloc(256*1024+1)),{status:"too_large"});
   assert.deepEqual(await run(Buffer.from("not a PDF at all")),{status:"invalid"});
   assert.deepEqual(await run(Buffer.from("%PDF-1.7\nmalformed non-document\n%%EOF")),{status:"invalid"});
   // Script action is never executed, and active document is outside subset.
   const active=await run(pdf(["Unsafe action fixture."],{action:"/OpenAction << /S /JavaScript /JS (app.alert) >>"}));
   assert.deepEqual(active,{status:"unsupported"});
+  const waitWorkerRelease=async()=>{for(let i=0;i<20&&page.workers().length>0;i++){await new Promise(resolve=>setTimeout(resolve,50))}};
+  await waitWorkerRelease();
   assert.equal(page.workers().length,0,"worker released after completed/failed extraction");
   // Real worker starts but never responds; injected worker transport exception,
   // not false evidence that a malicious PDF itself has triggered timeout.
@@ -101,6 +107,7 @@ try{
   const start=Date.now();
   assert.deepEqual(await run(base),{status:"timeout"});
   assert(Date.now()-start>=9500&&Date.now()-start<12500,"absolute worker deadline");
+  await waitWorkerRelease();
   assert.equal(page.workers().length,0,"stalled worker terminated");
   assert.deepEqual(external,[],"no external requests");
   assert.deepEqual(pageErrors,[],"no unexpected page error");

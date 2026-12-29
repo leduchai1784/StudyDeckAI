@@ -20,6 +20,7 @@ export async function extractPrivatePdf(bytes){
   if(bytes.length>MAX_BYTES)return {status:"too_large"};
   if(!pdfHeader(bytes))return {status:"invalid"};
   let stopped=false,worker=null,task=null,wrapper=null,reader=null,timer=null;
+  let parsing=false;
   let rejectDeadline;
   const deadline=new Promise((_,reject)=>{rejectDeadline=reject});
   timer=setTimeout(()=>{stopped=true;worker?.terminate();rejectDeadline(new Failure("timeout"))},MAX_MS);
@@ -40,6 +41,7 @@ export async function extractPrivatePdf(bytes){
     wrapper=new library.PDFWorker({port:worker,verbosity:0});
     // Byte copy, not a URL. No cMap/font/ICC/wasm resource URL, no network PDF
     // source and no viewer scripting. Worker data transfer remains in this tab.
+    parsing=true;
     task=library.getDocument({data:bytes.slice(),worker:wrapper,
       stopAtErrors:true,enableXfa:false,useWasm:false,useWorkerFetch:false,
       useSystemFonts:false,disableFontFace:true,disableAutoFetch:true,
@@ -88,7 +90,7 @@ export async function extractPrivatePdf(bytes){
   }catch(error){
     // No exception text, PDF bytes, page contents or identity in errors.
     const code=error instanceof Failure?error.code:
-      error?.name==="PasswordException"?"encrypted":"invalid";
+      error?.name==="PasswordException"?"encrypted":parsing?"invalid":"unavailable";
     return {status:code};
   }finally{
     stopped=true;clearTimeout(timer);
