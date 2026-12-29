@@ -68,6 +68,9 @@ void main() {
         expect(find.text('Kiểm tra lại quyền học liệu'), findsNothing);
         expect(find.text('AI Recommendation'), findsNothing);
         expect(find.text('AI Learning Agent'), findsNothing);
+        expect(find.text('Theo thời gian học mỗi ngày'), findsOneWidget);
+        expect(find.text('Theo mục tiêu và tiến độ học'), findsOneWidget);
+        expect(find.text('Chưa xếp hạng cá nhân'), findsNothing);
         expect(sourceChecks, 0);
         await capture('overview');
         final hero = find.byKey(const ValueKey('ai-overview-hero'));

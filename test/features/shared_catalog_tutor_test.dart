@@ -733,6 +733,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Unified inline citation rechecks source and clears on owner change',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('inline-source-one');
+    final calls = <String>[];
+    var providerCalls = 0;
+    final service = SharedCatalogLookupService.forTesting((body) async {
+      final op = body['operation']! as String;
+      calls.add(op);
+      if (op == 'availability') return _available;
+      if (op == 'lookup') return _hit();
+      return {'output': {'citation': null}};
+    }, scope);
+    final gateway = AiGateway.forTesting(userId: () => scope.owner,
+      transport: (_, __) async {
+        providerCalls++;
+        throw StateError('No ordinary transport for a source question');
+      },
+    );
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+        unifiedComposer: true, sharedLookup: service, testGateway: gateway,
+      )),
+    ]);
+    await _mount(tester, 390, router);
+    await tester.enterText(find.byType(TextField), 'Học liệu StudyDeck: fixture');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text(_quote), findsOneWidget);
+    final recheck = find.text('Kiểm tra lại nguồn');
+    await tester.ensureVisible(recheck);
+    await tester.tap(recheck);
+    await tester.pumpAndSettle();
+    expect(find.text(_quote), findsNothing);
+    expect(find.text('Nguồn không còn khả dụng.'), findsWidgets);
+    expect(calls, ['availability', 'lookup', 'open_citation']);
+    expect(providerCalls, 0);
+    scope.selectForTesting('inline-source-two');
+    await tester.pumpAndSettle();
+    expect(find.text('Học liệu StudyDeck: fixture'), findsNothing);
+    expect(find.text('Nguồn không còn khả dụng.'), findsNothing);
+    expect(providerCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Unavailable source retries capability, then explicit submit at 320', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final scope = UserScope.instance..selectForTesting('source-capability');

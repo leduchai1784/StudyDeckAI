@@ -182,13 +182,13 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
           children: [
             Expanded(
               child: _personalization(
-                  'Lộ trình học', 'Theo quy tắc',
+                  'Lộ trình học', 'Theo thời gian học mỗi ngày',
                   Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent, lease),
             ),
             const SizedBox(height: AppSpace.s12),
             Expanded(
               child: _personalization(
-                  'Gợi ý bài học', 'Chưa xếp hạng cá nhân', Icons.track_changes_outlined,
+                  'Gợi ý bài học', 'Theo mục tiêu và tiến độ học', Icons.track_changes_outlined,
                   LearningArea.vocabulary, AiTool.recommendation, lease),
             ),
           ],
