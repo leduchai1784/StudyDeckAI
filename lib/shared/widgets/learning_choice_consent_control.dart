@@ -39,7 +39,8 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
     final status = _status;
     if (status == null || _saving || widget.busy ||
         !widget.service.lease.isCurrent) return;
-    final allowed = !status.consent;
+    final allowed = status.available && !status.consent &&
+        !widget.service.revokePending;
     if (allowed) {
       final approved = await showDialog<bool>(
           context: context,
@@ -78,13 +79,14 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    if (status == null || (!status.available && !status.consent)) {
+    if (status == null) {
       return const SizedBox.shrink();
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TextButton(
         onPressed: _saving || widget.busy ? null : _change,
-        child: Text(status.consent ? 'Tắt gợi ý AI' : 'Bật gợi ý AI',
+        child: Text(widget.service.revokePending ? 'Thử tắt gợi ý AI lại' :
+            status.consent || !status.available ? 'Tắt gợi ý AI' : 'Bật gợi ý AI',
             textAlign: TextAlign.center),
       ),
       if (_error != null) Text(_error!, textAlign: TextAlign.center),
