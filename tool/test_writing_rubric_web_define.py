@@ -56,11 +56,24 @@ class WritingRubricWebDefine(unittest.TestCase):
                 self.assertEqual(gate(missing), FALSE)
 
     def test_release_build_invokes_gate_with_single_define(self):
-        # Execute the real build wrapper in a disposable directory. Only git
-        # and Flutter are stubs, so no SDK download/build/deploy can occur.
+        # Execute the exact real build wrapper and gate scripts in a disposable
+        # directory. Stub git, Flutter and the newly separate PDF packaging
+        # side effect only. Real packaging/integrity is exercised in the
+        # dedicated browser-integration workflow; this test stays offline.
         for flag, expected in [(None, FALSE), ("true", TRUE)]:
             with self.subTest(flag=flag), tempfile.TemporaryDirectory() as raw:
                 directory = Path(raw)
+                tool_dir = directory / "tool"
+                tool_dir.mkdir()
+                local_build = tool_dir / BUILD.name
+                local_build.write_bytes(BUILD.read_bytes())
+                for gate_script in (ROOT / "tool").glob("*_web_define.sh"):
+                    (tool_dir / gate_script.name).write_bytes(gate_script.read_bytes())
+                package_capture = directory / "package-args.txt"
+                (tool_dir / "install_private_pdf_release_assets.sh").write_text(
+                    '#!/usr/bin/env bash\nset -euo pipefail\n'
+                    '[[ "$#" == 1 && "$1" == build/web ]]\n'
+                    'printf "%s\\n" "$@" >> "$PACKAGE_CAPTURE"\n')
                 bin_dir = directory / "bin"
                 bin_dir.mkdir()
                 git = bin_dir / "git"
@@ -86,16 +99,18 @@ class WritingRubricWebDefine(unittest.TestCase):
                 env = {
                     "PATH": f"{bin_dir}:{os.environ['PATH']}",
                     "CAPTURE": str(capture),
+                    "PACKAGE_CAPTURE": str(package_capture),
                     "TMPDIR": str(directory),
                     **CANONICAL,
                 }
                 if flag is not None:
                     env[OPT_IN] = flag
-                subprocess.run(["bash", str(BUILD)], cwd=directory, env=env,
+                subprocess.run(["bash", str(local_build)], cwd=directory, env=env,
                                capture_output=True, check=True, text=True)
                 defines = [line for line in capture.read_text().splitlines()
                            if line.startswith("--dart-define=ENABLE_WRITING_RUBRIC=")]
                 self.assertEqual(defines, [expected])
+                self.assertEqual(package_capture.read_text().splitlines(), ["build/web"])
 
 
 if __name__ == "__main__":

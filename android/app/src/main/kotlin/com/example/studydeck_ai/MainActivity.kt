@@ -8,12 +8,25 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var privateDocumentPicker: PrivateDocumentPicker? = null
+    private var privateDocumentChannel: MethodChannel? = null
     private val reminderChannel = "studydeck/learning_reminder"
     private val notificationPermissionRequest = 7021
     private var pendingPermission: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        privateDocumentPicker = PrivateDocumentPicker(this)
+        privateDocumentChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "studydeck/private_document").apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "pick" && call.arguments == null) {
+                    privateDocumentPicker?.start(result) ?: result.error("UNREADABLE", null, null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, reminderChannel)
             .setMethodCallHandler { call, result ->
                 try {
@@ -77,7 +90,25 @@ class MainActivity : FlutterActivity() {
         result?.success(StudyReminderScheduler.permissionGranted(this))
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (PrivateDocumentPicker.handlesRequest(requestCode)) {
+            privateDocumentPicker?.onResult(requestCode, resultCode, data)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        privateDocumentChannel?.setMethodCallHandler(null)
+        privateDocumentChannel = null
+        privateDocumentPicker?.close()
+        privateDocumentPicker = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onDestroy() {
+        privateDocumentPicker?.close()
+        privateDocumentPicker = null
         pendingPermission?.success(false)
         pendingPermission = null
         super.onDestroy()

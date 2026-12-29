@@ -174,7 +174,14 @@ void main() {
         tester.view.resetViewInsets();
         await tester.pumpAndSettle();
         await back();
+        expect(find.byTooltip('Lịch sử hội thoại'), findsNothing);
+        await tap(find.text('Mở hội thoại'));
         await tap(find.byTooltip('Lịch sử hội thoại'));
+        expect(find.text('Lịch sử hội thoại'), findsOneWidget);
+        await back();
+        await back();
+        unawaited(router.push<void>('/ai/history'));
+        await tester.pumpAndSettle();
         expect(find.text(TutorGroundedReply.relatedExcerpt), findsOneWidget);
         await tap(find.text('Tiếp tục hội thoại'));
         await tap(find.text('Past Simple'));
