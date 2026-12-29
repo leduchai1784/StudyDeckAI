@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -51,14 +52,9 @@ void main() {
 
   VoidCallback tool(WidgetTester tester) => tester.widget<InkWell>(
       find.ancestor(
-        of: find.text('AI Learning Agent'),
+        of: find.text('Lộ trình học'),
         matching: find.byType(InkWell),
       )).onTap!;
-
-  VoidCallback history(WidgetTester tester) => tester.widget<IconButton>(
-      find.byWidgetPredicate((widget) =>
-          widget is IconButton && widget.tooltip == 'Lịch sử hội thoại'))
-      .onPressed!;
 
   for (final width in [320.0, 390.0]) {
     for (final scenario in ['tutor', 'tools', 'history', 'detail']) {
@@ -66,14 +62,15 @@ void main() {
           (tester) async {
         final router = await render(tester, width);
         if (scenario == 'history') {
-          await tap(tester, find.byTooltip('Lịch sử hội thoại'));
+          unawaited(router.push<void>('/ai/history'));
+    await tester.pumpAndSettle();
         } else if (scenario == 'detail') {
-          await tap(tester, find.text('AI Recommendation'));
+          await tap(tester, find.text('Gợi ý bài học'));
         }
 
         final label = switch (scenario) {
           'tutor' => 'Mở hội thoại',
-          'tools' => 'AI Learning Agent',
+          'tools' => 'Lộ trình học',
           'history' => 'Tiếp tục hội thoại',
           _ => 'Tự chọn học liệu',
         };
@@ -141,17 +138,18 @@ void main() {
       (tester) async {
     final router = await render(tester, 390);
     final openTutor = filled(tester, 'Mở hội thoại');
-    final openHistory = history(tester);
+    final openAgent = tool(tester);
     openTutor();
-    openHistory();
+    openAgent();
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(AiToolDetailScreen), findsNothing);
     expect(find.byType(AiHistoryScreen), findsNothing);
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byType(AiCenterOverview), findsOneWidget);
-    await tap(tester, find.byTooltip('Lịch sử hội thoại'));
-    expect(find.byType(AiHistoryScreen), findsOneWidget);
+    await tap(tester, find.text('Lộ trình học'));
+    expect(find.byType(AiToolDetailScreen), findsOneWidget);
   });
 
   testWidgets('Agent entry reserves the actual focused roadmap',
@@ -171,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(focused, findsNothing);
     expect(find.byType(AiCenterOverview), findsOneWidget);
-    await tap(tester, find.text('AI Learning Agent'));
+    await tap(tester, find.text('Lộ trình học'));
     expect(focused, findsOneWidget);
     router.pop();
     await tester.pumpAndSettle();
@@ -181,7 +179,8 @@ void main() {
   testWidgets('Expired history callback cannot open another account chat',
       (tester) async {
     final router = await render(tester, 390);
-    await tap(tester, find.byTooltip('Lịch sử hội thoại'));
+    unawaited(router.push<void>('/ai/history'));
+    await tester.pumpAndSettle();
     final stale = filled(tester, 'Tiếp tục hội thoại');
     UserScope.instance.selectForTesting('ai-navigation-new-owner');
     await tester.pumpAndSettle();
