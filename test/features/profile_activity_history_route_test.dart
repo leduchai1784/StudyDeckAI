@@ -65,7 +65,7 @@ void main() {
       );
       // Historical receipts with a valid stored identity but an unavailable
       // catalog transport: Part and response kind remain receipt facts.
-      final release = 'studydeck.catalog.v1.speaking_forecast@'
+      const release = 'studydeck.catalog.v1.speaking_forecast@'
           'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
       await (await storage.open()).setString(
         SpeakingCompletionStore.storageKey,
