@@ -27,12 +27,15 @@ void main() {
       (320.0, 1.0, false),
       (390.0, 1.0, false),
       (320.0, 1.5, false),
+      (320.0, 1.5, true),
       (390.0, 1.0, true),
     ]) {
       tester.view.physicalSize = Size(width, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      final owner = 'speaking-widget-fixture-$width-$scale-$dark';
+      final otherOwner = '$owner-other';
+      UserScope.instance.selectForTesting(owner);
       addTearDown(() => UserScope.instance.selectForTesting(null));
       final capture = Platform.environment['SPEAKING_CAPTURE_DIR'];
       final shotKey = GlobalKey();
@@ -220,9 +223,7 @@ void main() {
         );
       }
 
-      if (width == 320 && scale == 1 && !dark) {
-        await expectCatalogProgress(topic, SpeakingPart.part1, 0);
-      }
+      await expectCatalogProgress(topic, SpeakingPart.part1, 0);
       final secondQuestion = find.text(topic.questions[1].questionText);
       await tester.ensureVisible(secondQuestion);
       await tester.tap(secondQuestion);
@@ -546,11 +547,18 @@ void main() {
       expect(find.text('Ghi lại'), findsOneWidget);
       expect(find.text('Thay tệp âm thanh'), findsOneWidget);
       await frame('10-basic-audio');
+      final playback = find.byKey(
+          const ValueKey('speaking-user-audio-playback'));
+      await tester.ensureVisible(playback);
+      expect(tester.getSize(playback).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(playback).height, greaterThanOrEqualTo(48));
+      expect(find.byTooltip('Phát lại bản ghi âm'), findsOneWidget);
       await tester.ensureVisible(find.byIcon(Icons.play_arrow_rounded));
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(plays, 1);
+      expect(find.byTooltip('Tạm dừng bản ghi âm'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.pause_rounded));
       await tester.pumpAndSettle();
       await deleteAudio();
@@ -578,17 +586,20 @@ void main() {
       expect(find.text('66 chủ đề · 293 câu Part 3'), findsOneWidget);
       expect(find.byTooltip('Sao chép chủ đề'), findsNothing);
       await frame('11-cue-list');
+      final firstCueTopic = SpeakingForecastRepository.getAllTopics()
+          .firstWhere((topic) => topic.partNumber == 2);
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part2, 0);
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part3, 0);
       await first('Xem đề');
       expect(find.byTooltip('Sao chép chủ đề'), findsOneWidget);
       expect(find.text('You should say:'), findsOneWidget);
-      final firstCueTopic = SpeakingForecastRepository.getAllTopics()
-          .firstWhere((t) => t.partNumber == 2);
       for (final question in firstCueTopic.questions.skip(1)) {
         expect(find.text(question.questionText), findsOneWidget);
       }
       await frame('11b-cue-detail');
-      await back();
-      await first('Luyện tập');
+      // Start the first completion through preview, not direct practice:
+      // direct practice previously populated receipts before this regression.
+      await press('Luyện tập từ Part 2');
       expect(find.text('Part 2 · Cue Card'), findsOneWidget);
       expect(find.text('0/${firstCueTopic.questions.length} câu đã xác nhận'),
           findsOneWidget);
@@ -690,6 +701,15 @@ void main() {
       await expectCatalogProgress(firstCueTopic, SpeakingPart.part2, 1);
       await expectCatalogProgress(firstCueTopic, SpeakingPart.part3, 1);
       await frame('14f-catalog-progress');
+      // A fresh owner must not inherit the first owner's completion.
+      UserScope.instance.selectForTesting(otherOwner);
+      await tester.pumpAndSettle();
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part2, 0);
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part3, 0);
+      UserScope.instance.selectForTesting(owner);
+      await tester.pumpAndSettle();
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part2, 1);
+      await expectCatalogProgress(firstCueTopic, SpeakingPart.part3, 1);
       await first('Xem đề');
       final last = SpeakingForecastRepository.getAllTopics()
           .firstWhere((t) => t.partNumber == 2)
@@ -861,7 +881,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(plays, beforePlays + 1);
       final beforeStops = playerStops;
-      UserScope.instance.selectForTesting('speaking-other-fixture');
+      UserScope.instance.selectForTesting(otherOwner);
       await tester.pumpAndSettle();
       expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
       expect(find.text('Private answer from account A.'), findsNothing);
@@ -872,7 +892,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(playerStops, greaterThan(beforeStops));
       // Switching back must not resurrect the old scope's answers.
-      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      UserScope.instance.selectForTesting(owner);
       await tester.pumpAndSettle();
       expect(find.text('Private answer from account A.'), findsNothing);
       expect(find.text('selected-fixture.m4a'), findsNothing);
@@ -895,7 +915,7 @@ void main() {
       final beforeSpeaks = examinerSpeaks;
       await openScopeTopic();
       expect(examinerSpeaks, greaterThan(beforeSpeaks));
-      UserScope.instance.selectForTesting('speaking-other-fixture');
+      UserScope.instance.selectForTesting(otherOwner);
       await tester.pumpAndSettle();
       expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
       final afterImmediateExaminerStop = examinerStops;
@@ -904,7 +924,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(examinerStops, greaterThan(afterImmediateExaminerStop));
       await back();
-      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      UserScope.instance.selectForTesting(owner);
       await tester.pumpAndSettle();
 
       await openScopeTopic();
@@ -919,7 +939,7 @@ void main() {
       }
       expect(starts, beforeStarts + 1);
       final beforeRecorderStop = stops;
-      UserScope.instance.selectForTesting('speaking-other-fixture');
+      UserScope.instance.selectForTesting(otherOwner);
       await tester.pumpAndSettle();
       expect(find.textContaining('Phiên luyện nói đã kết thúc.'), findsOneWidget);
       recorderGate.complete();
@@ -931,7 +951,7 @@ void main() {
       // An invalid initial index is not a zero-length completed session.
       // It must never render a progress ratio or auto-read a missing prompt.
       await back();
-      UserScope.instance.selectForTesting('speaking-widget-fixture');
+      UserScope.instance.selectForTesting(owner);
       final speaksBeforeInvalid = examinerSpeaks;
       Navigator.of(tester.element(find.byType(Scaffold).first)).push(
         MaterialPageRoute<void>(
