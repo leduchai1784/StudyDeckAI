@@ -35,7 +35,7 @@ export type SharedDeepSeekDiagnostic =
   | "metadata_http_3xx" | "metadata_http_4xx" | "metadata_http_5xx" | "metadata_http_other"
   | "metadata_invalid" | "admission_denied" | "chat_http_3xx" | "chat_http_4xx"
   | "chat_http_5xx" | "chat_http_other" | "transport_failed" | "envelope_invalid"
-  | "model_mismatch" | "finish_invalid" | "selector_invalid" | "explicit_abstain" | "selected";
+  | "model_mismatch" | "finish_invalid" | "selector_blank" | "selector_invalid" | "explicit_abstain" | "selected";
 type Options = {
   enabled?: boolean;
   configuredModel?: string;
@@ -157,6 +157,8 @@ function parseSelection(
     choice.message.tool_calls != null || choice.message.function_call != null ||
     choice.message.refusal != null || typeof choice.message.content !== "string" ||
     choice.message.content.length > 256) return fail("envelope_invalid");
+  // DeepSeek JSON Output may return whitespace even with finish_reason=stop.
+  if (!choice.message.content.trim()) return fail("selector_blank");
   let selection: unknown;
   try { selection = JSON.parse(choice.message.content); }
   catch { return fail("selector_invalid"); }
