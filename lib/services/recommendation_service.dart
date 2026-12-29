@@ -23,6 +23,8 @@ class RecommendationService {
             Set<VocabularyPracticeKind>, bool, bool, bool)? practiceReviewWithDictation,
     Future<EntryCheckRecommendation?> Function(
             Set<VocabularyPracticeKind>, bool, bool, bool, bool)? practiceReviewWithListening,
+    Future<EntryCheckRecommendation?> Function(
+            Set<VocabularyPracticeKind>, bool, bool, bool, bool, bool)? practiceReviewWithIpa,
     Future<EntryCheckRecommendation?> Function(PracticeReviewDeadline)?
         rankNewAction,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
@@ -31,6 +33,7 @@ class RecommendationService {
         _practiceReview = practiceReview,
         _practiceReviewWithDictation = practiceReviewWithDictation,
         _practiceReviewWithListening = practiceReviewWithListening,
+        _practiceReviewWithIpa = practiceReviewWithIpa,
         _rankNewAction = rankNewAction;
 
   final EntryCheckRecommender _recommender;
@@ -46,6 +49,9 @@ class RecommendationService {
   // New opt-in callback keeps the older three/four-argument contracts intact.
   final Future<EntryCheckRecommendation?> Function(
       Set<VocabularyPracticeKind>, bool, bool, bool, bool)? _practiceReviewWithListening;
+
+  final Future<EntryCheckRecommendation?> Function(
+      Set<VocabularyPracticeKind>, bool, bool, bool, bool, bool)? _practiceReviewWithIpa;
 
   final Future<EntryCheckRecommendation?> Function(PracticeReviewDeadline)?
       _rankNewAction;
@@ -86,12 +92,14 @@ class RecommendationService {
     final practice = _practiceReview;
     final practiceWithDictation = _practiceReviewWithDictation;
     final practiceWithListening = _practiceReviewWithListening;
-    if (review != null || practice != null || practiceWithDictation != null || practiceWithListening != null) {
+    final practiceWithIpa = _practiceReviewWithIpa;
+    if (review != null || practice != null || practiceWithDictation != null || practiceWithListening != null || practiceWithIpa != null) {
       final allowed = <VocabularyPracticeKind>{};
       var allowGrammar = false;
       var allowReading = false;
       var allowDictation = false;
       var allowListening = false;
+      var allowIpa = false;
       if (roadmapSkills != null && roadmapSkills.isNotEmpty) {
         if (roadmapSkills.contains('cefr') ||
             roadmapSkills.contains('vocabulary')) {
@@ -105,6 +113,7 @@ class RecommendationService {
         // Dictation is a separate support exercise, not IELTS Listening.
         allowDictation = roadmapSkills.contains('dictation');
         allowListening = roadmapSkills.contains('listening');
+        allowIpa = roadmapSkills.contains('ipa');
       } else if (roadmapSkills != null ||
           priority == null ||
           priority == PracticePriority.noPreference) {
@@ -113,6 +122,7 @@ class RecommendationService {
         allowReading = true;
         allowDictation = true;
         allowListening = true;
+        allowIpa = true;
       } else if (priority == PracticePriority.vocabulary) {
         allowed.add(VocabularyPracticeKind.cefr);
       } else if (priority == PracticePriority.grammar) {
@@ -123,13 +133,16 @@ class RecommendationService {
         allowListening = true;
       }
       final hasPractice = practice != null || practiceWithDictation != null ||
-          practiceWithListening != null;
+          practiceWithListening != null || practiceWithIpa != null;
       if (allowed.isNotEmpty ||
           ((allowGrammar || allowReading) && hasPractice) ||
-          (allowDictation && (practiceWithDictation != null || practiceWithListening != null)) ||
-          (allowListening && practiceWithListening != null)) {
+          (allowDictation && (practiceWithDictation != null || practiceWithListening != null || practiceWithIpa != null)) ||
+          (allowListening && (practiceWithListening != null || practiceWithIpa != null)) ||
+          (allowIpa && practiceWithIpa != null)) {
         try {
-          final optional = practiceWithListening != null
+          final optional = practiceWithIpa != null
+              ? practiceWithIpa(allowed, allowGrammar, allowReading, allowDictation, allowListening, allowIpa)
+              : practiceWithListening != null
               ? practiceWithListening(allowed, allowGrammar, allowReading, allowDictation, allowListening)
               : practiceWithDictation != null
                   ? practiceWithDictation(allowed, allowGrammar, allowReading, allowDictation)
