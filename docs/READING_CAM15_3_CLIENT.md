@@ -17,7 +17,7 @@ options in the pending #149 fixture. No answer bank is embedded.
 
 - Public catalog projection: `1360ef85647a3d11a9bc792fcb5f225452f4a0744218e8685bda2b5d8f261e05`
 - Public option banks: `3acb560e532409eae331048748a775749cf49c26a17897d83a1bd4c49b9e9aea`
-- Release SHA: `23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a`
+- Release SHA: `49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8`
 
 Heading codes i–x and each shared bank A–F/A–I are displayed with their
 labels; selections send only exact option codes. Frozen attempt answers
@@ -46,3 +46,12 @@ Live enable remains blocked on owner permission to grade, independent
 language/answer review, exact catalog parity, deployment/ACL review, and
 authorized authenticated limited-audience Web/Android smoke. #149 pending
 SQL is not applied by this change. AAA owns integration and release.
+
+The 29 December private q6 citation amendment preserves the original source,
+all answer IDs, option banks and the live answer-free catalog fingerprint.
+Only the private explanation changed. This client accepts the new exact
+release SHA only; the superseded candidate (`23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a`)
+is explicitly rejected. The read-only 19:16 VN check found no existing
+cam-15-3 private release, so there is no prior release/receipt migration.
+See [the pending amendment record](READING_CAM15_3_PENDING.md). No live
+stage, activation, deployment or source-data write occurred.

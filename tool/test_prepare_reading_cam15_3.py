@@ -1,10 +1,15 @@
 import copy
+import hashlib
 import json
 import subprocess
 import sys
 import unittest
 
-from prepare_reading_cam15_3 import SOURCE, TEST_ID, SOURCE_SHA, group_bank, prepare_private
+from prepare_reading_cam15_3 import (
+    SOURCE, TEST_ID, SOURCE_SHA, Q6_ORIGINAL_EXPLANATION_SHA,
+    Q6_AMENDED_EXPLANATION_SHA, Q6_SOURCE_PARAPHRASE, group_bank,
+    prepare_private, private_explanation,
+)
 
 
 class ReadingCam15ThreePreparation(unittest.TestCase):
@@ -22,6 +27,32 @@ class ReadingCam15ThreePreparation(unittest.TestCase):
         self.assertEqual(sorted(mapping), sorted(f'{TEST_ID}_q{i}' for i in range(1, 41)))
         self.assertTrue(all(not row['alternatives'] for row in mapping.values()))
         self.assertEqual(meta['grading_rights'], 'not reviewed')
+
+    def test_only_q6_private_explanation_is_amended(self):
+        _, mapping, _, _ = prepare_private(self.raw)
+        for i, question in enumerate(self.questions, 1):
+            qid = f'{TEST_ID}_q{i}'
+            original = question['explanation']
+            amended = mapping[qid]['explanation']
+            if i == 6:
+                self.assertTrue(
+                    hashlib.sha256(original.encode('utf-8')).hexdigest()
+                    == Q6_ORIGINAL_EXPLANATION_SHA, 'Unexpected original q6 fingerprint')
+                self.assertTrue(
+                    hashlib.sha256(amended.encode('utf-8')).hexdigest()
+                    == Q6_AMENDED_EXPLANATION_SHA, 'Unexpected amended q6 fingerprint')
+                self.assertTrue(
+                    amended.count(Q6_SOURCE_PARAPHRASE) == 1,
+                    'Missing source-faithful private paraphrase')
+                self.assertTrue(
+                    mapping[qid]['answer'] == question['correctAnswer'].strip().upper(),
+                    'Q6 source key changed')
+                self.assertIsNone(mapping[qid]['options'])
+                self.assertFalse(mapping[qid]['alternatives'])
+            else:
+                self.assertTrue(amended == original, f'Unexpected explanation change at {qid}')
+        with self.assertRaisesRegex(ValueError, 'q6 explanation source changed'):
+            private_explanation(f'{TEST_ID}_q6', 'Changed synthetic explanation')
 
     def test_any_source_mutation_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Pinned Reading source changed'):
