@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studydeck_ai/app/theme.dart';
+import 'package:studydeck_ai/app/routes/study_time_tracking.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/skills/writing/data/writing_catalog_repository.dart';
@@ -257,7 +258,9 @@ void main() {
       expect(first['contentFingerprint'], matches(RegExp(r'^[a-f0-9]{64}$')));
       expect(DateTime.parse(first['confirmedAt'] as String).isUtc, isTrue);
       expect(jsonEncode(first), isNot(contains(essay)));
-      await tap(t, 'Nộp bài');
+      await t.pump(const Duration(seconds: 5));
+      await tap(t, 'Sửa bản nháp');
+      await tap(t, 'Xem lại bài viết');
       expect(find.text('Xác nhận hoàn thành'), findsNothing);
       expect(find.textContaining('Đề này đã có xác nhận hoàn thành'), findsOneWidget);
       await tap(t, 'Sửa bài');
@@ -292,6 +295,98 @@ void main() {
       UserScope.instance.selectForTesting(_owner);
       await t.pumpAndSettle();
       expect(await _receipts(), isEmpty);
+      expect(providerRequests, 0);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Task 2 confirmed summary stops time and lets user edit or reopen at $width',
+        (t) async {
+      final draft = List.filled(253, 'English').join(' ');
+      final timer = find.byKey(const ValueKey('writing-elapsed-time'));
+      final status = find.byKey(const ValueKey('writing-task2-confirmed'));
+      final editor = find.byType(TextField);
+      bool active() => t.widget<StudyTimeRoutePhase>(
+          find.descendant(of: find.byType(WritingPracticeScreen),
+              matching: find.byType(StudyTimeRoutePhase))).active;
+      await mount(t, const WritingTestsListScreen(), width);
+      await tap(t, 'Vào viết bài');
+      await enter(t, draft);
+      expect(active(), isTrue);
+      await t.pump(const Duration(seconds: 3));
+      expect(timer, findsOneWidget);
+      final staleSubmit = t.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Nộp bài')).onPressed!;
+      await tap(t, 'Nộp bài');
+      await tap(t, 'Xác nhận hoàn thành');
+      final first = (await _receipts()).single;
+      expect(active(), isFalse,
+          reason: 'A confirmed receipt must not leave the live editor measuring study.');
+      expect(timer, findsNothing);
+      expect(find.text('Nộp bài'), findsNothing);
+      expect(status, findsOneWidget);
+      expect(find.text('Đã xác nhận hoàn thành'), findsOneWidget);
+      expect(find.text('Bản nháp hiện tại · 253 từ'), findsOneWidget);
+      expect(find.textContaining('không phải điểm IELTS'), findsOneWidget);
+      expect(editor, findsNothing);
+      expect(t.testTextInput.isVisible, isFalse);
+      staleSubmit();
+      await t.pump(const Duration(seconds: 5));
+      expect(active(), isFalse);
+      expect(timer, findsNothing);
+      expect(find.text('Xác nhận hoàn thành'), findsNothing);
+      expect(await _receipts(), [first]);
+
+      await tap(t, 'Sửa bản nháp');
+      expect(active(), isTrue);
+      expect(timer, findsOneWidget);
+      expect(t.widget<TextField>(editor).controller!.text, draft);
+      expect(find.textContaining('Xác nhận trước đó không thay đổi'), findsOneWidget);
+      final updated = '$draft revised';
+      await t.ensureVisible(editor);
+      await t.enterText(editor, updated);
+      await t.pumpAndSettle();
+      expect(t.testTextInput.isVisible, isTrue);
+      await t.pump(const Duration(seconds: 2));
+      expect(t.widget<Text>(timer).data, isNot('00:00'));
+      t.testTextInput.hide();
+      await t.pumpAndSettle();
+      await tap(t, 'Xem lại bài viết');
+      expect(find.text('Xác nhận hoàn thành'), findsNothing);
+      await tap(t, 'Sửa bài');
+      await tap(t, 'Dừng chỉnh sửa');
+      expect(active(), isFalse);
+      expect(timer, findsNothing);
+      expect(editor, findsNothing);
+      expect(find.text('Bản nháp hiện tại · 254 từ'), findsOneWidget);
+      expect(await _receipts(), [first]);
+
+      // Back/primary CTA both preserve the pre-existing draft-loss warning.
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('Rời bài viết?'), findsOneWidget);
+      await tap(t, 'Viết tiếp');
+      expect(status, findsOneWidget);
+      await tap(t, 'Về danh sách đề');
+      expect(find.text('Rời bài viết?'), findsOneWidget);
+      await tap(t, 'Rời bài');
+      expect(find.text('Đã xác nhận trên thiết bị'), findsOneWidget);
+      await tap(t, 'Vào viết bài');
+      expect(status, findsOneWidget);
+      expect(active(), isFalse);
+      expect(timer, findsNothing);
+      expect(find.text('Bản nháp hiện tại · 254 từ'), findsOneWidget);
+      // A new catalog session has no saved essay, only the same receipt.
+      await t.pumpWidget(const SizedBox());
+      await mount(t, const WritingTestsListScreen(), width);
+      await tap(t, 'Vào viết bài');
+      expect(status, findsOneWidget);
+      expect(find.text('Không có bản nháp trong phiên này.'), findsOneWidget);
+      expect(active(), isFalse);
+      expect(editor, findsNothing);
+      expect(await _receipts(), [first]);
       expect(providerRequests, 0);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
