@@ -50,10 +50,12 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Bật gợi ý AI?'),
-            content: const Text(
+            content: Text(
               'Gemini chỉ nhận nhóm kỹ năng, trạng thái tiến độ và thời gian '
               'còn lại dưới dạng giới hạn; không gửi tên, câu trả lời, '
-              'lịch sử hội thoại hay tệp. Khi mất kết nối, app vẫn gợi ý theo thuật toán.',
+              'lịch sử hội thoại hay tệp. '
+              '${widget.service.publicLane ? "Tối đa 10 lượt/tài khoản trong 24 giờ; có giới hạn chung. " : ""}'
+              'Khi AI không khả dụng, app vẫn gợi ý theo thuật toán.',
             ),
             actions: [
               TextButton(onPressed: () => Navigator.pop(context, false),
