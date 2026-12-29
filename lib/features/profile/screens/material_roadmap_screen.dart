@@ -18,6 +18,7 @@ import '../../../services/practice_review_deadline.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../services/reference_practice_timebox_service.dart';
 import '../../../services/grammar_timebox_service.dart';
+import '../../../services/agent_grammar_review_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
 import '../../../services/study_time_service.dart';
@@ -86,6 +87,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   bool _extraPlan = false;
   ({GrammarStudyCheckpoint checkpoint, int minutes})? _grammarSession;
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
+  ({AgentGrammarReviewLaunch target, int minutes})? _grammarReview;
   ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
   ({EntryCheckRecommendation recommendation, int minutes})? _readingSession;
   ({ReferencePracticeTimeboxTarget target, int minutes})? _referenceSession;
@@ -521,6 +523,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _extraPlan = false;
     _grammarSession = null;
     _grammarTimebox = null;
+    _grammarReview = null;
     _vocabularySession = null;
     _readingSession = null;
     _referenceSession = null;
@@ -633,6 +636,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _extraPlan = false;
       _grammarSession = null;
       _grammarTimebox = null;
+      _grammarReview = null;
       _vocabularySession = null;
       _readingSession = null;
       _referenceSession = null;
@@ -676,6 +680,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     );
     final remaining = minutes - reviewOnly.reviewMinutes;
     GrammarStudyCheckpoint? checkpoint;
+    AgentGrammarReviewLaunch? grammarReview;
     var checkedCheckpoint = false;
     Future<List<Map<String, dynamic>>>? currentGrammarRows;
     Future<List<Map<String, dynamic>>> freshGrammar() =>
@@ -700,7 +705,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           // A private checkpoint read never blocks the published catalog fallback.
         }
         if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-        if (checkpoint == null) {
+        if (checkpoint == null && widget.agentFocused &&
+            data.dueCards != null) {
+          // A recent exact missed section is independent of whole-course
+          // completion. Preserve due cards and a valid unfinished draft.
+          grammarReview = await suggestAgentGrammarReview(_lease);
+          if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+        }
+        if (checkpoint == null && grammarReview == null) {
           try {
             final load = widget.planGrammarLoader ?? () async =>
                 _loadPlanGrammar(currentRows:
@@ -713,7 +725,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
-    final plan = checkpoint != null
+    final plan = checkpoint != null || grammarReview != null
         ? reviewOnly
         : planner.propose(
             budgetMinutes: dailyBudget,
@@ -726,7 +738,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     GrammarTimeboxTarget? timebox;
     // Optional timer only: do not change the whole-lesson planner or claim
     // that the section/lesson can be finished within this time.
-    if (checkpoint == null && !unavailable && remaining > 0 &&
+    if (checkpoint == null && grammarReview == null &&
+        !unavailable && remaining > 0 &&
         plan.lessons.isEmpty && widget.planGrammarLoader == null) {
       final longIds = <String>{};
       for (final lesson in catalog) {
@@ -748,7 +761,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     VocabularyTimeboxTarget? vocabulary;
     // Fill only otherwise unused suggested minutes. Keep due review,
     // Grammar drafts, complete lessons and Grammar practice priority intact.
-    if (checkpoint == null && timebox == null && plan.remainingMinutes > 0) {
+    if (checkpoint == null && grammarReview == null && timebox == null &&
+        plan.remainingMinutes > 0) {
       try {
         vocabulary = await VocabularyPracticeTimeboxService(
                 _repo.flashcards, _lease)
@@ -763,7 +777,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     // Only a currently revalidated Supabase Reading review can occupy
     // this allocation. Retired app-authored receipts remain historical data,
     // never a new study route or a fabricated completion estimate.
-    if (skills.contains('reading') && checkpoint == null && timebox == null &&
+    if (skills.contains('reading') && checkpoint == null &&
+        grammarReview == null && timebox == null &&
         vocabulary == null && plan.remainingMinutes > 0) {
       try {
         final deadline = PracticeReviewDeadline(const Duration(seconds: 3));
@@ -787,7 +802,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     // fallback) may allocate otherwise unused Agent minutes. A suggestion is
     // optional, never an estimate to finish a topic or a graded essay.
     if (widget.agentFocused && data.dueCards != null &&
-        checkpoint == null && timebox == null && vocabulary == null &&
+        checkpoint == null && grammarReview == null && timebox == null &&
+        vocabulary == null &&
         reading == null && plan.remainingMinutes > 0 &&
         (_skills.contains('speaking') || _skills.contains('writing'))) {
       reference = await ReferencePracticeTimeboxService(_lease)
@@ -799,6 +815,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _studyPlan = plan;
       _grammarSession =
           resumed == null ? null : (checkpoint: resumed, minutes: remaining);
+      _grammarReview = grammarReview == null
+          ? null : (target: grammarReview, minutes: remaining);
       _grammarTimebox = timebox == null
           ? null
           : (target: timebox, minutes: remaining);
@@ -875,6 +893,38 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         'lessonId': fresh.lessonId,
         'resumeSubtopicId': fresh.subtopicId,
         'sessionMinutes': minutes,
+      });
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Future<void> _startGrammarReview(AgentGrammarReviewLaunch target) async {
+    if (_opening || !_lease.isCurrent ||
+        !identical(_grammarReview?.target, target)) {
+      return;
+    }
+    final version = _planVersion;
+    setState(() => _opening = true);
+    try {
+      final checked = await target.revalidate();
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !identical(_grammarReview?.target, target)) {
+        return;
+      }
+      if (checked == null || !target.matchesLease(_lease)) {
+        setState(() => _grammarReview = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Phần ôn Ngữ pháp không còn khả dụng. Làm mới gợi ý.'),
+        ));
+        return;
+      }
+      // The destination revalidates the typed exact receipt/source once
+      // more. No timer, assessment attempt or stale numeric index is passed.
+      await _open('/grammar/lesson', extra: {
+        'lessonId': target.lessonId,
+        'agentReviewLaunch': target,
       });
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -1032,6 +1082,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final plan = _studyPlan;
     final session = _grammarSession;
     final timebox = _grammarTimebox;
+    final grammarReview = _grammarReview;
     final vocabulary = _vocabularySession;
     final reading = _readingSession;
     final reference = _referenceSession;
@@ -1060,11 +1111,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         if (plan.usedMinutes > 0 ||
             session != null ||
             timebox != null ||
+            grammarReview != null ||
             vocabulary != null ||
             reading != null ||
             reference != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (reference?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (grammarReview?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (reference?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -1118,6 +1170,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         if (plan.lessons.isEmpty &&
             session == null &&
             timebox == null &&
+            grammarReview == null &&
             vocabulary == null &&
             reading == null &&
             reference == null &&
@@ -1192,6 +1245,20 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           ),
           _text('Quỹ phút gợi ý, không phải thời lượng làm xong bài. '
               'Thời gian học thực được ghi riêng.'),
+        ],
+        if (grammarReview != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            key: const ValueKey('agent-exact-grammar-review'),
+            leading: const Icon(Icons.refresh_rounded),
+            title: Text('Dành ${grammarReview.minutes} phút ôn Ngữ pháp'),
+            subtitle: Text(grammarReview.target.title),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening ? null : _planAction(
+                planVersion, () => _startGrammarReview(grammarReview.target)),
+          ),
+          _text(grammarReview.target.reason),
+          _text('Quỹ phút gợi ý, không phải thời lượng hoàn thành bài.'),
         ],
         if (timebox != null) ...[
           ListTile(
@@ -1562,7 +1629,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
       ),
       const SizedBox(height: 12),
-      _text('AI Agent tự động chưa khả dụng. Đây không phải kế hoạch do AI sinh hoặc tự lưu.'),
+      _text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
     ];
   }
 
