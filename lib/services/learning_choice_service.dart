@@ -167,7 +167,9 @@ class LearningChoiceService {
     final effectiveBudget = budget < maxWait ? budget : maxWait;
     final clock = Stopwatch()..start();
     try {
-      if (await _readDeny().timeout(effectiveBudget) || !_current) return null;
+      if (await _readDeny().timeout(effectiveBudget) || !_current || revokePending) {
+        return null;
+      }
       final timeout = effectiveBudget - clock.elapsed;
       if (timeout <= Duration.zero) return null;
       final raw = await _transport({
