@@ -1,0 +1,25 @@
+name: Writing confirmed leave warning RED diagnostic
+on:
+  push:
+    branches: [dot/diagnostic-task2-leave-red]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Reproduce duplicate leave warning
+        run: flutter test --no-pub test/features/writing_cloud_task2_completion_test.dart --plain-name 'confirmed Task 2 leave warning is single-shot and reopens after cancel'
