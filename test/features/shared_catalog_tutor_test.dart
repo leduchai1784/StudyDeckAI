@@ -162,6 +162,8 @@ void main() {
       expect(find.byKey(const ValueKey('shared-model-preflight-check')), findsNothing);
       expect(find.byKey(const ValueKey('shared-synthesis-entry')), findsNothing);
       await tester.enterText(_query, 'example of fixture');
+      await tester.pump();
+      expect(tester.widget<IconButton>(_submit).onPressed, isNotNull);
       await tester.tap(_submit);
       await tester.pumpAndSettle();
       expect(calls, [{'operation': 'lookup', 'query': 'example of fixture'}]);
