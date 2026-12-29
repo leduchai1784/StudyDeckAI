@@ -10,6 +10,8 @@ on:
       - 'docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_PROPOSAL.sql'
+      - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'
+      - 'tool/test_shared_rag_public_examples_rate.sh'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
@@ -27,6 +29,8 @@ on:
       - 'docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PROVIDER_FLASH_V2_PROPOSAL.sql'
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_PROPOSAL.sql'
+      - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'
+      - 'tool/test_shared_rag_public_examples_rate.sh'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
       - 'supabase/seed_demo_account.sql'
@@ -98,3 +102,29 @@ jobs:
           PGPASSWORD: fixture_only
           RAG_PROVIDER_CONTRACT: ${{ matrix.contract }}
         run: bash tool/test_shared_rag_provider_concurrency.sh
+
+  public-examples-rate-concurrency:
+    name: Public example native PostgreSQL account rate race (synthetic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: rag_public_rate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rag_public_rate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Race two sessions for one account minute budget slot
+        env:
+          PGPASSWORD: fixture_only
+        run: bash tool/test_shared_rag_public_examples_rate.sh
