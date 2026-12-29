@@ -1,0 +1,89 @@
+import { createSharedCatalogSynthesisHandler } from "./shared_catalog_rag_synthesis_handler.ts";
+import { sha256Utf8 } from "./shared_catalog_rag.ts";
+import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL } from "./shared_catalog_rag_synthesis.ts";
+function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("unexpected result "+JSON.stringify(a));}
+const OWNER="a1000000-0000-4000-8000-000000000001", TICKET="a7000000-0000-4000-8000-000000000001";
+const SITE="https://studydeck-ai-omega.vercel.app",PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
+const epoch=Date.parse("2026-12-29T12:00:00Z");
+const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1";
+const excerpt="Multiply the price by three to find the total.";
+async function harness({badOwner=false,disabled=false,deny="",model=MODEL}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string}={}){
+ const identity={namespace:"studydeck.catalog.v1.ielts_open",courseId:"a2000000-0000-4000-8000-000000000002",
+ lessonId:"a3000000-0000-4000-8000-000000000002",vocabularyId:"a4000000-0000-4000-8000-000000000002",
+ sourceId,sourceRevision,releaseSha256,chunkId:"a5000000-0000-4000-8000-000000000002"};
+ const payloadSha256=await sha256Utf8(JSON.stringify(["studydeck.shared.vocabulary.extract.v1",identity.namespace,identity.courseId,identity.lessonId,identity.vocabularyId,sourceId,sourceRevision,releaseSha256,"multiply","example",excerpt]));
+ const excerptSha256=await sha256Utf8(excerpt);
+ const manifest={...identity,locator:"example",payloadSha256,excerptSha256,reviewStatus:"approved",rightsStatus:"allowed",
+ rightsScope:"shared_learning_single_field_v1",active:true,withdrawn:false,sourceUrl:"https://github.com/designfuchen/word-atlas",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",licenseId:"CC-BY-4.0",attribution:"Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].",rightsReference:"fixture-display",reviewReference:"fixture-review"};
+ const row={...identity,term:"multiply",locator:"example",excerpt,fieldReviewStatus:"approved",releaseState:"ready",active:true,withdrawn:false,checkedForRequest:true,accessAllowed:true};
+ const events:string[]=[];let claimed=false;let consented=false;let count=0;let providerBody:string|undefined;
+ const env=(name:string)=>({
+  SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:"true",
+  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:MODEL,
+  SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:"2026-12-30T00:00:00Z",
+  API_TUTOR:"fixture-provider-key",
+ } as Record<string,string>)[name];
+ const json=(value:unknown)=>new Response(JSON.stringify(value));
+ const fetcher:typeof fetch=async(request,init)=>{
+  const url=String(request);
+  if(url===PROJECT+"/auth/v1/user"){events.push("auth");return json({id:badOwner?"a1000000-0000-4000-8000-000000000002":OWNER,role:"authenticated"});}
+  if(url==="https://api.deepseek.com/models"){events.push("GET");return json({object:"list",data:[{id:model,object:"model"}]});}
+  if(url==="https://api.deepseek.com/chat/completions"){events.push("POST");providerBody=String(init?.body);return json({model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"selected":[1]}'}}]});}
+  if(url.endsWith("/shared_rag_manifest_v1")){events.push("manifest");return json([manifest]);}
+  if(url.endsWith("/shared_rag_read_exact_v1")){events.push("read");return json([row]);}
+  if(!url.endsWith("/shared_rag_provider_control_v1"))throw Error("unexpected URL");
+  const data=JSON.parse(String(init?.body));const op=data.p_operation;const p=data.p_payload;events.push(op);
+  if(JSON.stringify(p).includes("example of multiply"))throw Error("raw query leaked to RPC");
+  if(op==="availability")return json({available:true});
+  if(op==="consent_status")return json({consented,policyVersion:"shared-deepseek-v1"});
+  if(op==="accept_consent"){consented=true;return json({consented,policyVersion:"shared-deepseek-v1"});}
+  if(op==="revoke_consent"){consented=false;return json({consented,policyVersion:"shared-deepseek-v1"});}
+  if(!consented)return json(null);
+  if(op==="prepare")return json({invocationId:TICKET,expiresAtMs:epoch+12000});
+  if(op==="claim"){if(claimed)return json(null);claimed=true;return json({invocationId:TICKET,expiresAtMs:epoch+12000});}
+  if(op==="proof")return json(deny==="proof"?null:{model:MODEL,rightsScope:"shared_catalog_deepseek_extract_v1",accountEpoch:"session-1",
+    consentVersion:"consent-1",consentCurrent:true,grants:[{reference:p.references[0],rightsReference:"provider-fixture",rightsRevision:"1",allowed:true}]});
+  if(deny===op)return json(null);
+  if(op==="consume")count++;
+  if(["reserve","consume","settle"].includes(op))return json({reservationId:TICKET,invocationId:TICKET,expiresAtMs:p.binding.expiresAtMs,
+    bindingSha256:p.binding.bindingSha256,state:{reserve:"reserved",consume:"consumed",settle:"settled"}[op as "reserve"|"consume"|"settle"]});
+  return json(null);
+ };
+ const handler=createSharedCatalogSynthesisHandler({env,fetcher,now:()=>epoch});
+ async function invoke(body:unknown,origin=SITE){const result=await handler(new Request(SITE,{method:"POST",headers:{Origin:origin,Authorization:"Bearer test-session"},body:JSON.stringify(body)}));return {status:result.status,body:await result.json()};}
+ return {invoke,events,get count(){return count;},get providerBody(){return providerBody;}};
+}
+const accept={operation:"accept_consent",policyVersion:"shared-deepseek-v1"},synth={operation:"synthesize",query:"example of multiply",invocationId:TICKET};
+Deno.test("synthesis endpoint defaults off rejects wrong account and noncanonical origin",async()=>{
+ for(const opts of [{disabled:true},{badOwner:true}]){
+  const h=await harness(opts);const result=await h.invoke({operation:"availability"});eq(result.status,opts.disabled?503:403);eq(h.events.includes("GET"),false);
+ }
+ const h=await harness();eq((await h.invoke({operation:"availability"},"https://untrusted.test")).status,403);eq(h.events,[]);
+ eq((await h.invoke({...synth,model:MODEL})).status,422);eq(h.events,[]);
+});
+Deno.test("synthesis endpoint separate consent and ticket, only exact source then one dispatch",async()=>{
+ const h=await harness();
+ eq((await h.invoke({operation:"availability"})).body,{output:{available:true}});
+ eq((await h.invoke({operation:"prepare"})).status,403);
+ eq((await h.invoke(accept)).body,{output:{consented:true,policyVersion:"shared-deepseek-v1"}});
+ eq((await h.invoke({operation:"prepare"})).body,{output:{invocationId:TICKET,expiresAtMs:epoch+12000}});
+ const result=await h.invoke(synth);
+ eq(result.status,200);eq(result.body.output.grounding,"reference_used");
+ eq(result.body.output.text,"Trích nguyên văn học liệu được chọn:\n\nVí dụ: "+excerpt);
+ eq(result.body.output.requestedModel,MODEL);
+ eq(h.count,1);
+ if(!h.providerBody?.includes(excerpt)||h.providerBody.includes(OWNER)||h.providerBody.includes("example of multiply")||h.providerBody.includes(sourceRevision))throw Error("bad provider payload");
+ eq((await h.invoke(synth)).status,403);eq(h.count,1);
+});
+Deno.test("synthesis endpoint alias, rights, reserve and consume deny before excerpt",async()=>{
+ for(const options of [{model:"deepseek-flash"},{deny:"proof"},{deny:"reserve"},{deny:"consume"}]){
+  const h=await harness(options);await h.invoke(accept);await h.invoke({operation:"prepare"});
+  const result=await h.invoke(synth);eq(result.body.output.grounding,"insufficient_evidence");eq(h.events.includes("POST"),false);eq(h.count,0);
+ }
+});
+Deno.test("unsupported query burns ticket; revocation requires no provider call",async()=>{
+ const h=await harness();await h.invoke(accept);await h.invoke({operation:"prepare"});
+ eq((await h.invoke({...synth,query:"private personal question"})).body.output.grounding,"insufficient_evidence");
+ eq((await h.invoke(synth)).status,403);eq(h.events.includes("GET"),false);
+ eq((await h.invoke({operation:"revoke_consent",policyVersion:"shared-deepseek-v1"})).body,{output:{consented:false,policyVersion:"shared-deepseek-v1"}});
+});

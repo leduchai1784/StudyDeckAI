@@ -18,6 +18,7 @@ try {
     create role service_role nologin bypassrls;
     create schema auth;
     create table auth.users(id uuid primary key, email text unique, raw_user_meta_data jsonb default '{}');
+    create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade);
     create function auth.uid() returns uuid language sql stable as $$
       select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as $$
@@ -105,6 +106,8 @@ try {
   await run('phase3_rls_integrity_regressions', read('supabase/tests/phase3.sql'));
   await run('shared_rag_proposal_empty_registry', read('docs/sql/SHARED_RAG_CATALOG_RPC_PROPOSAL.sql'));
   await run('shared_rag_exact_caller_rls_fixture', read('supabase/tests/shared_rag_catalog_proposal.sql'));
+  await run('shared_rag_provider_empty_proposal', read('docs/sql/SHARED_RAG_PROVIDER_RUNTIME_PROPOSAL.sql'));
+  await run('shared_rag_provider_consent_quota_fixture', read('supabase/tests/shared_rag_provider_runtime_proposal.sql'));
   const versions = { pglite: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite/package.json')).version,
     pgvector: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite-pgvector/package.json')).version,
     postgres: (await db.query("select current_setting('server_version') as version")).rows[0].version,
