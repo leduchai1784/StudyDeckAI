@@ -6,6 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studydeck_ai/app/theme.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
+import 'package:studydeck_ai/features/ai_tutor/screens/ai_tutor_chat_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/shared_catalog_lookup_service.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_gateway.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/features/home/screens/home_screen.dart';
 import 'package:studydeck_ai/features/learning/widgets/learning_overview.dart';
 import 'package:studydeck_ai/features/profile/screens/profile_screen.dart';
@@ -221,15 +225,46 @@ void main() {
   }
 
   testWidgets(
-      'unfinished AI tools are labelled; empty profile never invents mastery or achievements',
+      'AI actions remain truthful; empty profile never invents mastery or achievements',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme, home: const AiCenterOverview()));
     expect(find.text('AI Tutor'), findsOneWidget);
-    expect(find.text('Chưa khả dụng'), findsOneWidget);
-    expect(find.text('Theo quy tắc'), findsOneWidget);
-    expect(find.text('Chưa xếp hạng cá nhân'), findsOneWidget);
+    expect(find.text('Theo thời gian học mỗi ngày'), findsOneWidget);
+    expect(find.text('Theo mục tiêu và tiến độ học'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ai-overview-rag')), findsNothing);
     expect(find.textContaining('online'), findsNothing);
+    // Source denial remains explicit inside the single Tutor conversation,
+    // without the obsolete separate overview button or any ordinary fallback.
+    final scope = UserScope.instance..selectForTesting('design-source-owner');
+    addTearDown(() => scope.selectForTesting(null));
+    var sourceChecks = 0, providerCalls = 0;
+    final lookup = SharedCatalogLookupService.forTesting((body) async {
+      sourceChecks++;
+      expect(body['operation'], 'availability');
+      return {'output': {'available': false}};
+    }, scope);
+    final gateway = AiGateway.forTesting(userId: () => scope.owner,
+      transport: (_, __) async {
+        providerCalls++;
+        throw StateError('Source denial must not invoke ordinary chat');
+      });
+    final tutorRouter = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+        unifiedComposer: true, sharedLookup: lookup, testGateway: gateway,
+      )),
+    ]);
+    addTearDown(tutorRouter.dispose);
+    await tester.pumpWidget(MaterialApp.router(
+      theme: AppTheme.lightTheme, routerConfig: tutorRouter));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Học liệu StudyDeck: fixture');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Học liệu StudyDeck chưa khả dụng. Hãy thử lại.'), findsOneWidget);
+    expect(sourceChecks, 1);
+    expect(providerCalls, 0);
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,
         home: Scaffold(
