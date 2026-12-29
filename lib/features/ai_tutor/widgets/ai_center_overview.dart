@@ -1,9 +1,9 @@
 import '../../../core/widgets/custom_loading.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../services/gemini_ai_tutor_service.dart';
 import '../services/ai_gateway.dart';
 import '../services/ai_error.dart';
@@ -37,87 +37,32 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   final _ai = GeminiAiTutorService();
   final _navigation = AiNavigationGate();
   final _scope = UserScope.instance;
-  bool _checkingConnection = false, _checkingRag = false, _opening = false;
+  bool _checkingConnection = false, _opening = false;
   String? _connectionMessage;
   bool _localLookupOpening = false;
-  UserLease? _ragLease;
-  int _ragRequest = 0;
-
-  // The archived pilot corpus is app-authored rather than Supabase-backed.
-  // Only explicit offline fixtures exercise that contract until a verified
-  // Supabase retrieval source exists. A build flag alone cannot unlock it.
-  late final SharedCatalogLookupService? _sharedLookup =
-      widget.sharedLookup ?? SharedCatalogLookupService.maybeProduction();
-  bool get _canCheckRag =>
-      _sharedLookup != null || widget.ragAccessCheck != null;
-
   @override
   void initState() {
     super.initState();
-    _scope.addListener(_refreshRagAccess);
-    _refreshRagAccess();
+    _scope.addListener(_ownerChanged);
+  }
+
+  void _ownerChanged() {
+    if (mounted) setState(() => _connectionMessage = null);
   }
 
   @override
   void dispose() {
-    _scope.removeListener(_refreshRagAccess);
+    _scope.removeListener(_ownerChanged);
     super.dispose();
   }
 
-  Future<void> _refreshRagAccess() async {
-    if (!mounted) return;
-    final lease = _scope.capture();
-    final request = ++_ragRequest;
-    final canCheck = lease.owner != null && _canCheckRag;
-    setState(() {
-      _ragLease = null;
-      _checkingRag = canCheck;
-    });
-    if (!canCheck) return;
-    var granted = false;
-    try {
-      final check = _sharedLookup?.isAvailable ?? widget.ragAccessCheck;
-      granted = check != null && await check();
-    } catch (_) {
-      // A failed capability read never grants access or invokes chat.
-    }
-    if (!mounted || !lease.isCurrent || request != _ragRequest) return;
-    setState(() {
-      _checkingRag = false;
-      _ragLease = granted ? lease : null;
-    });
-  }
-
-  Future<void> _retryRagAccess(UserLease lease) async {
-    if (!mounted || !lease.isCurrent || lease.owner == null ||
-        !_canCheckRag || _checkingRag || _ragLease?.isCurrent == true ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      return;
-    }
-    await _refreshRagAccess();
-  }
-
-  Future<void> _open(String path, {UserLease? ragLease}) async {
-    if (!mounted || _opening || ragLease?.isCurrent == false ||
-        (ragLease != null && !identical(_ragLease, ragLease))) {
-      return;
-    }
-    final lease = ragLease ?? _scope.capture();
-    if (!lease.isCurrent) return;
+  Future<void> _open(String path, UserLease lease) async {
+    if (!mounted || _opening || !lease.isCurrent) return;
     _opening = true;
     try {
-      if (ragLease == null) {
-        await _navigation.open(context, path, lease: lease);
-      } else {
-        // The actual chat route independently rechecks the same capability.
-        await context.push<void>(path,
-            extra: const {'initialMode': 'studydeck_materials'});
-      }
+      await _navigation.open(context, path, lease: lease);
     } finally {
       _opening = false;
-      if (ragLease != null && mounted && lease.isCurrent) {
-        await _refreshRagAccess();
-      }
     }
   }
 
@@ -156,39 +101,35 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final available = _ai.isAvailable;
-    final ragLease = _ragLease;
-    final ragAvailable = ragLease?.isCurrent == true;
-    final retryLease = _scope.capture();
-    final hasOwner = retryLease.owner != null;
-    return LearningPage(title: 'StudyDeck AI', showAppBar: false, children: [
-      LearningPageHeader(
-        title: 'StudyDeck AI',
-        action: IconButton(
-            tooltip: 'Lịch sử hội thoại',
-            onPressed: () => _open('/ai/history'),
-            icon: Icon(Icons.history_rounded,
-                color: AppColors.of(context).onSurfaceVariant)),
-      ),
+    final lease = _scope.capture();
+    final hasOwner = lease.owner != null;
+    return LearningPage(title: 'Trợ lý học tập', showAppBar: false, children: [
+      const LearningPageHeader(title: 'Trợ lý học tập'),
       const SizedBox(height: AppSpace.s16),
-      Card(
+      DecoratedBox(
+        decoration: LearnHub.surface(context, radius: AppRadius.card),
+        child: Card(
           key: const ValueKey('ai-overview-hero'),
           margin: EdgeInsets.zero,
           color: AppColors.of(context).surface,
-          child: Padding(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 224),
+            child: Padding(
             padding: const EdgeInsets.all(AppSpace.s20),
             child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(children: [
-                    _icon(Icons.auto_awesome_outlined, LearningArea.ai),
+                    _icon(Icons.auto_awesome_outlined, LearningArea.ai, size: 56),
                     const SizedBox(width: AppSpace.s12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('AI Tutor', style: type.titleLarge),
+                          Text('AI Tutor', style: type.headlineMedium),
                           const SizedBox(height: AppSpace.s4),
-                          Text('Hỏi đáp tiếng Anh', style: type.bodySmall),
+                          Text('Hỏi đáp tiếng Anh và học liệu', style: type.bodyMedium),
                         ],
                       ),
                     ),
@@ -204,9 +145,10 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                     const SizedBox(height: AppSpace.s8),
                   ],
                   FilledButton.icon(
-                    onPressed: () => _open('/ai-tutor/chat'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+                    onPressed: () => _open('/ai-tutor/chat', lease),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
-                    label: const Text('Mở hội thoại'),
+                    label: Text('Mở hội thoại', style: type.titleMedium),
                   ),
                   if (widget.localLookupLoader != null)
                     TextButton(
@@ -231,58 +173,8 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                         child: Text(_connectionMessage!, style: type.bodySmall),
                       ),
                   ],
-                  const SizedBox(height: AppSpace.s12),
-                  const Divider(),
-                  Semantics(
-        key: const ValueKey('ai-overview-rag'),
-        container: true,
-        button: true,
-        enabled: ragAvailable,
-        child: InkWell(
-            onTap: ragAvailable
-                ? () => _open('/ai-tutor/chat', ragLease: ragLease)
-                : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
-              child: Row(children: [
-                _icon(Icons.menu_book_outlined, LearningArea.ai),
-                const SizedBox(width: AppSpace.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Hỏi theo học liệu', style: type.titleMedium),
-                      const SizedBox(height: AppSpace.s4),
-                      if (_sharedLookup == null) ...[
-                        Text('RAG Tutor', style: type.bodySmall),
-                        const SizedBox(height: AppSpace.s4),
-                      ],
-                      Text(
-                        ragAvailable
-                            ? 'Có quyền truy cập'
-                            : _checkingRag
-                                ? 'Đang kiểm tra…'
-                                : 'Chưa khả dụng',
-                        style: type.labelSmall,
-                      ),
-                    ],
-                  ),
-                ),
-                if (ragAvailable) const Icon(Icons.chevron_right_rounded),
-              ]),
-            ),
-          ),
-      ),
-                  if (_canCheckRag && retryLease.owner != null &&
-                      !ragAvailable && !_checkingRag)
-                    TextButton.icon(
-                      onPressed: () => _retryRagAccess(retryLease),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Kiểm tra lại quyền học liệu',
-                          textAlign: TextAlign.center),
-                    ),
                 ]),
-          )),
+          )))),
       const LearningSection('Học tập cá nhân hóa'),
       IntrinsicHeight(
         child: Column(
@@ -290,15 +182,14 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
           children: [
             Expanded(
               child: _personalization(
-                  'Lộ trình học', 'AI Learning Agent', 'Theo quy tắc',
-                  Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent),
+                  'Lộ trình học', 'Theo thời gian học mỗi ngày',
+                  Icons.auto_awesome_outlined, LearningArea.ai, AiTool.agent, lease),
             ),
             const SizedBox(height: AppSpace.s12),
             Expanded(
               child: _personalization(
-                  'Gợi ý bài học', 'AI Recommendation',
-                  'Chưa xếp hạng cá nhân', Icons.track_changes_outlined,
-                  LearningArea.vocabulary, AiTool.recommendation),
+                  'Gợi ý bài học', 'Theo mục tiêu và tiến độ học', Icons.track_changes_outlined,
+                  LearningArea.vocabulary, AiTool.recommendation, lease),
             ),
           ],
         ),
@@ -306,9 +197,9 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
     ]);
   }
 
-  Widget _icon(IconData icon, LearningArea area) => Container(
-        width: AppDimensions.iconContainerMedium,
-        height: AppDimensions.iconContainerMedium,
+  Widget _icon(IconData icon, LearningArea area, {double size = 52}) => Container(
+        width: size,
+        height: size,
         decoration: BoxDecoration(
             color: area.backgroundFor(context),
             border:
@@ -318,23 +209,27 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
             color: area.foregroundFor(context), size: AppDimensions.iconMedium),
       );
 
-  Widget _personalization(String title, String model, String status,
-          IconData icon, LearningArea area, AiTool tool) =>
+  Widget _personalization(String title, String status,
+          IconData icon, LearningArea area, AiTool tool, UserLease lease) =>
       Semantics(
           container: true,
           excludeSemantics: true,
-          label: '$title\n$model\n$status',
+          label: '$title\n$status',
           button: true,
           enabled: true,
-          onTap: () => _open('/ai/tools/${tool.name}'),
-          child: Card(
+          onTap: () => _open('/ai/tools/${tool.name}', lease),
+          child: DecoratedBox(
+            decoration: LearnHub.surface(context, radius: AppRadius.card, depth: 2),
+            child: Card(
               key: ValueKey('ai-overview-${tool.name}'),
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                   excludeFromSemantics: true,
-                  onTap: () => _open('/ai/tools/${tool.name}'),
-                  child: Padding(
+                  onTap: () => _open('/ai/tools/${tool.name}', lease),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 128),
+                    child: Padding(
                     padding: const EdgeInsets.all(AppSpace.s12),
                     child: Row(children: [
                       _icon(icon, area),
@@ -345,17 +240,14 @@ class _AiCenterOverviewState extends State<AiCenterOverview> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(title,
-                                style: Theme.of(context).textTheme.titleMedium),
-                            const SizedBox(height: AppSpace.s4),
-                            Text(model,
-                                style: Theme.of(context).textTheme.bodySmall),
+                                style: Theme.of(context).textTheme.titleLarge),
                             const SizedBox(height: AppSpace.s4),
                             Text(status,
-                                style: Theme.of(context).textTheme.labelSmall),
+                                style: Theme.of(context).textTheme.bodyMedium),
                           ],
                         ),
                       ),
                       const Icon(Icons.chevron_right_rounded),
                     ]),
-                  ))));
+                  ))))));
 }
