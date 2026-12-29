@@ -54,7 +54,7 @@ class _LearningChoiceConsentControlState extends State<LearningChoiceConsentCont
               'Gemini chỉ nhận nhóm kỹ năng, trạng thái tiến độ và thời gian '
               'còn lại dưới dạng giới hạn; không gửi tên, câu trả lời, '
               'lịch sử hội thoại hay tệp. '
-              '${widget.service.publicLane ? "Tối đa 10 lượt/tài khoản trong 24 giờ; có giới hạn chung. " : ""}'
+              '${widget.service.publicLane ? "Tối đa 10 lượt/tài khoản và không quá 100 lượt chung trong 24 giờ. " : ""}'
               'Khi AI không khả dụng, app vẫn gợi ý theo thuật toán.',
             ),
             actions: [
