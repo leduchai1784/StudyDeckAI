@@ -2038,6 +2038,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('Grammar label projection preserves ambiguous and plain source text', () {
+    const prefixed = ['A. a', 'B. an', 'C. some', 'D. many'];
+    expect(GrammarAnswerOption.displayAnswers(prefixed),
+        ['a', 'an', 'some', 'many']);
+    expect(prefixed, ['A. a', 'B. an', 'C. some', 'D. many']);
+    expect(
+      GrammarAnswerOption.displayAnswers(['A. A. Milne', 'B. J. Austen']),
+      ['A. Milne', 'J. Austen'],
+    );
+    expect(
+      GrammarAnswerOption.displayAnswers(['A.\tword', 'B.  phrase']),
+      ['word', 'phrase'],
+    );
+    for (final source in [
+      <String>[],
+      ['A. single'],
+      ['ordinary', 'answer'],
+      ['A. Smith', 'Jones'],
+      ['A. Smith', 'A. Jones'],
+      ['B. answer', 'A. answer'],
+      ['A) answer', 'B) answer'],
+      ['a. answer', 'b. answer'],
+      ['A. ', 'B. answer'],
+      ['A.answer', 'B.answer'],
+      [' A. answer', 'B. answer'],
+    ]) {
+      expect(GrammarAnswerOption.displayAnswers(source), source);
+    }
+  });
+
   if (CloudLearningCatalog.enabled) {
     for (final width in [320.0, 390.0]) {
       for (final brightness in [Brightness.light, Brightness.dark]) {
