@@ -136,7 +136,7 @@ void main() {
                 'question_number': (part - 1) * 10 + index,
                 'question_type': 'matching',
                 'question_text': 'Fixture choice $part/$index',
-                'options': ['A. option one', 'B. option two'],
+                'options': ['A. option $part/$index', 'B. option $part/$index'],
               },
           ] : [
             {
@@ -427,8 +427,17 @@ void main() {
         await tap(entry);
         await tap(find.byKey(const ValueKey('reference-part-2')));
         final matching = find.byKey(const ValueKey('reference-matching-2:0'));
+        final scrollable = find.byType(Scrollable).first;
+        if (matching.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(matching, 100, scrollable: scrollable);
+        }
         await tap(matching);
-        await tap(find.text('B. option two').last);
+        await tester.tap(find.text('B. option 3/1').hitTestable().last);
+        await tester.pumpAndSettle();
+        // The large-text layout scrolls its entire header, so return to the
+        // top before asserting the actual global and Part counters.
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
         expect(find.text('Đã làm: 1/40'), findsOneWidget);
         expect(find.text('Chỉ xem'), findsOneWidget);
         final close = tester.widget<IconButton>(find.byWidgetPredicate(
@@ -444,7 +453,14 @@ void main() {
         keep();
         await tester.pumpAndSettle();
         expect(find.text('Đã làm: 1/40'), findsOneWidget);
-        expect(find.text('B. option two'), findsOneWidget);
+        if (matching.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(matching, 100, scrollable: scrollable);
+        }
+        await tester.ensureVisible(matching);
+        await tester.pumpAndSettle();
+        expect(find.text('B. option 3/1').hitTestable(), findsOneWidget);
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.text('Rời bài nghe?'), findsOneWidget);
