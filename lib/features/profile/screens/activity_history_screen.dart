@@ -5,6 +5,7 @@ import '../../../core/storage/user_scope.dart';
 import '../../../models/user_deck_progress.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../skills/speaking/models/speaking_model.dart';
 import '../../skills/speaking/services/speaking_completion_store.dart';
 import '../../skills/speaking/services/shadowing_completion_store.dart';
 import '../../skills/writing/data/writing_original_completion.dart';
@@ -162,9 +163,31 @@ class _ActivityHistoryScreenState extends State<ActivityHistoryScreen> {
           failed.add(title);
         }
       }
-      await completion('Speaking', () async =>
-          (await SpeakingCompletionStore(expectedLease: _lease).read())
-              .map((row) => row.confirmedAtUtc).toList());
+      if (!_current) return;
+      try {
+        final rows =
+            await SpeakingCompletionStore(expectedLease: _lease).read();
+        if (!_current) return;
+        _validateDates(rows.map((row) => row.confirmedAtUtc));
+        // Receipts prove only the confirmed prompt's Part and response kind.
+        // Older source revisions need no current catalog title lookup.
+        entries.addAll(rows.map((row) => (
+          date: row.confirmedAtUtc,
+          title: 'Speaking · ${switch (row.part) {
+            SpeakingPart.part1 => 'Part 1',
+            SpeakingPart.part2 => 'Part 2',
+            SpeakingPart.part3 => 'Part 3',
+          }}',
+          result: 'Đã xác nhận câu trả lời · ${switch (row.kind) {
+            SpeakingCompletionKind.typed => 'Văn bản',
+            SpeakingCompletionKind.recorded => 'Bản ghi âm',
+            SpeakingCompletionKind.typedAndRecorded => 'Văn bản và bản ghi âm',
+          }}',
+          quiz: null,
+        )));
+      } catch (_) {
+        failed.add('Speaking');
+      }
       await completion('Shadowing', () async =>
           (await ShadowingCompletionStore(expectedLease: _lease).read())
               .map((row) => row.confirmedAtUtc).toList());
