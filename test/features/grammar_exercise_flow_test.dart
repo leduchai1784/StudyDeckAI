@@ -2038,6 +2038,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  if (CloudLearningCatalog.enabled) {
+    for (final width in [320.0, 390.0]) {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        testWidgets(
+          'Exact Nouns question 2 shows one label per option at $width $brightness',
+          (tester) async {
+            nounsReleased = true;
+            final router = await open(
+              tester,
+              '/learning',
+              Size(width, 844),
+              1.5,
+              theme: brightness == Brightness.dark
+                  ? AppTheme.darkTheme
+                  : AppTheme.lightTheme,
+            );
+            router.push('/grammar/lesson', extra: {'lessonId': 'grm_02_nouns'});
+            await settle(tester);
+            await toPractice(tester);
+            final choices = find.byType(GrammarAnswerOption);
+            await tap(tester, choices.first);
+            await tap(tester, find.text('Câu tiếp theo'));
+            expect(find.text('CÂU 2 / ${nounQuestions.length}'), findsOneWidget);
+
+            // The pinned source has the same already-labelled option shape as
+            // the signed-in Supabase question observed on the current Web.
+            const raw = ['A. a', 'B. an', 'C. some', 'D. many'];
+            const display = ['a', 'an', 'some', 'many'];
+            expect(nounQuestions[1]['options'], raw);
+            expect(choices, findsNWidgets(raw.length));
+            for (var i = 0; i < raw.length; i++) {
+              final option = choices.at(i);
+              final label = String.fromCharCode(65 + i);
+              final widget = tester.widget<GrammarAnswerOption>(option);
+              expect(widget.answer, raw[i]);
+              expect(widget.label, label);
+              Finder descendant(Finder matching) =>
+                  find.descendant(of: option, matching: matching);
+              expect(descendant(find.text(label)), findsOneWidget);
+              expect(descendant(find.text(raw[i])), findsNothing);
+              expect(descendant(find.text(display[i])), findsOneWidget);
+              expect(
+                descendant(find.byWidgetPredicate(
+                  (w) => w is Semantics &&
+                      w.properties.label == '$label. ${display[i]}',
+                )),
+                findsOneWidget,
+              );
+            }
+            await tap(tester, choices.at(2));
+            expect(tester.widget<GrammarAnswerOption>(choices.at(2)).selected,
+                isTrue);
+            expect(tester.widget<GrammarAnswerOption>(choices.at(2)).answer,
+                raw[2]);
+            expect(beginRequests, isEmpty);
+            expect((await GrammarScoreRepository().readEvidence()).correct,
+                isNull);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
   for (final width in [320.0, 390.0]) {
     testWidgets('Exact Nouns gate and original 49-question score at $width', (tester) async {
       if (!CloudLearningCatalog.enabled) return;
