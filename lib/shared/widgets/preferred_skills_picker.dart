@@ -42,7 +42,7 @@ class _PreferredSkillsPickerState extends State<PreferredSkillsPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final max = RoadmapPreferencesService.maxPreferredSkills;
+    const max = RoadmapPreferencesService.maxPreferredSkills;
     final legacy = widget.skills.length > max;
     final scheme = Theme.of(context).colorScheme;
     return Column(
