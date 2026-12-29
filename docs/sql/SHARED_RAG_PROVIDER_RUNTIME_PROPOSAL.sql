@@ -31,7 +31,7 @@ create table studydeck_shared_rag.provider_ticket (
   expires_at_ms bigint not null,
   state text not null check(state in ('prepared','claimed','reserved','consumed','settled')),
   binding_sha256 text check(binding_sha256 ~ '^[0-9a-f]{64}$'),
-  authorization jsonb,
+  authorization_proof jsonb,
   consumed_at timestamptz,
   observed_selection boolean
 );
@@ -153,7 +153,7 @@ begin
     if (select count(*) from jsonb_object_keys(p_payload))<>1 or coalesce(p_payload->>'invocationId','') !~ uuid_pattern then return null; end if;
     ticket:=(p_payload->>'invocationId')::uuid;
   elsif p_operation in ('reserve','consume','settle') then
-    if (select count(*) from jsonb_object_keys(p_payload)) <> case p_operation when 'reserve' then 1 when 'consume' then 2 else 3 end
+    if (select count(*) from jsonb_object_keys(p_payload)) <> (case p_operation when 'reserve' then 1 when 'consume' then 2 else 3 end)
       or jsonb_typeof(p_payload->'binding') is distinct from 'object' then return null; end if;
     b:=p_payload->'binding';
     if (select count(*) from jsonb_object_keys(b))<>4 or coalesce(b->>'invocationId','') !~ uuid_pattern
@@ -173,7 +173,7 @@ begin
   if b->'expiresAtMs' is distinct from to_jsonb(t.expires_at_ms) then return null; end if;
   if p_operation='settle' then
     if t.state not in ('reserved','consumed') or t.binding_sha256 is distinct from b->>'bindingSha256'
-      or t.authorization is distinct from b->'authorization' or (t.state='reserved' and (p_payload->>'observedSelection')::boolean)
+      or t.authorization_proof is distinct from b->'authorization' or (t.state='reserved' and (p_payload->>'observedSelection')::boolean)
       then return null; end if;
     update studydeck_shared_rag.provider_ticket set state='settled',observed_selection=(p_payload->>'observedSelection')::boolean
       where invocation_id=ticket returning * into t;
@@ -185,11 +185,11 @@ begin
     if b->'authorization' is distinct from proof then return null; end if;
     if p_operation='reserve' then
       if t.state<>'claimed' then return null; end if;
-      update studydeck_shared_rag.provider_ticket set state='reserved',binding_sha256=b->>'bindingSha256',authorization=proof
+      update studydeck_shared_rag.provider_ticket set state='reserved',binding_sha256=b->>'bindingSha256',authorization_proof=proof
         where invocation_id=ticket returning * into t;
     else
       if t.state<>'reserved' or t.binding_sha256 is distinct from b->>'bindingSha256'
-        or t.authorization is distinct from proof
+        or t.authorization_proof is distinct from proof
         or (select count(*) from studydeck_shared_rag.provider_ticket where user_id=uid and consumed_at>now_ts-interval '24 hours')>=10
         or t.expires_at_ms<=floor(extract(epoch from clock_timestamp())*1000)::bigint
         then return null; end if;
