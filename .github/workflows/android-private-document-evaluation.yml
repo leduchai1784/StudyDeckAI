@@ -1,0 +1,55 @@
+name: Android private document evidence evaluation
+on:
+  pull_request:
+    paths:
+      - 'tool/private_document_android_eval*'
+      - 'tool/test_private_document_android_emulator.py'
+      - 'tool/android_private_document_eval_emulator.sh'
+      - '.github/workflows/android-private-document-evaluation.yml'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    name: Android API34 actual SAF and 16-question benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up JDK17 and exact Flutter SDK
+        run: |
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Compile separately targeted fixture APK
+        run: |
+          java -version
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub tool/private_document_android_eval_fixture.dart
+          flutter build apk --debug --no-pub --target=tool/private_document_android_eval_fixture.dart
+          mkdir -p android-document-evidence
+          printf '%s\n' "$(git rev-parse HEAD)" > android-document-evidence/source-revision.txt
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk > android-document-evidence/apk-sha256.txt
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify build/app/outputs/flutter-apk/app-debug.apk
+      - name: Real isolated Android emulator chooser and exact retrieval
+        run: |
+          bash -n tool/android_private_document_eval_emulator.sh
+          python3 -m py_compile tool/test_private_document_android_emulator.py
+          bash tool/android_private_document_eval_emulator.sh build/app/outputs/flutter-apk/app-debug.apk android-document-evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-private-document-evaluation-${{ github.sha }}
+          path: android-document-evidence/
+          if-no-files-found: warn
+          retention-days: 14
