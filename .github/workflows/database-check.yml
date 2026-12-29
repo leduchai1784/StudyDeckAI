@@ -13,6 +13,7 @@ on:
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'
       - 'docs/sql/LEARNING_ACTION_SELECTOR_PROPOSAL.sql'
       - 'tool/test_learning_selector_concurrency.sh'
+      - 'tool/test_learning_selector_public_concurrency.sh'
       - 'tool/test_shared_rag_public_examples_rate.sh'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
@@ -34,6 +35,7 @@ on:
       - 'docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'
       - 'docs/sql/LEARNING_ACTION_SELECTOR_PROPOSAL.sql'
       - 'tool/test_learning_selector_concurrency.sh'
+      - 'tool/test_learning_selector_public_concurrency.sh'
       - 'tool/test_shared_rag_public_examples_rate.sh'
       - 'tool/test_shared_rag_provider_concurrency.sh'
       - 'supabase/seed.sql'
@@ -158,3 +160,29 @@ jobs:
         env:
           PGPASSWORD: fixture_only
         run: bash tool/test_learning_selector_concurrency.sh
+
+  learning-selector-public-concurrency:
+    name: Public learning selector native PostgreSQL global and account quota race (synthetic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: learning_selector_public
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d learning_selector_public"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Concurrent accounts compete global and account last slots
+        env:
+          PGPASSWORD: fixture_only
+        run: bash tool/test_learning_selector_public_concurrency.sh
