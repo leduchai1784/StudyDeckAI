@@ -13,19 +13,49 @@ import 'listening_dictation_screen.dart';
 import '../../../../shared/widgets/app_back_button.dart';
 import '../../../../shared/widgets/learning_ui.dart';
 
-int _compareBands(String a, String b) {
-  List<double> values(String label) => label.startsWith('Band ')
-      ? RegExp(r'\d+(?:\.\d+)?')
-          .allMatches(label)
-          .map((m) => double.parse(m.group(0)!))
-          .toList()
-      : [];
-  final left = values(a), right = values(b);
-  for (var i = 0; i < 2; i++) {
-    final comparison = (i < left.length ? left[i] : double.infinity)
-        .compareTo(i < right.length ? right[i] : double.infinity);
-    if (comparison != 0) return comparison;
+typedef _BandOrder = ({int scale, double lower, double upper});
+
+_BandOrder _bandOrder(String label) {
+  final normalized = label.trim();
+  final ielts = RegExp(r'^Band\s+(\d+(?:\.\d+)?)(?:\s*[-–—]\s*(\d+(?:\.\d+)?))?$',
+      caseSensitive: false).firstMatch(normalized);
+  if (ielts != null) {
+    final lower = double.tryParse(ielts.group(1)!);
+    final upper = double.tryParse(ielts.group(2) ?? ielts.group(1)!);
+    if (lower != null && upper != null && lower >= 0 &&
+        upper <= 9 && lower <= upper) {
+      return (scale: 0, lower: lower, upper: upper);
+    }
   }
+  // CEFR levels are ordinal in their own scale, never an IELTS Band value.
+  const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  final cefr = RegExp(r'^(?:CEFR\s+)?([ABC][12])(?:\s*[-–—]\s*([ABC][12]))?$',
+      caseSensitive: false).firstMatch(normalized);
+  if (cefr != null) {
+    final lower = levels.indexOf(cefr.group(1)!.toUpperCase());
+    final upper = levels.indexOf((cefr.group(2) ?? cefr.group(1)!).toUpperCase());
+    if (lower >= 0 && lower <= upper) {
+      return (scale: 1, lower: lower.toDouble(), upper: upper.toDouble());
+    }
+  }
+  return (scale: 2, lower: 0, upper: 0);
+}
+
+String _bandGroupName(int scale) => switch (scale) {
+  0 => 'IELTS Band',
+  1 => 'CEFR',
+  _ => 'Khác / Chưa xác định',
+};
+
+int _compareBands(String a, String b, {bool descending = false}) {
+  final left = _bandOrder(a), right = _bandOrder(b);
+  // Reversing a numeric sort must not move unknown/CEFR groups above IELTS.
+  final scale = left.scale.compareTo(right.scale);
+  if (scale != 0) return scale;
+  var comparison = left.lower.compareTo(right.lower);
+  if (comparison == 0) comparison = left.upper.compareTo(right.upper);
+  if (comparison != 0) return descending ? -comparison : comparison;
+  // Deterministic fallback, independently of the numeric direction.
   return a.compareTo(b);
 }
 
@@ -623,16 +653,19 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
       }).toList();
     }
 
-    // Sorting
+    // Sorting within each independent scale, not a comparison of IELTS vs CEFR.
+    final bandSort = _selectedSort == 'band_asc' || _selectedSort == 'band_desc';
     if (_selectedSort == 'shortest') {
       displayed.sort((a, b) => a.durationMinutes.compareTo(b.durationMinutes));
-    } else if (_selectedSort == 'band_asc' || _selectedSort == 'band_desc') {
-      final direction = _selectedSort == 'band_asc' ? 1 : -1;
+    } else if (bandSort) {
       displayed.sort((a, b) {
-        final comparison = _compareBands(a.bandLevel, b.bandLevel) * direction;
+        final comparison = _compareBands(a.bandLevel, b.bandLevel,
+            descending: _selectedSort == 'band_desc');
         return comparison == 0 ? a.id.compareTo(b.id) : comparison;
       });
     }
+    final showBandGroups = bandSort && displayed.map((exercise) =>
+        _bandOrder(exercise.bandLevel).scale).toSet().length > 1;
 
     return Scaffold(
       backgroundColor: AppColors.of(context).surfaceContainerLow,
@@ -849,6 +882,19 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                     const SizedBox(height: AppSpace.s12),
                 itemBuilder: (context, index) {
                   final item = displayed[index];
+                  final scale = _bandOrder(item.bandLevel).scale;
+                  if (showBandGroups && (index == 0 ||
+                      _bandOrder(displayed[index - 1].bandLevel).scale != scale)) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(header: true, child: Text(_bandGroupName(scale),
+                            style: Theme.of(context).textTheme.titleSmall)),
+                        const SizedBox(height: AppSpace.s8),
+                        _buildExerciseCard(item),
+                      ],
+                    );
+                  }
                   return _buildExerciseCard(item);
                 },
               ),
