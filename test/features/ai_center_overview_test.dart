@@ -1,6 +1,6 @@
-import 'dart:async';
-import 'dart:ui' show SemanticsAction, Tristate;
-
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -17,314 +17,139 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('ai-overview-a');
   });
-
-  Future<GoRouter> render(WidgetTester tester, double width,
-      Future<bool> Function()? check,
-      {bool dark = false, double? scale}) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
-    addTearDown(tester.view.reset);
-    final router = GoRouter(initialLocation: '/overview-fixture', routes: [
-      GoRoute(
-        path: '/overview-fixture',
-        builder: (_, __) => AiCenterOverview(ragAccessCheck: check),
-      ),
-      ...userRoutes,
-    ]);
-    addTearDown(router.dispose);
-    await tester.pumpWidget(MaterialApp.router(
-      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(scale ?? (width == 320 ? 1.5 : 1)),
-        ),
-        child: child!,
-      ),
-    ));
-    await tester.pumpAndSettle();
-    return router;
-  }
-
-  Finder ragTap() => find.descendant(
-        of: find.byKey(const ValueKey('ai-overview-rag')),
-        matching: find.byType(InkWell),
-      );
+  tearDown(() => UserScope.instance.selectForTesting(null));
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
-      testWidgets('Production Tutor exposes no bundled lesson source $width dark=$dark',
+      testWidgets('Three clear AI entries and single Tutor route at $width dark=$dark 150%',
           (tester) async {
-        final router = await render(tester, width, null, dark: dark, scale: 1.5);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+        addTearDown(tester.view.reset);
+        final shotKey = GlobalKey();
+        Future<void> capture(String state) async {
+          final dir = Platform.environment['AI_UNIFIED_CAPTURE_DIR'];
+          if (dir == null) return;
+          await tester.runAsync(() async {
+            final layer = shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            final image = await layer.toImage(pixelRatio: 2);
+            final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+            await File('$dir/${width.toInt()}-${dark ? 'dark' : 'light'}-$state.png')
+                .writeAsBytes(bytes!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+        var sourceChecks = 0;
+        final router = GoRouter(initialLocation: '/overview-fixture', routes: [
+          GoRoute(
+            path: '/overview-fixture',
+            builder: (_, __) => AiCenterOverview(ragAccessCheck: () async {
+              sourceChecks++;
+              return true;
+            }),
+          ),
+          ...userRoutes,
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => RepaintBoundary(key: shotKey, child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          )),
+        ));
+        await tester.pumpAndSettle();
+        expect(find.text('Trợ lý học tập'), findsOneWidget);
+        expect(find.text('Hỏi đáp tiếng Anh và học liệu'), findsOneWidget);
+        expect(find.byTooltip('Lịch sử hội thoại'), findsNothing);
+        expect(find.byKey(const ValueKey('ai-overview-rag')), findsNothing);
         expect(find.byKey(const ValueKey('ai-overview-local-lookup')), findsNothing);
         expect(find.text('Kiểm tra lại quyền học liệu'), findsNothing);
-        expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
+        expect(find.text('AI Recommendation'), findsNothing);
+        expect(find.text('AI Learning Agent'), findsNothing);
+        expect(find.text('Theo thời gian học mỗi ngày'), findsOneWidget);
+        expect(find.text('Theo mục tiêu và tiến độ học'), findsOneWidget);
+        expect(find.text('Chưa xếp hạng cá nhân'), findsNothing);
+        expect(sourceChecks, 0);
+        await capture('overview');
+        final hero = find.byKey(const ValueKey('ai-overview-hero'));
+        final agent = find.byKey(const ValueKey('ai-overview-agent'));
+        final recommendation = find.byKey(const ValueKey('ai-overview-recommendation'));
+        for (final card in [hero, agent, recommendation]) {
+          final surfaces = tester.widgetList<DecoratedBox>(find.ancestor(
+            of: card, matching: find.byType(DecoratedBox),
+          ));
+          expect(surfaces.any((surface) {
+            final decoration = surface.decoration;
+            return decoration is BoxDecoration &&
+                decoration.boxShadow?.any((shadow) => shadow.offset.dy > 0) == true;
+          }), isTrue);
+        }
+        expect(tester.getSize(hero).height, greaterThanOrEqualTo(224));
+        expect(tester.getSize(agent).height, greaterThanOrEqualTo(128));
+        expect(tester.getSize(agent).width, closeTo(tester.getSize(recommendation).width, .1));
+        expect(tester.getSize(agent).height, closeTo(tester.getSize(recommendation).height, .1));
+        expect(tester.getBottomLeft(agent).dy, lessThan(tester.getTopLeft(recommendation).dy));
+        final semantics = tester.ensureSemantics();
+        try {
+          for (final label in ['Lộ trình học', 'Gợi ý bài học']) {
+            await tester.ensureVisible(find.text(label));
+            await tester.pumpAndSettle();
+            final nodes = find.semantics.byLabel(RegExp(label)).evaluate();
+            expect(nodes, hasLength(1));
+            expect(nodes.single.flagsCollection.isButton, isTrue);
+            tester.semantics.tap(find.semantics.byLabel(RegExp(label)));
+            await tester.pumpAndSettle();
+            expect(tester.widget<AiToolDetailScreen>(find.byType(AiToolDetailScreen)).tool,
+                label == 'Lộ trình học' ? AiTool.agent : AiTool.recommendation);
+            router.pop();
+            await tester.pumpAndSettle();
+          }
+        } finally {
+          semantics.dispose();
+        }
         await tester.ensureVisible(find.text('Mở hội thoại'));
         await tester.tap(find.text('Mở hội thoại'));
         await tester.pumpAndSettle();
-        expect(find.byType(AiTutorChatScreen), findsOneWidget);
+        final screen = tester.widget<AiTutorChatScreen>(find.byType(AiTutorChatScreen));
+        expect(screen.unifiedComposer, isTrue);
+        final appBar = tester.widget<AppBar>(find.byType(AppBar));
+        expect(appBar.bottom, isNull);
+        expect((appBar.shape as Border).bottom, BorderSide.none);
+        expect(screen.initialMode, isNull);
+        expect(find.byKey(const ValueKey('ai-tutor-mode-materials')), findsNothing);
+        expect(find.byTooltip('Lịch sử hội thoại'), findsOneWidget);
+        expect(find.byType(TextField), findsOneWidget);
         expect(find.byTooltip('Tra cứu học liệu (không gọi AI)'), findsNothing);
-        expect(find.byTooltip('Kiểm tra quyền'), findsNothing);
-        final materials = find.byKey(const ValueKey('ai-tutor-mode-materials'));
-        expect(tester.widget<OutlinedButton>(materials).onPressed, isNull);
+        await capture('tutor');
         router.pop();
         await tester.pumpAndSettle();
-        router.push<void>('/ai-tutor/chat',
-            extra: const {'initialMode': 'studydeck_materials'});
-        await tester.pumpAndSettle();
-        expect(tester.widget<OutlinedButton>(materials).onPressed, isNull);
-        expect(find.text('Học liệu chưa khả dụng. Bản nháp vẫn được giữ.'),
-            findsOneWidget);
+        expect(find.byType(AiCenterOverview), findsOneWidget);
+        expect(sourceChecks, 0);
         expect(tester.takeException(), isNull);
       });
     }
   }
 
-  for (final width in [320.0, 390.0]) {
-    testWidgets('AI overview concise cards and real tool routes at $width',
-        (tester) async {
-      final router = await render(tester, width, () async => false);
-      expect(find.text('StudyDeck AI'), findsOneWidget);
-      expect(find.byTooltip('Lịch sử hội thoại'), findsOneWidget);
-      expect(find.text('Hỏi đáp tiếng Anh'), findsOneWidget);
-      expect(find.text('Mở hội thoại'), findsOneWidget);
-      expect(find.descendant(
-          of: find.byKey(const ValueKey('ai-overview-hero')),
-          matching: find.byKey(const ValueKey('ai-overview-rag'))), findsOneWidget);
-      expect(find.text('Hỏi theo học liệu'), findsOneWidget);
-      expect(find.text('Chưa khả dụng'), findsOneWidget);
-      expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
-      expect(find.text('Lộ trình học'), findsOneWidget);
-      expect(find.text('Theo quy tắc'), findsOneWidget);
-      expect(find.text('Gợi ý bài học'), findsOneWidget);
-      expect(find.text('Chưa xếp hạng cá nhân'), findsOneWidget);
-      expect(find.text('Luyện viết'), findsNothing);
-      expect(find.text('Luyện nói'), findsNothing);
-      final agent = find.byKey(const ValueKey('ai-overview-agent'));
-      final recommendation =
-          find.byKey(const ValueKey('ai-overview-recommendation'));
-      expect(tester.getSize(agent).width,
-          closeTo(tester.getSize(recommendation).width, 0.1));
-      expect(tester.getSize(agent).height,
-          closeTo(tester.getSize(recommendation).height, 0.1));
-      expect(tester.getBottomLeft(agent).dy,
-          lessThan(tester.getTopLeft(recommendation).dy));
-      expect(tester.getTopLeft(agent).dx,
-          closeTo(tester.getTopLeft(recommendation).dx, 0.1));
-      // One discoverable button for each card, not nested duplicates.
-      final semantics = tester.ensureSemantics();
-      try {
-        for (final label in ['Lộ trình học', 'Gợi ý bài học']) {
-          await tester.ensureVisible(find.text(label));
-          await tester.pumpAndSettle();
-          final nodes = find.semantics.byLabel(RegExp(label)).evaluate();
-          expect(nodes, hasLength(1));
-          final node = nodes.single;
-          expect(node.flagsCollection.isButton, isTrue);
-          expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-          tester.semantics.tap(find.semantics.byLabel(RegExp(label)));
-          await tester.pumpAndSettle();
-          expect(tester.widget<AiToolDetailScreen>(
-              find.byType(AiToolDetailScreen)).tool,
-              label == 'Lộ trình học' ? AiTool.agent : AiTool.recommendation);
-          router.pop();
-          await tester.pumpAndSettle();
-        }
-      } finally {
-        semantics.dispose();
-      }
-      await tester.ensureVisible(find.text('Gợi ý bài học'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Gợi ý bài học'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<AiToolDetailScreen>(
-          find.byType(AiToolDetailScreen)).tool, AiTool.recommendation);
-      router.pop();
-      await tester.pumpAndSettle();
-      expect(find.byType(AiCenterOverview), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final width in [320.0, 390.0]) {
-    for (final dark in [false, true]) {
-      testWidgets('Independent Tutor semantics at ${width}dp dark=$dark 150%',
-          (tester) async {
-        final handle = tester.ensureSemantics();
-        try {
-          final pending = Completer<bool>();
-          var checks = 0;
-          final router = await render(tester, width, () {
-            checks++;
-            return checks == 2 ? pending.future : Future.value(false);
-          }, dark: dark, scale: 1.5);
-
-          const ordinary = 'Mở hội thoại';
-          const retry = 'Kiểm tra lại quyền học liệu';
-          const materials = 'Hỏi theo học liệu';
-          final rag = find.semantics.byLabel(RegExp(materials));
-          final chat = find.semantics.byLabel(ordinary);
-          final retryButton = find.semantics.byLabel(retry);
-
-          void verify(String status, {bool granted = false, bool denied = false}) {
-            final node = rag.evaluate().single;
-            // The hero title must not inherit the materials button state.
-            expect(node.label, isNot(contains('AI Tutor')));
-            for (final label in [materials, 'RAG Tutor', status]) {
-              expect(label.allMatches(node.label).length, 1);
-            }
-            expect(node.flagsCollection.isButton, isTrue);
-            expect(node.flagsCollection.isEnabled,
-                granted ? Tristate.isTrue : Tristate.isFalse);
-            expect(node.getSemanticsData().hasAction(SemanticsAction.tap),
-                granted);
-            expect(retryButton.evaluate().length, denied ? 1 : 0);
-            for (final action in [chat, if (denied) retryButton]) {
-              final button = action.evaluate().single;
-              expect(button.id, isNot(node.id));
-              expect(button.flagsCollection.isButton, isTrue);
-              expect(button.flagsCollection.isEnabled, Tristate.isTrue);
-              expect(button.getSemanticsData().hasAction(SemanticsAction.tap),
-                  isTrue);
-              for (var parent = button.parent;
-                  parent != null;
-                  parent = parent.parent) {
-                expect(parent.flagsCollection.isEnabled, isNot(Tristate.isFalse));
-              }
-            }
-          }
-
-          // Keep both adjacent buttons inside the semantics viewport.
-          await Scrollable.ensureVisible(
-            tester.element(find.byKey(const ValueKey('ai-overview-rag'))),
-            alignment: 0.5,
-          );
-          await tester.pumpAndSettle();
-          verify('Chưa khả dụng', denied: true);
-          tester.semantics.tap(chat);
-          await tester.pumpAndSettle();
-          final screen = find.byType(AiTutorChatScreen);
-          expect(tester.widget<AiTutorChatScreen>(screen).initialMode, isNull);
-          router.pop();
-          await tester.pumpAndSettle();
-          expect(checks, 1);
-          tester.semantics.tap(retryButton);
-          await tester.pumpAndSettle();
-          expect(checks, 2);
-          verify('Đang kiểm tra…');
-          pending.complete(true);
-          await tester.pumpAndSettle();
-          verify('Có quyền truy cập', granted: true);
-          tester.semantics.tap(rag);
-          await tester.pumpAndSettle();
-          expect(tester.widget<AiTutorChatScreen>(screen).initialMode,
-              'studydeck_materials');
-          router.pop();
-          await tester.pumpAndSettle();
-          expect(checks, 3);
-          verify('Chưa khả dụng', denied: true);
-          expect(tester.takeException(), isNull);
-        } finally {
-          handle.dispose();
-        }
-      });
-    }
-  }
-
-  testWidgets('RAG checks capability, opens actual materials mode, and expires',
-      (tester) async {
-    final pending = Completer<bool>();
-    var checks = 0;
-    final router = await render(tester, 390, () {
-      checks++;
-      return checks == 1 ? pending.future : Future.value(false);
-    });
-    expect(find.text('Đang kiểm tra…'), findsOneWidget);
-    expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
-    pending.complete(true);
+  testWidgets('Overview stale Tutor callback cannot open another account', (tester) async {
+    final router = GoRouter(initialLocation: '/overview-fixture', routes: [
+      GoRoute(path: '/overview-fixture', builder: (_, __) => const AiCenterOverview()),
+      ...userRoutes,
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.text('Có quyền truy cập'), findsOneWidget);
-    final open = tester.widget<InkWell>(ragTap()).onTap!;
-    open();
-    open();
-    await tester.pumpAndSettle();
-    expect(tester.widget<AiTutorChatScreen>(
-        find.byType(AiTutorChatScreen)).initialMode, 'studydeck_materials');
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(AiCenterOverview), findsOneWidget);
-    expect(find.text('Chưa khả dụng'), findsOneWidget);
-    // Even before owner changes, an old granted callback is no longer the
-    // current capability result after the route-return check denied access.
-    open();
-    await tester.pumpAndSettle();
-    expect(find.byType(AiTutorChatScreen), findsNothing);
-    UserScope.instance.selectForTesting('ai-overview-b');
+    final cta = find.widgetWithText(FilledButton, 'Mở hội thoại');
+    final open = tester.widget<FilledButton>(cta).onPressed!;
+    UserScope.instance.selectForTesting('ai-overview-new');
     await tester.pumpAndSettle();
     open();
     await tester.pumpAndSettle();
     expect(find.byType(AiTutorChatScreen), findsNothing);
-    expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
-    expect(tester.takeException(), isNull);
-  });
-
-  for (final width in [320.0, 390.0]) {
-    testWidgets('RAG metadata retry is explicit, guarded and current at $width',
-        (tester) async {
-      final pending = Completer<bool>();
-      var checks = 0;
-      await render(tester, width, () {
-        checks++;
-        return switch (checks) {
-          1 => Future<bool>.error(StateError('fixture unavailable')),
-          2 => pending.future,
-          3 => Future.value(false),
-          _ => Future.value(true),
-        };
-      });
-      expect(checks, 1);
-      expect(find.text('Chưa khả dụng'), findsOneWidget);
-      final retry = find.widgetWithText(TextButton, 'Kiểm tra lại quyền học liệu');
-      await tester.ensureVisible(retry);
-      final stale = tester.widget<TextButton>(retry).onPressed!;
-      stale();
-      stale();
-      await tester.pump();
-      expect(checks, 2);
-      expect(find.text('Đang kiểm tra…'), findsOneWidget);
-      expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
-
-      // The previous owner has an in-flight positive result. Only the new
-      // owner's fresh explicitly checked capability can restore access.
-      UserScope.instance.selectForTesting('ai-overview-new');
-      await tester.pumpAndSettle();
-      expect(checks, 3);
-      pending.complete(true);
-      await tester.pumpAndSettle();
-      expect(find.text('Chưa khả dụng'), findsOneWidget);
-      stale();
-      await tester.pumpAndSettle();
-      expect(checks, 3);
-      expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
-
-      await tester.ensureVisible(retry);
-      await tester.tap(retry);
-      await tester.pumpAndSettle();
-      expect(checks, 4);
-      expect(find.text('Có quyền truy cập'), findsOneWidget);
-      expect(retry, findsNothing);
-      expect(tester.widget<InkWell>(ragTap()).onTap, isNotNull);
-      expect(find.byType(AiTutorChatScreen), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  testWidgets('unsupported origin never offers metadata retry to bypass gate',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AiCenterOverview()));
+    await tester.ensureVisible(cta);
+    await tester.tap(cta);
     await tester.pumpAndSettle();
-    expect(find.text('Chưa khả dụng'), findsOneWidget);
-    expect(find.text('Kiểm tra lại quyền học liệu'), findsNothing);
-    expect(tester.widget<InkWell>(ragTap()).onTap, isNull);
+    expect(find.byType(AiTutorChatScreen), findsOneWidget);
   });
 }
