@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../services/flashcard_progress_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
+import '../../../shared/widgets/preferred_skills_picker.dart';
 
 typedef LearningGoalResult = ({double? band, int minutes, Set<String> skills});
 
@@ -85,7 +86,9 @@ class _GoalSheetState extends State<_GoalSheet> {
       if (!mounted || !widget.lease.isCurrent) return;
       setState(() {
         minutes = data.minutes;
-        skills.addAll(data.skills);
+        skills
+          ..clear()
+          ..addAll(data.skills);
         originalBand = band = target;
         loading = false;
         readError = false;
@@ -102,7 +105,10 @@ class _GoalSheetState extends State<_GoalSheet> {
 
   Future<void> _save() async {
     final duration = minutes;
-    if (saving || duration == null || !widget.lease.isCurrent) return;
+    if (saving || duration == null || !widget.lease.isCurrent ||
+        !RoadmapPreferencesService.validSkillSelection(skills)) {
+      return;
+    }
     final result = (
       minutes: duration,
       band: band,
@@ -185,28 +191,15 @@ class _GoalSheetState extends State<_GoalSheet> {
                                   : (_) => setState(() => minutes = m))
                       ]),
                       heading('Kỹ năng ưu tiên'),
-                      const Text('Bạn có thể chọn nhiều kỹ năng.'),
-                      Wrap(spacing: 8, children: [
-                        FilterChip(
-                            label: const Text('Không ưu tiên'),
-                            selected: skills.isEmpty,
-                            onSelected:
-                                saving ? null : (_) => setState(skills.clear)),
-                        for (final entry
-                            in RoadmapPreferencesService.skillLabels.entries)
-                          FilterChip(
-                              label: Text(entry.value),
-                              selected: skills.contains(entry.key),
-                              onSelected: saving
-                                  ? null
-                                  : (selected) => setState(() {
-                                        if (selected) {
-                                          skills.add(entry.key);
-                                        } else {
-                                          skills.remove(entry.key);
-                                        }
-                                      }))
-                      ]),
+                      PreferredSkillsPicker(
+                        skills: skills,
+                        enabled: !saving,
+                        onChanged: (next) => setState(() {
+                          skills
+                            ..clear()
+                            ..addAll(next);
+                        }),
+                      ),
                       heading('Mục tiêu IELTS'),
                       const Text('Band tự chọn, không phải điểm đánh giá.'),
                       Wrap(spacing: 8, children: [
@@ -236,7 +229,9 @@ class _GoalSheetState extends State<_GoalSheet> {
                                     color:
                                         Theme.of(context).colorScheme.error))),
                       FilledButton(
-                          onPressed: saving || minutes == null ? null : _save,
+                          onPressed: saving || minutes == null ||
+                              !RoadmapPreferencesService.validSkillSelection(skills)
+                              ? null : _save,
                           child: Text(saving
                               ? 'Đang lưu…'
                               : failed

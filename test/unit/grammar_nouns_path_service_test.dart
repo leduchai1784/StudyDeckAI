@@ -150,6 +150,8 @@ void main() {
     expect((await service().resolve(preferenceKey: prefs)).currentIndex, 2);
     expect((await start(index: 0)).currentIndex, 2);
     expect((await start(index: 0,replan:true)).currentIndex, 2);
+    await expectLater(service().clearFinishedPath(preferenceKey:prefs),throwsStateError);
+    expect(await service().hasStoredPath(),isTrue);
     expect((await scores.readHistory()), isEmpty);
   });
 
@@ -262,6 +264,9 @@ void main() {
     expect(done.completed(5), isTrue);
     expect(done.completed(4), isFalse);
     expect((await service().resolve(preferenceKey: prefs)).finished, isTrue);
+    await service().clearFinishedPath(preferenceKey:prefs);
+    expect(await service().hasStoredPath(),isFalse);
+    expect((await scores.readHistory()).length,1);
   });
 
   test('old replay with fresh local acknowledgement cannot advance server anchor',

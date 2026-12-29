@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../core/storage/user_scoped_storage.dart';
+import '../core/storage/user_scope.dart';
 import '../features/grammar/models/grammar_lesson_model.dart';
 import '../features/grammar/data/grammar_lessons_repository.dart';
 import 'cloud_learning_catalog.dart';
@@ -28,6 +29,45 @@ class GrammarNounsPath {
   bool upcoming(int index) => index > currentIndex && index < sections.length;
   bool get needsReview => latestReceipt != null &&
       latestReceipt!.total - latestReceipt!.correct >= 2;
+}
+
+/// A typed launch, not a permission token. The destination independently
+/// re-resolves the held current section and exact release before opening.
+class AgentNounsPathLaunch {
+  AgentNounsPathLaunch._(this._service, this._preferenceKey,
+      this.sectionId, this.releaseSha);
+  final GrammarNounsPathService _service;
+  final String _preferenceKey, sectionId, releaseSha;
+
+  String get lessonId => GrammarNounsAssessmentService.lessonId;
+  UserLease get _lease => _service._storage.lease;
+  bool matchesLease(UserLease lease) => _lease.owner != null &&
+      _lease.isCurrent && lease.isCurrent &&
+      identical(_lease.scope, lease.scope) && _lease.owner == lease.owner &&
+      _lease.generation == lease.generation;
+
+  Future<({GrammarLessonModel lesson, int index})?> revalidate() async {
+    if (!_lease.isCurrent || _lease.owner == null) return null;
+    try {
+      final path = await _service.resolve(preferenceKey: _preferenceKey);
+      if (!_lease.isCurrent || path.current?.id != sectionId ||
+          path.serverReleaseSha != releaseSha) {
+        return null;
+      }
+      final models = (await _service._readModels()
+          .timeout(const Duration(seconds: 8))).where((model) =>
+              model.id == lessonId || model.slug == lessonId).toList();
+      if (!_lease.isCurrent || models.length != 1 ||
+          models.single.id != lessonId ||
+          GrammarNounsPathService._source(models.single.subtopics) !=
+              GrammarNounsPathService._source(path.sections)) {
+        return null;
+      }
+      return (lesson: models.single, index: path.currentIndex);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 /// Uses acknowledged exact score receipts verified again against immutable
@@ -201,6 +241,18 @@ class GrammarNounsPathService {
     return sha256.convert(utf8.encode(value)).toString();
   }
 
+  /// Caller must refresh the displayed path before creating the launch.
+  /// Destination revalidates it again; no stale numeric index is passed.
+  AgentNounsPathLaunch launchFor(GrammarNounsPath path, String preferenceKey) {
+    _storage.lease.validate(writing: true);
+    final current = path.current;
+    if (current == null || path.planKey != _planKey(preferenceKey)) {
+      throw const FormatException('No current held Nouns section');
+    }
+    return AgentNounsPathLaunch._(this, preferenceKey, current.id,
+        path.serverReleaseSha);
+  }
+
   Future<String?> _readState() => _storage.run(() async =>
       (await _storage.open()).getString(key));
 
@@ -322,6 +374,27 @@ class GrammarNounsPathService {
           next < sections.length ? _baseline(history, sections[next]) : null);
       await prefs.setString(key, nextState.encode());
       return nextState.view(sections, null);
+    });
+  }
+
+  /// Explicit request for the next plan after the verified final section.
+  /// Removes only the finished cursor, never scores, drafts or checkpoints.
+  Future<void> clearFinishedPath({required String preferenceKey}) async {
+    final completed = await resolve(preferenceKey: preferenceKey);
+    if (!completed.finished) {
+      throw StateError('Current Nouns path is unfinished');
+    }
+    await _storage.run(() async {
+      final prefs = await _storage.open();
+      final raw = prefs.getString(key);
+      if (raw == null) throw StateError('Nouns path changed; retry');
+      final state = _State.decode(raw);
+      if (state.cursor != _counts.length || state.plan != completed.planKey ||
+          state.source != _source(completed.sections) ||
+          state.releaseSha != completed.serverReleaseSha) {
+        throw StateError('Nouns path changed; retry');
+      }
+      await prefs.remove(key);
     });
   }
 

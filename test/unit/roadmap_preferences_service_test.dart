@@ -85,6 +85,40 @@ void main() {
     },
   );
 
+  test('legacy larger selection reads unchanged; new invalid selection never writes', () async {
+    final storage = UserScopedStorage();
+    const old = ['cefr', 'grammar', 'reading', 'writing'];
+    await storage.run(() async {
+      final prefs = await storage.open();
+      await prefs.setStringList('roadmap.skills', old);
+      await prefs.setInt('roadmap.minutes', 15);
+    });
+    final before = await service().load();
+    expect(before.savedSkills, old.toSet());
+    var notifications = 0;
+    void changed() => notifications++;
+    RoadmapPreferencesService.changes.addListener(changed);
+    addTearDown(() => RoadmapPreferencesService.changes.removeListener(changed));
+    await expectLater(service().save(goal: 'Giao tiếp', minutes: 30,
+        skills: old.toSet()), throwsArgumentError);
+    final after = await service().load();
+    expect(after.savedSkills, old.toSet());
+    expect(after.minutes, 15);
+    expect(after.savedGoal, before.savedGoal);
+    expect(notifications, 0);
+    expect(await storage.run(() async =>
+        (await storage.open()).getStringList('roadmap.skills')), old);
+    final chosen = {'cefr', 'grammar', 'reading'};
+    final saving = service().save(minutes: 10, skills: chosen);
+    chosen.add('writing'); // caller mutation cannot bypass the validated snapshot
+    await saving;
+    expect((await service().load()).savedSkills, {'cefr', 'grammar', 'reading'});
+    await service().save(minutes: 10, skills: {});
+    expect((await service().load()).savedSkills, isEmpty);
+    expect((await service().load()).skills, isEmpty);
+    expect(notifications, 2);
+  });
+
   test('completed lesson with catalog duration never invents measured minutes', () async {
     final prefs = service();
     final goal = await prefs.load();
