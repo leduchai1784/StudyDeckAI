@@ -84,7 +84,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.enterText(search, 'Stepwells');
       await tester.pumpAndSettle();
-      expect(find.text('Không tìm thấy mục phù hợp'), findsOneWidget);
+      expect(find.text('Không tìm thấy kỹ năng phù hợp'), findsOneWidget);
       expect(find.text('Thử tên kỹ năng hoặc công cụ.'), findsOneWidget);
       await tester.tap(find.byTooltip('Xóa tìm kiếm'));
       await tester.pumpAndSettle();

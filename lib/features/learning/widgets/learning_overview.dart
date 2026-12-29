@@ -30,6 +30,7 @@ class _LearningOverviewState extends State<LearningOverview> {
   String? _searchSource;
   String _query = '';
   bool _openingEntry = false;
+  bool _searchSuspended = false;
   @override
   void dispose() {
     _searchRouter?.routerDelegate.removeListener(_restoreSearchFocus);
@@ -181,6 +182,7 @@ class _LearningOverviewState extends State<LearningOverview> {
         TextField(
           controller: _search,
           focusNode: _searchFocus,
+          canRequestFocus: !_searchSuspended,
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
           decoration: InputDecoration(
@@ -204,7 +206,7 @@ class _LearningOverviewState extends State<LearningOverview> {
           const SizedBox(height: AppSpace.s20),
           LearningStatePanel(
             kind: LearningStateKind.empty,
-            title: 'Không tìm thấy mục phù hợp',
+            title: 'Không tìm thấy kỹ năng phù hợp',
             message: 'Thử tên kỹ năng hoặc công cụ.',
             onRetry: () {
               _search.clear();
@@ -260,7 +262,7 @@ class _LearningOverviewState extends State<LearningOverview> {
 
   void _restoreSearchFocus() {
     final router = _searchRouter;
-    if (!mounted || router == null ||
+    if (!mounted || !_searchSuspended || router == null ||
         router.routerDelegate.currentConfiguration.last.matchedLocation !=
             _searchSource) {
       return;
@@ -269,12 +271,13 @@ class _LearningOverviewState extends State<LearningOverview> {
     // Future. Restore the ability to focus only when the directory returns,
     // not the keyboard itself, and preserve the existing text filter.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _searchRouter != router ||
+      if (!mounted || !_searchSuspended || _searchRouter != router ||
           router.routerDelegate.currentConfiguration.last.matchedLocation !=
               _searchSource) {
         return;
       }
       _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
+      setState(() => _searchSuspended = false);
       _searchFocus.canRequestFocus = true;
     });
   }
@@ -296,6 +299,7 @@ class _LearningOverviewState extends State<LearningOverview> {
       router.routerDelegate.addListener(_restoreSearchFocus);
     }
     _searchSource = source;
+    setState(() => _searchSuspended = true);
     _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
     _searchFocus.canRequestFocus = false;
     FocusScope.of(context).unfocus();
