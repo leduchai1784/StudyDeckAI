@@ -104,7 +104,9 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
   Future<void> _checkModel() async {
     final service = _preflight;
     if (service == null || !_authorized || _busy || _opening ||
-        _sourceSheetOpen || _preflightBusy) return;
+        _sourceSheetOpen || _preflightBusy) {
+      return;
+    }
     final lease = _lease;
     final epoch = ++_epoch;
     FocusScope.of(context).unfocus();
