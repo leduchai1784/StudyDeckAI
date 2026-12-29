@@ -1,0 +1,63 @@
+import { createExactDeepSeekSelectionTransport } from "./shared_catalog_rag_deepseek.ts";
+import { sha256Utf8 } from "./shared_catalog_rag.ts";
+import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL, type SharedSelectionRequest } from "./shared_catalog_rag_synthesis.ts";
+function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("unexpected value "+JSON.stringify(a));}
+async function request():Promise<SharedSelectionRequest>{
+ const excerpts=await Promise.all(["Synthetic meaning","Synthetic example."].map(async(excerpt,i)=>({
+  locator:(i===0?"meaning":"example") as "meaning"|"example",
+  reference:{chunkId:"a5000000-0000-4000-8000-00000000000"+(i+1),sourceId:"private_ref",sourceRevision:"r1",payloadSha256:"a".repeat(64),excerptSha256:await sha256Utf8(excerpt)},excerpt,
+ })));
+ return {protocol:"shared_catalog_extract_selection_v1",model:MODEL,instruction:"PRIVATE_MARKER",wantedLocators:["meaning","example"],excerpts};
+}
+const metadata={object:"list",data:[{id:MODEL,object:"model"}]};
+const selection=(content='{"selected":[2,1]}',model:unknown=MODEL)=>({model,choices:[{finish_reason:"stop",message:{role:"assistant",content}}]});
+function harness(meta:unknown=metadata,result:unknown=selection()){
+ const calls:{url:string;init:RequestInit|undefined}[]=[];
+ let admissions=0;
+ const fetcher:typeof fetch=async(input,init)=>{calls.push({url:String(input),init});return new Response(JSON.stringify(calls.length===1?meta:result));};
+ const options={enabled:true,configuredModel:MODEL,key:"synthetic-key",fetcher};
+ const admit=async()=>{admissions++;return true;};
+ return {calls,options,admit,get admissions(){return admissions;}};
+}
+Deno.test("exact provider metadata before one admitted bounded request; no caller metadata on wire",async()=>{
+ const h=harness();const r=await request();
+ const got=await createExactDeepSeekSelectionTransport(h.options).selectExtracts(r,new AbortController().signal,h.admit);
+ eq(got,{reportedModel:MODEL,selection:{selected:[r.excerpts[1].reference,r.excerpts[0].reference]}});
+ eq(h.calls.map(c=>[c.url,c.init?.method,c.init?.redirect]),[["https://api.deepseek.com/models","GET","error"],["https://api.deepseek.com/chat/completions","POST","error"]]);
+ eq(h.calls[0].init?.body,undefined);eq(h.admissions,1);
+ const body=JSON.parse(String(h.calls[1].init?.body));
+ eq(body.model,MODEL);eq(JSON.parse(body.messages[1].content),{wantedLocators:r.wantedLocators,excerpts:r.excerpts.map((e,i)=>({index:i+1,locator:e.locator,excerpt:e.excerpt}))});
+ for(const forbidden of ["PRIVATE_MARKER","private_ref","a5000000",r.excerpts[0].reference.excerptSha256])if(JSON.stringify(body).includes(forbidden))throw Error("metadata leaked");
+});
+Deno.test("disabled, bad key, alias, digest mismatch, injected input fields deny even metadata",async()=>{
+ const r=await request();
+ for(const patch of [{enabled:false},{configuredModel:"deepseek-flash"},{key:""},{key:"bad key"}]){
+  const h=harness();eq(await createExactDeepSeekSelectionTransport({...h.options,...patch}).selectExtracts(r,new AbortController().signal,h.admit),undefined);eq(h.calls.length,0);
+ }
+ for(const bad of [{...r,query:"private"},{...r,excerpts:r.excerpts.map(e=>({...e,excerpt:"tampered"}))}]){
+  const h=harness();eq(await createExactDeepSeekSelectionTransport(h.options).selectExtracts(bad,new AbortController().signal,h.admit),undefined);eq(h.calls.length,0);
+ }
+});
+Deno.test("metadata alias absent duplicate or malformed prevents admission and excerpt request",async()=>{
+ for(const meta of [{object:"list",data:[{id:"deepseek-flash",object:"model"}]},{object:"list",data:[...metadata.data,...metadata.data]}, {object:"list",data:[{id:MODEL}]},{model:MODEL}]){
+  const h=harness(meta);eq(await createExactDeepSeekSelectionTransport(h.options).selectExtracts(await request(),new AbortController().signal,h.admit),undefined);eq(h.calls.length,1);eq(h.admissions,0);
+ }
+});
+Deno.test("admission false or cancellation prevents POST",async()=>{
+ for(const abort of [false,true]){
+  const h=harness();const controller=new AbortController();
+  eq(await createExactDeepSeekSelectionTransport(h.options).selectExtracts(await request(),controller.signal,async()=>{if(abort)controller.abort();return abort;}),undefined);eq(h.calls.length,1);
+ }
+});
+Deno.test("provider metadata mismatch, freeform, invalid indexes and extra prose fail closed",async()=>{
+ for(const result of [selection('{"selected":[2,1]}',"deepseek-flash"), selection('{"selected":[2,1],"model":"Claim"}'),selection('{"selected":[1,1]}'),selection('{"selected":[1,3]}'),selection('{"selected":[1,2.1]}'),selection('{"selected":[1]}'), selection("raw prose"),selection("X".repeat(20000)),{model:MODEL,choices:[{finish_reason:"length",message:{role:"assistant",content:'{"selected":[2,1]}'}}]}, {model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",refusal:"no",content:'{"selected":[2,1]}'}}]}]){
+  const h=harness(metadata,result);eq(await createExactDeepSeekSelectionTransport(h.options).selectExtracts(await request(),new AbortController().signal,h.admit),undefined);eq(h.calls.length,2);eq(h.admissions,1);
+ }
+});
+Deno.test("stalled fake metadata is bounded by invocation cancellation",async()=>{
+ const controller=new AbortController();
+ const h=harness();
+ const fetcher:typeof fetch=()=>{controller.abort();return new Promise(()=>{});};
+ eq(await createExactDeepSeekSelectionTransport({...h.options,fetcher}).selectExtracts(await request(),controller.signal,h.admit),undefined);
+ eq(h.admissions,0);
+});

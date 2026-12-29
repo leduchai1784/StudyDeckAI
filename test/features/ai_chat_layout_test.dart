@@ -374,6 +374,139 @@ void main() {
     }
   }
 
+
+  // Ordinary Tutor history should use the same inert formatting and selectable
+  // body as chat; never rewrite a stored response or interpret learner input.
+  const historyMarkdown = '## Mạo từ a/an\n'
+      'Dùng **a** trước âm phụ âm và *an* trước âm nguyên âm.\n'
+      '* *Ví dụ:* `an egg`\n'
+      '[Nguồn thử](https://example.invalid/test)\n'
+      'Đoạn cuối để kiểm tra cuộn.';
+  const historyUserLiteral = 'Em hỏi **a** và *an*.';
+  final historyMarkupFixture = jsonEncode([
+    {
+      'id': 'history-user-markup',
+      'text': historyUserLiteral,
+      'isUser': true,
+      'timestamp': '2026-12-16T01:00:00Z',
+    },
+    {
+      'id': 'history-ai-markup',
+      'text': historyMarkdown,
+      'isUser': false,
+      'timestamp': '2026-12-16T01:00:01Z',
+      'modeTag': 'general',
+    },
+  ]);
+
+  Future<void> seedHistoryMarkup(UserScopedStorage storage) async {
+    await storage.run(() async =>
+        (await storage.open()).setString(historyKey, historyMarkupFixture));
+  }
+
+  Future<void> verifyHistoryMarkup(WidgetTester tester, Finder root) async {
+    Finder within(Finder child) =>
+        find.descendant(of: root, matching: child);
+    final heading = within(find.text('Mạo từ a/an'));
+    final paragraph = within(find.byWidgetPredicate((widget) =>
+        widget is Text &&
+        widget.textSpan?.toPlainText() ==
+            'Dùng a trước âm phụ âm và an trước âm nguyên âm.'));
+    expect(within(find.text(historyMarkdown)), findsNothing,
+        reason: 'Do not expose raw Markdown as a single history text block.');
+    expect(heading, findsOneWidget);
+    expect(paragraph, findsOneWidget);
+    final spans = (tester.widget<Text>(paragraph).textSpan! as TextSpan)
+        .children!
+        .cast<TextSpan>();
+    expect(spans.singleWhere((span) => span.text == 'a').style!.fontWeight,
+        FontWeight.w600);
+    expect(spans.singleWhere((span) => span.text == 'an').style!.fontStyle,
+        FontStyle.italic);
+    expect(find.ancestor(of: paragraph, matching: find.byType(SelectionArea)),
+        findsOneWidget);
+    final bullet = within(find.byWidgetPredicate((widget) =>
+        widget is Text && widget.textSpan?.toPlainText() == 'Ví dụ: an egg'));
+    expect(bullet, findsOneWidget);
+    final bulletSpans = (tester.widget<Text>(bullet).textSpan! as TextSpan)
+        .children!
+        .cast<TextSpan>();
+    expect(bulletSpans.singleWhere((span) => span.text == 'an egg')
+        .style!.backgroundColor, isNotNull);
+    final link = within(find.byWidgetPredicate((widget) =>
+        widget is Text &&
+        widget.textSpan?.toPlainText() ==
+            '[Nguồn thử](https://example.invalid/test)'));
+    expect(link, findsOneWidget);
+    final linkSpan = tester.widget<Text>(link).textSpan! as TextSpan;
+    expect(linkSpan.children!.cast<TextSpan>().every(
+        (span) => span.recognizer == null), isTrue);
+    final user = within(find.byWidgetPredicate(
+        (widget) => widget is SelectableText &&
+            widget.data == historyUserLiteral));
+    expect(user, findsOneWidget);
+    final end = within(find.text('Đoạn cuối để kiểm tra cuộn.'));
+    expect(end, findsOneWidget);
+    await tester.ensureVisible(end);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(root).overlaps(tester.getRect(end)), isTrue);
+    expect(tester.takeException(), isNull);
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Quick history formats AI markup at $width dark=$dark',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final storage = UserScopedStorage();
+        await seedHistoryMarkup(storage);
+        await render(tester, dark: dark, scale: 1.5,
+            testGateway: const AiGateway.disabled());
+        await tester.tap(find.byTooltip('Lịch sử hội thoại'));
+        await tester.pumpAndSettle();
+        final root = find.byType(DraggableScrollableSheet);
+        expect(root, findsOneWidget);
+        await verifyHistoryMarkup(tester, root);
+        // Dismiss the real sheet, not a callback or synthetic route.
+        await tester.tapAt(const Offset(8, 8));
+        await tester.pumpAndSettle();
+        expect(root, findsNothing);
+        expect(find.byType(AiTutorChatScreen), findsOneWidget);
+        expect(await storage.run(
+            () async => (await storage.open()).getString(historyKey)),
+            historyMarkupFixture);
+      });
+
+      testWidgets('Standalone history formats AI markup at $width dark=$dark',
+          (tester) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final storage = UserScopedStorage();
+        await seedHistoryMarkup(storage);
+        final router = GoRouter(initialLocation: '/ai/history', routes: [
+          GoRoute(path: '/ai/history',
+              builder: (_, __) => const AiHistoryScreen()),
+        ]);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+        ));
+        await tester.pumpAndSettle();
+        await verifyHistoryMarkup(tester, find.byType(AiHistoryScreen));
+        expect(await storage.run(
+            () async => (await storage.open()).getString(historyKey)),
+            historyMarkupFixture);
+      });
+    }
+  }
+
   test('Malformed history blocks both providers and preserves original rows',
       () async {
     final storage = UserScopedStorage();
@@ -1106,7 +1239,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       const key = 'studydeck_ai_tutor_chat_history_v1';
       const prefix = 'Trích nguyên văn từ học liệu StudyDeck:\n\n';
-      const excerpt = 'Retained exact synthetic sentence.';
+      const excerpt = 'Retained exact **literal** synthetic sentence.';
       const source = {
         'id': 'sd-vocab-fixture-01',
         'title': 'Retained synthetic source',
@@ -1148,6 +1281,10 @@ void main() {
       final sourceTitle = find.text('Retained synthetic source');
       expect(find.byType(AiHistoryScreen), findsOneWidget);
       expect(sourceTitle, findsOneWidget);
+      // Verified source quotations are literal, not Markdown.
+      expect(find.byWidgetPredicate((widget) =>
+          widget is SelectableText && widget.data == '$prefix$excerpt'),
+          findsOneWidget);
       expect(find.text('Unsupported legacy explanation.'), findsNothing);
       expect(find.text('Mình chưa tìm thấy học liệu StudyDeck đủ để trả lời câu này.'),
           findsOneWidget);
