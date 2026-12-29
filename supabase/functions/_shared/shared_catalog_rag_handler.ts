@@ -140,13 +140,13 @@ export function createSharedCatalogLookupHandler({
       if(!object(current)||current.id!==user.id||current.role!=="authenticated"||current.is_anonymous===true)throw new Failure(403,"forbidden");
       assertAudience();
       // No result can survive a late consent/grant/release change. Reopen every returned citation.
-      if(op==="availability" && object(output)&&output.available===true&&!await retriever.isAvailable())return reply(200,{output:{available:false}});
-      if(op==="lookup"&&object(output)&&Array.isArray(output.citations)&&output.citations.length){
+      if(op==="availability" && "available" in output && output.available===true&&!await retriever.isAvailable())return reply(200,{output:{available:false}});
+      if(op==="lookup"&&"citations" in output&&Array.isArray(output.citations)&&output.citations.length){
         for(const item of output.citations){
           if(!object(item)||JSON.stringify(await retriever.openCitation({chunkId:item.chunkId,sourceId:item.sourceId,sourceRevision:item.sourceRevision,payloadSha256:item.payloadSha256,excerptSha256:item.excerptSha256}))!==JSON.stringify(item))return reply(200,{output:{grounding:"insufficient_evidence",text:"Chưa tìm thấy học liệu được phép truy xuất đủ liên quan đến câu hỏi.",citations:[]}});
         }
       }
-      if(op==="open_citation"&&object(output)&&output.citation&&JSON.stringify(await retriever.openCitation(input.reference))!==JSON.stringify(output.citation))return reply(200,{output:{citation:null}});
+      if(op==="open_citation"&&"citation" in output&&output.citation&&JSON.stringify(await retriever.openCitation(input.reference))!==JSON.stringify(output.citation))return reply(200,{output:{citation:null}});
       assertAudience();
     }
     return reply(200,{output});
