@@ -54,6 +54,16 @@ void main() {
     expect(() => extractPrivateDocxParagraphs(_docx(good,
         relations: _rels.replaceFirst('Target="word/document.xml"', 'TargetMode="External" Target="https://example.invalid/file"'))), fail);
     expect(() => extractPrivateDocxParagraphs(_docx(good,
+        additional: {'word/_rels/document.xml.RELS': _rels.replaceFirst(
+            'Target="word/document.xml"', 'TargetMode="External" Target="https://example.invalid/file"')})), fail);
+    expect(() => extractPrivateDocxParagraphs(_docx(good.replaceFirst(
+        '<w:r>', '<w:r><w:rPr><w:vanish/></w:rPr>'))), fail);
+    expect(() => extractPrivateDocxParagraphs(_docx(good.replaceFirst(
+        '<w:r>', '<w:AlternateContent/><w:r>'))), fail);
+    expect(() => extractPrivateDocxParagraphs(_docx(good,
+        relations: _rels.replaceFirst('<Relationships', '<NotRelationships')
+            .replaceFirst('</Relationships>', '</NotRelationships>'))), fail);
+    expect(() => extractPrivateDocxParagraphs(_docx(good,
         additional: {'word/vbaProject.bin':'macro'})), fail);
     expect(() => extractPrivateDocxParagraphs(_docx(good,
         additional: {'../outside.xml':'bad'})), fail);

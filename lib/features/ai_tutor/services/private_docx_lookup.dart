@@ -294,6 +294,37 @@ Iterable<XmlEvent> _events(String text) sync* {
       }
 }
 
+Iterable<XmlStartElementEvent> _directElements(
+    String xml, String namespace, String root, Set<String> allowed) sync* {
+  var depth = 0;
+  var seenRoot = false;
+  for (final event in _events(xml)) {
+    if (event is XmlStartElementEvent) {
+      if (depth == 0) {
+        if (seenRoot || event.namespaceUri != namespace ||
+            event.localName != root || event.isSelfClosing) {
+          _reject();
+        }
+        seenRoot = true;
+      } else {
+        if (depth != 1 || event.namespaceUri != namespace ||
+            !allowed.contains(event.localName)) {
+          _reject();
+        }
+        yield event;
+      }
+      if (!event.isSelfClosing) depth++;
+    } else if (event is XmlEndElementEvent) {
+      depth--;
+    } else if (event is XmlTextEvent && event.value.trim().isNotEmpty) {
+      _reject();
+    }
+  }
+  if (!seenRoot || depth != 0) {
+    _reject();
+  }
+}
+
 String? _attr(XmlStartElementEvent element, String name) {
   for (final a in element.attributes) {
     if (a.name == name) return a.value;
@@ -307,16 +338,14 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
   try {
     final z = _Zip(bytes)..parse();
     var mainType = false;
-    for (final event in _events(z.xml('[Content_Types].xml', limit: 65536))) {
-      if (event is XmlStartElementEvent) {
-        final contentType = (_attr(event, 'ContentType') ?? '').toLowerCase();
+    for (final event in _directElements(z.xml('[Content_Types].xml', limit: 65536),
+        _typesNs, 'Types', {'Default','Override'})) {
+      final contentType = (_attr(event, 'ContentType') ?? '').toLowerCase();
         if (contentType.contains('macroenabled') || contentType.contains('oleobject') ||
             contentType.contains('activex') || contentType.contains('vba')) {
           _reject();
         }
-      }
-      if (event is XmlStartElementEvent && event.namespaceUri == _typesNs &&
-          event.localName == 'Override' && _attr(event,'PartName') == '/word/document.xml') {
+      if (event.localName == 'Override' && _attr(event,'PartName') == '/word/document.xml') {
         if (mainType || _attr(event,'ContentType') !=
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml') {
         _reject();
@@ -328,12 +357,9 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
         _reject();
       }
     var rootTarget = false;
-    for (final name in z.entries.keys.where((name) => name.endsWith('.rels'))) {
-      for (final event in _events(z.xml(name, limit: 65536))) {
-        if (event is! XmlStartElementEvent || event.namespaceUri != _relsNs ||
-            event.localName != 'Relationship') {
-          continue;
-        }
+    for (final name in z.entries.keys.where((name) => name.toLowerCase().endsWith('.rels'))) {
+      for (final event in _directElements(z.xml(name, limit: 65536),
+          _relsNs, 'Relationships', {'Relationship'})) {
         final mode = _attr(event, 'TargetMode');
         if (mode != null && mode != 'Internal') {
         _reject();
@@ -356,6 +382,15 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
         _reject();
       }
 
+    // Hidden text inherited from styles is outside the supported text-only subset.
+    for (final name in z.entries.keys.where((name) => name.toLowerCase() == 'word/styles.xml')) {
+      for (final event in _events(z.xml(name))) {
+        if (event is XmlStartElementEvent && event.namespaceUri == _wordNs &&
+            {'vanish','webHidden','specVanish'}.contains(event.localName)) {
+          _reject();
+        }
+      }
+    }
     final paragraphs = <String>[];
     final tags = <(String?, String)>[];
     StringBuffer? paragraph;
@@ -376,8 +411,11 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
           seenBody = true;
           bodyDepth = tags.length + 1;
         }
+        if ({'AlternateContent','Choice','Fallback'}.contains(event.localName)) {
+          _reject();
+        }
         if (event.namespaceUri == _wordNs &&
-            {'object','altChunk','del','ins','moveFrom','moveTo','fldSimple','fldChar',
+            {'vanish','webHidden','specVanish','object','altChunk','del','ins','moveFrom','moveTo','fldSimple','fldChar',
              'instrText','txbxContent','subDoc','control','drawing','pict'}.contains(event.localName)) {
         _reject();
       }
