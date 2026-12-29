@@ -820,12 +820,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   }
 
   Future<void> _startTimebox(GrammarTimeboxTarget target, int minutes) async {
-    if (_opening || !_lease.isCurrent) return;
+    if (_opening || !_lease.isCurrent ||
+        !identical(_grammarTimebox?.target, target)) return;
     setState(() => _opening = true);
     try {
       await _open('/grammar/lesson', extra: {
         'lessonId': target.lessonId,
         'startSubtopicId': target.subtopicId,
+        if (target.isTheory) 'startWithTheory': true,
         'sessionMinutes': minutes,
       });
     } finally {
@@ -1071,7 +1073,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.timer_outlined),
             title: Text('Học trong ${timebox.minutes} phút'),
-            subtitle: Text('Ngữ pháp · ${timebox.target.title}'),
+            subtitle: Text('Ngữ pháp · ${timebox.target.isTheory ? 'Lý thuyết' : 'Bài tập'} · ${timebox.target.title}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _opening
                 ? null

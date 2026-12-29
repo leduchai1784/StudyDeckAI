@@ -16,6 +16,7 @@ Map<String, dynamic> question({String id = 'q1'}) => {
 Map<String, dynamic> section({String id = 's1', List? questions}) => {
       'id': id,
       'title': 'Practice section',
+      'theoryContent': ['Actual theory'],
       'questions': questions ?? [question()],
     };
 Map<String, dynamic> lesson({String id = 'l1', List? sections}) => {
@@ -117,7 +118,9 @@ void main() {
   });
 
   test('absent section and current empty theory-read draft stay eligible', () async {
-    expect((await choose())?.subtopicId, 's1');
+    final fallback = await choose();
+    expect(fallback?.subtopicId, 's1');
+    expect(fallback?.isTheory, isTrue); // no supported scoring backend
     final raw = jsonEncode({'s1': emptyDraft()});
     await saveRaw('l1', raw);
     expect((await choose())?.subtopicId, 's1');
@@ -128,6 +131,19 @@ void main() {
     await saveRaw('l1', explicitFalse);
     expect((await choose())?.subtopicId, 's1');
     expect(await savedRaw('l1'), explicitFalse);
+  }, skip: !CloudLearningCatalog.enabled);
+
+  test('unknown scoring with no real theory is not a playable timebox', () async {
+    final planner = service(rows: [lesson(sections: [
+      {...section(), 'theoryContent': ['  ']},
+      section(id: 's2'),
+    ])]);
+    final target = await choose(planner: planner);
+    expect(target?.subtopicId, 's2');
+    expect(target?.isTheory, isTrue);
+    expect(await choose(planner: service(rows: [lesson(sections: [
+      {...section(), 'theoryContent': []},
+    ])])), isNull);
   }, skip: !CloudLearningCatalog.enabled);
 
   test('corrupt present section cannot masquerade as a new one', () async {
