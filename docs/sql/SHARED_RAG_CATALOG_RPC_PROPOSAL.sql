@@ -1,9 +1,35 @@
--- DRAFT ONLY, not a migration. Empty registry. No existing data or ACL changes.
+-- DRAFT ONLY, not a migration. Empty registry and QA audience. No existing data or ACL changes.
 -- Every active grant refers to an independently reviewed exact source/field.
 begin;
 create schema studydeck_shared_rag;
 revoke all on schema studydeck_shared_rag from public, anon, authenticated;
 grant usage on schema studydeck_shared_rag to authenticated, service_role;
+-- Server-managed, exact-account pilot, capped at 24h. Never seed here.
+create table studydeck_shared_rag.qa_audience (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  issued_at timestamptz not null,
+  expires_at timestamptz not null,
+  check (expires_at > issued_at and expires_at <= issued_at + interval '24 hours')
+);
+alter table studydeck_shared_rag.qa_audience enable row level security;
+alter table studydeck_shared_rag.qa_audience force row level security;
+revoke all on studydeck_shared_rag.qa_audience from public, anon, authenticated;
+grant select on studydeck_shared_rag.qa_audience to authenticated;
+grant select, insert, update, delete on studydeck_shared_rag.qa_audience to service_role;
+create policy current_qa_audience on studydeck_shared_rag.qa_audience
+for select to authenticated using (
+  user_id=auth.uid() and issued_at<=statement_timestamp() and expires_at>statement_timestamp()
+  and (select public.has_current_learner_consent())
+);
+create function studydeck_shared_rag.has_active_qa()
+returns boolean language sql stable security invoker set search_path='' as $
+  select auth.uid() is not null and (select public.has_current_learner_consent())
+    and exists(select 1 from studydeck_shared_rag.qa_audience a
+      where a.user_id=auth.uid()
+        and a.issued_at<=statement_timestamp() and a.expires_at>statement_timestamp())
+$;
+revoke all on function studydeck_shared_rag.has_active_qa() from public,anon,authenticated;
+grant execute on function studydeck_shared_rag.has_active_qa() to authenticated, service_role;
 create table studydeck_shared_rag.approved_chunks (
   chunk_id uuid primary key,
   namespace text not null check (namespace in (
@@ -44,7 +70,7 @@ grant select on studydeck_shared_rag.approved_chunks to authenticated;
 grant select, insert, update, delete on studydeck_shared_rag.approved_chunks to service_role;
 create policy current_shared_grants on studydeck_shared_rag.approved_chunks
 for select to authenticated using (
-  auth.uid() is not null and (select public.has_current_learner_consent())
+  (select studydeck_shared_rag.has_active_qa())
   and active and not withdrawn and review_status='approved' and rights_status='allowed'
 );
 -- All references below must be public-safe attribution/opaque approval IDs,
@@ -66,7 +92,7 @@ returns jsonb language sql stable security invoker set search_path='' as $$
     'reviewReference',m.review_reference) order by m.chunk_id),'[]'::jsonb)
   from (select chunk_id from studydeck_shared_rag.approved_chunks order by chunk_id limit 33) ids
   join studydeck_shared_rag.approved_chunks m using(chunk_id)
-  where auth.uid() is not null and (select public.has_current_learner_consent())
+  where (select studydeck_shared_rag.has_active_qa())
 $$;
 -- Compact canonical JSON-array serialization identical to JSON.stringify for
 -- PostgreSQL UTF-8 text/null. No normalization or trimming of source bytes.
@@ -79,7 +105,7 @@ create function public.shared_rag_read_exact_v1(p_bindings jsonb)
 returns jsonb language plpgsql stable security invoker set search_path='' as $$
 declare result jsonb;
 begin
-  if auth.uid() is null or not public.has_current_learner_consent()
+  if not studydeck_shared_rag.has_active_qa()
     or jsonb_typeof(p_bindings) is distinct from 'array' then return '[]'::jsonb; end if;
   if jsonb_array_length(p_bindings) not between 1 and 32
     or octet_length(p_bindings::text)>50000 then return '[]'::jsonb; end if;

@@ -8,7 +8,8 @@ test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb0
 export PATH="$sdk/bin:$PATH"
 flutter pub get --enforce-lockfile
 rag_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/rag_pilot_web_define.sh")"
-flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define"
+shared_rag_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/shared_rag_web_define.sh")"
+flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define" "$shared_rag_define"
 for asset in index.html flutter_bootstrap.js main.dart.js canvaskit/canvaskit.wasm assets/assets/images/app_logo_full.png; do
   test -s "build/web/$asset"
 done

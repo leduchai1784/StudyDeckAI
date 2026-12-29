@@ -9,3 +9,7 @@ additional_redirect_urls = ["studydeckai://login-callback"]
 [functions.ai-gateway]
 # Handler verifies the session online with Auth /user before accessing Gemini.
 verify_jwt = false
+
+[functions.shared-catalog-lookup]
+# Auth /user checks caller JWT, exact account and bounded QA before invoker RPCs.
+verify_jwt = false

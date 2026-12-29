@@ -37,6 +37,7 @@ jobs:
           test "$(VERCEL_TARGET_ENV=preview bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_RETRIEVAL=false'
           test "$(VERCEL_PROJECT_PRODUCTION_URL=other.vercel.app bash "$script")" = '--dart-define=ENABLE_SHARED_RAG_RETRIEVAL=false'
       - run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/_shared/shared_catalog_rag_handler_test.ts
+      - run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/shared-catalog-lookup/index.ts
       - run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-qa-isolated/functions
       - name: Verify paired fixed-source evaluation with injected mocks only
         run: npm exec --yes --package=deno@2.5.6 -- deno test tool/rag-paired-eval
@@ -74,6 +75,8 @@ jobs:
       - run: flutter test --no-pub --dart-define=ENABLE_TUTOR_RAG=true test/features/ai_chat_layout_test.dart test/features/tutor_production_pilot_routing_test.dart
       - name: Verify new shared-source Tutor lane (mock transport, default off)
         run: flutter test --no-pub test/features/shared_catalog_tutor_test.dart
+      - name: Verify explicit shared-source build flag stays independent of old lane
+        run: flutter test --no-pub --dart-define=ENABLE_SHARED_RAG_RETRIEVAL=true test/features/shared_catalog_tutor_test.dart
       - name: Verify local lookup parity, guest route, and capture source fixtures
         run: |
           export TUTOR_LOCAL_CAPTURE_DIR="$RUNNER_TEMP/tutor-local-capture"

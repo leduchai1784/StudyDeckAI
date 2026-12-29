@@ -61,13 +61,13 @@ async function harness(stage:Stage="normal"){
   eq(body,{p_bindings:[expected]});
   return json(stage==="partial"?[]:[stage==="drift"?{...row,meaning:"changed"}:row]);
  };
- return {handler:createSharedCatalogLookupHandler({env,fetcher}),calls,reference,row};
+ return {handler:createSharedCatalogLookupHandler({env,fetcher,now}),calls,reference,row};
 }
 Deno.test("default-off and wrong project never call auth or any network",async()=>{
  let calls=0;const fetcher:typeof fetch=async()=>{calls++;throw Error("network forbidden")};
  const disabled=createSharedCatalogLookupHandler({fetcher,env:()=>undefined});
  eq((await disabled(request({operation:"availability"}))).status,503);
- const wrong=createSharedCatalogLookupHandler({fetcher,env:n=>n==="SUPABASE_URL"?"https://other.supabase.co":env(n)});
+ const wrong=createSharedCatalogLookupHandler({fetcher,now,env:n=>n==="SUPABASE_URL"?"https://other.supabase.co":env(n)});
  eq((await wrong(request({operation:"availability"}))).status,503);eq(calls,0);
 });
 Deno.test("canonical preflight, forbidden preview, unsupported method, no wildcard",async()=>{
@@ -136,7 +136,13 @@ Deno.test("bounded QA config mandatory and fails before network",async()=>{
  ];
  for(const overrides of failCases){
   let calls=0;
-  const handler=createSharedCatalogLookupHandler({env:n=>Object.hasOwn(overrides,n)?overrides[n]:env(n),fetcher:async()=>{calls++;throw Error("network forbidden")}});
+  const handler=createSharedCatalogLookupHandler({now,env:n=>Object.hasOwn(overrides,n)?overrides[n]:env(n),fetcher:async()=>{calls++;throw Error("network forbidden")}});
   eq((await handler(request({operation:"availability"}))).status,503);eq(calls,0);
  }
+});
+
+Deno.test("audience expires during auth before any source RPC",async()=>{
+ let ms=now();let calls=0;
+ const handler=createSharedCatalogLookupHandler({env,now:()=>ms,fetcher:async()=>{calls++;ms=Date.parse("2026-12-30T00:00:00Z");return json({id:uid,role:"authenticated",is_anonymous:false});}});
+ eq((await handler(request({operation:"availability"}))).status,503);eq(calls,1);
 });

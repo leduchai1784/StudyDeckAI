@@ -7,6 +7,8 @@ select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-00000000
 select public.accept_learner_consent('a1000000-0000-4000-8000-000000000001',1,1,'over16_or_guardian_consent');
 reset role;
 do $$ begin
+ if (select count(*) from studydeck_shared_rag.qa_audience)<>0 then raise exception 'No QA audience seed permitted'; end if;
+ if has_table_privilege('authenticated','studydeck_shared_rag.qa_audience','INSERT,UPDATE,DELETE') or has_table_privilege('anon','studydeck_shared_rag.qa_audience','SELECT') then raise exception 'QA audience privilege widened'; end if;
  if (select count(*) from studydeck_shared_rag.approved_chunks)<>0 then raise exception 'No rights seed permitted'; end if;
  if has_function_privilege('anon','public.shared_rag_manifest_v1()','execute') or
  has_function_privilege('anon','public.shared_rag_read_exact_v1(jsonb)','execute') or
@@ -33,7 +35,16 @@ values('a5000000-0000-4000-8000-000000000001','studydeck.catalog.v1.cefr',
  encode(sha256(convert_to('nghĩa "thử"','UTF8')),'hex'),
  'approved','allowed','shared_learning_extract_v1',true,'https://example.test/source','https://example.test/license','FAKE_TEST_ONLY','Fixture author','fixture-right','fixture-review');
 set local role authenticated;
-do $$ declare m jsonb;b jsonb;r jsonb;
+do $ begin
+ if public.shared_rag_manifest_v1()<>'[]'::jsonb or (select count(*) from studydeck_shared_rag.approved_chunks)<>0 then
+   raise exception 'Consented caller bypassed empty QA audience';
+ end if;
+end $;
+reset role;
+insert into studydeck_shared_rag.qa_audience(user_id,issued_at,expires_at)
+values('a1000000-0000-4000-8000-000000000001',statement_timestamp()-interval '1 hour',statement_timestamp()+interval '1 hour');
+set local role authenticated;
+do $ declare m jsonb;b jsonb;r jsonb;
 begin
  m:=public.shared_rag_manifest_v1();
  if jsonb_array_length(m)<>1 then raise exception 'Expected approved manifest'; end if;
@@ -48,9 +59,21 @@ begin
  perform set_config('rag.fixture.binding',jsonb_build_array(b)::text,true);
 end $$;
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-000000000002","email":"rag-two@example.test"}',true);
-do $$ begin if public.shared_rag_manifest_v1()<>'[]'::jsonb or public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb or (select count(*) from studydeck_shared_rag.approved_chunks)<>0 then raise exception 'No-consent caller can read'; end if; end $$;
+do $$ begin if public.shared_rag_manifest_v1()<>'[]'::jsonb or public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb or (select count(*) from studydeck_shared_rag.approved_chunks)<>0 then raise exception 'No-consent caller can read'; end if; end $;
+select public.accept_learner_consent('a1000000-0000-4000-8000-000000000002',1,1,'over16_or_guardian_consent');
+do $ begin if public.shared_rag_manifest_v1()<>'[]'::jsonb or public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb or (select count(*) from studydeck_shared_rag.approved_chunks)<>0 or (select count(*) from studydeck_shared_rag.qa_audience)<>0 then raise exception 'Consented nonpilot caller can read'; end if; end $;
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-000000000001","email":"rag-one@example.test"}',true);
 reset role;
+update studydeck_shared_rag.qa_audience set issued_at=statement_timestamp()-interval '2 hours',expires_at=statement_timestamp()-interval '1 hour';
+set local role authenticated;
+do $ begin if public.shared_rag_manifest_v1()<>'[]'::jsonb or public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb or (select count(*) from studydeck_shared_rag.approved_chunks)<>0 or (select count(*) from studydeck_shared_rag.qa_audience)<>0 then raise exception 'Expired QA escaped'; end if; end $;
+reset role;
+delete from studydeck_shared_rag.qa_audience;
+set local role authenticated;
+do $ begin if public.shared_rag_manifest_v1()<>'[]'::jsonb or public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb then raise exception 'Revoked QA escaped'; end if; end $;
+reset role;
+insert into studydeck_shared_rag.qa_audience(user_id,issued_at,expires_at)
+values('a1000000-0000-4000-8000-000000000001',statement_timestamp()-interval '1 hour',statement_timestamp()+interval '1 hour');
 update public.lessons set review_status='pending' where id='a3000000-0000-4000-8000-000000000001';
 set local role authenticated;
 do $$ begin if public.shared_rag_read_exact_v1(current_setting('rag.fixture.binding')::jsonb)<>'[]'::jsonb  then raise exception 'Pending parent escaped'; end if; end $$;
