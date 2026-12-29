@@ -307,6 +307,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
   final _heardParts = <int>{};
   bool _submitting = false, _saved = false, _saving = false;
   bool _reviewActive = false;
+  bool _discardOpen = false;
   List<ListeningOriginalItem>? _submittedItems;
   ListeningOriginalReceipt? _receipt;
 
@@ -994,10 +995,63 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             : _buildReferencePage(context),
       );
 
+  bool get _hasReferenceEdits => _current && !_isOriginal &&
+      _receipt == null && _answers.isNotEmpty;
+
+  Future<void> _confirmDiscard() async {
+    if (!_hasReferenceEdits || _discardOpen) return;
+    final editorRoute = ModalRoute.of(context);
+    if (editorRoute?.isCurrent != true) return;
+    _discardOpen = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      var responded = false;
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          final dialogRoute = ModalRoute.of(dialogContext);
+          void respond(bool value) {
+            // Queued callbacks can only dismiss their own confirmation,
+            // never the exercise below or a later route.
+            if (responded || !dialogContext.mounted ||
+                dialogRoute?.isCurrent != true) {
+              return;
+            }
+            responded = true;
+            Navigator.of(dialogContext).pop(value);
+          }
+          return AlertDialog(
+            title: const Text('Rời bài nghe?'),
+            content: const Text(
+                'Bài chỉ xem không chấm điểm hay lưu lựa chọn. Rời bài sẽ bỏ phần bạn đã điền.'),
+            actions: [
+              TextButton(onPressed: () => respond(false),
+                  child: const Text('Làm tiếp')),
+              TextButton(onPressed: () => respond(true),
+                  child: const Text('Rời bài')),
+            ],
+          );
+        },
+      );
+      responded = true;
+      if (leave == true && mounted && editorRoute?.isCurrent == true) {
+        // Ordinary route disposal retires media; no answer or score is saved.
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _discardOpen = false;
+    }
+  }
+
   Widget _buildReferencePage(BuildContext context) {
     final title = _test.title.isEmpty ? 'Listening' : _test.title;
     final displayedPart = _part;
-    return Scaffold(
+    return PopScope<void>(
+      canPop: !_hasReferenceEdits,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_confirmDiscard());
+      },
+      child: Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(leading: const AppBackButton(tooltip: 'Đóng'), title: Text(title)),
       body: ResponsiveContent(
@@ -1038,6 +1092,7 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
                         )
                       : OutlinedButton(onPressed: () => Navigator.maybePop(context), child: const Text('Về danh sách đề')),
             )),
+      ),
     );
   }
 

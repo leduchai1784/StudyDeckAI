@@ -102,6 +102,7 @@ class _Fixture {
 
   Future<void> mount(WidgetTester tester, double width, {
     TargetPlatform platform = TargetPlatform.android,
+    bool dark = false,
   }) async {
     debugDefaultTargetPlatformOverride = platform;
     _activeFixture = this;
@@ -148,7 +149,7 @@ class _Fixture {
     tester.view.physicalSize = Size(width, 844);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
-      theme: AppTheme.lightTheme,
+      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
         child: child!,
@@ -249,6 +250,37 @@ void main() {
     expect(evidence.checked(0, _answer, selectedSystemTts: true), isTrue);
     expect(evidence.verifiedSystemTtsFirstCheckIndices, isNull);
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      _testWidgets('Dictation sentence jump meets 48dp $width dark=$dark', (tester) async {
+        final f = _Fixture();
+        await f.mount(tester, width, dark: dark);
+        final tab = find.byKey(const ValueKey('dictation-sentence-tab-0'));
+        await tester.ensureVisible(tab);
+        final size = tester.getSize(tab);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        expect(tester.takeException(), isNull);
+      });
+      _testWidgets('Dictation feedback replay meets 48dp $width dark=$dark', (tester) async {
+        final f = _Fixture();
+        await f.mount(tester, width, dark: dark);
+        await f.waitForSource(tester);
+        await f.tap(tester, find.byTooltip('Phát câu nghe'));
+        await f.enter(tester);
+        await f.tap(tester, find.text('Kiểm tra câu trả lời'));
+        final replay = find.ancestor(of: find.text('Nghe lại'),
+            matching: find.byType(InkWell)).first;
+        await tester.ensureVisible(replay);
+        final size = tester.getSize(replay);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+        expect(await f.scores(tester), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final width in [320.0, 390.0]) {
     _testWidgets('current system TTS completion creates one exact companion at $width',

@@ -152,6 +152,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final roundTrip in [false, true]) {
+    testWidgets('Roadmap catalog alias rejects stale displayed owner roundTrip=$roundTrip',
+        (tester) async {
+      final repo = _Sections();
+      final router = GoRouter(initialLocation: '/roadmap-origin', routes: [
+        GoRoute(path: '/roadmap-origin', builder: (_, __) =>
+            MaterialRoadmapScreen(repository: repo)),
+        ...userRoutes,
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Học liệu'));
+      await tester.tap(find.text('Học liệu'));
+      await tester.pumpAndSettle();
+      final tile = find.byWidgetPredicate((widget) => widget is ListTile &&
+          widget.title is Text && (widget.title as Text).data == 'Từ vựng CEFR');
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      UserScope.instance.selectForTesting('catalog-other');
+      if (roundTrip) UserScope.instance.selectForTesting('plan-fixture');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.last.matchedLocation,
+          '/roadmap-catalog/vocabulary');
+      expect(find.text('Phiên đăng nhập đã thay đổi. Hãy quay lại Lộ trình.'),
+          findsOneWidget);
+      expect(find.text('Từ vựng · CEFR'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final width in [320, 390]) {
     for (final mode in ['resume', 'default due', 'agent due']) {
       final agentFocused = mode == 'agent due';
@@ -337,7 +369,7 @@ void main() {
         userRoutes
             .whereType<GoRoute>()
             .singleWhere((r) => r.path == '/flashcard-review'),
-        for (final path in ['/learning/vocabulary', '/learning/grammar', '/dictation'])
+        for (final path in ['/roadmap-catalog/vocabulary', '/roadmap-catalog/grammar', '/dictation'])
           GoRoute(path: path, builder: (_, __) => Scaffold(body: Text(path))),
       ]);
       addTearDown(router.dispose);
@@ -353,7 +385,7 @@ void main() {
       expect(find.text('Tiếp tục học'), findsOneWidget);
       await shot('01-plan');
       await tap(find.text('Tiếp tục học'));
-      expect(find.text('/learning/vocabulary'), findsOneWidget);
+      expect(find.text('/roadmap-catalog/vocabulary'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       expect(repo.reads, 2);
@@ -387,7 +419,7 @@ void main() {
       expect(find.text('Từ vựng CEFR'), findsNothing);
       await shot('03-search');
       await tap(find.text('Ngữ pháp'));
-      expect(find.text('/learning/grammar'), findsOneWidget);
+      expect(find.text('/roadmap-catalog/grammar'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       await tap(find.text('Lộ trình'));

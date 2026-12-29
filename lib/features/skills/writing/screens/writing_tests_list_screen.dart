@@ -682,6 +682,9 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
     Color tagBg = colors.primaryContainer;
     final preview = prompt.isPreviewOnly;
     final original = prompt.originalChart != null;
+    final confirmedTask2 = _cloudCompletionLease?.isCurrent == true &&
+        _completedCloudTask2.containsKey(prompt.id) &&
+        _completedCloudTask2[prompt.id] == writingTask2PromptFingerprint(prompt);
     final hasDraft = !preview &&
         _draftGeneration == UserScope.instance.generation &&
         (_drafts[prompt.id]?.trim().isNotEmpty ?? false);
@@ -782,9 +785,7 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
               ),
             if (isCurrentOriginalWritingPrompt(prompt))
               _buildOriginalCompletionLabel(prompt),
-            if (_cloudCompletionLease?.isCurrent == true &&
-                _completedCloudTask2.containsKey(prompt.id) &&
-                _completedCloudTask2[prompt.id] == writingTask2PromptFingerprint(prompt))
+            if (confirmedTask2)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('Đã xác nhận trên thiết bị',
@@ -830,12 +831,12 @@ class _WritingTestsListScreenState extends State<WritingTestsListScreen> {
                   onPressed: _openingPractice
                       ? null
                       : () => _openPrompt(prompt, preview: preview),
-                  icon: Icon(preview ? Icons.visibility_outlined : Icons.edit_rounded,
+                  icon: Icon(preview || confirmedTask2 ? Icons.visibility_outlined : Icons.edit_rounded,
                       size: AppDimensions.iconExtraSmall, color: colors.onPrimary),
                   label: Text(
                     preview
                         ? 'Xem trước'
-                        : (original ? 'Luyện Task 1' : 'Vào viết bài'),
+                        : (original ? 'Luyện Task 1' : confirmedTask2 ? 'Xem lại' : 'Vào viết bài'),
                     style: Theme.of(context).textTheme.labelMedium!.copyWith(
                         color: colors.onPrimary, fontWeight: FontWeight.bold),
                   ),

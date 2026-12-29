@@ -419,7 +419,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 size: AppDimensions.iconMedium),
             const SizedBox(width: AppSpace.s8),
             Text(
-              'Bắt đầu lại hội thoại?',
+              'Xóa toàn bộ lịch sử hội thoại?',
               style: Theme.of(context)
                   .textTheme
                   .titleMedium!
@@ -428,7 +428,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           ],
         ),
         content: Text(
-          'Toàn bộ lịch sử trò chuyện với AI Tutor sẽ được xoá để bắt đầu phiên học mới.',
+          'Toàn bộ lịch sử AI Tutor đã lưu sẽ bị xóa. Không thể hoàn tác.',
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
               color: AppColors.of(context).onSurfaceVariant, height: 1.4),
         ),
@@ -533,17 +533,16 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                     : _showHistory,
                 icon: const Icon(Icons.history_rounded)),
             IconButton(
-                tooltip: 'Hội thoại mới',
-                onPressed: !_hasOwner || _isLoading || _historyLoading
+                tooltip: 'Xóa lịch sử hội thoại',
+                onPressed: !_hasOwner || _isLoading || _historyLoading ||
+                        (messages.isEmpty && !_historyLoadFailed)
                     ? null
-                    : messages.isEmpty && !_historyLoadFailed
-                        ? () => _textController.clear()
-                        : _confirmClearHistory,
+                    : _confirmClearHistory,
                 style: IconButton.styleFrom(
                     foregroundColor: AppColors.of(context).primary,
                     disabledForegroundColor:
                         AppColors.of(context).onSurfaceVariant),
-                icon: const Icon(Icons.add_comment_outlined)),
+                icon: const Icon(Icons.delete_outline_rounded)),
           ],
         ],
       ),

@@ -78,11 +78,16 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   // AI Evaluation state
   bool _isEvaluating = false;
   bool _reviewingLocally = false;
+  bool _leavingPractice = false;
   bool _originalCompletionConfirmed = false;
   late final _task2Completion = WritingTask2CompletionRepository(lease: _lease);
   String? _task2Fingerprint;
   bool _task2StatusKnown = false;
   bool _task2CompletionConfirmed = false;
+  bool _editingConfirmedTask2 = false;
+  bool _editedTask2Draft = false;
+  bool get _showTask2Completion =>
+      _task2CompletionConfirmed && !_editingConfirmedTask2;
   int _task2LoadRequest = 0;
   bool _task2Loading = false;
   bool _task2RefreshRequired = false;
@@ -127,8 +132,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   Future<void> _checkRubricAccess() async {
     if (!_isTask2 || !_rubric.isAvailable || !_lease.isCurrent) return;
     try {
-      final allowed = await (widget.rubricAccessCheck ??
-          AiGateway.mayUseWritingRubric)();
+      final allowed = await (widget.rubricAccessCheck ?? () =>
+          AiGateway.mayUseWritingRubric(promptId: widget.prompt.id,
+              promptText: widget.prompt.promptText))();
       if (mounted && _lease.isCurrent) setState(() => _rubricGranted = allowed);
     } catch (_) {
       // No pilot access is the safe fallback.
@@ -154,6 +160,15 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         _task2CompletionConfirmed = receipts.any((receipt) =>
             receipt.promptId == widget.prompt.id &&
             receipt.contentFingerprint == fingerprint);
+        if (_task2CompletionConfirmed) {
+          // A slow receipt read must not interrupt an already active editor.
+          _editingConfirmedTask2 = _editingConfirmedTask2 || _editedTask2Draft ||
+              _editorFocus.hasFocus || _isExtractingText || _attachedFile != null ||
+              _reviewingLocally || _isEvaluating || _confirmingRubric;
+          if (!_editingConfirmedTask2) _pauseCompletedTask2();
+        } else {
+          _editingConfirmedTask2 = false;
+        }
       });
     } catch (_) {
       if (!mounted || !_lease.isCurrent || request != _task2LoadRequest) return;
@@ -174,7 +189,12 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       await _task2Completion.confirm(widget.prompt, essay: essay);
       if (!mounted || !_lease.isCurrent) return;
       _task2LoadRequest++;
-      setState(() => _task2CompletionConfirmed = true);
+      _editorFocus.unfocus();
+      setState(() {
+        _task2CompletionConfirmed = true;
+        _editingConfirmedTask2 = false;
+        _pauseCompletedTask2();
+      });
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Đã lưu xác nhận hoàn thành trên thiết bị này. '
               'Không chấm điểm.')));
@@ -257,6 +277,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _task2Fingerprint = null;
       _task2StatusKnown = false;
       _task2CompletionConfirmed = false;
+      _editingConfirmedTask2 = false;
+      _editedTask2Draft = false;
       _task2RefreshRequired = false;
       _evaluationResult = null;
       _rubricError = null;
@@ -265,6 +287,35 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       _attachedFileName = null;
       _attachedFileType = null;
       _attachedFileSize = null;
+    });
+  }
+
+  void _pauseCompletedTask2() {
+    _timer?.cancel();
+    _timer = null;
+    _isTimerRunning = false;
+  }
+
+  void _editConfirmedTask2() {
+    if (!_lease.isCurrent || !_showTask2Completion) return;
+    setState(() {
+      _editingConfirmedTask2 = true;
+      _isTimerRunning = true;
+      _elapsedSeconds = 0;
+    });
+    _startTimer();
+  }
+
+  void _finishEditingConfirmedTask2() {
+    if (!_lease.isCurrent || !_task2CompletionConfirmed ||
+        !_editingConfirmedTask2 || _reviewingLocally ||
+        _isEvaluating || _confirmingRubric || _isExtractingText) {
+      return;
+    }
+    _editorFocus.unfocus();
+    setState(() {
+      _editingConfirmedTask2 = false;
+      _pauseCompletedTask2();
     });
   }
 
@@ -285,9 +336,10 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       : text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
 
   void _onTextChanged(String text) {
-    if (!_lease.isCurrent) return;
+    if (!_lease.isCurrent || _showTask2Completion) return;
     widget.onDraftChanged?.call(text);
     setState(() {
+      if (_isTask2) _editedTask2Draft = true;
       _wordCount = _countWords(text);
       _evaluationResult = null;
       _rubricError = null;
@@ -551,6 +603,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   Future<void> _pickDocument() async {
+    if (!_lease.isCurrent || _showTask2Completion || _reviewingLocally || _isEvaluating) return;
+    if (_isTask2) _editedTask2Draft = true;
     try {
       final picked = await FilePicker.pickFile(
         type: FileType.custom,
@@ -559,11 +613,11 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
       if (picked != null && picked.path != null) {
         final path = picked.path!;
-        if (!mounted) return;
+        if (!mounted || !_lease.isCurrent || _showTask2Completion) return;
         final file = await _privateMedia.importFile(File(path));
         final name = picked.name;
         final size = await file.length();
-        if (!mounted || !_privateMedia.lease.isCurrent) return;
+        if (!mounted || !_privateMedia.lease.isCurrent || _showTask2Completion) return;
         final ext = name.split('.').last.toLowerCase();
 
         String fileType = 'word';
@@ -583,7 +637,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         if (fileType == 'txt') {
           try {
             final content = await file.readAsString();
-            if (!mounted || !_privateMedia.lease.isCurrent) return;
+            if (!mounted || !_privateMedia.lease.isCurrent || _showTask2Completion) return;
             if (content.trim().isNotEmpty) {
               _textController.text = [_textController.text, content.trim()]
                   .where((part) => part.isNotEmpty)
@@ -690,7 +744,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     } else if (_attachedFileType == 'txt') {
       try {
         final content = await _attachedFile!.readAsString();
-        if (!mounted || !_privateMedia.lease.isCurrent) return;
+        if (!mounted || !_privateMedia.lease.isCurrent || _showTask2Completion) return;
         if (content.trim().isNotEmpty) {
           _textController.text = [_textController.text, content.trim()]
               .where((part) => part.isNotEmpty)
@@ -830,7 +884,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
   }
 
   bool get _canSubmit =>
-      !_isPreview && _lease.isCurrent && !_isEvaluating && !_confirmingRubric &&
+      !_isPreview && !_showTask2Completion && _lease.isCurrent && !_isEvaluating && !_confirmingRubric &&
       !_isExtractingText && !_reviewingLocally && _wordCount > 0;
 
   Future<void> _submitEssay() async {
@@ -947,7 +1001,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
       if (mounted) {
         setState(() {
           _reviewingLocally = false;
-          _isTimerRunning = running;
+          _isTimerRunning = !_showTask2Completion && running;
         });
       }
     }
@@ -960,10 +1014,62 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
     // be occupied by a local review/confirmation or a read-only AI wait.
     // The exercise's own stopwatch is deliberately independent of this phase.
     return StudyTimeRoutePhase(
-      active: _lease.isCurrent && !preview && !_isEvaluating &&
+      active: _lease.isCurrent && !preview && !_showTask2Completion && !_isEvaluating &&
           !_reviewingLocally && !_confirmingRubric,
       child: _buildPracticePage(context, preview: preview),
     );
+  }
+
+  Future<void> _requestLeavePractice() async {
+    if (_leavingPractice || !_lease.isCurrent || !mounted ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    _leavingPractice = true;
+    var responded = false;
+    void respond(BuildContext dialogContext, bool result) {
+      if (responded || !dialogContext.mounted ||
+          ModalRoute.of(dialogContext)?.isCurrent != true ||
+          (result && !_lease.isCurrent)) {
+        return;
+      }
+      responded = true;
+      Navigator.of(dialogContext).pop(result);
+    }
+
+    try {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => ListenableBuilder(
+          listenable: _lease.scope,
+          builder: (_, __) => AlertDialog(
+            title: Text(_lease.isCurrent ? 'Rời bài viết?' : 'Phiên viết đã kết thúc'),
+            content: Text(!_lease.isCurrent
+                ? 'Tài khoản đã thay đổi.'
+                : widget.onDraftChanged == null
+                    ? 'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'
+                    : 'Bản nháp văn bản được giữ đến khi bạn rời danh sách đề. Tệp đính kèm sẽ không được giữ.'),
+            actions: [
+              TextButton(
+                onPressed: () => respond(ctx, false),
+                child: Text(_lease.isCurrent ? 'Viết tiếp' : 'Đóng'),
+              ),
+              if (_lease.isCurrent)
+                TextButton(
+                  onPressed: () => respond(ctx, true),
+                  child: const Text('Rời bài'),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (discard == true && mounted && _lease.isCurrent &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _leavingPractice = false;
+    }
   }
 
   Widget _buildPracticePage(BuildContext context, {required bool preview}) {
@@ -980,26 +1086,8 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
 
     return PopScope(
         canPop: _wordCount == 0 && _attachedFile == null,
-        onPopInvokedWithResult: (didPop, _) async {
-          if (didPop) return;
-          final discard = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Rời bài viết?'),
-              content: Text(widget.onDraftChanged == null
-                  ? 'Bản nháp chỉ có trên màn hình này và sẽ mất khi bạn rời đi.'
-                  : 'Bản nháp văn bản được giữ đến khi bạn rời danh sách đề. Tệp đính kèm sẽ không được giữ.'),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Viết tiếp')),
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Rời bài')),
-              ],
-            ),
-          );
-          if (discard == true && context.mounted) Navigator.pop(context);
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_requestLeavePractice());
         },
         child: Scaffold(
           backgroundColor: AppColors.backgroundOf(context),
@@ -1014,7 +1102,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
             actions: [
-              if (!preview)
+              if (!preview && !_showTask2Completion)
                 IconButton(
                   tooltip: _isTimerRunning
                       ? 'Tạm dừng đồng hồ'
@@ -1025,7 +1113,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                       ? Icons.pause_circle_outline_rounded
                       : Icons.play_circle_outline_rounded),
                 ),
-              if (!preview)
+              if (!preview && !_showTask2Completion)
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 12),
@@ -1052,7 +1140,9 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                           child: SizedBox(
                             width: double.infinity,
-                            child: _buildSubmitButton(),
+                            child: _showTask2Completion
+                                ? _buildTask2CompletionActions()
+                                : _buildSubmitButton(),
                           ),
                         ),
                       ),
@@ -1065,16 +1155,23 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_task2CompletionConfirmed) ...[
+                  _buildTask2Confirmation(),
+                  const SizedBox(height: AppSpace.s12),
+                ],
                 // 1. Prompt Card
                 _buildPromptCard(),
                 const SizedBox(height: AppSpace.s12),
+                if (_showTask2Completion && _textController.text.trim().isNotEmpty)
+                  _buildConfirmedDraft(),
 
-                if (!preview) ...[
+                if (!preview && !_showTask2Completion) ...[
                   if (!_rubricAvailable)
-                    const Padding(
-                        padding: EdgeInsets.only(bottom: 12),
-                        child: Text(
-                            'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài chỉ để tự xem lại.')),
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(_task2CompletionConfirmed
+                            ? 'Chấm chữa bằng AI hiện chưa khả dụng. Bài viết chỉ dùng để tự xem lại.'
+                            : 'Chấm chữa bằng AI hiện chưa khả dụng. Nộp bài chỉ để tự xem lại.')),
                   if (_rubricAvailable)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -1142,13 +1239,86 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
         ));
   }
 
+  Widget _buildTask2Confirmation() {
+    final colors = AppColors.of(context);
+    final draft = _textController.text.trim();
+    return Container(
+      key: const ValueKey('writing-task2-confirmed'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        border: Border.all(color: colors.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.check_circle_outline, color: colors.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Đã xác nhận hoàn thành',
+                  style: Theme.of(context).textTheme.titleMedium)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text('Xác nhận tự luyện trên thiết bị này, không phải điểm IELTS. '
+              'Xác nhận không lưu bài viết hay điểm.'),
+          if (_editingConfirmedTask2) ...[
+            const SizedBox(height: 8),
+            const Text('Đang sửa bản nháp. Xác nhận trước đó không thay đổi.'),
+            TextButton(
+              onPressed: _reviewingLocally || _isEvaluating ||
+                  _confirmingRubric || _isExtractingText
+                  ? null : _finishEditingConfirmedTask2,
+              child: const Text('Dừng chỉnh sửa'),
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            if (draft.isNotEmpty) ...[
+              Text('Bản nháp hiện tại · $_task2PracticeWords từ',
+                  style: Theme.of(context).textTheme.titleSmall),
+            ] else
+              const Text('Không có bản nháp trong phiên này.'),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConfirmedDraft() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.of(context).surface,
+      borderRadius: BorderRadius.circular(AppRadius.button),
+      border: Border.all(color: AppColors.of(context).outline),
+    ),
+    child: SelectableText(_textController.text.trim()),
+  );
+
+  Widget _buildTask2CompletionActions() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FilledButton(
+        onPressed: () => Navigator.maybePop(context),
+        child: const Text('Về danh sách đề'),
+      ),
+      TextButton(
+        onPressed: _editConfirmedTask2,
+        child: const Text('Sửa bản nháp'),
+      ),
+    ],
+  );
+
   Widget _buildSubmitButton() {
     final colors = AppColors.of(context);
     return ElevatedButton.icon(
       key: const ValueKey('writing-submit-essay'),
       onPressed: _canSubmit ? _submitEssay : null,
       icon: const Icon(Icons.send_rounded, size: AppDimensions.iconSmall),
-      label: const Text('Nộp bài'),
+      label: Text(_task2CompletionConfirmed ? 'Xem lại bài viết' : 'Nộp bài'),
       style: ElevatedButton.styleFrom(
         backgroundColor: LearnHub.green,
         foregroundColor: LearnHub.ink,
@@ -1192,7 +1362,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
                       color: AppColors.of(context).primary),
                 ),
               ),
-              if (!_isPreview && widget.prompt.aiBrainstorm != null)
+              if (!_isPreview && !_showTask2Completion && widget.prompt.aiBrainstorm != null)
                 InkWell(
                   onTap: _showBrainstormModal,
                   child: Wrap(
@@ -1607,7 +1777,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen> {
             controller: _textController,
             onChanged: _onTextChanged,
             focusNode: _editorFocus,
-            readOnly: _isEvaluating,
+            readOnly: _isEvaluating || _reviewingLocally,
             minLines: 6,
             maxLines: 15,
             style: Theme.of(context).textTheme.bodyMedium!.copyWith(

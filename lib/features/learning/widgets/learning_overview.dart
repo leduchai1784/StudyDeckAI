@@ -25,10 +25,16 @@ class LearningOverview extends StatefulWidget {
 
 class _LearningOverviewState extends State<LearningOverview> {
   final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+  GoRouter? _searchRouter;
+  String? _searchSource;
   String _query = '';
   bool _openingEntry = false;
+  bool _searchSuspended = false;
   @override
   void dispose() {
+    _searchRouter?.routerDelegate.removeListener(_restoreSearchFocus);
+    _searchFocus.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -175,11 +181,13 @@ class _LearningOverviewState extends State<LearningOverview> {
         const SizedBox(height: AppSpace.s16),
         TextField(
           controller: _search,
+          focusNode: _searchFocus,
+          canRequestFocus: !_searchSuspended,
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
           decoration: InputDecoration(
-            labelText: 'Tìm học liệu',
-            hintText: 'Tìm từ vựng, kỹ năng, công cụ…',
+            labelText: 'Tìm kỹ năng, công cụ',
+            hintText: 'Ví dụ: Reading, Ngữ pháp…',
             contentPadding: const EdgeInsets.all(AppSpace.s12),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _query.isEmpty
@@ -199,7 +207,7 @@ class _LearningOverviewState extends State<LearningOverview> {
           LearningStatePanel(
             kind: LearningStateKind.empty,
             title: 'Không tìm thấy kỹ năng phù hợp',
-            message: 'Thử tên kỹ năng hoặc xóa tìm kiếm.',
+            message: 'Thử tên kỹ năng hoặc công cụ.',
             onRetry: () {
               _search.clear();
               setState(() => _query = '');
@@ -252,6 +260,28 @@ class _LearningOverviewState extends State<LearningOverview> {
         ],
       ];
 
+  void _restoreSearchFocus() {
+    final router = _searchRouter;
+    if (!mounted || !_searchSuspended || router == null ||
+        router.routerDelegate.currentConfiguration.last.matchedLocation !=
+            _searchSource) {
+      return;
+    }
+    // A router go() can replace a pushed child without completing its
+    // Future. Restore the ability to focus only when the directory returns,
+    // not the keyboard itself, and preserve the existing text filter.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_searchSuspended || _searchRouter != router ||
+          router.routerDelegate.currentConfiguration.last.matchedLocation !=
+              _searchSource) {
+        return;
+      }
+      _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
+      setState(() => _searchSuspended = false);
+      _searchFocus.canRequestFocus = true;
+    });
+  }
+
   void _openEntry(_LearningEntry item) {
     if (_openingEntry || !mounted) return;
     final router = GoRouter.of(context);
@@ -263,6 +293,16 @@ class _LearningOverviewState extends State<LearningOverview> {
       return;
     }
     _openingEntry = true;
+    if (_searchRouter != router) {
+      _searchRouter?.routerDelegate.removeListener(_restoreSearchFocus);
+      _searchRouter = router;
+      router.routerDelegate.addListener(_restoreSearchFocus);
+    }
+    _searchSource = source;
+    setState(() => _searchSuspended = true);
+    _searchFocus.unfocus(disposition: UnfocusDisposition.scope);
+    _searchFocus.canRequestFocus = false;
+    FocusScope.of(context).unfocus();
     try {
       if (pathways.contains(item)) {
         router.go(item.route);

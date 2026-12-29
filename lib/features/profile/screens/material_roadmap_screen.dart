@@ -60,6 +60,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   String? _error, _topicError;
   bool _loading = true, _opening = false, _showAll = false, _materials = false;
   bool _focusedRouteOpening = false;
+  bool _catalogRouteOpening = false;
   late final _preferences = RoadmapPreferencesService();
   static const _labels = RoadmapPreferencesService.skillLabels;
   static const _goals = RoadmapPreferencesService.goals;
@@ -302,7 +303,22 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
 
   Future<void> _open(String path, {Object? extra}) async {
     if (!mounted || !_lease.isCurrent) return;
-    if (path == '/flashcard-review') {
+    // These catalog pages normally belong to the indexed-stack Learning
+    // shell. Pushing that shell from a root roadmap overlay reuses its
+    // navigator keys when the Home/Profile shell is already underneath.
+    // Open the same catalog widgets on a standalone root route instead.
+    final catalogPath = switch (path) {
+      '/learning/vocabulary' => '/roadmap-catalog/vocabulary',
+      '/learning/ielts' => '/roadmap-catalog/ielts',
+      '/learning/grammar' => '/roadmap-catalog/grammar',
+      _ => null,
+    };
+    if (catalogPath != null) {
+      if (_catalogRouteOpening || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      extra = <String, dynamic>{'launchLease': _lease};
+    } else if (path == '/flashcard-review') {
       if (!mounted || !_lease.isCurrent || extra is! Map<String, dynamic>) {
         return;
       }
@@ -331,10 +347,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       return;
     }
     if (widget.agentFocused) _focusedRouteOpening = true;
+    if (catalogPath != null) _catalogRouteOpening = true;
     try {
-      await context.push(path, extra: extra);
+      await context.push(catalogPath ?? path, extra: extra);
       if (mounted && _lease.isCurrent) await _load();
     } finally {
+      if (catalogPath != null) _catalogRouteOpening = false;
       if (widget.agentFocused) _focusedRouteOpening = false;
     }
   }
