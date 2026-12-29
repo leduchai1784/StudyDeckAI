@@ -2710,6 +2710,7 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
 
   Widget _buildCurrent(BuildContext context) {
     final q = widget.questions[index];
+    final displayOptions = GrammarAnswerOption.displayAnswers(q.options);
     final last = index == widget.questions.length - 1;
     return Scaffold(
       key: const ValueKey('grammar-wrong-review-screen'),
@@ -2741,6 +2742,7 @@ class _WrongAnswerReviewState extends State<_WrongAnswerReview> {
                 GrammarAnswerOption(
                   label: String.fromCharCode(65 + j),
                   answer: option,
+                  displayAnswer: displayOptions[j],
                   answered: checked,
                   reviewPractice: true,
                   selected: choice == j,
