@@ -93,7 +93,9 @@ class LearningChoiceService {
     final client = Supabase.instance.client;
     final session = client.auth.currentSession;
     if (!lease.isCurrent || lease.owner == null || session == null ||
-        session.isExpired || session.user.id != lease.owner) return null;
+        session.isExpired || session.user.id != lease.owner) {
+      return null;
+    }
     // Bind the captured bearer before the async transport. SDK refresh or a
     // different login must not adopt these old candidate features.
     final reply = await client.functions.invoke(
