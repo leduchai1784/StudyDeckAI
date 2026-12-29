@@ -9,6 +9,7 @@ import '../../../core/storage/user_scope.dart';
 import '../../../models/edu_word.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/vocabulary_practice_score_repository.dart';
+import '../../../services/vocabulary_practice_source.dart';
 import '../../../shared/widgets/learn_hub.dart';
 import '../widgets/cefr_exercise_controls.dart';
 import '../widgets/vocabulary_audio_feedback.dart';
@@ -22,6 +23,8 @@ class IeltsVocabularyPracticeScreen extends StatefulWidget {
     required this.deckTitle,
     required this.words,
     this.deckId,
+    this.sourceBinding,
+    this.sourceLease,
     this.isCurrent,
     this.random,
     this.playWord,
@@ -29,6 +32,8 @@ class IeltsVocabularyPracticeScreen extends StatefulWidget {
 
   final String deckTitle;
   final String? deckId;
+  final VocabularyPracticeSourceBinding? sourceBinding;
+  final UserLease? sourceLease;
   final List<EduWord> words;
   final bool Function()? isCurrent;
   final Random? random;
@@ -50,6 +55,21 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   int? _selected;
   bool _checked = false, _finished = false, _expired = false, _retrying = false;
   final _lease = UserScope.instance.capture();
+  late final bool _sourceValid = _validateSource();
+  bool _sourceReceiptInvalid = false;
+
+  bool _validateSource() {
+    final origin = widget.sourceLease;
+    if (origin != null &&
+        (!origin.isCurrent || !identical(origin.scope, _lease.scope) ||
+            origin.owner != _lease.owner || origin.generation != _lease.generation)) {
+      return false;
+    }
+    final binding = widget.sourceBinding;
+    if (binding == null) return true;
+    return origin != null && !binding.isCefr &&
+        binding.deckId == widget.deckId && binding.matchesWords(widget.words);
+  }
   final _scores = VocabularyPracticeScoreRepository();
   VocabularyPracticeScore? _originalScore;
   bool _savingScore = false, _scoreSaved = false, _saveFailed = false;
@@ -70,7 +90,9 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
       _lease.owner != null &&
       widget.deckId?.trim().isNotEmpty == true;
   bool get _current =>
-      !_expired && _lease.isCurrent && (widget.isCurrent?.call() ?? true);
+      !_expired && _lease.isCurrent && _sourceValid &&
+      (widget.sourceLease?.isCurrent ?? true) &&
+      (widget.isCurrent?.call() ?? true);
 
   @override
   void initState() {
@@ -136,12 +158,21 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
         !_retrying &&
         _lease.owner != null &&
         widget.deckId?.trim().isNotEmpty == true) {
-      _originalScore ??= VocabularyPracticeScore.firstRound(
-        deckId: widget.deckId!,
-        kind: VocabularyPracticeKind.ielts,
-        correct: _originalCorrect!,
-        total: _originalTotal!,
-      );
+      try {
+        _originalScore ??= VocabularyPracticeScore.firstRound(
+          deckId: widget.deckId!,
+          kind: VocabularyPracticeKind.ielts,
+          correct: _originalCorrect!,
+          total: _originalTotal!,
+          sourceBinding: widget.sourceBinding,
+          questionWordIds: widget.sourceBinding == null ? null
+              : _initialQuestions.map((question) => question.word.id).toList(),
+        );
+      } on FormatException {
+        // Do not turn an invalid supplied source identity into a v1 receipt.
+        setState(() => _sourceReceiptInvalid = true);
+        return;
+      }
       unawaited(_saveOriginalScore());
     }
   }
@@ -166,14 +197,16 @@ class _PracticeState extends State<IeltsVocabularyPracticeScreen> {
   Widget _receiptStatus() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_scoreSaved
+          Text(_sourceReceiptInvalid
+              ? 'Không xác minh được nguồn để lưu điểm lượt đầu.'
+              : _scoreSaved
               ? 'Đã lưu điểm lượt đầu trên thiết bị.'
               : _savingScore
                   ? 'Đang lưu điểm lượt đầu...'
                   : _saveFailed
                       ? 'Chưa lưu được điểm lượt đầu.'
                       : 'Điểm lượt đầu chưa được lưu vào tài khoản.'),
-          if (_saveFailed)
+          if (_saveFailed && !_sourceReceiptInvalid)
             TextButton(
               onPressed: _saveOriginalScore,
               child: const Text('Thử lưu lại'),

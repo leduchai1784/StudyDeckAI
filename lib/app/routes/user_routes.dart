@@ -449,6 +449,7 @@ List<RouteBase> get userRoutes => [
           final level = extra.text('level')!;
           final rawWords = extra.value<List<EduWord>>('customWords');
           final List<EduWord>? currentWords;
+          ReviewedVocabularyLaunch? currentReviewed;
           if (!CloudLearningCatalog.enabled || personalDeckId != null) {
             // Explicit private membership is reread by the destination.
             currentWords = rawWords;
@@ -457,6 +458,7 @@ List<RouteBase> get userRoutes => [
               reviewed.lease.isCurrent &&
               reviewed.deckId.toUpperCase() == level.toUpperCase()) {
             currentWords = reviewed.words;
+            currentReviewed = reviewed;
           } else if (favorite != null &&
               level.toUpperCase() == 'FAVORITES' &&
               identical(favorite.lease, sourceLease) &&
@@ -481,6 +483,7 @@ List<RouteBase> get userRoutes => [
               levelTitle: extra.text('levelTitle') ?? 'Bộ thẻ học tập',
               mode: extra.text('mode') ?? 'study',
               customWords: currentWords,
+              reviewedVocabularyLaunch: currentReviewed,
               startIndex: extra.index('startIndex'),
               cefrPractice: extra.value<bool>('cefrPractice') == true,
               ieltsPractice: extra.value<bool>('ieltsPractice') == true,

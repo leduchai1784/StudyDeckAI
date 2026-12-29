@@ -118,6 +118,10 @@ Map<String, dynamic> mergeCompleteCefrTopics(
           'id': source['id'],
           'catalog_lesson_id': source['catalog_lesson_id'],
           'catalog_course_id': source['catalog_course_id'],
+          if (source['catalog_collection'] != null)
+            'catalog_collection': source['catalog_collection'],
+          if (source['catalog_release_fingerprint'] != null)
+            'catalog_release_fingerprint': source['catalog_release_fingerprint'],
         }
     ],
   };

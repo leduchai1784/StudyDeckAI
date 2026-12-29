@@ -12,6 +12,14 @@ Future<List<EduWord>> resolveCatalogStudyDeck(
   String deckId,
   FlashcardProgressService progress,
   UserLease lease,
+) async => (await resolveCatalogStudyLaunch(deckId, progress, lease)).words;
+
+/// The same current-source lookup can retain its typed launch proof for a
+/// later original-round receipt; legacy list consumers keep their API.
+Future<ReviewedVocabularyLaunch> resolveCatalogStudyLaunch(
+  String deckId,
+  FlashcardProgressService progress,
+  UserLease lease,
 ) async {
   lease.validate(writing: true);
   final key = deckId.toUpperCase();
@@ -48,19 +56,19 @@ Future<List<EduWord>> resolveCatalogStudyDeck(
     // now exists. Never add expansion cards to this old base session.
     if (storedIds == null) {
       final stable = checkpoint?.lastViewedWordId;
-      if (stable != null && !base.any((word) => word.id == stable)) {
+      if (stable != null && !base.words.any((word) => word.id == stable)) {
         throw const FormatException('Saved CEFR card unavailable');
       }
       return base;
     }
-    if (_sameMembership(storedIds, base.map((word) => word.id).toList())) {
+    if (_sameMembership(storedIds, base.words.map((word) => word.id).toList())) {
       return base;
     }
     // A reference-less history with different IDs is ambiguous. Only accept
     // the combined source if the complete current membership proves that identity.
     // A pending combined source cannot unlock via this base lookup.
     final combined = await _combined(catalog, key, lease);
-    if (!_sameMembership(storedIds, combined.map((word) => word.id).toList())) {
+    if (!_sameMembership(storedIds, combined.words.map((word) => word.id).toList())) {
       throw const FormatException('Saved CEFR deck changed');
     }
     return combined;
@@ -97,7 +105,7 @@ bool _sameExternalId(Object? id, String key, {bool baseCefr = false}) =>
     (id.toUpperCase() == key ||
         (baseCefr && id.toUpperCase() == 'CEFR_$key'));
 
-Future<List<EduWord>> _combined(
+Future<ReviewedVocabularyLaunch> _combined(
     CloudLearningCatalog catalog, String key, UserLease lease) async {
   final page = await catalog.combinedCefrPage();
   lease.validate(writing: true);
@@ -109,7 +117,7 @@ Future<List<EduWord>> _combined(
   return _read(catalog, matches.single, key, lease);
 }
 
-Future<List<EduWord>> _read(CloudLearningCatalog catalog,
+Future<ReviewedVocabularyLaunch> _read(CloudLearningCatalog catalog,
     VocabularyTopicSummary summary, String key, UserLease lease,
     {String? expectedExternalId, bool baseCefr = false}) async {
   lease.validate(writing: true);
@@ -138,7 +146,7 @@ Future<List<EduWord>> _read(CloudLearningCatalog catalog,
     throw const FormatException('Invalid current vocabulary cards');
   }
   lease.validate(writing: true);
-  return List<EduWord>.unmodifiable(words);
+  return bindReviewedVocabularyTopic(topic, lease);
 }
 
 Future<({VocabularyTopicSummary summary, String externalId})> _findIndexed(

@@ -1,5 +1,6 @@
 import '../core/storage/user_scope.dart';
 import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -368,7 +369,11 @@ class CloudLearningCatalog {
       'catalog_collection': summary.collection.name,
       'catalog_preview': (summary.previewOnly && !ownerApproved) || pendingWord,
       'catalog_lesson_id': summary.lessonId,
-      'catalog_course_id': summary.courseId
+      'catalog_course_id': summary.courseId,
+      // This is the exact release already checked before/after the detail
+      // read, not a review approval or permission manufactured by the client.
+      'catalog_release_fingerprint':
+          sha256.convert(utf8.encode(summary.releaseDescription)).toString(),
     }) as Map<String, dynamic>;
     final latest = await _vocabularyRelease(summary.collection,
         courseId: summary.courseId);

@@ -5,6 +5,7 @@ import '../../models/edu_word.dart';
 import '../../models/vocabulary_catalog.dart';
 import '../../models/vocabulary_completeness.dart';
 import '../../services/flashcard_progress_service.dart';
+import '../../services/vocabulary_practice_source.dart';
 
 bool isVocabularyTopicPreview(Map<String, dynamic> topic) =>
     topic['catalog_preview'] == true ||
@@ -19,12 +20,14 @@ bool isVocabularyTopicPreview(Map<String, dynamic> topic) =>
 /// In-memory, owner-bound deck payload produced after current topic review.
 /// A raw list plus a current account lease is not a catalog launch proof.
 class ReviewedVocabularyLaunch {
-  ReviewedVocabularyLaunch._(this.deckId, this.lease, List<EduWord> words)
-      : words = List.unmodifiable(words);
+  ReviewedVocabularyLaunch._(this.deckId, this.lease, List<EduWord> words,
+      this.sourceBinding) : words = List.unmodifiable(words);
 
   final String deckId;
   final UserLease lease;
   final List<EduWord> words;
+  /// Null for older/fixture payloads without exact canonical release proof.
+  final VocabularyPracticeSourceBinding? sourceBinding;
 }
 
 /// Used by the current approved catalog/roadmap producers, never by a legacy
@@ -59,7 +62,15 @@ ReviewedVocabularyLaunch bindReviewedVocabularyTopic(
       words.map((word) => word.id).toSet().length != words.length) {
     throw const FormatException('Invalid reviewed vocabulary membership');
   }
-  return ReviewedVocabularyLaunch._(id, lease, words);
+  final binding = VocabularyPracticeSourceBinding.fromTopic(topic);
+  // A playable legacy/source shape may not yet supply v2 metadata. Keep
+  // ordinary practice available without giving its score Hybrid provenance.
+  // A supplied non-null proof must still match the exact displayed words.
+  if (binding != null && !binding.matchesWords(words)) {
+    throw const FormatException('Reviewed vocabulary identity changed');
+  }
+  lease.validate();
+  return ReviewedVocabularyLaunch._(id, lease, words, binding);
 }
 
 Future<Map<String, dynamic>> prepareTopicFlashcardEntry(
