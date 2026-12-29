@@ -540,7 +540,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   Future<void> _pickDocument(UserLease lease) async {
     if (!mounted || !lease.isCurrent || !_hasOwner || !_canPickDocument ||
-        _isLoading || _inlineBusy) return;
+        _isLoading || _inlineBusy) {
+      return;
+    }
     final epoch = ++_sourceEpoch;
     setState(() { _pickingDocument = true; _sourceNotice = null; });
     try {
@@ -595,7 +597,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
 
   Future<void> _submitUnified(String raw, UserLease lease, int sourceEpoch) async {
     if (!mounted || !lease.isCurrent || !_hasOwner || _inlineBusy || _isLoading ||
-        sourceEpoch != _sourceEpoch || raw != _textController.text) return;
+        sourceEpoch != _sourceEpoch || raw != _textController.text) {
+      return;
+    }
     final question = raw.trim();
     if (question.isEmpty) return;
     if (!_sourceIntent(question)) {
@@ -666,7 +670,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       }
     }
     if (!mounted || !lease.isCurrent || epoch != _sourceEpoch ||
-        !identical(doc, _privateDocument)) return;
+        !identical(doc, _privateDocument)) {
+      return;
+    }
     setState(() {
       _sourceBusy = false;
       _inlineSources.add(result);
@@ -680,7 +686,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       SharedCatalogCitation citation, UserLease lease) async {
     final service = _sharedLookup;
     if (!mounted || !lease.isCurrent || service == null || _inlineBusy ||
-        _isLoading || !_inlineSources.contains(entry)) return;
+        _isLoading || !_inlineSources.contains(entry)) {
+      return;
+    }
     final epoch = ++_sourceEpoch;
     setState(() { _sourceBusy = true; _sourceNotice = null; });
     SharedCatalogCitation? current;
@@ -690,7 +698,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       // The original excerpt is not shown as available after a failed check.
     }
     if (!mounted || !lease.isCurrent || epoch != _sourceEpoch ||
-        !_inlineSources.contains(entry)) return;
+        !_inlineSources.contains(entry)) {
+      return;
+    }
     final checked = current;
     setState(() {
       _sourceBusy = false;
@@ -778,14 +788,15 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             ..._aiService.messages,
             if (_draftLease.isCurrent && _pendingMessage != null) _pendingMessage!,
           ];
-    final timeline = <Object>[
-      ...messages,
-      if (_unified && _draftLease.isCurrent) ..._inlineSources,
-    ]..sort((a, b) {
-      final left = a is ChatMessageModel ? a.timestamp : (a as _InlineSourceExchange).timestamp;
-      final right = b is ChatMessageModel ? b.timestamp : (b as _InlineSourceExchange).timestamp;
-      return left.compareTo(right);
-    });
+    final timeline = <Object>[...messages];
+    if (_unified && _draftLease.isCurrent) {
+      // Preserve the original order of legacy messages without a timestamp.
+      for (final entry in _inlineSources) {
+        final next = timeline.indexWhere((item) => item is ChatMessageModel &&
+            item.timestamp?.isAfter(entry.timestamp) == true);
+        timeline.insert(next < 0 ? timeline.length : next, entry);
+      }
+    }
     // The composer must remain reachable when the keyboard consumes almost
     // all of a small/large-text viewport. Restore mode controls on dismissal.
     final compactKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0 &&
