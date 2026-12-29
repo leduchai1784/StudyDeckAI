@@ -19,6 +19,7 @@ class _CatalogFixture extends ListeningService {
   bool empty = false;
   bool denied = false;
   bool contrastCases = false;
+  bool mixedScaleCases = false;
   int reads = 0;
   int forcedReads = 0;
 
@@ -51,6 +52,20 @@ class _CatalogFixture extends ListeningService {
         category: 'ielts_speaking',
         sentences: [],
       ),
+      if (mixedScaleCases) ...const [
+        DictationExercise(id: 'high-band', title: 'Upper IELTS fixture',
+          bandLevel: 'Band 7.5 - 8.5', sourceTopic: '', durationMinutes: 6,
+          declaredTotalSentences: 1, category: 'ielts_speaking', sentences: []),
+        DictationExercise(id: 'cefr-a2', title: 'CEFR A2 fixture',
+          bandLevel: 'A2', sourceTopic: '', durationMinutes: 3,
+          declaredTotalSentences: 1, category: 'easy_english', sentences: []),
+        DictationExercise(id: 'cefr-c1', title: 'CEFR C1 fixture',
+          bandLevel: 'C1', sourceTopic: '', durationMinutes: 3,
+          declaredTotalSentences: 1, category: 'easy_english', sentences: []),
+        DictationExercise(id: 'unclassified', title: 'Unknown fixture',
+          bandLevel: 'Unclassified', sourceTopic: '', durationMinutes: 3,
+          declaredTotalSentences: 1, category: 'conversations', sentences: []),
+      ],
       if (contrastCases) ...const [
         DictationExercise(
           id: 'bbc', title: 'News', bandLevel: 'Band 6.0',
@@ -99,6 +114,44 @@ void main() {
     expect(find.byType(DictationLibraryScreen), findsOneWidget);
   }
 
+
+  for (final width in [320.0, 390.0]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('Actual Dictation mixed-scale sort keeps IELTS and CEFR separate $width $brightness',
+          (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        service.mixedScaleCases = true;
+        await mount(tester, GlobalKey(), 1.5,
+            theme: brightness == Brightness.dark ? AppTheme.darkTheme : AppTheme.lightTheme);
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+        void expectOrder(List<String> ids) {
+          final offsets = ids.map((id) => tester.getTopLeft(
+              find.byKey(ValueKey('dictation-start-$id'))).dy).toList();
+          for (var i = 1; i < offsets.length; i++) {
+            expect(offsets[i - 1], lessThan(offsets[i]),
+                reason: '${ids[i - 1]} before ${ids[i]}');
+          }
+        }
+        await tap(find.text('Thứ tự mặc định'));
+        await tap(find.text('Band điểm giảm dần'));
+        expectOrder(['high-band', 'first', 'second', 'cefr-c1', 'cefr-a2', 'unclassified']);
+        expect(find.text('IELTS Band'), findsOneWidget);
+        expect(find.text('CEFR'), findsOneWidget);
+        expect(find.text('Khác / Chưa xác định'), findsOneWidget);
+        await tap(find.text('Band điểm giảm dần'));
+        await tap(find.text('Band điểm tăng dần'));
+        expectOrder(['second', 'first', 'high-band', 'cefr-a2', 'cefr-c1', 'unclassified']);
+        expect(service.reads, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 
   for (final width in [320.0, 390.0]) {
     for (final brightness in Brightness.values) {
