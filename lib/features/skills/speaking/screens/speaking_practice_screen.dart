@@ -1735,23 +1735,35 @@ class _SpeakingPracticeScreenState extends State<SpeakingPracticeScreen> {
           const SizedBox(height: AppSpace.s4),
           Row(
             children: [
-              InkWell(
-                onTap: _audioBusy || _userPlaybackTransition
-                    ? null : _togglePlayUserAudio,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF16A34A),
-                    shape: BoxShape.circle,
+              SizedBox.square(
+                dimension: AppDimensions.touchTarget,
+                child: IconButton(
+                  key: const ValueKey('speaking-user-audio-playback'),
+                  tooltip: _isPlayingUserAudio
+                      ? 'Tạm dừng bản ghi âm'
+                      : 'Phát lại bản ghi âm',
+                  style: IconButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size.square(AppDimensions.touchTarget),
+                    visualDensity: VisualDensity.standard,
+                    tapTargetSize: MaterialTapTargetSize.padded,
                   ),
-                  child: Icon(
-                    _isPlayingUserAudio
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    color: Colors.white,
-                    size: AppDimensions.iconSmall,
+                  onPressed: _audioBusy || _userPlaybackTransition
+                      ? null : _togglePlayUserAudio,
+                  icon: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF16A34A),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _isPlayingUserAudio
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: AppDimensions.iconSmall,
+                    ),
                   ),
                 ),
               ),

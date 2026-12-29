@@ -47,7 +47,7 @@ create table studydeck_shared_rag.approved_chunks (
   excerpt_sha256 text not null check (excerpt_sha256 ~ '^[0-9a-f]{64}$'),
   review_status text not null default 'pending' check (review_status in ('pending','approved','rejected')),
   rights_status text not null default 'pending' check (rights_status in ('pending','allowed','denied')),
-  rights_scope text not null check (rights_scope = 'shared_learning_extract_v1'),
+  rights_scope text not null check (rights_scope in ('shared_learning_extract_v1','shared_learning_single_field_v1')),
   active boolean not null default false,
   withdrawn boolean not null default false,
   source_url text not null check (length(source_url)<=512 and source_url ~ '^https://[A-Za-z0-9.-]+(/|$)' and
@@ -58,11 +58,23 @@ create table studydeck_shared_rag.approved_chunks (
   attribution text not null check (length(attribution)<=300 and btrim(attribution)<>''),
   rights_reference text not null check (length(rights_reference)<=300 and btrim(rights_reference)<>''),
   review_reference text not null check (length(review_reference)<=300 and btrim(review_reference)<>''),
-  check (not active or (review_status='approved' and rights_status='allowed' and not withdrawn))
+  check (not active or (review_status='approved' and rights_status='allowed' and not withdrawn)),
+  -- Special pilot grant cannot be widened to another field, source or revision.
+  check (rights_scope<>'shared_learning_single_field_v1' or (
+    namespace='studydeck.catalog.v1.ielts_open' and source_id='word_atlas_cc_by_4'
+    and source_revision='c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5' and release_sha256='4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb'
+    and locator='example' and excerpt_sha256='0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad'
+    and source_url='https://github.com/designfuchen/word-atlas'
+    and license_url='https://creativecommons.org/licenses/by/4.0/' and license_id='CC-BY-4.0'
+    and attribution='Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].'
+  ))
 );
 -- Multiple historical revisions may remain; at most one active field per word.
 create unique index approved_chunks_active_field
   on studydeck_shared_rag.approved_chunks(vocabulary_id,locator) where active;
+create unique index approved_chunks_one_single_field_pilot
+  on studydeck_shared_rag.approved_chunks(rights_scope)
+  where active and rights_scope='shared_learning_single_field_v1';
 alter table studydeck_shared_rag.approved_chunks enable row level security;
 alter table studydeck_shared_rag.approved_chunks force row level security;
 revoke all on studydeck_shared_rag.approved_chunks from public, anon, authenticated;
@@ -101,6 +113,81 @@ returns text language sql immutable security invoker set search_path='' as $$
   select encode(sha256(convert_to('['||string_agg(coalesce(to_json(part)::text,'null'),',' order by ord)||']','UTF8')),'hex')
   from unnest(parts) with ordinality as p(part,ord)
 $$;
+-- Only this definer can inspect an independently reviewed field on a pending
+-- catalog. It never updates review flags, grants pending catalog SELECT, returns
+-- learner data, or returns any other vocabulary field/raw lesson JSON.
+create function studydeck_shared_rag.read_single_exact(p_bindings jsonb)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare result jsonb;
+begin
+  -- Do not rely on definer-bypassed RLS. Repeat the whole exact audience check.
+  if auth.uid() is null or not public.has_current_learner_consent()
+    or not exists(select 1 from studydeck_shared_rag.qa_audience a
+      where a.user_id=auth.uid() and a.issued_at<=statement_timestamp() and a.expires_at>statement_timestamp())
+    or jsonb_typeof(p_bindings) is distinct from 'array' then return '[]'::jsonb; end if;
+  if jsonb_array_length(p_bindings) not between 1 and 32
+    or octet_length(p_bindings::text)>50000 then return '[]'::jsonb; end if;
+  if (select count(distinct value->>'chunkId') from jsonb_array_elements(p_bindings)) <>
+    jsonb_array_length(p_bindings) then return '[]'::jsonb; end if;
+  with requested as (
+    select value as binding,case when value->>'chunkId' ~
+      '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then (value->>'chunkId')::uuid end as chunk_id from jsonb_array_elements(p_bindings)
+  ), exact as (
+    select m.*,v.term,v.example
+    from requested r join studydeck_shared_rag.approved_chunks m on m.chunk_id=r.chunk_id
+      and studydeck_shared_rag.binding(m)=r.binding
+    join public.courses c on c.id=m.course_id and c.topic=m.namespace
+    join public.lessons l on l.id=m.lesson_id and l.course_id=c.id
+    join public.vocabulary v on v.id=m.vocabulary_id and v.lesson_id=l.id
+    where m.rights_scope='shared_learning_single_field_v1'
+      and m.active and not m.withdrawn and m.review_status='approved' and m.rights_status='allowed'
+      and m.namespace='studydeck.catalog.v1.ielts_open' and m.source_id='word_atlas_cc_by_4'
+      and m.source_revision='c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5' and m.release_sha256='4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb'
+      and m.locator='example' and m.excerpt_sha256='0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad'
+      and m.source_url='https://github.com/designfuchen/word-atlas'
+      and m.license_url='https://creativecommons.org/licenses/by/4.0/' and m.license_id='CC-BY-4.0'
+      and m.attribution='Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].'
+      and c.review_status in ('pending','approved') and l.review_status in ('pending','approved')
+      and v.review_status in ('pending','approved') and v.type='word' and v.source='system' and v.term='multiply'
+      and c.description::jsonb->>'format'='studydeck.catalog.release.v1'
+      and c.description::jsonb->>'state'='ready'
+      and c.description::jsonb->>'source_sha256'=m.release_sha256
+      and l.content::jsonb->>'format'='studydeck.catalog.lesson.v1'
+      and l.content::jsonb->>'kind'='vocabulary_topic'
+      and l.content::jsonb->>'external_id'='IELTS_OPEN_EDUCATION'
+      and l.content::jsonb->>'source_file'='assets/data/ielts_open_topics.json'
+      -- Review exact original-ID binding and source metadata, not raw returned content.
+      and (select count(*) from jsonb_array_elements(l.content::jsonb->'vocabulary_bindings') b
+        where b->'original_id'='57431460993'::jsonb and b->>'vocabulary_id'=m.vocabulary_id::text)=1
+      and (select count(*) from jsonb_array_elements(l.content::jsonb->'vocabulary_bindings') b
+        where b->'original_id'='57431460993'::jsonb)=1
+      and (select count(*) from jsonb_array_elements(l.content::jsonb->'payload'->'words') w
+        where w->'id'='57431460993'::jsonb)=1
+      and (select count(*) from jsonb_array_elements(l.content::jsonb->'payload'->'words') w
+        where w->'id'='57431460993'::jsonb and w->>'title'='multiply'
+          and w->>'source_id'='word_atlas_cc_by_4' and w->>'source_entry_id'='multiply'
+          and w->'source_sense_index'='0'::jsonb and w->'source_example_index'='0'::jsonb
+          and w->>'example'=v.example)=1
+      and encode(sha256(convert_to(v.example,'UTF8')),'hex')=m.excerpt_sha256
+      and studydeck_shared_rag.payload_sha(array[
+        'studydeck.shared.vocabulary.extract.v1',m.namespace,m.course_id::text,m.lesson_id::text,
+        m.vocabulary_id::text,m.source_id,m.source_revision,m.release_sha256,v.term,m.locator,v.example])=m.payload_sha256
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'namespace',e.namespace,'courseId',e.course_id,'lessonId',e.lesson_id,'vocabularyId',e.vocabulary_id,
+    'sourceId',e.source_id,'sourceRevision',e.source_revision,'releaseSha256',e.release_sha256,
+    'chunkId',e.chunk_id,'term',e.term,'locator',e.locator,'excerpt',e.example,
+    'fieldReviewStatus','approved','releaseState','ready','active',true,'withdrawn',false,
+    'checkedForRequest',true,'accessAllowed',true) order by e.chunk_id),'[]'::jsonb)
+    into result from exact e;
+  if jsonb_array_length(result)<>1 then return '[]'::jsonb; end if;
+  return result;
+exception when others then return '[]'::jsonb;
+end $$;
+revoke all on function studydeck_shared_rag.read_single_exact(jsonb) from public,anon,authenticated;
+-- Caller can invoke only this exact registry+audience constrained helper.
+grant execute on function studydeck_shared_rag.read_single_exact(jsonb) to authenticated;
 create function public.shared_rag_read_exact_v1(p_bindings jsonb)
 returns jsonb language plpgsql stable security invoker set search_path='' as $$
 declare result jsonb;
@@ -126,7 +213,7 @@ begin
     join public.lessons l on l.id=m.lesson_id and l.course_id=c.id and l.review_status='approved'
     join public.vocabulary v on v.id=m.vocabulary_id and v.lesson_id=l.id
       and v.review_status='approved' and v.type='word' and v.source='system'
-    where m.active and not m.withdrawn and m.review_status='approved' and m.rights_status='allowed'
+    where m.rights_scope='shared_learning_extract_v1' and m.active and not m.withdrawn and m.review_status='approved' and m.rights_status='allowed'
       and c.description::jsonb->>'format'='studydeck.catalog.release.v1'
       and c.description::jsonb->>'state'='ready'
       and c.description::jsonb->>'source_sha256'=m.release_sha256
@@ -154,6 +241,7 @@ begin
     'courseReviewStatus','approved','lessonReviewStatus','approved','vocabularyReviewStatus','approved',
     'releaseState','ready','active',true,'withdrawn',false,'checkedForRequest',true,'accessAllowed',true)
     order by e.chunk_id),'[]'::jsonb) into result from exact e;
+  result:=result||studydeck_shared_rag.read_single_exact(p_bindings);
   if jsonb_array_length(result)<>jsonb_array_length(p_bindings) then return '[]'::jsonb; end if;
   return result;
 exception when others then

@@ -51,6 +51,7 @@ void main() {
   Map<String, dynamic> section() => {
     'id': sectionId,
     'title': 'Current section',
+    'theoryContent': ['Actual Nouns theory fixture'],
     'questions': questions(changed: sourceChanged),
   };
   // Exercise the actual Cloud Grammar catalog loader and timebox selector
@@ -65,6 +66,7 @@ void main() {
         {
           'id': 'timebox-section',
           'title': 'Published practice',
+          'theoryContent': ['Actual published theory'],
           'questions': [
             {
               'id': 'fixture-question',
@@ -183,6 +185,7 @@ void main() {
           return;
         }
         expect(timebox, findsOneWidget);
+        expect(find.textContaining('Ngữ pháp · Lý thuyết · Long Grammar lesson'), findsOneWidget);
         expect(find.text('10/10 phút đề xuất'), findsOneWidget);
         expect(find.text('5/10 phút đề xuất'), findsNothing);
         expect(find.textContaining('Bài Ngữ pháp mới ngắn nhất'), findsNothing);
@@ -202,6 +205,7 @@ void main() {
         expect(payload, {
           'lessonId': 'timebox-lesson',
           'startSubtopicId': 'timebox-section',
+          'startWithTheory': true,
           'sessionMinutes': remaining,
         });
         expect(tester.takeException(), isNull);
