@@ -25,6 +25,10 @@ class IpaExactReviewLaunch {
   UserLease get lease => _service._lease;
   bool get isCurrent => lease.owner != null && lease.isCurrent;
   String get sourceFingerprint => _receipt.contentFingerprint;
+  bool belongsTo(UserLease owner) => isCurrent && _receipt.belongsTo(owner);
+  bool sameIdentity(IpaExactReviewLaunch other) =>
+      isCurrent && other.isCurrent && belongsTo(other.lease) &&
+      _settings == other._settings && _receipt.sameReceipt(other._receipt);
 
   Future<IpaMinimalPairCategory?> resolvePair() async {
     if (!isCurrent) return null;
@@ -84,7 +88,9 @@ class IpaExactReviewRecommendation {
       IpaExactPracticeReceipt candidate, PracticeReviewDeadline budget,
       {IpaTtsSettings? expectedSettings}) async {
     if (_lease.owner == null || !_lease.isCurrent ||
-        !candidate.belongsTo(_lease)) return null;
+        !candidate.belongsTo(_lease)) {
+      return null;
+    }
     try {
       final settings = await budget.run(_readSettings);
       if (!_lease.isCurrent || budget.expired || settings == null ||
