@@ -297,7 +297,10 @@ void main() {
       expect(home.data.reviewRecommendation, isNull);
       expect(home.data.roadmap.studyTime.goalMinutes, 10);
       expect(find.textContaining('Đang tìm bài phù hợp'), findsOneWidget);
-      expect(find.text('Xin chào, Fixture Learner!'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^Chào buổi (sáng|chiều|tối), Learner!$')),
+        findsOneWidget,
+      );
       expect(find.text('Kiểm tra đầu vào'), findsOneWidget);
       expect(find.text('Khám phá học liệu'), findsNothing);
       expect(find.text('Không gian AI'), findsNothing);
