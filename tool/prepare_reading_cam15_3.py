@@ -17,6 +17,26 @@ TEST_ID = 'cam-15-3'
 SOURCE_SHA = 'c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b'
 ROMAN = ('i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x')
 
+# Original source stays byte-for-byte pinned. The pending private review
+# projection corrects only q6's inaccurately presented quotation; the
+# underlying answer, options and every other source explanation are retained.
+Q6_ORIGINAL_EXPLANATION_SHA = '20e590483c5087f53afb15c274cc4f2761d3caee234c712f885b09c9cdbde599'
+Q6_AMENDED_EXPLANATION_SHA = '548e96af640e9fe8dc13d1755dbec5807644378d83bf74932d4b39bd9774966e'
+Q6_SOURCE_PARAPHRASE = (
+    'Diễn giải nguồn: Moore nhận thấy tác phẩm có sức mạnh và tính độc đáo mà ông không thấy ở những tác phẩm điêu khắc bằng đá khác.'
+)
+
+
+def private_explanation(qid, explanation):
+    if qid != f'{TEST_ID}_q6':
+        return explanation
+    if digest(explanation) != Q6_ORIGINAL_EXPLANATION_SHA:
+        raise ValueError('Reading q6 explanation source changed')
+    amended, count = re.subn(r'["“][^"”]+["”]', Q6_SOURCE_PARAPHRASE, explanation)
+    if count != 1 or digest(amended) != Q6_AMENDED_EXPLANATION_SHA:
+        raise ValueError('Reading q6 explanation amendment mismatch')
+    return amended
+
 
 def number(question):
     return int(question.get('number', question['id']))
@@ -122,7 +142,7 @@ def prepare_private(source_bytes):
         if options is not None and key not in {option['value'] for option in options}:
             raise ValueError('Key outside exact option domain')
         answers[qid] = {'answer': key, 'alternatives': [], 'options': options,
-                        'explanation': explanation}
+                        'explanation': private_explanation(qid, explanation)}
 
     # Match SQL's JSONB structural equality for block_config (already stripped
     # of scorer fields by the original public import); it is hashed into the

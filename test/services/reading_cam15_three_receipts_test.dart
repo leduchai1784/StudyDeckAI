@@ -14,7 +14,7 @@ const dto = <String, Object?>{
   'total_questions': 40,
   'score_origin': 'server_exact_cam15_3_pending_v1',
   'release_sha':
-      '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a',
+      '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8',
   'band_score': null,
 };
 Cam15ThreeReceipt make({int answered = 2, int score = 0, int day = 1}) =>
@@ -40,6 +40,7 @@ void main() {
     for (final change in <Map<String, Object?>>[
       {'result_id': '01234567-1234-4567-8123-123456789abd'},
       {'release_sha': 'wrong'},
+      {'release_sha': '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a'},
       {'score_origin': 'server_exact_v1'},
       {'score': 1.0},
       {'score': -1},

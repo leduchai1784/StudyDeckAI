@@ -9,7 +9,7 @@ import 'cloud_reading_models.dart';
 abstract final class ReadingCam15ThreePin {
   static const testId = 'cam-15-3';
   static const releaseSha =
-      '23aac363225eab66015b11fa0470843c1a9c8eec7b29472a276650090832d90a';
+      '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8';
   // Hashes of canonicalized, answer-free public projection and option banks,
   // derived from the exact source in the pending #149 offline preparation.
   static const _publicCatalogSha =
