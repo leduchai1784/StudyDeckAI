@@ -431,7 +431,11 @@ void main() {
         if (matching.evaluate().isEmpty) {
           await tester.scrollUntilVisible(matching, 100, scrollable: scrollable);
         }
-        await tap(matching);
+        await Scrollable.ensureVisible(tester.element(matching), alignment: .35);
+        await tester.pumpAndSettle();
+        expect(matching.hitTestable(), findsOneWidget);
+        await tester.tap(matching.hitTestable());
+        await tester.pumpAndSettle();
         await tester.tap(find.text('B. option 3/1').hitTestable().last);
         await tester.pumpAndSettle();
         // The large-text layout scrolls its entire header, so return to the
@@ -456,7 +460,7 @@ void main() {
         if (matching.evaluate().isEmpty) {
           await tester.scrollUntilVisible(matching, 100, scrollable: scrollable);
         }
-        await tester.ensureVisible(matching);
+        await Scrollable.ensureVisible(tester.element(matching), alignment: .35);
         await tester.pumpAndSettle();
         expect(find.text('B. option 3/1').hitTestable(), findsOneWidget);
         tester.state<ScrollableState>(scrollable).position.jumpTo(0);
