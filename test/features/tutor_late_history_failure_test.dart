@@ -173,7 +173,8 @@ void main() {
       );
       await render(tester, gateway, width);
       final field = find.byType(TextField);
-      final delete = find.byTooltip('Xóa lịch sử hội thoại');
+      final delete = find.byWidgetPredicate((widget) =>
+          widget is IconButton && widget.tooltip == 'Xóa lịch sử hội thoại');
       await tester.enterText(field, 'Preserve draft');
       await tester.pumpAndSettle();
       expect(find.text('Original history'), findsOneWidget);
