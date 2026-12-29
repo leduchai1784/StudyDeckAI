@@ -215,6 +215,13 @@ void _testWidgets(String description,
   testWidgets(description, (tester) async {
     try {
       await body(tester);
+    } catch (error, stack) {
+      if (kIsWeb) {
+        // Browser runner otherwise reports only the generic widget failure.
+        // ignore: avoid_print
+        print('DICTATION_BROWSER_FIXTURE_FAILURE: $error\n$stack');
+      }
+      rethrow;
     } finally {
       _activeFixture?.releaseOutstanding();
       await tester.pumpWidget(const SizedBox.shrink());
