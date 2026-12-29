@@ -69,7 +69,7 @@ void main() {
   tearDown(() => scope.dispose());
 
   Future<GrammarNounsPathMetadata> metadata(String section, String? id) async {
-    final counts = GrammarNounsAssessmentService.sectionCounts;
+    const counts = GrammarNounsAssessmentService.sectionCounts;
     final index = counts.keys.toList().indexOf(section);
     final release = releaseOverrides[section] ?? '${index + 1}' * 64;
     final row = server[id];
