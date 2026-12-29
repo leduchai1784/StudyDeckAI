@@ -144,7 +144,9 @@ void main() {
         final start=find.byKey(const ValueKey('agent-held-nouns-start'));
         await tap(start);
         expect(find.byType(GrammarLessonDetailScreen),findsOneWidget);
-        expect(find.text('Mục 3/6'),findsOneWidget);
+        expect(find.textContaining('Mục 3/6'),findsOneWidget);
+        expect(find.byKey(const ValueKey('grammar-theory-scroll-grm-nouns_sub_3')),
+            findsOneWidget);
         router.pop();
         await tester.pumpAndSettle();
         expect(find.text('Danh từ tập hợp'),findsOneWidget);
