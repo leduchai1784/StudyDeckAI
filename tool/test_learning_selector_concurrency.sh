@@ -16,7 +16,9 @@ grant execute on function auth.uid(),auth.jwt() to authenticated,anon;
 -- existing actual learner consent contract and authorization fixtures.
 create function public.has_current_learner_consent() returns boolean language sql stable as $$ select true $$;
 insert into auth.users values('d1000000-0000-4000-8000-000000000001');
-insert into auth.sessions values('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001');
+insert into auth.sessions values
+ ('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001'),
+ ('d2000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000001');
 SQL
 psql -v ON_ERROR_STOP=1 -f docs/sql/LEARNING_ACTION_SELECTOR_PROPOSAL.sql
 psql -v ON_ERROR_STOP=1 <<'SQL'
@@ -37,14 +39,22 @@ run reserve "$payload" > "$work/a" & a=$!
 run reserve "$payload" > "$work/b" & b=$!
 wait "$a"; wait "$b"
 test "$(cat "$work/a" "$work/b" | grep -Fc '{"reserved": true}')" -eq 1
-# Eight more legitimate calls: total nine. Competing purposes race last slot.
-for i in 2 3 4 5 6 7 8 9; do
-  rid=$(printf 'd3000000-0000-4000-8000-%012d' "$i")
-  test "$(run reserve "{\"request_id\":\"$rid\",\"purpose\":\"agent\"}")" = '{"reserved": true}'
-done
-run reserve '{"request_id":"d3000000-0000-4000-8000-000000000010","purpose":"recommendation"}' > "$work/c" & c=$!
-run reserve '{"request_id":"d3000000-0000-4000-8000-000000000011","purpose":"agent"}' > "$work/d" & d=$!
+# Each contender reconsents for its own real session and reserves in one
+# transaction. Advisory lock serializes both sessions on the same QA user.
+# A reconsent/session switch cannot create a second independent allowance.
+race_session() {
+  local own_claims="$1" payload="$2"
+  psql -qAt -v ON_ERROR_STOP=1 -c "begin; set local role authenticated; set local request.jwt.claims='$own_claims'; select public.learning_action_selector_control_v1('consent','{\"allowed\":true,\"policy_version\":\"learning-selector-v1\"}'::jsonb); select public.learning_action_selector_control_v1('reserve','$payload'::jsonb); commit;"
+}
+other_claims='{"sub":"d1000000-0000-4000-8000-000000000001","session_id":"d2000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}'
+race_session "$claims" '{"request_id":"d3000000-0000-4000-8000-000000000002","purpose":"recommendation"}' > "$work/c" & c=$!
+race_session "$other_claims" '{"request_id":"d3000000-0000-4000-8000-000000000003","purpose":"agent"}' > "$work/d" & d=$!
 wait "$c"; wait "$d"
 test "$(cat "$work/c" "$work/d" | grep -Fc '{"reserved": true}')" -eq 1
-test "$(psql -qAt -c 'select count(*) from studydeck_selector.ticket')" -eq 10
-echo 'PASS same-account concurrent replay denied and shared 10-call budget exact'
+test "$(psql -qAt -c 'select count(*) from studydeck_selector.ticket')" -eq 2
+# Revoke and reconsent cannot refund the consumed reservation.
+test "$(run consent '{"allowed":false,"policy_version":"learning-selector-v1"}')" = '{"consent": false, "policy_version": "learning-selector-v1"}'
+test "$(run consent '{"allowed":true,"policy_version":"learning-selector-v1"}')" = '{"consent": true, "policy_version": "learning-selector-v1"}'
+test -z "$(run reserve '{"request_id":"d3000000-0000-4000-8000-000000000004","purpose":"agent"}')"
+test "$(psql -qAt -c 'select count(*) from studydeck_selector.ticket')" -eq 2
+echo 'PASS same-account concurrent replay denied, multi-session/two-purpose race hard pilot cap two exact'
