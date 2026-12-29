@@ -114,6 +114,35 @@ MaterialPage<void> _studyPage(GoRouterState state, Widget child,
         name: requiresInput ? activeStudyInteractionRouteName : activeStudyRouteName,
         child: child);
 
+// A roadmap overlay may coexist with the already-mounted main shell.
+// Keep its catalog entry on the root Navigator and bind it to the displayed
+// account, without mounting a second StatefulShellRoute navigator key.
+Widget _roadmapCatalog(GoRouterState state, String module) {
+  final lease = RouteArguments(state.extra).value<UserLease>('launchLease');
+  Widget expired() => const LearningPage(
+    title: 'Học liệu',
+    showBackButton: true,
+    children: [
+      LearningStatePanel(
+        kind: LearningStateKind.sessionExpired,
+        message: 'Phiên đăng nhập đã thay đổi. Hãy quay lại Lộ trình.',
+      ),
+    ],
+  );
+  if (lease == null) return expired();
+  return ListenableBuilder(
+    listenable: lease.scope,
+    builder: (_, __) {
+      if (!lease.isCurrent) return expired();
+      return switch (module) {
+        'vocabulary' => const LearningRoadmapScreen(initialTab: 'cefr'),
+        'ielts' => const LearningRoadmapScreen(initialTab: 'ielts'),
+        _ => const CourseListScreen(),
+      };
+    },
+  );
+}
+
 List<RouteBase> get userRoutes => [
       GoRoute(
           path: '/entry-check',
@@ -305,6 +334,13 @@ List<RouteBase> get userRoutes => [
                 initialPrompt: extra.text('initialPrompt'),
                 initialMode: extra.text('initialMode')), requiresInput: true);
           }),
+
+      // Standalone aliases for catalog access from a root roadmap overlay.
+      for (final module in ['vocabulary', 'ielts', 'grammar'])
+        GoRoute(
+          path: '/roadmap-catalog/$module',
+          builder: (_, state) => _roadmapCatalog(state, module),
+        ),
 
       // Profile extensions
       GoRoute(
