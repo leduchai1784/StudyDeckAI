@@ -400,4 +400,95 @@ void main() {
     });
   }
 
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('A nonempty deck opens and exposes independent progress and menu ${width.toInt()} ${dark ? 'dark' : 'light'}',
+          (tester) async {
+        const name = 'Fixture nonempty deck';
+        final service = FlashcardProgressService();
+        final deck = await service.createCustomDeck(name: name);
+        await service.addCustomWord(
+            title: 'Alpha', viword: 'Nghĩa Alpha', customDeckId: deck.id);
+        final semantics = tester.ensureSemantics();
+        try {
+          await _mount(tester, width, dark);
+          final row = find.byKey(ValueKey('personal-open-${deck.id}'));
+          final empty = find.byKey(const ValueKey('personal-open-default_personal'));
+
+          // Compare actual pointer gestures on the exact production routes.
+          await _tap(tester, find.text(name));
+          expect(find.text('Bộ thẻ'), findsOneWidget);
+          expect(find.text('Alpha'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          final chevron = find.descendant(
+              of: row, matching: find.byIcon(Icons.chevron_right));
+          await _tap(tester, chevron);
+          expect(find.text('Bộ thẻ'), findsOneWidget);
+          expect(find.text('Alpha'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await _tap(tester, empty);
+          expect(find.text('Bộ thẻ'), findsOneWidget);
+          expect(find.text('Chưa có từ trong bộ thẻ'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+
+          // A browser/screen reader must not see the entire actionable row as
+          // a progress indicator. The progress label must be its own node.
+          expect(find.text('0/1 thẻ đã xác nhận'), findsOneWidget);
+          final semanticNodes = <SemanticsNode>[];
+          void walk(SemanticsNode node) {
+            semanticNodes.add(node);
+            node.visitChildren((child) {
+              walk(child);
+              return true;
+            });
+          }
+          final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
+          walk(owner.rootSemanticsNode!);
+          final nodes = semanticNodes.map((node) => node.getSemanticsData());
+          final progress = nodes.where(
+              (node) => node.label.contains('Tiến độ thẻ đã xác nhận'));
+          expect(progress, hasLength(1));
+          expect(progress.single.label, isNot(contains(name)),
+              reason: 'Progress must not swallow the actionable deck label');
+          expect(progress.single.hasAction(ui.SemanticsAction.tap), isFalse);
+          expect(progress.single.role, ui.SemanticsRole.progressBar);
+          final open = nodes.where((node) =>
+              node.label.contains(name) &&
+              node.hasAction(ui.SemanticsAction.tap));
+          expect(open, hasLength(1));
+          expect(open.single.role, isNot(ui.SemanticsRole.progressBar));
+          expect(open.single.flagsCollection.isButton, isTrue,
+              reason: 'A deck row is an actionable button, not a progress bar');
+          final openNode = semanticNodes.singleWhere((node) {
+            final data = node.getSemanticsData();
+            return data.label.contains(name) &&
+                data.hasAction(ui.SemanticsAction.tap);
+          });
+          owner.performAction(openNode.id, ui.SemanticsAction.tap);
+          await tester.pumpAndSettle();
+          expect(find.text('Bộ thẻ'), findsOneWidget);
+          expect(find.text('Alpha'), findsOneWidget);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+
+          // Its independent menu still opens without navigating.
+          final menu = find.descendant(
+              of: row, matching: find.byType(PopupMenuButton<String>));
+          await _tap(tester, menu);
+          expect(find.text('Đổi tên & mô tả'), findsOneWidget);
+          expect(find.text('Bộ thẻ'), findsNothing);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(await service.getWordsForCustomDeck(deck.id), hasLength(1));
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+        }
+      });
+    }
+  }
 }
