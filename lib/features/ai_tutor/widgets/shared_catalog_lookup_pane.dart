@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
 import '../../../core/widgets/custom_loading.dart';
 import '../services/shared_catalog_lookup_service.dart';
+import '../services/private_document_lookup.dart';
+import 'private_document_lookup_sheet.dart';
 import '../services/shared_catalog_synthesis_service.dart';
 import 'shared_catalog_synthesis_screen.dart';
 
@@ -19,6 +22,7 @@ class SharedCatalogLookupPane extends StatefulWidget {
     this.initialPrompt,
     this.synthesisService,
     this.modelPreflightService,
+    this.documentPicker,
   });
 
   final SharedCatalogLookupService service;
@@ -29,6 +33,8 @@ class SharedCatalogLookupPane extends StatefulWidget {
   final String? initialPrompt;
   final SharedCatalogSynthesisService? synthesisService;
   final SharedCatalogModelPreflightService? modelPreflightService;
+  @visibleForTesting
+  final PrivateDocumentPicker? documentPicker;
 
   @override
   State<SharedCatalogLookupPane> createState() => _SharedCatalogLookupPaneState();
@@ -304,6 +310,32 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
     }
   }
 
+  Future<void> _openPrivateDocument() async {
+    if (!_lease.isCurrent || _lease.owner == null || _busy ||
+        _opening || _sourceSheetOpen || _preflightBusy) {
+      return;
+    }
+    final lease = _lease;
+    FocusScope.of(context).unfocus();
+    setState(() => _sourceSheetOpen = true);
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (_) => PrivateDocumentLookupSheet(
+          lease: lease,
+          picker: widget.documentPicker ?? pickPrivateDocument,
+        ),
+      );
+    } finally {
+      if (mounted && lease.isCurrent) {
+        setState(() => _sourceSheetOpen = false);
+      }
+    }
+  }
+
   Widget _buildResults(BuildContext context) {
     if (widget.checking) {
       return const Center(child: CustomLoading());
@@ -408,6 +440,18 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(AppSpace.s16),
             children: [
+              if (_lease.isCurrent && _lease.owner != null &&
+                  (kIsWeb || widget.documentPicker != null))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('shared-rag-private-document'),
+                    onPressed: !_busy && !_opening && !_sourceSheetOpen && !_preflightBusy
+                        ? _openPrivateDocument : null,
+                    icon: const Icon(Icons.upload_file_outlined),
+                    label: const Text('Tải tệp'),
+                  ),
+                ),
               if (_authorized && _preflight != null)
                 _modelPreflightControl(context, enabled),
               _buildResults(context),
