@@ -56,7 +56,7 @@ void main() {
           .whereType<GoRoute>()
           .singleWhere((route) => route.path == '/grammar/lesson');
       final router = GoRouter(routes: [
-        GoRoute(path: '/', builder: (_, _) => const CourseListScreen()),
+        GoRoute(path: '/', builder: (_, __) => const CourseListScreen()),
         route,
       ]);
       addTearDown(router.dispose);
