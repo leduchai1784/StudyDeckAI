@@ -650,7 +650,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _vocabularySession = null;
       _readingSession = null;
       _referenceSession = null;
-    _referenceModelValidator = null;
+      _referenceModelValidator = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -834,10 +834,27 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         final originalSkills = {..._skills};
         final originalGoal = _goal;
         final candidate = await HybridNextActionRecommendation(_lease,
-            validateContext: () async => mounted && _lease.isCurrent &&
-                version == _planVersion && _modelConsent &&
-                originalGoal == _goal && originalSkills.length == _skills.length &&
-                originalSkills.containsAll(_skills))
+            validateContext: () async {
+              bool current() => mounted && _lease.isCurrent &&
+                  version == _planVersion && _modelConsent &&
+                  originalGoal == _goal &&
+                  originalSkills.length == _skills.length &&
+                  originalSkills.containsAll(_skills);
+              if (!current()) return false;
+              final fresh = await _preferences.load();
+              if (!current() || fresh.profileGoal != originalGoal ||
+                  fresh.minutes != dailyBudget ||
+                  fresh.skills.length != originalSkills.length ||
+                  !fresh.skills.containsAll(originalSkills)) return false;
+              final due = await _repo.flashcards.getGlobalDueFlashcardsSummary(
+                  strict: true, excludeRetiredSampleDeck: true);
+              if (!current() || due.totalDueCount != 0) return false;
+              final ledger = StudyTimeLedger(scope: _lease.scope);
+              if (ledger.currentDateKey != _agentMeasuredDay) return false;
+              final measured = await ledger.today(goalMinutes: dailyBudget);
+              return current() && measured.remainingMinutes == minutes &&
+                  ledger.currentDateKey == _agentMeasuredDay;
+            })
             .suggestAgentReference(explicitSkills: originalSkills,
                 goal: originalGoal, remainingMinutes: plan.remainingMinutes,
                 selector: _choice, modelConsent: _modelConsent);
