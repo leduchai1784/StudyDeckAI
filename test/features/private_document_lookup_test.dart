@@ -131,7 +131,7 @@ void main() {
         expect(find.byKey(_query), findsNothing);
         await tester.tap(find.byKey(_pick));
         await tester.pumpAndSettle();
-        expect(find.text('Chỉ hỗ trợ tệp TXT UTF-8. PDF, DOCX và ảnh chưa được hỗ trợ.'), findsOneWidget);
+        expect(find.text('Chỉ hỗ trợ TXT và DOCX. PDF và ảnh chưa hỗ trợ.'), findsOneWidget);
         expect(transportCalls, 0);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());

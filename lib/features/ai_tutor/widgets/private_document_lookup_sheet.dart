@@ -89,10 +89,11 @@ class _PrivateDocumentLookupSheetState extends State<PrivateDocumentLookupSheet>
         _query.clear();
         _error = switch (error.kind) {
           PrivateDocumentError.unsupported =>
-            'Chỉ hỗ trợ tệp TXT UTF-8. PDF, DOCX và ảnh chưa được hỗ trợ.',
+            'Chỉ hỗ trợ TXT và DOCX. PDF và ảnh chưa hỗ trợ.',
           PrivateDocumentError.oversized => 'Tệp vượt quá giới hạn 256 KB.',
           PrivateDocumentError.empty => 'Tệp không có văn bản để tra cứu.',
           PrivateDocumentError.invalidText => 'Tệp không phải văn bản UTF-8 hợp lệ.',
+          PrivateDocumentError.invalidDocument => 'DOCX không đọc được hoặc có nội dung không được hỗ trợ.',
           PrivateDocumentError.tooComplex => 'Tệp có quá nhiều dòng hoặc đoạn.',
           PrivateDocumentError.unreadable => 'Không thể đọc tệp. Hãy chọn lại.',
         };
@@ -173,12 +174,12 @@ class _PrivateDocumentLookupSheetState extends State<PrivateDocumentLookupSheet>
                         key: const ValueKey('private-document-pick'),
                         onPressed: _loading ? null : _pick,
                         icon: const Icon(Icons.upload_file_outlined),
-                        label: Text(doc == null ? 'Tải tệp TXT' : 'Đổi tệp'),
+                        label: Text(doc == null ? 'Tải tệp' : 'Đổi tệp'),
                       ),
                       if (_loading) const LinearProgressIndicator(),
-                      const Text('TXT UTF-8 · tối đa 256 KB.'),
+                      const Text('TXT, DOCX · tối đa 256 KB.'),
                       if (doc == null)
-                        const Text('PDF, DOCX và ảnh chưa hỗ trợ.'),
+                        const Text('PDF và ảnh chưa hỗ trợ.'),
                       if (_error != null)
                         Semantics(
                           liveRegion: true,

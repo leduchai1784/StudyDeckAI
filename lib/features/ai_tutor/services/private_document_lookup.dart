@@ -3,10 +3,12 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 
+import 'private_docx_lookup.dart';
+
 const privateDocumentMaxBytes = 256 * 1024;
 const privateDocumentMaxQuery = 300;
 
-enum PrivateDocumentError { unsupported, oversized, empty, invalidText, tooComplex, unreadable }
+enum PrivateDocumentError { unsupported, oversized, empty, invalidText, invalidDocument, tooComplex, unreadable }
 
 class PrivateDocumentException implements Exception {
   const PrivateDocumentException(this.kind);
@@ -27,10 +29,11 @@ typedef PrivateDocumentPicker = Future<PrivateDocumentInput?> Function();
 Future<PrivateDocumentInput?> pickPrivateDocument() async {
   final file = await FilePicker.pickFile(
     type: FileType.custom,
-    allowedExtensions: const ['txt'],
+    allowedExtensions: const ['txt', 'docx'],
   );
   if (file == null) return null;
-  if (!file.name.toLowerCase().endsWith('.txt')) {
+  if (!file.name.toLowerCase().endsWith('.txt') &&
+      !file.name.toLowerCase().endsWith('.docx')) {
     throw const PrivateDocumentException(PrivateDocumentError.unsupported);
   }
   final reported = file.lengthSync() ?? await file.length();
@@ -71,13 +74,14 @@ Set<String> _tokens(String value) => _token.allMatches(value.toLowerCase())
 
 class PrivateDocumentCitation {
   const PrivateDocumentCitation._(this.filename, this.startLine, this.endLine,
-      this.excerpt, this._words);
+      this.excerpt, this._words, {this.paragraph = false});
   final String filename;
   final int startLine;
   final int endLine;
   final String excerpt;
   final Set<String> _words;
-  String get locator => startLine == endLine
+  final bool paragraph;
+  String get locator => paragraph ? 'Đoạn $startLine' : startLine == endLine
       ? 'Dòng $startLine'
       : 'Dòng $startLine–$endLine';
 }
@@ -90,15 +94,24 @@ class PrivateDocument {
   static PrivateDocument parse(PrivateDocumentInput input) {
     // Filename must be a plain safe basename, not a path or control sequence.
     final name = input.filename;
-    if (!name.toLowerCase().endsWith('.txt') ||
+    final isDocx = name.toLowerCase().endsWith('.docx');
+    if ((!isDocx && !name.toLowerCase().endsWith('.txt')) ||
         name.length > 180 || name.contains(RegExp(r'[/\\\x00-\x1f\x7f]'))) {
       throw const PrivateDocumentException(PrivateDocumentError.unsupported);
     }
     if (input.bytes.length > privateDocumentMaxBytes) {
       throw const PrivateDocumentException(PrivateDocumentError.oversized);
     }
-    String text;
-    try {
+    final List<String> lines;
+    if (isDocx) {
+      try {
+        lines = extractPrivateDocxParagraphs(input.bytes);
+      } on PrivateDocxException {
+        throw const PrivateDocumentException(PrivateDocumentError.invalidDocument);
+      }
+    } else {
+      String text;
+      try {
       text = utf8.decode(input.bytes, allowMalformed: false);
     } on FormatException {
       throw const PrivateDocumentException(PrivateDocumentError.invalidText);
@@ -109,7 +122,8 @@ class PrivateDocument {
         text.trimLeft().startsWith('PK\u0003\u0004')) {
       throw const PrivateDocumentException(PrivateDocumentError.invalidText);
     }
-    final lines = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+    lines = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+    }
     if (lines.length > 4000) {
       throw const PrivateDocumentException(PrivateDocumentError.tooComplex);
     }
@@ -124,7 +138,7 @@ class PrivateDocument {
       final words = _tokens(excerpt);
       if (words.isNotEmpty) {
         chunks.add(PrivateDocumentCitation._(
-            name, start, last, excerpt, Set.unmodifiable(words)));
+            name, start, last, excerpt, Set.unmodifiable(words), paragraph: isDocx));
       }
       pending = <String>[];
       units = 0;
@@ -156,7 +170,7 @@ class PrivateDocument {
           final words = _tokens(excerpt);
           if (words.isNotEmpty) {
             chunks.add(PrivateDocumentCitation._(
-                name, i + 1, i + 1, excerpt, Set.unmodifiable(words)));
+                name, i + 1, i + 1, excerpt, Set.unmodifiable(words), paragraph: isDocx));
           }
         }
         continue;
@@ -166,6 +180,7 @@ class PrivateDocument {
       pending.add(line);
       last = i + 1;
       units += chars.length + 1;
+      if (isDocx) flush();
     }
     flush();
     if (chunks.isEmpty) {
