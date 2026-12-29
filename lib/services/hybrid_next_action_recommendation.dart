@@ -273,7 +273,7 @@ class HybridNextActionRecommendation {
                 return fresh;
               }
               if (!_current || deadline.expired) return null;
-              return _winner(preferences, deadline);
+              return await _winner(preferences, deadline);
             } catch (_) {
               return null; // ordinary caller fallback; never publish stale AI
             }
@@ -371,7 +371,9 @@ class HybridNextActionRecommendation {
     required bool modelConsent,
   }) async {
     if (!_current || !selector.enabled || !modelConsent ||
-        remainingMinutes <= 0 || remainingMinutes > 30) return null;
+        remainingMinutes <= 0 || remainingMinutes > 30) {
+      return null;
+    }
     final selected = explicitSkills.intersection({'speaking', 'writing'});
     if (selected.isEmpty) return null;
     final preferences = HybridReviewPreferences(goal: goal, skills: selected);
@@ -383,7 +385,9 @@ class HybridNextActionRecommendation {
           remainingMinutes: remainingMinutes);
       final target = choice?.row.reference;
       if (!_current || choice == null || !choice.modelSelected ||
-          target == null) return null;
+          target == null) {
+        return null;
+      }
       return (target: target, revalidate: () async {
         try {
           final fresh = await _winner(preferences,
