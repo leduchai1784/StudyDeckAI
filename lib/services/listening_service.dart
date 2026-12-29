@@ -504,6 +504,9 @@ class ListeningService {
         }
         mapped.add(parsed);
       }
+      // Ordinary practice orders by question ID. Match that canonical order
+      // before comparing a receipt's exact ordered scoring fingerprint.
+      mapped.sort((a, b) => a.id.compareTo(b.id));
       final result = IpaMinimalPairCategory.fromRow(
         row,
         questions: List<IpaQuestion>.unmodifiable(mapped),
