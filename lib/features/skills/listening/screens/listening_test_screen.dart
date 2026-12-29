@@ -1014,7 +1014,9 @@ class _ListeningTestScreenState extends State<ListeningTestScreen> {
             // Queued callbacks can only dismiss their own confirmation,
             // never the exercise below or a later route.
             if (responded || !dialogContext.mounted ||
-                dialogRoute?.isCurrent != true) return;
+                dialogRoute?.isCurrent != true) {
+              return;
+            }
             responded = true;
             Navigator.of(dialogContext).pop(value);
           }
