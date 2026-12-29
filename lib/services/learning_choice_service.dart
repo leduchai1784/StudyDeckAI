@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/storage/user_scope.dart';
+import '../core/storage/user_scoped_storage.dart';
 
 enum LearningChoicePurpose { recommendation, agent }
 enum LearningChoiceProgress { unknown, notStarted, partial }
@@ -28,7 +29,7 @@ class LearningChoiceService {
   LearningChoiceService(this.lease, {
     LearningChoiceTransport? transport,
     bool? enabled,
-  }) : _transport = transport ?? _invoke,
+  }) : _transport = transport ?? ((input) => _invoke(lease, input)),
        enabled = enabled ?? releaseEnabled;
 
   static const releaseEnabled =
@@ -45,10 +46,59 @@ class LearningChoiceService {
   final bool enabled;
 
   bool get _current => lease.owner != null && lease.isCurrent;
+  static const _denyKey = 'learning-selector-v1-pending-revoke';
+  static final _sessionDeny = Expando<Set<String>>();
+  bool get revokePending => lease.owner != null &&
+      (_sessionDeny[lease.scope]?.contains(lease.owner) ?? false);
 
-  static Future<Object?> _invoke(Map<String, Object?> input) async {
-    final reply = await Supabase.instance.client.functions.invoke(
+  Future<bool> _readDeny() async {
+    if (!_current || revokePending) return true;
+    final storage = UserScopedStorage(scope: lease.scope);
+    try {
+      final denied = await storage.run(() async =>
+          (await storage.open()).getBool(_denyKey) ?? false)
+          .timeout(const Duration(milliseconds: 500));
+      if (!_current) return true;
+      if (denied) (_sessionDeny[lease.scope] ??= {}).add(lease.owner!);
+      return denied;
+    } catch (_) {
+      // Unreadable local revoke intent is not permission to call a model.
+      return true;
+    }
+  }
+
+  Future<bool> _writeDeny(bool denied) async {
+    if (!_current) return false;
+    final owner = lease.owner!;
+    if (denied) (_sessionDeny[lease.scope] ??= {}).add(owner);
+    final storage = UserScopedStorage(scope: lease.scope);
+    try {
+      await storage.run(() async {
+        final prefs = await storage.open();
+        if (denied) {
+          await prefs.setBool(_denyKey, true);
+        } else {
+          await prefs.remove(_denyKey);
+        }
+      }).timeout(const Duration(milliseconds: 500));
+      if (!_current) return false;
+      if (!denied) _sessionDeny[lease.scope]?.remove(owner);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<Object?> _invoke(UserLease lease, Map<String, Object?> input) async {
+    final client = Supabase.instance.client;
+    final session = client.auth.currentSession;
+    if (!lease.isCurrent || lease.owner == null || session == null ||
+        session.isExpired || session.user.id != lease.owner) return null;
+    // Bind the captured bearer before the async transport. SDK refresh or a
+    // different login must not adopt these old candidate features.
+    final reply = await client.functions.invoke(
       'learning-action-selector', body: input,
+      headers: {'Authorization': 'Bearer ${session.accessToken}'},
     );
     return reply.status == 200 ? reply.data : null;
   }
@@ -57,12 +107,15 @@ class LearningChoiceService {
     const unavailable = (available: false, consent: false);
     if (!enabled || !_current) return unavailable;
     try {
+      final denied = await _readDeny();
+      if (!_current) return unavailable;
       final raw = await _transport({'operation': 'availability'}).timeout(maxWait);
       if (!_current || raw is! Map || raw.length != 2 ||
           raw['available'] is! bool || raw['consent'] is! bool) {
         return unavailable;
       }
-      return (available: raw['available'] as bool, consent: raw['consent'] as bool);
+      return (available: raw['available'] as bool,
+          consent: !denied && raw['consent'] == true);
     } catch (_) {
       return unavailable;
     }
@@ -72,6 +125,8 @@ class LearningChoiceService {
   Future<bool?> setConsent(bool allowed) async {
     if ((!enabled && allowed) || !_current) return null;
     try {
+      if (!allowed) await _writeDeny(true);
+      if (!_current) return null;
       final raw = await _transport({
         'operation': 'consent', 'allowed': allowed,
         'policy_version': policyVersion,
@@ -81,6 +136,7 @@ class LearningChoiceService {
           raw['consent'] != allowed) {
         return null;
       }
+      if (!await _writeDeny(false) || !_current) return null;
       return allowed;
     } catch (_) {
       return null;
@@ -108,8 +164,12 @@ class LearningChoiceService {
       return null;
     }
     final length = candidates.length;
-    final timeout = budget < maxWait ? budget : maxWait;
+    final clock = Stopwatch()..start();
     try {
+      if (await _readDeny() || !_current) return null;
+      final remaining = budget - clock.elapsed;
+      final timeout = remaining < maxWait ? remaining : maxWait;
+      if (timeout <= Duration.zero) return null;
       final raw = await _transport({
         'operation': 'select',
         'purpose': purpose.name,
@@ -122,7 +182,7 @@ class LearningChoiceService {
         ],
         'remaining_minutes': remainingMinutes,
       }).timeout(timeout);
-      if (!_current || raw is! Map || raw.length != 1 ||
+      if (!_current || revokePending || raw is! Map || raw.length != 1 ||
           !raw.containsKey('slot')) {
         return null;
       }
