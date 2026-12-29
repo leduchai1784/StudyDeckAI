@@ -129,6 +129,8 @@ try {
   await run('shared_rag_provider_flash_v2_consent_quota_fixture', read('supabase/tests/shared_rag_provider_flash_v2_proposal.sql'));
   await run('shared_rag_public_examples_empty_proposal', read('docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_PROPOSAL.sql'));
   await run('shared_rag_public_examples_auth_fixture', read('supabase/tests/shared_rag_public_examples_proposal.sql'));
+  await run('shared_rag_public_examples_rate_empty_proposal', read('docs/sql/SHARED_RAG_PUBLIC_EXAMPLES_RATE_PROPOSAL.sql'));
+  await run('shared_rag_public_examples_rate_fixture', read('supabase/tests/shared_rag_public_examples_rate_proposal.sql'));
   const versions = { pglite: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite/package.json')).version,
     pgvector: JSON.parse(read('scratch/phase3-db/node_modules/@electric-sql/pglite-pgvector/package.json')).version,
     postgres: (await db.query("select current_setting('server_version') as version")).rows[0].version,
