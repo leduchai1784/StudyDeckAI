@@ -84,10 +84,10 @@ update studydeck_selector.ticket set reserved_at=clock_timestamp()-interval '2 m
  where reserved_at>clock_timestamp()-interval '1 minute';
 update studydeck_selector.gate set issued_at=clock_timestamp()-interval '1 second',
  expires_at=clock_timestamp()+interval '10 minutes' where singleton;
-do $ begin
+do $$ begin
  if (select count(*) from studydeck_selector.ticket t cross join studydeck_selector.gate g where t.reserved_at>=g.issued_at)<>0
  then raise exception 'rolling quota fixture must have empty new pilot'; end if;
-end $;
+end $$;
 set local role authenticated;
 do $$ begin
  if public.learning_action_selector_control_v1('availability','{}') is distinct from '{"available":true,"consent":true}'::jsonb
