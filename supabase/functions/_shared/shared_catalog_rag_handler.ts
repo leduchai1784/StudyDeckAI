@@ -1,4 +1,4 @@
-/** Isolated shared-learning retrieval handler. No Deno.serve/runtime route.
+/** Isolated shared-learning retrieval handler (separate runtime route).
  * Default off. No provider, service role, learner row or history writes.
  * Caller JWT is authenticated by the existing project; invoker RPC RLS
  * checks current consent and exact grants on each request.
@@ -13,7 +13,7 @@ const IDENT = /^[A-Za-z0-9._:-]{1,80}$/;
 const object = (x:unknown):x is Record<string,unknown> => !!x && typeof x==="object" && !Array.isArray(x);
 const exact = (x:Record<string,unknown>, keys:readonly string[]) =>
   Object.keys(x).length===keys.length && keys.every((key)=>Object.hasOwn(x,key));
-type Options = {fetcher?:typeof fetch;env?:(name:string)=>string|undefined};
+type Options = {fetcher?:typeof fetch;env?:(name:string)=>string|undefined;now?:()=>number};
 class Failure extends Error {
   constructor(public status:number,public code:string){super(code);}
 }
@@ -49,8 +49,22 @@ function validReference(value:unknown):boolean {
   typeof value.excerptSha256==="string"&&SHA.test(value.excerptSha256);
 }
 
+const DAY_MS=86400000;
+function instant(value:string|undefined):number {
+  if(!value||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value))return NaN;
+  const time=Date.parse(value);
+  if(!Number.isFinite(time))return NaN;
+  return new Date(time).toISOString()===(value.endsWith(".000Z")||value.includes(".")?value:value.slice(0,-1)+".000Z")?time:NaN;
+}
+function qaAudience(env:NonNullable<Options["env"]>,now:()=>number):string|null {
+  if(env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true")return null;
+  const uid=env("SHARED_RAG_QA_USER_ID");
+  const start=instant(env("SHARED_RAG_QA_ISSUED_AT")),end=instant(env("SHARED_RAG_QA_EXPIRES_AT"));
+  const ts=now();
+  return uid&&UUID.test(uid)&&start<=ts&&ts<end&&end-start<=DAY_MS?uid:null;
+}
 export function createSharedCatalogLookupHandler({
-  fetcher=fetch,env=name=>Deno.env.get(name),
+  fetcher=fetch,env=name=>Deno.env.get(name),now=Date.now,
 }:Options={}){
  return async(request:Request):Promise<Response>=>{
   const origin=request.headers.get("Origin");
@@ -64,9 +78,9 @@ export function createSharedCatalogLookupHandler({
   if(origin!==null&&origin!==WEB_ORIGIN)return reply(403,{error:"forbidden_origin"});
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(request.method!=="POST")return reply(405,{error:"method_not_allowed"});
-  try {
-    if(env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true")return reply(503,{error:"service_unavailable"});
-  } catch { return reply(503,{error:"service_unavailable"}); }
+  let audience:string|null;
+  try { audience=qaAudience(env,now); } catch { audience=null; }
+  if(!audience)return reply(503,{error:"service_unavailable"});
   const auth=request.headers.get("Authorization")??"";
   if(auth.length>8192||!/^Bearer [A-Za-z0-9_.-]+$/.test(auth))return reply(401,{error:"invalid_session"});
   const signal=AbortSignal.timeout(12000);
@@ -94,9 +108,14 @@ export function createSharedCatalogLookupHandler({
     try { user=await readJson(session.body,65536,signal); }
     catch { throw new Failure(signal.aborted?504:503,signal.aborted?"timeout":"service_unavailable"); }
     if(!object(user)||typeof user.id!=="string"||!UUID.test(user.id)||
-      user.role!=="authenticated"||user.is_anonymous===true)throw new Failure(403,"forbidden");
+      user.role!=="authenticated"||user.is_anonymous===true||user.id!==audience)throw new Failure(403,"forbidden");
+    const assertAudience=()=>{
+      if(qaAudience(env,now)!==audience)throw new Failure(503,"service_unavailable");
+    };
+    assertAudience();
     const transport:SharedCatalogCallerRpc={
       rpc:async(name,args)=>{
+        assertAudience();
         // Fixed method names only; no provider or arbitrary RPC/table/query.
         if(name!=="shared_rag_manifest_v1"&&name!=="shared_rag_read_exact_v1")return {data:null,error:true};
         const rsp=await fetcher(PROJECT+"/rest/v1/rpc/"+name,{
@@ -109,9 +128,10 @@ export function createSharedCatalogLookupHandler({
       },
     };
     const retriever=createSupabaseSharedCatalogRetriever(transport);
-    if(op==="availability")return reply(200,{output:{available:await retriever.isAvailable()}});
-    if(op==="lookup")return reply(200,{output:await retriever.retrieve(input.query)});
-    return reply(200,{output:{citation:await retriever.openCitation(input.reference)}});
+    const output=op==="availability"?{available:await retriever.isAvailable()}:
+      op==="lookup"?await retriever.retrieve(input.query):{citation:await retriever.openCitation(input.reference)};
+    assertAudience();
+    return reply(200,{output});
   }catch(error){
     // No raw request, source, upstream response, token or user id in errors.
     const failure=error instanceof Failure?error:new Failure(signal.aborted?504:503,signal.aborted?"timeout":"service_unavailable");
