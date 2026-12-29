@@ -74,7 +74,11 @@ export function createSharedCatalogLookupHandler({
     "Access-Control-Allow-Methods":"POST, OPTIONS",
   };
   if(origin===WEB_ORIGIN)headers["Access-Control-Allow-Origin"]=WEB_ORIGIN;
-  const reply=(status:number,value:unknown)=>new Response(JSON.stringify(value),{status,headers});
+  let rateLimited=false;
+  const reply=(status:number,value:unknown)=>{
+    if(publicExamples&&rateLimited&&status===200){status=429;value={error:"rate_limited"};}
+    return new Response(JSON.stringify(value),{status,headers});
+  };
   if(origin!==null&&origin!==WEB_ORIGIN)return reply(403,{error:"forbidden_origin"});
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(request.method!=="POST")return reply(405,{error:"method_not_allowed"});
@@ -116,6 +120,7 @@ export function createSharedCatalogLookupHandler({
     const transport:SharedCatalogCallerRpc={
       rpc:async(name,args)=>{
         assertAudience();
+        if(rateLimited)return {data:null,error:true};
         // Fixed method names only; no provider or arbitrary RPC/table/query.
         if(name!=="shared_rag_manifest_v1"&&name!=="shared_rag_read_exact_v1")return {data:null,error:true};
         const rpcName=publicExamples ? (name==="shared_rag_manifest_v1" ? "shared_rag_public_examples_manifest_v2" : "shared_rag_public_examples_read_v2") : name;
@@ -123,7 +128,7 @@ export function createSharedCatalogLookupHandler({
           method:"POST",headers:{...callerHeaders,"Content-Type":"application/json"},
           body:JSON.stringify(args??{}),signal,redirect:"error",
         });
-        if(!rsp.ok){await rsp.body?.cancel();return {data:null,error:true};}
+        if(!rsp.ok){if(publicExamples&&rsp.status===429)rateLimited=true;await rsp.body?.cancel();return {data:null,error:true};}
         try{return {data:await readJson(rsp.body,524288,signal),error:null};}
         catch{return {data:null,error:true};}
       },
@@ -132,6 +137,7 @@ export function createSharedCatalogLookupHandler({
     const output=op==="availability"?{available:await retriever.isAvailable()}:
       op==="lookup"?await retriever.retrieve(input.query):{citation:await retriever.openCitation(input.reference)};
     assertAudience();
+    if(rateLimited)return reply(429,{error:"rate_limited"});
     // Public mode independently revalidates the same authenticated account before output.
     if(publicExamples){
       const fresh=await fetcher(PROJECT+"/auth/v1/user",{headers:callerHeaders,signal,redirect:"error"});
