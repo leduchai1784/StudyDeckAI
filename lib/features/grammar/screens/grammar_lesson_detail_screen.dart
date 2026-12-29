@@ -94,6 +94,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   final Map<String, String> _attemptIds = {};
   final Map<String, Map<String, dynamic>> _serverReviews = {};
   final _submitted = <String>{};
+  final _restoredReviewAttempts = <String, String>{};
   late final _scoreHistory = GrammarScoreRepository(storage: _draftStorage);
   final _pendingScoreReceipts = <String, GrammarPracticeScore>{};
   bool _recording = false;
@@ -205,6 +206,76 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       correctIndex: index,
       explanation: key['explanation'] as String? ?? '',
     );
+  }
+
+  bool _canReadRestoredExactReview(GrammarSubTopic sub) {
+    final attempt = _attemptIds[sub.id];
+    return attempt != null &&
+        _restoredReviewAttempts[sub.id] == attempt &&
+        _submitted.contains(sub.id) &&
+        _exactBackendFor(sub.id) != null;
+  }
+
+  /// Reopen an acknowledged, owner-bound exact receipt without creating or
+  /// submitting an attempt, rewriting its draft, or awarding completion.
+  Future<void> _openRestoredExactReview() async {
+    final sub = _currentSubtopic;
+    final lesson = _lesson;
+    if (!mounted || !_draftStorage.lease.isCurrent ||
+        sub == null || lesson == null || _submitting || _reviewed(sub.id) ||
+        _exactUnavailable(sub.id) || !_canReadRestoredExactReview(sub)) {
+      return;
+    }
+    final attempt = _attemptIds[sub.id]!;
+    final backend = _exactBackendFor(sub.id);
+    final choices = Map<int, int>.from(_currentAnswers);
+    if (choices.length != sub.questions.length ||
+        choices.entries.any((entry) => entry.key < 0 ||
+            entry.key >= sub.questions.length || entry.value < 0 ||
+            entry.value >= sub.questions[entry.key].options.length)) {
+      return;
+    }
+    final generation = _exactGeneration;
+    bool current() => mounted && _draftStorage.lease.isCurrent &&
+        _lesson == lesson && _exactGeneration == generation &&
+        _currentSubtopic?.id == sub.id && _attemptIds[sub.id] == attempt &&
+        _exactBackendFor(sub.id) == backend && _canReadRestoredExactReview(sub);
+    setState(() {
+      _submitting = true;
+      _submissionError = null;
+    });
+    try {
+      final retained = await _hasExactReceipt(lesson.id, sub, attempt);
+      if (!current()) return;
+      if (!retained) {
+        setState(() {
+          // Do not fall through to the submission path if a once-verified
+          // retained receipt is no longer present. Only recheck this receipt.
+          _submissionError = 'Chưa xác minh được lượt đã lưu. Vui lòng thử lại.';
+        });
+        return;
+      }
+      final submittedAnswers = {
+        for (final entry in choices.entries)
+          sub.questions[entry.key].id: entry.value.toString(),
+      };
+      final review = backend == GrammarNounsAssessmentService.backend
+          ? await _nounsService.review(lesson.id, sub, attempt, submittedAnswers)
+          : await _remainingService.review(lesson.id, sub, attempt, submittedAnswers);
+      if (!current()) return;
+      setState(() {
+        _serverReviews[sub.id] = review;
+        _currentQuestionIndex = 0;
+      });
+      _scrollToActiveQuestion(0);
+    } catch (_) {
+      if (current()) {
+        // Keep the acknowledged receipt and the explicit connection retry.
+        setState(() => _exactState[sub.id] = _ExactAvailability.failed);
+      }
+    } finally {
+      if (current()) setState(() => _submitting = false);
+    }
   }
 
   Future<void> _submitSubtopic() async {
@@ -471,6 +542,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       if (mounted && _lease.isCurrent) {
         setState(() {
           _contentIdentities.clear();
+          _restoredReviewAttempts.clear();
           _exactGeneration++;
           _exactState.clear();
           _exactChecking.clear();
@@ -689,9 +761,14 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
             _subtopicAnswers[sub.id]?.length == sub.questions.length) {
           _attemptIds[sub.id] = attempt;
           var acknowledged = entry['submitted'] == true;
-          if (!acknowledged) {
+          if (!acknowledged || backend != null) {
             try {
-              acknowledged = await _hasExactReceipt(widget.lessonId, sub, attempt);
+              final retained = await _hasExactReceipt(widget.lessonId, sub, attempt);
+              if (!mounted || !_draftStorage.lease.isCurrent) return;
+              if (retained && backend != null) {
+                _restoredReviewAttempts[sub.id] = attempt;
+              }
+              acknowledged = acknowledged || retained;
             } catch (_) {
               // Unavailable score history must not erase a valid private draft.
               // No score or submission state is inferred from missing evidence.
@@ -1330,6 +1407,7 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
   void _scopeChanged() {
     if (!mounted || _lease.isCurrent) return;
     _theoryEndViewedId = null;
+    _restoredReviewAttempts.clear();
     setState(() {});
   }
 
@@ -1949,7 +2027,11 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
                           : _exactState[subtopic.id] == _ExactAvailability.denied
                               ? 'Bản tham khảo · Chưa mở chấm điểm phần này cho phiên học.'
                               : 'Chưa xác minh được khả năng chấm điểm. Vui lòng thử lại.')
-                  : 'Nộp đủ câu trong mục để xem đáp án và giải thích.',
+                  : _canReadRestoredExactReview(subtopic)
+                      ? (_submissionError == null
+                          ? 'Đã có kết quả · Xem lại lời giải của lượt đã lưu.'
+                          : 'Chưa tải được lời giải của lượt đã lưu.')
+                      : 'Nộp đủ câu trong mục để xem đáp án và giải thích.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpace.s8),
@@ -2477,12 +2559,16 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         action = () => context.pop();
       }
     } else if (!reviewed && finished) {
+      final restoredReview = _canReadRestoredExactReview(sub);
       label = _submitting
-          ? 'Đang kiểm tra…'
+          ? (restoredReview ? 'Đang tải lời giải…' : 'Đang kiểm tra…')
+          : restoredReview ? 'Xem lại lời giải'
           : _attemptIds.containsKey(sub.id)
           ? 'Thử lại'
           : 'Nộp bài để kiểm tra';
-      action = _exactUnavailable(sub.id) ? null : _submitSubtopic;
+      action = _exactUnavailable(sub.id)
+          ? null
+          : restoredReview ? _openRestoredExactReview : _submitSubtopic;
     } else if (!last) {
       label = 'Câu tiếp theo';
       action = () => go(current + 1);
