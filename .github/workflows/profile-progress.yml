@@ -32,6 +32,7 @@ on:
       - 'test/features/profile_typed_starter_evidence_test.dart'
       - 'test/features/profile_retained_history_test.dart'
       - 'test/features/profile_skill_evidence_test.dart'
+      - 'test/features/profile_learning_goal_projection_test.dart'
       - 'test/unit/profile_completion_speaking_coverage_test.dart'
       - 'test/features/ipa_profile_progress_parity_test.dart'
       - 'test/unit/cloud_speaking_progress_test.dart'
@@ -66,7 +67,7 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Capture current and retained Profile fixture routes
-        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/profile_original_practice_progress_test.dart test/features/ipa_profile_progress_parity_test.dart test/features/profile_completion_evidence_test.dart test/unit/profile_completion_speaking_coverage_test.dart test/features/profile_typed_starter_evidence_test.dart test/features/profile_retained_history_test.dart test/features/profile_skill_evidence_test.dart test/unit/cloud_speaking_progress_test.dart test/features/dictation_profile_progress_test.dart
+        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/profile_original_practice_progress_test.dart test/features/ipa_profile_progress_parity_test.dart test/features/profile_completion_evidence_test.dart test/unit/profile_completion_speaking_coverage_test.dart test/features/profile_typed_starter_evidence_test.dart test/features/profile_retained_history_test.dart test/features/profile_skill_evidence_test.dart test/unit/cloud_speaking_progress_test.dart test/features/dictation_profile_progress_test.dart test/features/profile_learning_goal_projection_test.dart
       - name: Verify current and retained Profile screenshots
         run: |
           for width in 320 390; do
