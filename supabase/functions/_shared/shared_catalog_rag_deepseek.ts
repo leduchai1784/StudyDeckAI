@@ -151,11 +151,15 @@ function parseSelection(result: unknown, refs: SharedCatalogCitationRef[]): Shar
 }
 
 /** Source-free one-way probe. Never returns the provider response/list or key. */
+/** Explicit API callable, distinct from the provider's documented served version.
+ * Historical synthesis remains pinned to 1017 and is not changed by this registry. */
+export const DEEPSEEK_PREFLIGHT_MODEL = "deepseek-flash";
+export const DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION = "DeepSeek-V4.1-Flash-1214";
 export type ExactDeepSeekModelStatus = "listed" | "not_listed" | "unavailable";
 export async function probeExactDeepSeekModel({
   enabled = false, configuredModel, key, fetcher = fetch,
 }: Options = {}, outer: AbortSignal): Promise<ExactDeepSeekModelStatus> {
-  if (!enabled || configuredModel !== MODEL || !key || key.length > 4096 ||
+  if (!enabled || configuredModel !== DEEPSEEK_PREFLIGHT_MODEL || !key || key.length > 4096 ||
     /\s/.test(key) || outer.aborted) return "unavailable";
   const signal = AbortSignal.any([outer, AbortSignal.timeout(4500)]);
   try {
@@ -173,7 +177,7 @@ export async function probeExactDeepSeekModel({
         /^[A-Za-z0-9._:-]{1,120}$/.test(entry.id) && entry.object === "model")) return "unavailable";
     const ids = metadata.data.map((entry) => entry.id as string);
     if (new Set(ids).size !== ids.length) return "unavailable";
-    return exactModelListed(metadata) ? "listed" : "not_listed";
+    return ids.includes(DEEPSEEK_PREFLIGHT_MODEL) ? "listed" : "not_listed";
   } catch {
     return "unavailable";
   }
