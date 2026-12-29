@@ -220,6 +220,10 @@ class _Server {
         }
         final dto = fixture.dto();
         if (mode == 'wrong-release') dto['release_sha'] = 'other';
+        if (mode == 'prior-q6-only-release') {
+          dto['release_sha'] =
+              '49ee770d77c9e1325d4bdf6f4e8de670ebba6be742d4aad47236d8df130b0be8';
+        }
         if (mode == 'wrong-section') {
           (dto['sections'] as List)[0]['body'] = 'drift';
         }
@@ -323,7 +327,9 @@ void main() {
     expect(server.calls, ['get_reading_cam15_3_exam']);
   });
 
-  for (final mode in ['missing', 'wrong-release', 'wrong-bank', 'leak']) {
+  for (final mode in [
+    'missing', 'wrong-release', 'prior-q6-only-release', 'wrong-bank', 'leak',
+  ]) {
     test('candidate content fails closed: $mode (no legacy fallback)',
         () async {
       server.mode = mode;

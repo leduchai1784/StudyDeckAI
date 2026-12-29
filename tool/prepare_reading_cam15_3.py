@@ -18,7 +18,7 @@ SOURCE_SHA = 'c7a57b4d777e004d71413b7f1c18f40e18b2d5338dc9108ca124e2c969c7d17b'
 ROMAN = ('i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x')
 
 # Original source stays byte-for-byte pinned. The pending private review
-# projection corrects only q6's inaccurately presented quotation; the
+# projection corrects q6's inaccurate quotation and q34's misleading evidence; the
 # underlying answer, options and every other source explanation are retained.
 Q6_ORIGINAL_EXPLANATION_SHA = '20e590483c5087f53afb15c274cc4f2761d3caee234c712f885b09c9cdbde599'
 Q6_AMENDED_EXPLANATION_SHA = '548e96af640e9fe8dc13d1755dbec5807644378d83bf74932d4b39bd9774966e'
@@ -27,7 +27,21 @@ Q6_SOURCE_PARAPHRASE = (
 )
 
 
+Q34_ORIGINAL_EXPLANATION_SHA = '82e45056d68c281eb3b99729065200a0857085c5c7bb7e68eb5f8e7c79b812b4'
+Q34_AMENDED_EXPLANATION_SHA = 'fff19165bd29196c6f3437e2dc4ab55374f8edaf193e045fabdab0cdafb8e413'
+Q34_SOURCE_PARAPHRASE = (
+    'Diễn giải nguồn: Tehrani nhận thấy các tình tiết có tốc độ biến đổi không khác đáng kể so với nhân vật; độ linh hoạt của sự kiện ở giữa truyện cũng không khác đáng kể so với phần đầu và cuối.'
+)
+
+
 def private_explanation(qid, explanation):
+    if qid == f'{TEST_ID}_q34':
+        if digest(explanation) != Q34_ORIGINAL_EXPLANATION_SHA:
+            raise ValueError('Reading q34 explanation source changed')
+        amended, count = re.subn(r'["“][^"”]+["”]', Q34_SOURCE_PARAPHRASE, explanation)
+        if count != 1 or digest(amended) != Q34_AMENDED_EXPLANATION_SHA:
+            raise ValueError('Reading q34 explanation amendment mismatch')
+        return amended
     if qid != f'{TEST_ID}_q6':
         return explanation
     if digest(explanation) != Q6_ORIGINAL_EXPLANATION_SHA:
