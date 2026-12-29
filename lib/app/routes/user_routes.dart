@@ -47,6 +47,7 @@ import '../../features/skills/listening/screens/listening_dictation_screen.dart'
 import '../../services/current_dictation_review_recommendation.dart';
 import '../../features/skills/listening/screens/listening_hub_screen.dart';
 import '../../features/skills/listening/screens/listening_ipa_screen.dart';
+import '../../services/ipa_exact_review_recommendation.dart';
 import '../../features/skills/listening/screens/cambridge_tests_list_screen.dart';
 import '../../features/skills/listening/models/listening_test_model.dart';
 import '../../services/listening_service.dart';
@@ -334,6 +335,7 @@ List<RouteBase> get userRoutes => [
             final extra = RouteArguments(state.extra);
             return _studyPage(state, AiTutorChatScreen(
                 initialPrompt: extra.text('initialPrompt'),
+                unifiedComposer: true,
                 initialMode: extra.text('initialMode')), requiresInput: true);
           }),
 
@@ -577,9 +579,15 @@ List<RouteBase> get userRoutes => [
       ),
       GoRoute(
         path: '/listening/ipa',
-        builder: (_, state) => ListeningIpaScreen(
-            initialSoundPairId: state.uri.queryParameters['pair'],
-            initialAttemptId: state.uri.queryParameters['attempt']),
+        builder: (_, state) {
+          final extra = state.extra;
+          if (extra is IpaExactReviewLaunch) {
+            return ListeningIpaScreen.forExactReview(launch: extra);
+          }
+          return ListeningIpaScreen(
+              initialSoundPairId: state.uri.queryParameters['pair'],
+              initialAttemptId: state.uri.queryParameters['attempt']);
+        },
       ),
       GoRoute(
         path: '/listening',
@@ -671,6 +679,7 @@ List<RouteBase> get userRoutes => [
           final extra = RouteArguments(state.extra);
           return _studyPage(state, AiTutorChatScreen(
             initialPrompt: extra.text('initialPrompt'),
+            unifiedComposer: true,
             initialMode: extra.text('initialMode'),
           ), requiresInput: true);
         },

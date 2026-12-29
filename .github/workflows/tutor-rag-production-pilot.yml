@@ -124,6 +124,31 @@ jobs:
         run: flutter test --no-pub --dart-define=ENABLE_SHARED_RAG_RETRIEVAL=true --dart-define=ENABLE_SHARED_RAG_SYNTHESIS=true test/features/shared_catalog_tutor_test.dart
       - name: Verify preflight-only source pane build define, without synthesis
         run: flutter test --no-pub --dart-define=ENABLE_SHARED_RAG_RETRIEVAL=true --dart-define=ENABLE_SHARED_RAG_MODEL_PREFLIGHT=true test/features/shared_catalog_tutor_test.dart
+      - name: Verify unified Tutor and private document isolation
+        run: |
+          flutter test --no-pub test/features/ai_center_overview_test.dart test/features/ai_center_navigation_test.dart test/features/ai_guest_access_test.dart test/features/ai_navigation_reservation_test.dart test/features/ai_tab_flow_test.dart test/features/private_document_lookup_test.dart test/features/private_docx_lookup_test.dart
+      - name: Capture unified Tutor with actual bundled font and icons
+        run: |
+          export AI_TRUE_FONT_CAPTURE_DIR="$RUNNER_TEMP/ai-unified-capture"
+          mkdir -p "$AI_TRUE_FONT_CAPTURE_DIR"
+          flutter test --no-pub --dart-define=CAPTURE_AI_UNIFIED_UI=true test/visual_review/ai_unified_visual_review_test.dart
+          for width in 320 390; do
+            for theme in light dark; do
+              for state in overview tutor; do
+                test -s "$AI_TRUE_FONT_CAPTURE_DIR/$width-$theme-$state.png"
+              done
+              if [ "$width" = 320 ]; then
+                test -s "$AI_TRUE_FONT_CAPTURE_DIR/$width-$theme-overview-bottom.png"
+              fi
+            done
+          done
+      - name: Upload unified Tutor fixture screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ai-unified-fixture-${{ github.sha }}
+          path: ${{ runner.temp }}/ai-unified-capture/*.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify local lookup parity, guest route, and capture source fixtures
         run: |
           export TUTOR_LOCAL_CAPTURE_DIR="$RUNNER_TEMP/tutor-local-capture"

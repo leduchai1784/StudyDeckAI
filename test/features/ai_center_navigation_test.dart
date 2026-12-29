@@ -101,7 +101,8 @@ void main() {
     await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Lịch sử hội thoại'));
+    expect(find.byTooltip('Lịch sử hội thoại'), findsNothing);
+    unawaited(router.push<void>('/ai/history'));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có tin nhắn đã lưu'), findsOneWidget);
     await tester.tap(find.text('Tiếp tục hội thoại'));
