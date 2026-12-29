@@ -187,7 +187,7 @@ void main() {
   });
 
   for (final mode in ['word', 'release', 'membership', 'checkpoint']) {
-    test('changed ${mode} cannot reuse an exact old score', () async {
+    test('changed $mode cannot reuse an exact old score', () async {
       await seed();
       var changed = false;
       final decks = checkpoints();
