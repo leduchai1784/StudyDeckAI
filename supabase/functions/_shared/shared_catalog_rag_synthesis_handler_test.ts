@@ -5,6 +5,8 @@ function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw 
 const OWNER="a1000000-0000-4000-8000-000000000001", TICKET="a7000000-0000-4000-8000-000000000001";
 const SITE="https://studydeck-ai-omega.vercel.app",PROJECT="https://sxrbxlsuuqidjrpgzxwb.supabase.co";
 const epoch=Date.parse("2026-12-29T12:00:00Z");
+// Pure synthetic credential used only by injected fetch; never a real key.
+const fixtureProviderKey="fixture-provider-key";
 const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb";
 const excerpt="Multiply the price by three to find the total.";
 async function harness({badOwner=false,disabled=false,deny="",model=MODEL,preflight=false,expired=false,missingKey=false,brokenMetadata=false,wrongConfig=false}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string;preflight?:boolean;expired?:boolean;missingKey?:boolean;brokenMetadata?:boolean;wrongConfig?:boolean}={}){
@@ -22,7 +24,7 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL,prefli
   ENABLE_SHARED_RAG_MODEL_PREFLIGHT:preflight?"true":"false",
   ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:wrongConfig?"deepseek-flash":MODEL,
   SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:expired?"2026-12-29T11:00:00Z":"2026-12-30T00:00:00Z",
-  API_TUTOR:missingKey?"":"fixture-provider-key",
+  API_TUTOR:missingKey?"":fixtureProviderKey,
  } as Record<string,string>)[name];
  const json=(value:unknown)=>new Response(JSON.stringify(value));
  const fetcher:typeof fetch=async(request,init)=>{
@@ -30,7 +32,7 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL,prefli
   if(url===PROJECT+"/auth/v1/user"){events.push("auth");return json({id:badOwner?"a1000000-0000-4000-8000-000000000002":OWNER,role:"authenticated"});}
   if(url==="https://api.deepseek.com/models"){
    events.push("GET");eq(init?.method,"GET");eq(init?.body,undefined);eq(init?.redirect,"error");
-   eq([...new Headers(init?.headers).entries()],[["authorization","Bearer fixture-provider-key"]]);
+   eq([...new Headers(init?.headers).entries()],[["authorization","Bearer "+fixtureProviderKey]]);
    return brokenMetadata?new Response("secret-provider-error",{status:503}):json({object:"list",data:[{id:model,object:"model"}]});
   }
   if(url==="https://api.deepseek.com/chat/completions"){events.push("POST");providerBody=String(init?.body);return json({model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"selected":[1]}'}}]});}
