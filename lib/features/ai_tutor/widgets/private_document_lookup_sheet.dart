@@ -123,7 +123,9 @@ class _PrivateDocumentLookupSheetState extends State<PrivateDocumentLookupSheet>
 
   void _lookup(String text) {
     if (!_current || _loading || _document == null ||
-        text.trim().isEmpty || text.length > privateDocumentMaxQuery) return;
+        text.trim().isEmpty || text.length > privateDocumentMaxQuery) {
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() => _hits = _document!.search(text));
   }
@@ -205,6 +207,9 @@ class _PrivateDocumentLookupSheetState extends State<PrivateDocumentLookupSheet>
                             maxLines: 2,
                             minLines: 1,
                             textInputAction: TextInputAction.search,
+                            onChanged: (_) {
+                              if (_hits != null) setState(() => _hits = null);
+                            },
                             onSubmitted: _lookup,
                             decoration: InputDecoration(
                               labelText: 'Tìm trong tệp',

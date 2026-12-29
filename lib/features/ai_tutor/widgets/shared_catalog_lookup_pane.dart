@@ -312,7 +312,9 @@ class _SharedCatalogLookupPaneState extends State<SharedCatalogLookupPane> {
 
   Future<void> _openPrivateDocument() async {
     if (!_lease.isCurrent || _lease.owner == null || _busy ||
-        _opening || _sourceSheetOpen || _preflightBusy) return;
+        _opening || _sourceSheetOpen || _preflightBusy) {
+      return;
+    }
     final lease = _lease;
     FocusScope.of(context).unfocus();
     setState(() => _sourceSheetOpen = true);

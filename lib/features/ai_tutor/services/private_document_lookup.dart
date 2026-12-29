@@ -38,8 +38,12 @@ Future<PrivateDocumentInput?> pickPrivateDocument() async {
     throw const PrivateDocumentException(PrivateDocumentError.oversized);
   }
   final builder = BytesBuilder(copy: true);
+  final clock = Stopwatch()..start();
   await for (final block in file.readAsByteStream().timeout(
       const Duration(seconds: 15))) {
+    if (clock.elapsed > const Duration(seconds: 15)) {
+      throw const PrivateDocumentException(PrivateDocumentError.unreadable);
+    }
     if (block.length > privateDocumentMaxBytes - builder.length) {
       throw const PrivateDocumentException(PrivateDocumentError.oversized);
     }
@@ -131,13 +135,24 @@ class PrivateDocument {
         flush();
         continue;
       }
-      // Split long lines by Unicode scalar, never truncate or split surrogates.
+      // Split long lines at whitespace only: no fabricated partial tokens.
+      // An overlong uninterrupted token cannot be safely represented.
       final chars = line.runes.toList(growable: false);
       if (chars.length > 800) {
         flush();
-        for (var offset = 0; offset < chars.length; offset += 800) {
-          final end = offset + 800 < chars.length ? offset + 800 : chars.length;
+        var offset = 0;
+        while (offset < chars.length) {
+          var end = offset + 800 < chars.length ? offset + 800 : chars.length;
+          if (end < chars.length) {
+            while (end > offset && chars[end - 1] != 32 && chars[end - 1] != 9) {
+              end--;
+            }
+            if (end == offset) {
+              throw const PrivateDocumentException(PrivateDocumentError.tooComplex);
+            }
+          }
           final excerpt = String.fromCharCodes(chars.sublist(offset, end));
+          offset = end;
           final words = _tokens(excerpt);
           if (words.isNotEmpty) {
             chunks.add(PrivateDocumentCitation._(
