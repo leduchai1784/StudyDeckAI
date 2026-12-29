@@ -259,8 +259,24 @@ class HybridNextActionRecommendation {
             return null;
           }
           if (selected != null) {
-            id = _key(pool[selected]);
-            modelSelected = true;
+            final shown = pool[selected];
+            // Re-read source, completion and complete equal-best pool. A
+            // post-call context check alone cannot prove the source/receipt
+            // stayed current during provider transport. Never call AI twice.
+            try {
+              final fresh = await _winner(preferences, deadline,
+                  pinnedModelChoice: _key(shown));
+              if (fresh != null && _current && !deadline.expired &&
+                  fresh.row.fingerprint == shown.fingerprint &&
+                  fresh.row.completed == shown.completed &&
+                  fresh.row.total == shown.total) {
+                return fresh;
+              }
+              if (!_current || deadline.expired) return null;
+              return _winner(preferences, deadline);
+            } catch (_) {
+              return null; // ordinary caller fallback; never publish stale AI
+            }
           }
         }
       }
