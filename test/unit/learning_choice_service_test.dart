@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/services/learning_choice_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late UserScope scope;
   late UserLease lease;
   const candidates = [
@@ -14,6 +16,7 @@ void main() {
         goalMatch: false),
   ];
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     scope = UserScope.forTesting()..selectForTesting('private-account');
     lease = scope.capture();
   });
@@ -108,4 +111,33 @@ void main() {
       {'operation':'consent','allowed':false,'policy_version':'learning-selector-v1'},
     ]);
   });
+
+  test('offline revoke survives new service and new same-owner session', () async {
+    final offline = LearningChoiceService(lease, enabled:true,
+        transport: (_) async => throw StateError('offline'));
+    expect(await offline.setConsent(false), isNull);
+    expect(offline.revokePending, isTrue);
+    final reopened = UserScope.forTesting()..selectForTesting('private-account');
+    addTearDown(reopened.dispose);
+    var selections = 0;
+    final service = LearningChoiceService(reopened.capture(), enabled:true,
+        transport:(request) async {
+          if (request['operation'] == 'availability') {
+            return {'available':true,'consent':true};
+          }
+          if (request['operation'] == 'consent') {
+            return {'consent':false,'policy_version':'learning-selector-v1'};
+          }
+          selections++;
+          return {'slot':'s1'};
+        });
+    expect(await service.availability(), (available:true,consent:false));
+    expect(service.revokePending, isTrue);
+    expect(await service.select(purpose:LearningChoicePurpose.recommendation,
+        candidates:candidates, consent:true), isNull);
+    expect(selections, 0);
+    expect(await service.setConsent(false), false);
+    expect(service.revokePending, isFalse);
+  });
+
 }
