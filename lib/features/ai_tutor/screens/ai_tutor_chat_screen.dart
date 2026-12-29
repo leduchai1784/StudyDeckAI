@@ -6,6 +6,7 @@ import '../widgets/tutor_message_text.dart';
 import '../widgets/tutor_local_lookup_sheet.dart';
 import '../widgets/shared_catalog_lookup_pane.dart';
 import '../services/shared_catalog_lookup_service.dart';
+import '../services/shared_catalog_synthesis_service.dart';
 import '../services/ai_error.dart';
 import '../services/ai_gateway.dart';
 import '../services/tutor_local_lookup.dart';
@@ -33,6 +34,8 @@ class AiTutorChatScreen extends StatefulWidget {
 
   @visibleForTesting
   final SharedCatalogLookupService? sharedLookup;
+  @visibleForTesting
+  final SharedCatalogSynthesisService? sharedSynthesis;
 
   const AiTutorChatScreen({
     super.key,
@@ -43,6 +46,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.testGateway,
     this.localLookupLoader,
     this.sharedLookup,
+    this.sharedSynthesis,
   });
 
   @override
@@ -558,6 +562,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   checking: _ragChecking,
                   onRetryAccess: _refreshRagAccess,
                   initialPrompt: _sharedInitialPrompt,
+                  synthesisService: widget.sharedSynthesis,
                 ),
               )
             else ...[

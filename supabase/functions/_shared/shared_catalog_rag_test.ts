@@ -383,3 +383,42 @@ Deno.test("reader failure never leaks error or source content", async () => {
   equal(reply.citations, []);
   assert(!reply.text.includes("synthetic private error marker"), "backend error leaked");
 });
+
+Deno.test("separately reviewed exact Word Atlas English example never certifies parent or returns other fields", async () => {
+  const data=payload({namespace:"studydeck.catalog.v1.ielts_open",sourceId:"word_atlas_cc_by_4",
+    sourceRevision:"c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",
+    releaseSha256:"4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb",
+    term:"multiply",example:"Multiply the price by three to find the total."});
+  const f=await fixture(data,"example",19);
+  const {term,meaning:_meaning,example,pronunciation:_pron,partOfSpeech:_pos,...identity}=data;
+  const digest=await sha256Utf8(JSON.stringify(["studydeck.shared.vocabulary.extract.v1",
+    data.namespace,data.courseId,data.lessonId,data.vocabularyId,data.sourceId,data.sourceRevision,
+    data.releaseSha256,term,"example",example]));
+  const entry={...f.entry,rightsScope:"shared_learning_single_field_v1",payloadSha256:digest,
+    sourceUrl:"https://github.com/designfuchen/word-atlas",licenseId:"CC-BY-4.0",
+    licenseUrl:"https://creativecommons.org/licenses/by/4.0/",
+    attribution:"Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0]."};
+  const row={...identity,chunkId:entry.chunkId,term,locator:"example",excerpt:example,
+    fieldReviewStatus:"approved",releaseState:"ready",active:true,withdrawn:false,
+    checkedForRequest:true,accessAllowed:true};
+  const engine=harness([entry],[row]);
+  equal(await engine.isAvailable(),true);
+  const result=await engine.retrieve("Ví dụ của multiply");equal(result.grounding,"reference_used");
+  equal(result.citations[0].excerpt,example);
+  await expectAbstain(engine,"meaning of multiply");await expectAbstain(engine,"pronunciation of multiply");
+  equal((await engine.openCitation(reference(result.citations[0])))?.excerpt,example);
+  engine.setRows([{...row,meaning:"UNAPPROVED_FIELD"}]);equal(await engine.isAvailable(),false);
+  engine.setRows([{...row,excerpt:example+" altered"}]);equal(await engine.isAvailable(),false);
+  engine.setRows([row]);engine.setManifest([{...entry,locator:"meaning"}]);equal(await engine.isAvailable(),false);
+  engine.setManifest([{...entry,sourceRevision:"wrong"}]);equal(await engine.isAvailable(),false);
+  // LF Git bytes are identical content but not the exact live publication revision.
+  const unapprovedRelease="43716dba9626efca0c103a5d41344324bbce2d2df9270b52f50829938b1484f1";
+  const wrongRow={...row,releaseSha256:unapprovedRelease};
+  const wrongDigest=await sha256Utf8(JSON.stringify(["studydeck.shared.vocabulary.extract.v1",
+    data.namespace,data.courseId,data.lessonId,data.vocabularyId,data.sourceId,data.sourceRevision,
+    unapprovedRelease,term,"example",example]));
+  engine.setRows([wrongRow]);engine.setManifest([{...entry,releaseSha256:unapprovedRelease,payloadSha256:wrongDigest}]);
+  equal(await engine.isAvailable(),false);
+  engine.setRows([row]);
+  engine.setManifest([{...entry,rightsScope:"shared_learning_extract_v1"}]);equal(await engine.isAvailable(),false);
+});
