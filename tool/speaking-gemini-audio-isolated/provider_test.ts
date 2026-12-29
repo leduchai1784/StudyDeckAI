@@ -2,6 +2,7 @@ import { createSpeakingHandler, type Dependencies } from "../speaking-rubric-iso
 import { createGeminiShadowingReviewer } from "./provider.ts";
 
 const fixtureModel = "gemini-fixture";
+const fixtureModelVersion = "gemini-fixture-revision-001";
 const fixtureRaw = "synthetic bytes - never genuine speech";
 const fixtureAudio = new TextEncoder().encode(fixtureRaw);
 const fixtureDigest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", fixtureAudio))]
@@ -35,8 +36,13 @@ const feedback = () => ({
     stress: observation("pitch", "fall"),
   },
 });
-function envelope(value: unknown, finishReason = "STOP") {
+function envelope(
+  value: unknown,
+  finishReason = "STOP",
+  metadata: { modelVersion?: unknown } = { modelVersion: fixtureModelVersion },
+) {
   return new Response(JSON.stringify({
+    ...metadata,
     candidates: [{ finishReason, content: { parts: [{ text: JSON.stringify(value) }] } }],
   }));
 }
@@ -58,7 +64,8 @@ function harness(fetcher: typeof fetch) {
     supportsAudio: () => Promise.resolve(true),
     reserve: () => Promise.resolve("reserved"),
     review: createGeminiShadowingReviewer({
-      approvedModel: fixtureModel, apiKey: "not-a-real-key", fetcher,
+      approvedModel: fixtureModel, approvedReportedModelVersion: fixtureModelVersion,
+      apiKey: "not-a-real-key", fetcher,
     }),
     corroborate: () => {
       corroborated++;
@@ -117,6 +124,43 @@ Deno.test("well-shaped provider evidence cannot bypass independent corroboration
   eq((await h.send()).body, { status: "unassessed" });
   eq(h.count(), 1);
 });
+for (const [label, metadata] of Object.entries({
+  missing: {},
+  malformed: { modelVersion: { version: fixtureModelVersion } },
+  different: { modelVersion: "gemini-fixture-revision-002" },
+  callable: { modelVersion: fixtureModel },
+  padded: { modelVersion: ` ${fixtureModelVersion} ` },
+})) {
+  Deno.test(`${label} reported model version denies feedback before corroboration`, async () => {
+    const h = harness((() => Promise.resolve(envelope(feedback(), "STOP", metadata))) as typeof fetch);
+    const result = await h.send();
+    eq(result.status, 200);
+    if (result.body.observations !== undefined || h.count() !== 0) {
+      throw Error(`Expected no feedback and zero corroborations; feedback=${result.body.observations !== undefined}, corroborations=${h.count()}`);
+    }
+    eq(result.body, { status: "unassessed" });
+  });
+}
+Deno.test("a separately configured reported version is required before any dispatch", () => {
+  let sent = 0;
+  const fetcher: typeof fetch = () => {
+    sent++;
+    return Promise.resolve(envelope(feedback()));
+  };
+  for (const version of [undefined, 1, "", ` ${fixtureModelVersion}`, "x".repeat(129)]) {
+    let rejected = false;
+    try {
+      createGeminiShadowingReviewer({
+        approvedModel: fixtureModel, approvedReportedModelVersion: version as string,
+        apiKey: "not-a-real-key", fetcher,
+      });
+    } catch {
+      rejected = true;
+    }
+    eq(rejected, true);
+  }
+  eq(sent, 0);
+});
 Deno.test("missing speech, wrong timeline, invented binding or added band is rejected", async () => {
   for (const changed of [
     { speech: false }, { digest: "other" }, { band: 8 },
@@ -134,7 +178,10 @@ Deno.test("truncation, HTTP error, oversized and malformed provider outputs fail
     () => envelope(feedback(), "MAX_TOKENS"),
     () => new Response("", { status: 429 }),
     () => new Response("x".repeat(65537)),
-    () => new Response('{"candidates":[{"finishReason":"STOP","content":{"parts":[{}]}}]}'),
+    () => new Response(JSON.stringify({
+      modelVersion: fixtureModelVersion,
+      candidates: [{ finishReason: "STOP", content: { parts: [{}] } }],
+    })),
   ]) {
     const h = harness((() => Promise.resolve(response())) as typeof fetch);
     eq((await h.send()).body, { status: "unassessed" });
@@ -144,7 +191,8 @@ Deno.test("truncation, HTTP error, oversized and malformed provider outputs fail
 Deno.test("wrong model, substituted bytes, duration and oversize rejected even at adapter boundary", async () => {
   let sent = 0;
   const review = createGeminiShadowingReviewer({
-    approvedModel: fixtureModel, apiKey: "not-a-real-key",
+    approvedModel: fixtureModel, approvedReportedModelVersion: fixtureModelVersion,
+    apiKey: "not-a-real-key",
     fetcher: (() => {
       sent++;
       return Promise.resolve(envelope(feedback()));
