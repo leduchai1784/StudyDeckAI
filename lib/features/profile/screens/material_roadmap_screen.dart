@@ -21,6 +21,8 @@ import '../../../services/hybrid_next_action_recommendation.dart';
 import '../../../services/learning_choice_service.dart';
 import '../../../shared/widgets/learning_choice_consent_control.dart';
 import '../../../services/grammar_timebox_service.dart';
+import '../../../services/grammar_nouns_path_service.dart';
+import '../../../services/grammar_nouns_assessment_service.dart';
 import '../../../services/agent_grammar_review_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
@@ -31,6 +33,8 @@ import '../../../services/roadmap_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
 import '../../../shared/widgets/study_time_goal_progress.dart';
+import '../../../shared/widgets/preferred_skills_picker.dart';
+import '../widgets/agent_nouns_path_timeline.dart';
 
 /// Profile's progress center. Learning remains the content discovery surface.
 class MaterialRoadmapScreen extends StatefulWidget {
@@ -41,6 +45,7 @@ class MaterialRoadmapScreen extends StatefulWidget {
     this.repository,
     this.planGrammarLoader,
     this.grammarCheckpointLoader,
+    this.nounsPathService,
     this.agentFocused = false,
     this.launchLease,
   }) : assert(!agentFocused || (module == null && activityId == null));
@@ -51,6 +56,7 @@ class MaterialRoadmapScreen extends StatefulWidget {
   final MaterialProgressRepository? repository;
   final Future<List<StudyPlanLesson>> Function()? planGrammarLoader;
   final Future<GrammarStudyCheckpoint?> Function()? grammarCheckpointLoader;
+  final GrammarNounsPathService? nounsPathService;
   @override
   State<MaterialRoadmapScreen> createState() => _MaterialRoadmapScreenState();
 }
@@ -75,6 +81,17 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   bool _focusedRouteOpening = false;
   bool _catalogRouteOpening = false;
   late final _preferences = RoadmapPreferencesService();
+  late final GrammarNounsPathService? _nounsPath = !widget.agentFocused
+      ? null
+      : widget.nounsPathService ??
+          ((kReleaseMode || (widget.repository == null &&
+              widget.planGrammarLoader == null &&
+              widget.grammarCheckpointLoader == null))
+            ? GrammarNounsPathService(storage: UserScopedStorage(scope: _lease.scope))
+            : null);
+  GrammarNounsPath? _heldPath;
+  String? _pathPreferenceKey;
+  bool _heldUnavailable = false, _heldNominationPending = false;
   static const _labels = RoadmapPreferencesService.skillLabels;
   static const _goals = RoadmapPreferencesService.goals;
   static const _minutes = RoadmapPreferencesService.durations;
@@ -122,6 +139,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ++_request;
         _clearStudyPlan();
         _data = null;
+        _heldPath = null;
+        _heldUnavailable = false;
+        _pathPreferenceKey = null;
         ++_agentTimeRequest;
         _agentMeasuredTime = null;
         _agentMeasuredDay = null;
@@ -156,7 +176,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     setState(() {
       _agentMeasuredDay = day;
       _agentMeasuredTime = measured;
-      _clearStudyPlan();
+      // Time changes only the daily bar while a path is held, even if a
+      // recheck or nomination is pending. It never changes the lesson cursor.
+      if (_heldPath == null && !_heldUnavailable && !_heldNominationPending) {
+        _clearStudyPlan();
+      }
     });
   }
 
@@ -253,6 +277,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         _durationSelected = plan.minutes != null;
         _skills = plan.skills;
         _skillsExplicitlySaved = plan.savedSkills != null;
+        _pathPreferenceKey = plan.pathPreferenceKey(targetBand: data.targetBand);
         _counts = counts;
         if (widget.agentFocused) {
           final day = StudyTimeLedger(scope: _lease.scope).currentDateKey;
@@ -263,6 +288,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         }
       }
       setState(() => _data = data);
+      if (widget.agentFocused) {
+        await _refreshHeldPath(request: request);
+        if (!mounted || !_lease.isCurrent || request != _request) return;
+      }
       final activity = _activity;
       if (activity?.deck != null) {
         try {
@@ -378,7 +407,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             request == _request &&
             !_loading &&
             _error == null &&
-            fresh != null &&
+            fresh != null && _heldPath == null && !_heldUnavailable &&
             ModalRoute.of(context)?.isCurrent == true &&
             (_agentDailyTime?.remainingMinutes ?? 0) > 0) {
           // Recompute only with actual remaining allowance. Missing time or
@@ -471,7 +500,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         : widget.activityId != null
             ? 'Tiến độ bài học'
             : widget.module?.label ?? 'Lộ trình & học liệu';
-    return LearningPage(
+    final page = LearningPage(
         title: title,
         showBackButton: true,
         onRefresh: _load,
@@ -502,6 +531,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           ],
           const SizedBox(height: 24),
         ]);
+    if (!widget.agentFocused) return page;
+    // User-approved Agent header has no decorative horizontal divider.
+    final theme = Theme.of(context);
+    return Theme(data: theme.copyWith(appBarTheme:
+        theme.appBarTheme.copyWith(shape: const Border())), child: page);
   }
 
   Widget _section(String title, {String? description}) => Padding(
@@ -604,6 +638,148 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  Future<bool> _refreshHeldPath({required int request}) async {
+    final service = _nounsPath;
+    final key = _pathPreferenceKey;
+    if (service == null || key == null) return false;
+    bool current() => mounted && _lease.isCurrent && request == _request &&
+        key == _pathPreferenceKey;
+    try {
+      if (!await service.hasStoredPath()) {
+        if (current()) {
+          setState(() {
+            _heldPath = null;
+            _heldUnavailable = false;
+          });
+        }
+        return false;
+      }
+      final path = await service.resolve(preferenceKey: key);
+      if (current()) {
+        setState(() {
+          _heldPath = path;
+          _heldUnavailable = false;
+        });
+      }
+      return true;
+    } catch (_) {
+      // Existing or uncertain path remains persisted. Never silently choose
+      // another lesson when ownership/source/metadata cannot be confirmed.
+      if (current()) {
+        setState(() {
+          _heldPath = null;
+          _heldUnavailable = true;
+        });
+      }
+      return true;
+    }
+  }
+
+  Future<bool> _nominateNouns(String sectionId, int version) async {
+    final service = _nounsPath;
+    final key = _pathPreferenceKey;
+    if (service == null || key == null) return false;
+    final request = _request;
+    bool current() => mounted && _lease.isCurrent && request == _request &&
+        version == _planVersion && key == _pathPreferenceKey;
+    _heldNominationPending = true;
+    try {
+      final path = await service.nominate(
+          initialSectionId: sectionId, preferenceKey: key);
+      if (current()) {
+        setState(() {
+          _heldPath = path;
+          _heldUnavailable = false;
+          _planning = false;
+        });
+      }
+      return true;
+    } catch (_) {
+      // A missing new capability must not hide existing ordinary practice.
+      // But a previously nominated cursor is held, never replaced.
+      var stored = true;
+      try {
+        stored = await service.hasStoredPath();
+      } catch (_) {
+        // Uncertain storage is not absence.
+      }
+      if (stored && current()) {
+        setState(() {
+          _heldPath = null;
+          _heldUnavailable = true;
+          _planning = false;
+        });
+      }
+      return stored;
+    } finally {
+      _heldNominationPending = false;
+    }
+  }
+
+  Future<void> _startHeldPath(GrammarNounsPath displayed) async {
+    final service = _nounsPath;
+    final key = _pathPreferenceKey;
+    if (service == null || key == null || _opening || !_lease.isCurrent ||
+        !identical(_heldPath, displayed)) {
+      return;
+    }
+    final request = _request;
+    setState(() => _opening = true);
+    try {
+      final fresh = await service.resolve(preferenceKey: key);
+      if (!mounted || !_lease.isCurrent || request != _request ||
+          key != _pathPreferenceKey || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      setState(() => _heldPath = fresh);
+      if (fresh.current == null || fresh.current?.id != displayed.current?.id ||
+          fresh.serverReleaseSha != displayed.serverReleaseSha) {
+        return;
+      }
+      final launch = service.launchFor(fresh, key);
+      await _open('/grammar/lesson', extra: {
+        'lessonId': launch.lessonId, 'agentNounsPathLaunch': launch,
+      });
+    } catch (_) {
+      if (mounted && _lease.isCurrent && request == _request) {
+        setState(() {
+          _heldPath = null;
+          _heldUnavailable = true;
+        });
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _opening = false);
+    }
+  }
+
+  Future<void> _nextHeldPath() async {
+    final service = _nounsPath;
+    final key = _pathPreferenceKey;
+    if (service == null || key == null || _opening || !_lease.isCurrent ||
+        _heldPath?.finished != true) {
+      return;
+    }
+    setState(() => _opening = true);
+    try {
+      await service.clearFinishedPath(preferenceKey: key);
+      if (!mounted || !_lease.isCurrent) return;
+      await _load();
+      final fresh = _data;
+      if (!mounted || !_lease.isCurrent || fresh == null || _error != null) return;
+      await _proposeStudyPlan(fresh,
+          extraPractice: _agentDailyTime?.remainingMinutes == 0);
+    } catch (_) {
+      if (mounted && _lease.isCurrent) {
+        setState(() {
+          _heldPath = null;
+          _heldUnavailable = true;
+        });
+      }
+    } finally {
+      if (mounted && _lease.isCurrent) setState(() => _opening = false);
+    }
+  }
+
   Future<void> _refreshStudyPlan(MaterialProgressSnapshot data, {bool extraPractice = false}) async {
     // A retry after a failed/missing completion ledger must read fresh
     // evidence, not keep proposing against the same unavailable snapshot.
@@ -629,6 +805,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     bool automaticRefresh = false,
   }) async {
     if (_planning || _readingDue || !_lease.isCurrent) return;
+    if (widget.agentFocused && await _refreshHeldPath(request: _request)) return;
+    if (!mounted || !_lease.isCurrent || _planning) return;
     final version = ++_planVersion;
     final dailyBudget = _duration;
     var minutes = dailyBudget;
@@ -775,6 +953,23 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    // The held route is nominated only from an actual exact eligible Nouns
+    // checkpoint/review/practice, never from a guessed title or theory-only
+    // suggestion. All non-Nouns recommendations retain their existing flow.
+    if (widget.agentFocused && _nounsPath != null) {
+      const nouns = GrammarNounsAssessmentService.lessonId;
+      final section = checkpoint?.lessonId == nouns
+          ? checkpoint!.subtopicId
+          : grammarReview?.lessonId == nouns
+              ? grammarReview!.subtopicId
+              : timebox?.lessonId == nouns && timebox?.isTheory == false
+                  ? timebox!.subtopicId
+                  : plan.lessons.firstOrNull?.id == nouns
+                      ? GrammarNounsAssessmentService.sectionCounts.keys.first
+                      : null;
+      if (section != null && await _nominateNouns(section, version)) return;
+      if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    }
     VocabularyTimeboxTarget? vocabulary;
     // Fill only otherwise unused suggested minutes. Keep due review,
     // Grammar drafts, complete lessons and Grammar practice priority intact.
@@ -1385,23 +1580,39 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     String? goalOverride;
     var minutes = _duration;
     final skills = {..._skills};
+    var skillsEdited = false;
     var saving = false;
     var failed = false;
+    var replanAfterSave = false;
 
     Future<void> save(BuildContext sheet, StateSetter update) async {
-      if (saving || !_lease.isCurrent) return;
+      if (saving || !_lease.isCurrent ||
+          !RoadmapPreferencesService.validSkillSelection(skills)) {
+        return;
+      }
       update(() => saving = true);
       try {
+        final previousKey = _pathPreferenceKey;
         await _preferences.save(
-            goal: goalOverride, minutes: minutes, skills: skills);
+            goal: goalOverride, minutes: minutes, skills: skills,
+            preserveSkills: !skillsEdited);
+        final saved = await _preferences.load();
+        final nextKey = saved.pathPreferenceKey(targetBand: _data?.targetBand);
         if (mounted && _lease.isCurrent) {
           setState(() {
-            if (goalOverride != null) _goal = goalOverride;
-            _duration = minutes;
-            _durationSelected = true;
-            _skills = skills;
-            _skillsExplicitlySaved = true;
-            _clearStudyPlan();
+            _goal = saved.profileGoal;
+            _duration = saved.minutes ?? minutes;
+            _durationSelected = saved.minutes != null;
+            _skills = saved.skills;
+            _skillsExplicitlySaved = saved.savedSkills != null;
+            _pathPreferenceKey = nextKey;
+            if (previousKey != nextKey) {
+              replanAfterSave = widget.agentFocused &&
+                  (_heldPath != null || _heldUnavailable);
+              _heldPath = null;
+              _heldUnavailable = false;
+            }
+            if (_heldPath == null && !_heldUnavailable) _clearStudyPlan();
           });
         }
         if (sheet.mounted && ModalRoute.of(sheet)?.isCurrent == true) {
@@ -1470,24 +1681,15 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text('Kỹ năng ưu tiên', style: type.titleMedium),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final key in _labels.keys)
-                      FilterChip(
-                        label: Text(_labels[key]!),
-                        selected: skills.contains(key),
-                        onSelected: saving
-                            ? null
-                            : (value) => update(() {
-                                  if (value) {
-                                    skills.add(key);
-                                  } else {
-                                    skills.remove(key);
-                                  }
-                                }),
-                      ),
-                  ],
+                PreferredSkillsPicker(
+                  skills: skills,
+                  enabled: !saving,
+                  onChanged: (next) => update(() {
+                    skillsEdited = true;
+                    skills
+                      ..clear()
+                      ..addAll(next);
+                  }),
                 ),
                 const SizedBox(height: 12),
                 _text(failed
@@ -1495,7 +1697,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                     : 'Thay đổi kế hoạch không làm mất tiến độ đã học.'),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: saving ? null : () => save(context, update),
+                  onPressed: saving || !RoadmapPreferencesService.validSkillSelection(skills)
+                      ? null : () => save(context, update),
                   child: Text(saving
                       ? 'Đang lưu…'
                       : failed
@@ -1508,6 +1711,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         },
       ),
     );
+    if (replanAfterSave && mounted && _lease.isCurrent && _data != null) {
+      await _refreshStudyPlan(_data!);
+    }
   }
 
   String _path(String key) => switch (key) {
@@ -1693,6 +1899,23 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   // duplicating the Profile library, progress cards or circular AI link.
   List<Widget> _agentOverview() {
     final data = _data!;
+    final held = _heldPath;
+    if (held != null) {
+      return [
+      AgentNounsPathTimeline(path: held, time: _agentDailyTime,
+          onEdit: _opening ? null : _editPlan,
+          onStart: _opening ? null : () => _startHeldPath(held),
+          onNext: _opening ? null : _nextHeldPath,
+          onRetryTime: _opening ? null : _onAgentTimeChanged),
+      ];
+    }
+    if (_heldUnavailable) {
+      return [
+      TextButton(onPressed: _editPlan, child: const Text('Chỉnh kế hoạch')),
+      LearningStatePanel(kind: LearningStateKind.error,
+          message: 'Chưa xác minh được lộ trình đang học.', onRetry: _load),
+      ];
+    }
     return [
       _goalPanel(data),
       _panel([

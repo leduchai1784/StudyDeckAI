@@ -6,6 +6,15 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'lib/features/profile/screens/material_roadmap_screen.dart'
+      - 'lib/features/profile/widgets/learning_goal_sheet.dart'
+      - 'lib/features/profile/widgets/agent_nouns_path_timeline.dart'
+      - 'lib/features/grammar/screens/grammar_lesson_detail_screen.dart'
+      - 'lib/services/grammar_nouns_path_service.dart'
+      - 'test/features/agent_nouns_held_path_ui_test.dart'
+      - 'lib/services/roadmap_preferences_service.dart'
+      - 'lib/shared/widgets/preferred_skills_picker.dart'
+      - 'test/features/learning_goal_sheet_test.dart'
+      - 'test/unit/roadmap_preferences_service_test.dart'
       - 'lib/app/routes/user_routes.dart'
       - 'lib/features/flashcard/screens/flashcard_review_screen.dart'
       - 'test/features/material_roadmap_ui_test.dart'
@@ -40,6 +49,36 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze affected routes and fixtures
-        run: flutter analyze --no-pub lib/features/profile/screens/material_roadmap_screen.dart test/features/material_roadmap_ui_test.dart test/features/material_roadmap_test.dart test/features/study_plan_flow_test.dart
+        run: flutter analyze --no-pub lib/services/roadmap_preferences_service.dart lib/shared/widgets/preferred_skills_picker.dart lib/features/profile/widgets/learning_goal_sheet.dart test/features/learning_goal_sheet_test.dart test/unit/roadmap_preferences_service_test.dart lib/features/profile/screens/material_roadmap_screen.dart test/features/material_roadmap_ui_test.dart test/features/material_roadmap_test.dart test/features/study_plan_flow_test.dart lib/features/profile/widgets/agent_nouns_path_timeline.dart lib/features/grammar/screens/grammar_lesson_detail_screen.dart lib/services/grammar_nouns_path_service.dart test/features/agent_nouns_held_path_ui_test.dart
       - name: Exercise stale and ordinary Roadmap flashcard launch
         run: flutter test --no-pub test/features/material_roadmap_ui_test.dart test/features/material_roadmap_test.dart test/features/study_plan_flow_test.dart
+      - name: Verify preferred skill limit and real goal sheet
+        run: |
+          flutter test --no-pub --dart-define=CAPTURE_SKILL_PICKER=true test/features/learning_goal_sheet_test.dart test/unit/roadmap_preferences_service_test.dart
+          for width in 320 390; do
+            for theme in light dark; do
+              test -s "scratch/skill-picker/$width-$theme.png"
+            done
+          done
+      - name: Upload actual goal sheet widget fixtures
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preferred-skills-fixture-${{ github.sha }}
+          path: scratch/skill-picker/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exercise held Nouns Agent timeline and real typed destination
+        run: |
+          flutter test --no-pub --dart-define=CAPTURE_HELD_NOUNS_PATH=true test/features/agent_nouns_held_path_ui_test.dart
+          for width in 320 390; do
+            for theme in light dark; do
+              test -s "scratch/held-nouns-path/$width-$theme.png"
+            done
+          done
+      - name: Upload held Nouns path widget fixture images
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: held-nouns-path-fixtures-${{ github.sha }}
+          path: scratch/held-nouns-path/*.png
+          if-no-files-found: error
+          retention-days: 7
