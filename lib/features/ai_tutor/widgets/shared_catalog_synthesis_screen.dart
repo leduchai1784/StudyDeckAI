@@ -27,6 +27,7 @@ class _SharedCatalogSynthesisEntryState
     extends State<SharedCatalogSynthesisEntry> {
   late final UserLease _lease;
   bool _available = false;
+  bool _consented = false;
 
   @override
   void initState() {
@@ -37,20 +38,30 @@ class _SharedCatalogSynthesisEntryState
 
   Future<void> _probe() async {
     final result = await widget.service.isAvailable();
+    if (!mounted || !_lease.isCurrent || _lease.owner == null) return;
+    var consent = false;
+    try {
+      consent = await widget.service.consentStatus();
+    } catch (_) {
+      // Availability alone must not authorize a provider request.
+    }
     if (mounted && _lease.isCurrent && _lease.owner != null) {
-      setState(() => _available = result);
+      setState(() {
+        _available = result;
+        _consented = consent;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_available || !_lease.isCurrent) return const SizedBox.shrink();
+    if ((!_available && !_consented) || !_lease.isCurrent) return const SizedBox.shrink();
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton.icon(
         key: const ValueKey('shared-synthesis-entry'),
         icon: const Icon(Icons.auto_awesome_outlined),
-        label: const Text('Thử hỏi AI theo học liệu'),
+        label: Text(_available ? 'Thử hỏi AI theo học liệu' : 'Quản lý đồng ý thử nghiệm'),
         onPressed: () async {
           if (!_lease.isCurrent) return;
           await Navigator.of(context).push<void>(MaterialPageRoute(
@@ -141,11 +152,10 @@ class _SharedCatalogSynthesisScreenState
     try {
       final available = await widget.service.isAvailable();
       if (!_owns(epoch)) return;
-      if (!available) return;
       final consent = await widget.service.consentStatus();
       if (!_owns(epoch)) return;
       setState(() {
-        _available = true;
+        _available = available;
         _consented = consent;
       });
     } catch (_) {
@@ -307,12 +317,13 @@ class _SharedCatalogSynthesisScreenState
                   onPressed: _busy || _revoking || _revokePending ? null : _ask,
                   label: const Text('Hỏi AI'),
                 ),
+              ],
+              if (_consented == true)
                 TextButton(
                   key: const ValueKey('shared-synthesis-revoke'),
                   onPressed: _revoking ? null : _revoke,
                   child: const Text('Thu hồi đồng ý'),
                 ),
-              ],
               if (_busy || _revoking)
                 const Center(child: CircularProgressIndicator()),
               if (_error != null)

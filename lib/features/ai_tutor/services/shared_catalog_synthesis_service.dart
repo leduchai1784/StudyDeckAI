@@ -7,6 +7,8 @@ import 'shared_catalog_lookup_service.dart';
 const sharedSynthesisPolicy = 'shared-deepseek-v1';
 const sharedSynthesisModel = 'DeepSeek-V4.1-Flash-1017';
 const sharedSynthesisQuery = 'example of multiply';
+const sharedSynthesisRevision = 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5';
+const sharedSynthesisExcerptSha = '0f7ce1f1633fcc16410814a78ea13e9e00455e0f3fe89b7404a59818ece2c1ad';
 const _answerPrefix = 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: ';
 final _uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
@@ -48,6 +50,8 @@ class SharedSynthesisReply {
         SharedCatalogCitation.read((result['citations']! as List).single);
     if (citation == null ||
         citation.reference.sourceId != 'word_atlas_cc_by_4' ||
+        citation.reference.sourceRevision != sharedSynthesisRevision ||
+        citation.reference.excerptSha256 != sharedSynthesisExcerptSha ||
         citation.locator != 'example' ||
         result['text'] != '$_answerPrefix${citation.excerpt}') {
       return null;
@@ -63,6 +67,15 @@ class SharedSynthesisTicket {
   final int expiresAtMs;
 }
 
+bool sharedSynthesisRouteEnabled({
+  required bool synthesisOptIn,
+  required bool retrievalOptIn,
+  required bool web,
+  required Uri origin,
+}) => synthesisOptIn && retrievalOptIn && web &&
+    origin.scheme == 'https' &&
+    origin.host == 'studydeck-ai-omega.vercel.app' && origin.port == 443;
+
 /// Separate ephemeral pilot. No history or ordinary Tutor gateway routing.
 class SharedCatalogSynthesisService {
   SharedCatalogSynthesisService.forTesting(this._transport, this._scope);
@@ -70,10 +83,10 @@ class SharedCatalogSynthesisService {
   final UserScope _scope;
 
   static SharedCatalogSynthesisService? maybeProduction() {
-    if (!sharedCatalogRouteEnabled(
-      optedIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_SYNTHESIS'),
+    if (!sharedSynthesisRouteEnabled(
+      synthesisOptIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_SYNTHESIS'),
+      retrievalOptIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL'),
       web: kIsWeb,
-      platform: defaultTargetPlatform,
       origin: Uri.base,
     )) {
       return null;

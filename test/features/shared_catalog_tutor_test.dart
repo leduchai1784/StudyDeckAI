@@ -84,12 +84,26 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
 
+  const synthesisQuote = 'Multiply the price by three to find the total.';
+
   test('Synthesis exact selected excerpt, source and model only', () {
     if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_SYNTHESIS')) {
       expect(SharedCatalogSynthesisService.maybeProduction(), isNull);
     }
+    final canonical = Uri.parse('https://studydeck-ai-omega.vercel.app');
+    for (final opt in [false, true]) {
+      expect(sharedSynthesisRouteEnabled(synthesisOptIn: true,
+          retrievalOptIn: opt, web: true, origin: canonical), opt);
+      expect(sharedSynthesisRouteEnabled(synthesisOptIn: opt,
+          retrievalOptIn: true, web: true, origin: canonical), opt);
+    }
+    expect(sharedSynthesisRouteEnabled(synthesisOptIn: true,
+        retrievalOptIn: true, web: false, origin: canonical), isFalse);
+    expect(sharedSynthesisRouteEnabled(synthesisOptIn: true,
+        retrievalOptIn: true, web: true, origin: Uri.parse('https://preview.vercel.app')), isFalse);
     final citation = {
-      ..._citation(),
+      ..._citation(quote: synthesisQuote),
+      'sourceRevision': sharedSynthesisRevision,
       'sourceId': 'word_atlas_cc_by_4',
       'locator': 'example',
     };
@@ -97,10 +111,10 @@ void main() {
       'grounding': 'reference_used',
       'answerKind': 'model_selected_extract_v1',
       'requestedModel': sharedSynthesisModel,
-      'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $_quote',
+      'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $synthesisQuote',
       'citations': [citation],
     };
-    expect(SharedSynthesisReply.read(response)?.citation?.excerpt, _quote);
+    expect(SharedSynthesisReply.read(response)?.citation?.excerpt, synthesisQuote);
     for (final mutation in [
       {'text': 'Invented answer'},
       {'requestedModel': 'other'},
@@ -113,6 +127,26 @@ void main() {
     expect(SharedSynthesisReply.read(_miss['output'])?.citation, isNull);
   });
 
+
+  test('Prepared synthesis ticket cannot cross owner generation', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    final calls = <String>[];
+    final service = SharedCatalogSynthesisService.forTesting((body) async {
+      calls.add(body['operation']! as String);
+      return {'output': {
+        'invocationId': _chunk,
+        'expiresAtMs': DateTime.now().millisecondsSinceEpoch + 12000,
+      }};
+    }, scope);
+    final ticket = await service.prepare();
+    scope.selectForTesting('B');
+    scope.selectForTesting('A');
+    await expectLater(service.synthesize(ticket),
+        throwsA(isA<SharedCatalogLookupException>()));
+    expect(calls, ['prepare']);
+  });
+
   for (final width in [320.0, 390.0]) {
     testWidgets('Independent synthesis consent, exact example, source and revoke at $width',
         (tester) async {
@@ -121,7 +155,8 @@ void main() {
       final calls = <Map<String, Object?>>[];
       final lookupCalls = <Map<String, Object?>>[];
       final quote = {
-        ..._citation(),
+        ..._citation(quote: synthesisQuote),
+        'sourceRevision': sharedSynthesisRevision,
         'sourceId': 'word_atlas_cc_by_4',
         'locator': 'example',
       };
@@ -167,7 +202,7 @@ void main() {
               'grounding': 'reference_used',
               'answerKind': 'model_selected_extract_v1',
               'requestedModel': sharedSynthesisModel,
-              'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $_quote',
+              'text': 'Trích nguyên văn học liệu được chọn:\n\nVí dụ: $synthesisQuote',
               'citations': [quote],
             }};
         }
@@ -209,7 +244,7 @@ void main() {
       await tester.tap(revoke);
       await tester.pumpAndSettle();
       expect(ask, findsNothing);
-      expect(find.text(_quote), findsNothing);
+      expect(find.text(synthesisQuote), findsNothing);
       expect(lookupCalls.where((b) => b['operation'] == 'open_citation').length, 1);
       expect(calls.where((b) => b['operation'] == 'synthesize').length, 1);
       expect(tester.takeException(), isNull);
@@ -217,7 +252,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_query, findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getKeys().map((key) => prefs.get(key)).toString(), isNot(contains(_quote)));
+      expect(prefs.getKeys().map((key) => prefs.get(key)).toString(), isNot(contains(synthesisQuote)));
     });
   }
 
