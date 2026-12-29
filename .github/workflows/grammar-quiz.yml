@@ -42,9 +42,9 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Analyze Grammar code and tests
-        run: flutter analyze --no-pub lib/features/grammar lib/services/grammar_nouns_assessment_service.dart lib/services/grammar_remaining_assessment_service.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart lib/services/grammar_original_receipts.dart test/features/grammar_original_practice_test.dart
+        run: flutter analyze --no-pub lib/features/grammar lib/services/grammar_nouns_assessment_service.dart lib/services/grammar_remaining_assessment_service.dart test/features/grammar_advanced_tenses_theory_test.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart lib/services/grammar_original_receipts.dart test/features/grammar_original_practice_test.dart
       - name: Test Grammar Quiz with mocked catalog
-        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
+        run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_advanced_tenses_theory_test.dart test/features/grammar_exercise_flow_test.dart test/unit/grammar_nouns_assessment_service_test.dart test/unit/grammar_remaining_assessment_service_test.dart
       - name: Test original section practice with fixture screenshots
         run: flutter test --no-pub --dart-define=AUDIT_CAPTURE=true test/features/grammar_original_practice_test.dart
       - name: Verify original Grammar fixture screenshots

@@ -1213,8 +1213,29 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     );
   }
 
-  String _topicTitle(GrammarSubTopic sub) =>
-      sub.title.replaceFirst(RegExp(r'\s*\(\d+\)\s*$'), '');
+  // This published Advanced Tenses lesson stores its source explanations in
+  // the section title rather than theoryContent. Keep the canonical model
+  // intact (including its raw title and assessment identity); only project
+  // that exact legacy shape into the theory view.
+  List<String> _embeddedTensesTheory(GrammarSubTopic sub) {
+    if (_lesson?.id != 'b2_tenses_v2' ||
+        !RegExp(r'^b2-tenses-v2_sub_([2-9]|10)$').hasMatch(sub.id) ||
+        hasGrammarTheory(sub)) {
+      return const [];
+    }
+    final parts = sub.title.split(' | ').map((part) => part.trim()).toList();
+    if (parts.length < 2 || parts.first.isEmpty ||
+        parts.skip(1).every((part) => part.isEmpty)) {
+      return const [];
+    }
+    return parts;
+  }
+
+  String _topicTitle(GrammarSubTopic sub) {
+    final embedded = _embeddedTensesTheory(sub);
+    final title = embedded.isEmpty ? sub.title : embedded.first;
+    return title.replaceFirst(RegExp(r'\s*\(\d+\)\s*$'), '');
+  }
 
   Widget _topicCard(GrammarSubTopic sub, int index) {
     final active = _activeSubtopicIndex == index;
@@ -1303,7 +1324,8 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
     ],
   );
 
-  bool _hasTheory(GrammarSubTopic sub) => hasGrammarTheory(sub);
+  bool _hasTheory(GrammarSubTopic sub) =>
+      hasGrammarTheory(sub) || _embeddedTensesTheory(sub).isNotEmpty;
 
   void _scopeChanged() {
     if (!mounted || _lease.isCurrent) return;
@@ -1500,9 +1522,18 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
 
   Widget _buildTheoryContent(GrammarSubTopic subtopic) {
     final isReview = subtopic.isMixedReview;
+    final embedded = _embeddedTensesTheory(subtopic);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Existing source body encoded in the legacy section title.
+        if (embedded.isNotEmpty) ...[
+          ...embedded.skip(1).where((part) => part.isNotEmpty).map(
+            (part) => _buildTheoryExplanationCard(part),
+          ),
+          const SizedBox(height: 14),
+        ],
+
         // Overview Explanations
         if (subtopic.theoryContent.isNotEmpty) ...[
           ...subtopic.theoryContent.map(
