@@ -184,6 +184,9 @@ void main() {
       expect(find.text('Nộp bài'), findsNothing);
       await tester.tap(find.byTooltip('Đóng'));
       await tester.pumpAndSettle();
+      expect(find.text('Rời bài nghe?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Rời bài'));
+      await tester.pumpAndSettle();
       expect(find.byType(CambridgeTestsListScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

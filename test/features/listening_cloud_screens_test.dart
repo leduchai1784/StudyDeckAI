@@ -79,7 +79,7 @@ void main() {
       List<Map<String, dynamic>>? catalogParts,
       void Function()? onCatalogParts,
       void Function(String)? onDetail,
-      String? listeningAudioUrl}) {
+      String? listeningAudioUrl, bool fourParts = false}) {
     final client = SupabaseClient(
       'https://listening-ui-fixture.invalid',
       'public-fixture-key',
@@ -98,7 +98,7 @@ void main() {
               'book_series': 10,
               'band_target': 'Band 6.0 - 7.5',
               'duration_minutes': 30,
-              'total_questions': 2,
+              'total_questions': fourParts ? 40 : 2,
               'is_published': true,
             },
           ];
@@ -108,7 +108,15 @@ void main() {
           body = catalogParts ?? [];
         } else if (req.url.path.endsWith('/listening_sections')) {
           onDetail?.call('listening');
-          body = [
+          body = fourParts ? [
+            for (var part = 1; part <= 4; part++) {
+              'id': 'cam10_test1_part$part',
+              'test_id': 'cam10_test1',
+              'part_number': part,
+              'section_title': 'Fixture Part $part',
+              'section_instruction': 'Choose a letter',
+            },
+          ] : [
             {
               'id': 'cam10_test1_part1',
               'test_id': 'cam10_test1',
@@ -120,7 +128,17 @@ void main() {
             },
           ];
         } else if (req.url.path.endsWith('/listening_questions')) {
-          body = [
+          body = fourParts ? [
+            for (var part = 1; part <= 4; part++)
+              for (var index = 1; index <= 10; index++) {
+                'id': 'cam10_test1_part${part}_q$index',
+                'section_id': 'cam10_test1_part$part',
+                'question_number': (part - 1) * 10 + index,
+                'question_type': 'matching',
+                'question_text': 'Fixture choice $part/$index',
+                'options': ['A. option $part/$index', 'B. option $part/$index'],
+              },
+          ] : [
             {
               'id': 'cam10_test1_part1_q1',
               'section_id': 'cam10_test1_part1',
@@ -371,9 +389,132 @@ void main() {
     expect(find.text('Nộp bài & Xem điểm'), findsNothing);
     await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
+    expect(find.text('Rời bài nghe?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Rời bài'));
+    await tester.pumpAndSettle();
     expect(tester.state<ScrollableState>(find.byType(Scrollable).first)
         .position.pixels, closeTo(position, 1));
     expect(practice.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('ListeningHubScreen loads Cambridge volume and test detail - Part 3 discard confirmation $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        UserScope.instance.selectForTesting('reference-owner-a');
+        addTearDown(() => UserScope.instance.selectForTesting(null));
+        ListeningService.overrideForTesting = buildFixtureService(fourParts: true);
+        await tester.pumpWidget(MaterialApp(
+          theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: const ListeningHubScreen(),
+        ));
+        await tester.pumpAndSettle();
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+        await tap(find.text('Cambridge IELTS 10'));
+        final entry = find.byKey(const ValueKey('listening-practice-cam10_test1'));
+        await tap(entry);
+        await tap(find.byKey(const ValueKey('reference-part-2')));
+        final matching = find.byKey(const ValueKey('reference-matching-2:0'));
+        final scrollable = find.byType(Scrollable).first;
+        if (matching.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(matching, 100, scrollable: scrollable);
+        }
+        await Scrollable.ensureVisible(tester.element(matching), alignment: .35);
+        await tester.pumpAndSettle();
+        expect(matching.hitTestable(), findsOneWidget);
+        await tester.tap(matching.hitTestable());
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('B. option 3/1').hitTestable().last);
+        await tester.pumpAndSettle();
+        // The large-text layout scrolls its entire header, so return to the
+        // top before asserting the actual global and Part counters.
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(find.text('Đã làm: 1/40'), findsOneWidget);
+        expect(find.text('Chỉ xem'), findsOneWidget);
+        final close = tester.widget<IconButton>(find.byWidgetPredicate(
+            (widget) => widget is IconButton && widget.tooltip == 'Đóng')).onPressed!;
+        close();
+        close();
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Rời bài nghe?'), findsOneWidget);
+        final keep = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, 'Làm tiếp')).onPressed!;
+        keep();
+        keep();
+        await tester.pumpAndSettle();
+        expect(find.text('Đã làm: 1/40'), findsOneWidget);
+        if (matching.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(matching, 100, scrollable: scrollable);
+        }
+        await Scrollable.ensureVisible(tester.element(matching), alignment: .35);
+        await tester.pumpAndSettle();
+        expect(find.text('B. option 3/1').hitTestable(), findsOneWidget);
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Rời bài nghe?'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Đã làm: 1/40'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tap(find.widgetWithText(TextButton, 'Rời bài'));
+        expect(find.byType(CambridgeTestsListScreen), findsOneWidget);
+        expect(find.byType(ListeningTestScreen), findsNothing);
+        await tap(entry);
+        await tap(find.byKey(const ValueKey('reference-part-2')));
+        expect(find.text('Đã làm: 0/40'), findsOneWidget);
+        expect(find.text('Nộp bài'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('ListeningHubScreen loads Cambridge volume and test detail - owner change during discard',
+      (tester) async {
+    UserScope.instance.selectForTesting('reference-owner-a');
+    addTearDown(() => UserScope.instance.selectForTesting(null));
+    ListeningService.overrideForTesting = buildFixtureService();
+    await tester.pumpWidget(const MaterialApp(home: ListeningHubScreen()));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    await tap(find.text('Cambridge IELTS 10'));
+    await tap(find.byKey(const ValueKey('listening-practice-cam10_test1')));
+    final input = find.byType(TextField).first;
+    await tester.ensureVisible(input);
+    await tester.enterText(input, 'reference only');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Rời bài nghe?'), findsOneWidget);
+    UserScope.instance.selectForTesting('reference-owner-b');
+    await tester.pumpAndSettle();
+    await tap(find.widgetWithText(TextButton, 'Làm tiếp'));
+    expect(find.text('Phiên đã đổi. Hãy quay lại danh sách đề.'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ListeningTestScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -982,6 +1123,8 @@ void main() {
           await tap(close);
           expect(find.byType(ListeningTestScreen), findsOneWidget);
           await tap(find.byTooltip('Đóng'));
+          expect(find.text('Rời bài nghe?'), findsOneWidget);
+          await tap(find.widgetWithText(TextButton, 'Rời bài'));
           expect(find.byType(CambridgeTestsListScreen), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
