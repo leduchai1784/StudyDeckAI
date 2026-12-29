@@ -164,11 +164,11 @@ class LearningChoiceService {
       return null;
     }
     final length = candidates.length;
+    final effectiveBudget = budget < maxWait ? budget : maxWait;
     final clock = Stopwatch()..start();
     try {
-      if (await _readDeny() || !_current) return null;
-      final remaining = budget - clock.elapsed;
-      final timeout = remaining < maxWait ? remaining : maxWait;
+      if (await _readDeny().timeout(effectiveBudget) || !_current) return null;
+      final timeout = effectiveBudget - clock.elapsed;
       if (timeout <= Duration.zero) return null;
       final raw = await _transport({
         'operation': 'select',
