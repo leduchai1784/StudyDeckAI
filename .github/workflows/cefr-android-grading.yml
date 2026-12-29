@@ -1,0 +1,51 @@
+name: CEFR Android native grading evaluation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'integration_test/cefr_android_grading_test.dart'
+      - 'tool/run_cefr_android_grading.sh'
+      - '.github/workflows/cefr-android-grading.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cefr-android-grading-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android API34 30-choice CEFR score and receipt evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze test and validate emulator script
+        run: |
+          flutter analyze --no-pub integration_test/cefr_android_grading_test.dart
+          bash -n tool/run_cefr_android_grading.sh
+      - name: Run actual Android integration fixture (no Web fallback)
+        run: bash tool/run_cefr_android_grading.sh android-cefr-evidence
+      - name: Retain Android-only evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cefr-android-native-${{ github.sha }}
+          path: android-cefr-evidence/
+          if-no-files-found: warn
+          retention-days: 14
