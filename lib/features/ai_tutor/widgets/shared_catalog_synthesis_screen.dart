@@ -295,9 +295,10 @@ class _SharedCatalogSynthesisScreenState
               ],
               if (_available && _consented == false) ...[
                 const Text(
-                  'Thử nghiệm DeepSeek: AI chỉ chọn trích đoạn từ nguồn '
-                  'Word Atlas đã duyệt. Câu hỏi mẫu và dữ liệu cá nhân '
-                  'không được gửi đến mô hình. Không lưu lịch sử hỏi đáp.',
+                  'Thử nghiệm: gửi đúng một trích đoạn Word Atlas đã duyệt '
+                  'đến dịch vụ AI bên ngoài DeepSeek để chọn trích đoạn. '
+                  'Không gửi câu hỏi, dữ liệu cá nhân hoặc lịch sử hỏi đáp. '
+                  'Không lưu lịch sử thử nghiệm.',
                 ),
                 const SizedBox(height: AppSpace.s12),
                 FilledButton(

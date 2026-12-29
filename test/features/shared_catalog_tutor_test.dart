@@ -228,6 +228,8 @@ void main() {
       final ask = find.byKey(const ValueKey('shared-synthesis-ask'));
       final revoke = find.byKey(const ValueKey('shared-synthesis-revoke'));
       expect(ask, findsNothing);
+      expect(find.textContaining('đến dịch vụ AI bên ngoài DeepSeek'), findsOneWidget);
+      expect(find.textContaining('Không gửi câu hỏi, dữ liệu cá nhân hoặc lịch sử hỏi đáp.'), findsOneWidget);
       expect(calls.any((b) => b['operation'] == 'synthesize'), isFalse);
       await tester.ensureVisible(accept);
       await tester.tap(accept);
