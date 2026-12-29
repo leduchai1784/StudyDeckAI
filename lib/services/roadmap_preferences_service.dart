@@ -51,6 +51,7 @@ class RoadmapPreferencesService {
 
   static const goals = ['Xây nền tảng', 'Giao tiếp', 'Luyện thi IELTS'];
   static const durations = [5, 10, 15, 30];
+  static const maxPreferredSkills = 3;
   static const skillLabels = {
     'cefr': 'Từ vựng CEFR',
     'grammar': 'Ngữ pháp',
@@ -62,6 +63,11 @@ class RoadmapPreferencesService {
     'ipa': 'Luyện âm IPA',
     'dictation': 'Chép chính tả',
   };
+
+  /// Empty is the existing explicit all-skills choice. Historical larger
+  /// selections remain readable; only a new saved selection is bounded.
+  static bool validSkillSelection(Set<String> skills) =>
+      skills.length <= maxPreferredSkills && skills.every(skillLabels.containsKey);
 
   // Home lives in a persistent IndexedStack. Notify after the account-scoped
   // commit succeeds, never while the edit sheet contains an unsaved draft.
@@ -111,9 +117,10 @@ class RoadmapPreferencesService {
     // Optional scoped band write shares this commit and its notification.
     Future<void> Function()? saveTargetBand,
   }) async {
+    final checkedSkills = Set<String>.unmodifiable(skills);
     if ((goal != null && !goals.contains(goal)) ||
         !durations.contains(minutes) ||
-        !skills.every(skillLabels.containsKey)) {
+        !validSkillSelection(checkedSkills)) {
       throw ArgumentError('Invalid roadmap preferences');
     }
     await _storage.run(() async {
@@ -122,7 +129,7 @@ class RoadmapPreferencesService {
       // any existing override, or the original survey fallback.
       if (goal != null) await prefs.setString('roadmap.goal', goal);
       await prefs.setInt('roadmap.minutes', minutes);
-      await prefs.setStringList('roadmap.skills', skills.toList());
+      await prefs.setStringList('roadmap.skills', checkedSkills.toList());
       if (saveTargetBand != null) await saveTargetBand();
     });
     _storage.lease.validate();

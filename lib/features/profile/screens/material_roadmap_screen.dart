@@ -24,6 +24,7 @@ import '../../../services/study_plan_service.dart';
 import '../../../services/study_time_service.dart';
 import '../../../services/vocabulary_practice_timebox_service.dart';
 import '../../../services/roadmap_preferences_service.dart';
+import '../../../shared/widgets/preferred_skills_picker.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
@@ -1314,7 +1315,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     var failed = false;
 
     Future<void> save(BuildContext sheet, StateSetter update) async {
-      if (saving || !_lease.isCurrent) return;
+      if (saving || !_lease.isCurrent ||
+          !RoadmapPreferencesService.validSkillSelection(skills)) {
+        return;
+      }
       update(() => saving = true);
       try {
         await _preferences.save(
@@ -1395,24 +1399,14 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text('Kỹ năng ưu tiên', style: type.titleMedium),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final key in _labels.keys)
-                      FilterChip(
-                        label: Text(_labels[key]!),
-                        selected: skills.contains(key),
-                        onSelected: saving
-                            ? null
-                            : (value) => update(() {
-                                  if (value) {
-                                    skills.add(key);
-                                  } else {
-                                    skills.remove(key);
-                                  }
-                                }),
-                      ),
-                  ],
+                PreferredSkillsPicker(
+                  skills: skills,
+                  enabled: !saving,
+                  onChanged: (next) => update(() {
+                    skills
+                      ..clear()
+                      ..addAll(next);
+                  }),
                 ),
                 const SizedBox(height: 12),
                 _text(failed
@@ -1420,7 +1414,8 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                     : 'Thay đổi kế hoạch không làm mất tiến độ đã học.'),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: saving ? null : () => save(context, update),
+                  onPressed: saving || !RoadmapPreferencesService.validSkillSelection(skills)
+                      ? null : () => save(context, update),
                   child: Text(saving
                       ? 'Đang lưu…'
                       : failed
