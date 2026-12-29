@@ -54,7 +54,7 @@ function instant(value:string|undefined):number {
   if(!value||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value))return NaN;
   const time=Date.parse(value);
   if(!Number.isFinite(time))return NaN;
-  return new Date(time).toISOString()===value.replace(/(?<!\.\d{3})Z$/,".000Z")?time:NaN;
+  return new Date(time).toISOString()===(value.endsWith(".000Z")||value.includes(".")?value:value.slice(0,-1)+".000Z")?time:NaN;
 }
 function qaAudience(env:NonNullable<Options["env"]>,now:()=>number):string|null {
   if(env("ENABLE_SHARED_RAG_RETRIEVAL")!=="true")return null;
