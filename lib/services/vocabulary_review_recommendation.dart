@@ -409,8 +409,9 @@ class VocabularyReviewRecommendation {
         topic['words'] is! List ||
         (topic['words'] as List).isEmpty ||
         isVocabularyTopicPreview(topic) ||
-        const ['pending', 'pending_review', 'rejected']
-            .contains(topic['review_status'])) {
+        (const ['pending', 'pending_review', 'rejected']
+            .contains(topic['review_status']) &&
+            !isOwnerApprovedPendingExpandedTopic(topic, selectedSummary.collection))) {
       return null;
     }
     final ids = <int>{};

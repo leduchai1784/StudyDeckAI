@@ -37,6 +37,11 @@ import 'package:studydeck_ai/services/flashcard_progress_service.dart';
 import 'package:studydeck_ai/services/smart_review_queue.dart';
 import 'package:studydeck_ai/services/catalog_study_resume.dart';
 import 'package:studydeck_ai/services/survey_service.dart';
+import 'package:studydeck_ai/features/learning/topic_flashcard_entry.dart';
+import 'package:studydeck_ai/services/ielts_starter_resolver.dart';
+import 'package:studydeck_ai/services/vocabulary_practice_score_repository.dart';
+import 'package:studydeck_ai/services/vocabulary_review_recommendation.dart';
+import 'package:studydeck_ai/services/hybrid_review_ranker.dart';
 
 Map<String, dynamic> word(int id, String title, String level, {String? deck}) =>
     {
@@ -1040,6 +1045,107 @@ void main() {
     await expectLater(resolveCatalogStudyDeck('A1', service, lease),
         throwsFormatException);
     expect((await service.getDeckProgress('A1'))!.toJson(), ambiguous);
+  });
+
+  test('owner-approved pending IELTS source drives starter and exact Hybrid review',
+      () async {
+    final oldTopics = topics['expanded_topic']!;
+    const id = 'VOCAB_TOPIC_EDUCATION';
+    const title = 'Education & Learning';
+    final ids = List.generate(20, (i) => 881100 + i);
+    topics['expanded_topic'] = [{
+      'id': id,
+      'title': title,
+      'review_status': 'pending',
+      'words': [
+        for (final wordId in ids) {
+          ...word(wordId, 'Fixture word $wordId', 'IELTS', deck: id),
+          'review_status': 'pending',
+        },
+      ],
+    }];
+    bindExpanded = true;
+    for (final wordId in ids) {
+      expansionReviews['expanded_topic-0-$wordId'] = 'approved';
+    }
+    try {
+      final lease = UserScope.instance.capture();
+      final starter = await IeltsStarterResolver().resolve();
+      expect(starter?.id, id);
+      final summary = starter!.extra as VocabularyTopicSummary;
+      expect(summary.collection, VocabularyCollection.expandedTopic);
+      final payload = await CloudLearningCatalog().vocabularyTopic(summary);
+      expect(payload['review_status'], 'pending');
+      expect(payload['catalog_owner_approved'], isTrue);
+      expect(payload['catalog_preview'], isFalse);
+      expect(isOwnerApprovedPendingExpandedTopic(payload, summary.collection),
+          isTrue);
+      expect(isOwnerApprovedPendingExpandedTopic(
+          {...payload, 'review_status': 'rejected'}, summary.collection), isFalse);
+      expect(isOwnerApprovedPendingExpandedTopic(
+          {...payload, 'catalog_preview': true}, summary.collection), isFalse);
+      expect(isOwnerApprovedPendingExpandedTopic(
+          {...payload, 'catalog_owner_approved': false}, summary.collection), isFalse);
+      expect(isOwnerApprovedPendingExpandedTopic(payload,
+          VocabularyCollection.ieltsOpen), isFalse);
+
+      // The same producer used by the live route writes membership/checkpoint
+      // and yields a typed launch. No receipt content or permission is invented.
+      final args = await prepareTopicFlashcardEntry(payload, lease: lease);
+      final launch = args['reviewedVocabularyLaunch'] as ReviewedVocabularyLaunch;
+      final binding = launch.sourceBinding!;
+      expect(binding.wordIds, ids);
+      final scores = VocabularyPracticeScoreRepository();
+      await scores.record(VocabularyPracticeScore.firstRound(deckId: id,
+          kind: VocabularyPracticeKind.ielts, correct: 18, total: 20,
+          sourceBinding: binding, questionWordIds: ids));
+      final service = FlashcardProgressService();
+      final ieltsDecks = await service.getAllDeckProgress(strict: true);
+      final resolver = VocabularyReviewRecommendation(decks: ieltsDecks);
+      final ielts = await resolver.suggest({VocabularyPracticeKind.ielts});
+      expect(ielts?.lesson.id, id);
+      expect(ielts?.reason, contains('18/20'));
+      expect(ielts?.reason, isNot(contains('chưa đối chiếu')));
+
+      final cefrSummary = (await CloudLearningCatalog().combinedCefrPage())
+          .items.singleWhere((row) => row.cefrLevel == 'A1');
+      final cefrTopic = await CloudLearningCatalog().vocabularyTopic(cefrSummary);
+      final cefrArgs = await prepareTopicFlashcardEntry(cefrTopic, lease: lease);
+      final cefrLaunch = cefrArgs['reviewedVocabularyLaunch'] as ReviewedVocabularyLaunch;
+      final cefrBinding = cefrLaunch.sourceBinding!;
+      await scores.record(VocabularyPracticeScore.firstRound(deckId: 'A1',
+          kind: VocabularyPracticeKind.cefr, correct: 1, total: 3,
+          sourceBinding: cefrBinding, questionWordIds: cefrBinding.wordIds));
+      final both = VocabularyReviewRecommendation(
+          decks: await service.getAllDeckProgress(strict: true));
+      final ranked = await both.suggest(VocabularyPracticeKind.values.toSet(),
+          hybrid: HybridReviewPreferences(skills: {'cefr', 'ielts'}));
+      expect(ranked?.lesson.id, 'A1');
+      expect(ranked?.reason, startsWith('Hybrid theo dữ liệu học hiện có.'));
+      expect(await ranked!.revalidateHybrid!(), isTrue);
+
+      // An actual later perfect first round suppresses the weak CEFR receipt.
+      // The other eligible source remains exact and retains its original score.
+      await scores.record(VocabularyPracticeScore.firstRound(deckId: 'A1',
+          kind: VocabularyPracticeKind.cefr, correct: 3, total: 3,
+          sourceBinding: cefrBinding, questionWordIds: cefrBinding.wordIds));
+      final after = await both.suggest(VocabularyPracticeKind.values.toSet(),
+          hybrid: HybridReviewPreferences(skills: {'cefr', 'ielts'}));
+      expect(after?.lesson.id, id);
+      expect(after?.reason, contains('18/20'));
+      expect(after?.reason, isNot(startsWith('Hybrid theo dữ liệu học hiện có.')));
+      expect(await ranked.revalidateHybrid!(), isFalse);
+
+      // Revoke just one current bound word. The old receipt does not reopen
+      // this source, no partial candidate or historical score is fabricated.
+      expansionReviews['expanded_topic-0-${ids.first}'] = 'rejected';
+      expect(await resolver.suggest({VocabularyPracticeKind.ielts}), isNull);
+      final noStarter = await IeltsStarterResolver().resolve();
+      expect(noStarter?.id, isNot(id));
+      expect((await scores.readHistory(VocabularyPracticeKind.ielts)).single.correct, 18);
+    } finally {
+      topics['expanded_topic'] = oldTopics;
+    }
   });
 
   test('normal resume rejects mismatched saved binding and preserves legacy', () async {

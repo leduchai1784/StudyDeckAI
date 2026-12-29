@@ -17,6 +17,23 @@ bool isVocabularyTopicPreview(Map<String, dynamic> topic) =>
       ].contains(word['review_status']),
     );
 
+/// The expanded topic import intentionally preserves pending source metadata.
+/// Current bound owner approval of every word is what opens that exact topic,
+/// not an expert/course-level approval. Do not apply this to legacy, Open,
+/// rejected, unbound, mixed-review, or preview payloads.
+bool isOwnerApprovedPendingExpandedTopic(
+    Map<String, dynamic> topic, VocabularyCollection collection) {
+  final words = topic['words'];
+  return collection == VocabularyCollection.expandedTopic &&
+      topic['catalog_collection'] == collection.name &&
+      const {'pending', 'pending_review'}.contains(topic['review_status']) &&
+      topic['catalog_owner_approved'] == true &&
+      topic['catalog_preview'] == false &&
+      words is List && words.isNotEmpty &&
+      words.every((word) =>
+          word is Map && word['review_status'] == 'approved');
+}
+
 /// In-memory, owner-bound deck payload produced after current topic review.
 /// A raw list plus a current account lease is not a catalog launch proof.
 class ReviewedVocabularyLaunch {

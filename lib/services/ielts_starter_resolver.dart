@@ -196,7 +196,8 @@ class IeltsStarterResolver {
         topic['catalog_lesson_id'] != summary.lessonId ||
         topic['catalog_preview'] != false ||
         (expanded && topic['catalog_owner_approved'] != true) ||
-        !_reviewAllowed(topic['review_status']) ||
+        (!_reviewAllowed(topic['review_status']) &&
+            !isOwnerApprovedPendingExpandedTopic(topic, collection)) ||
         words is! List ||
         words.isEmpty) {
       return false;
