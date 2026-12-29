@@ -311,7 +311,10 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
   @override
   Widget build(BuildContext context) {
     final current = widget.lease.isCurrent && widget.lease.owner != null;
-    final part = widget.exam.parts[_part];
+    final displayedPart = _part;
+    final part = widget.exam.parts[displayedPart];
+    final hasNextPart = displayedPart + 1 < widget.exam.parts.length;
+    final nextPartPrimary = _frozen == null && _questionsOpen && hasNextPart;
     final answers = _answers();
     final partAnswered =
         part.questions.where((question) => answers.containsKey(question.id)).length;
@@ -341,15 +344,46 @@ class _ReadingFullExamScreenState extends State<ReadingFullExamScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (_error != null) Text(_error!, textAlign: TextAlign.center),
-                        SizedBox(
-                          width: double.infinity,
-                          child: PrimaryButton(
-                            label: _frozen != null ? 'Thử gửi lại' :
-                                _questionsOpen ? 'Nộp đề' : 'Sang câu hỏi',
-                            loading: _busy,
-                            onPressed: _busy ? null : _frozen != null || _questionsOpen
-                                ? _submit : () => _selectTab(true),
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: PrimaryButton(
+                                label: _frozen != null
+                                    ? 'Thử gửi lại'
+                                    : !_questionsOpen
+                                        ? 'Sang câu hỏi'
+                                        : nextPartPrimary
+                                            ? 'Phần tiếp theo'
+                                            : 'Nộp đề',
+                                loading: _busy,
+                                onPressed: _busy
+                                    ? null
+                                    : _frozen != null
+                                        ? _submit
+                                        : !_questionsOpen
+                                            ? () => _selectTab(true)
+                                            : nextPartPrimary
+                                                ? () {
+                                                    if (_editable &&
+                                                        _part == displayedPart &&
+                                                        _questionsOpen) {
+                                                      _switchView(
+                                                        part: displayedPart + 1,
+                                                        questions: false,
+                                                      );
+                                                    }
+                                                  }
+                                                : _submit,
+                              ),
+                            ),
+                            if (nextPartPrimary) ...[
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: _busy ? null : _submit,
+                                child: const Text('Nộp đề'),
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),

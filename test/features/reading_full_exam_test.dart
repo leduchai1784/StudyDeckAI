@@ -269,6 +269,54 @@ void main() {
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
+      testWidgets('Reading primary CTA advances passage by one, with explicit early submit $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        await open(tester, dark: dark, scale: 1.5);
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.tap(target.hitTestable());
+          await tester.pumpAndSettle();
+        }
+        final entry = find.text('Làm đề 40 câu');
+        await waitFor(tester, entry);
+        await tap(entry);
+        await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+        expect(find.text('Public practice passage 1.'), findsOneWidget);
+        await tap(find.text('Sang câu hỏi'));
+        await tap(find.byKey(const ValueKey('reading-full-answer-1-TRUE')));
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Phần tiếp theo'), findsOneWidget);
+        expect(find.widgetWithText(TextButton, 'Nộp đề'), findsOneWidget);
+        final advance = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Phần tiếp theo')).onPressed!;
+        advance();
+        advance(); // a stale, queued callback cannot skip Part 2
+        await tester.pumpAndSettle();
+        expect(find.text('Public practice passage 2.'), findsOneWidget);
+        expect(find.text('Public practice passage 3.'), findsNothing);
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        await tap(find.text('Sang câu hỏi'));
+        await tap(find.widgetWithText(TextButton, 'Nộp đề'));
+        expect(find.text('Nộp đề Reading?'), findsOneWidget);
+        expect(find.text('Còn 39 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
+        await tap(find.widgetWithText(TextButton, 'Làm tiếp'));
+        await tap(find.widgetWithText(FilledButton, 'Phần tiếp theo'));
+        expect(find.text('Public practice passage 3.'), findsOneWidget);
+        await tap(find.text('Sang câu hỏi'));
+        expect(find.widgetWithText(FilledButton, 'Nộp đề'), findsOneWidget);
+        expect(find.text('Phần tiếp theo'), findsNothing);
+        expect(server.calls.where((name) => name == 'begin_reading_full_exam'), hasLength(1));
+        expect(server.calls.where((name) => name == 'submit_reading_full_exam'), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
       testWidgets('Reading unsaved answer: Back confirms discard, cancel keeps work $width dark=$dark',
           (tester) async {
         tester.view.devicePixelRatio = 1;
