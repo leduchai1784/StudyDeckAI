@@ -1,0 +1,3 @@
+00:00 +0: loading <workspace>/scratch/ux-review-20261229-repro_test.dart
+00:00 +0: UX audit reproduces unsaved Reading loss after Back
+00:02 +1: All tests passed!

@@ -6,7 +6,7 @@ Báo cáo này gộp lượt review UX ban đầu và các lượt walkthrough/t
 
 **Kết luận: PARTIAL — còn lỗi ảnh hưởng điều hướng và bảo vệ bài đang làm; chưa đủ cơ sở nghiệm thu UX hoàn tất.** Không có sửa ứng dụng trong các lượt review này.
 
-Bản tổng hợp được đưa vào Git theo yêu cầu owner. Ảnh/XML, log và nhật ký gốc vẫn giữ cục bộ trong `scratch/` vì có thể chứa thông tin tài khoản. Các đường dẫn bằng chứng bên dưới là tham chiếu cục bộ, không có sẵn trên GitHub.
+Bản tổng hợp và [gói bằng chứng đã lọc thông tin riêng tư](qa/walkthrough-20261229/README.md) được đưa vào Git theo yêu cầu owner. Gói gồm XML, log, helper/test, nhật ký và hai ảnh lỗi đã xem kiểm tra; [danh mục file](qa/walkthrough-20261229/INDEX.md) và [manifest SHA-256](qa/walkthrough-20261229/manifest.json) giúp đối chiếu. File gốc vẫn giữ trong `scratch/`.
 
 Kết quả áp dụng cho APK tại `e9d55a2`. Khi chuẩn bị công bố, nhánh main đã cập nhật tới `2627e7b`; báo cáo chưa kiểm tra lại các thay đổi mới, nên các phát hiện dưới đây không xác nhận lỗi vẫn còn trên main mới.
 
@@ -46,7 +46,7 @@ Ba nút Home từng không chuyển màn trong phiên giữ lâu. Sau cold resta
 - **FAIL:** kết quả mới → Lộ trình → Học liệu → Từ vựng CEFR hiện màn lỗi Flutter Navigator với assertion `!keyReservation.contains(key)`.
 - Tổng quan lộ trình đã cuộn qua gợi ý, tiến độ, lịch sử module và SRS. Nhãn theo quy tắc được hiển thị. Nhánh CEFR từ đây bị chặn bởi lỗi điều hướng.
 
-Bằng chứng: kẹt ở kết quả (`scratch/walkthrough-20261229-all-entry-home-action.png`, cục bộ), lỗi Navigator (`scratch/walkthrough-20261229-all-library-cefr-loaded.png`, cục bộ), kết quả đầu vào (`scratch/walkthrough-20261229-all-entry-result-loaded.xml`, cục bộ).
+Bằng chứng: kẹt ở kết quả [`walkthrough-20261229-all-entry-home-action.png`](qa/walkthrough-20261229/images/walkthrough-20261229-all-entry-home-action.png), lỗi Navigator [`walkthrough-20261229-all-library-cefr-loaded.png`](qa/walkthrough-20261229/images/walkthrough-20261229-all-library-cefr-loaded.png), kết quả đầu vào [`walkthrough-20261229-all-entry-result-loaded.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-all-entry-result-loaded.xml).
 
 ### 3.2. Từ vựng CEFR
 
@@ -59,7 +59,7 @@ Bằng chứng: kẹt ở kết quả (`scratch/walkthrough-20261229-all-entry-h
 - Phát âm AI chỉ mở màn, **chưa ghi/chấm**. Chưa làm hết 40 từ hoặc các mức khác.
 - Đã trả về nguồn ưu tiên StudyDeck, chế độ lật thẻ và vị trí A1 trước đó.
 
-Bằng chứng: quiz CEFR (`scratch/walkthrough-20261229-cefr-result.png`, cục bộ), nhóm `all-cefr-*` trong thư mục ảnh/XML.
+Bằng chứng: quiz CEFR [`walkthrough-20261229-cefr-result.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-cefr-result.xml), nhóm `all-cefr-*` trong thư mục ảnh/XML.
 
 ### 3.3. Từ vựng IELTS
 
@@ -68,7 +68,7 @@ Bằng chứng: quiz CEFR (`scratch/walkthrough-20261229-cefr-result.png`, cục
 - Nhận và phản hồi đáp án hoạt động trong mẫu; nút nộp chỉ bật sau lựa chọn.
 - Sau thoát quiz, bộ từ vẫn 0/20 đã học; chưa hoàn tất quiz 20 câu hoặc mọi chế độ trên IELTS.
 
-Trạng thái **PARTIAL**. Bằng chứng: phản hồi câu đầu IELTS (`scratch/walkthrough-20261229-resume2-ielts-check.png`, cục bộ).
+Trạng thái **PARTIAL**. Bằng chứng: phản hồi câu đầu IELTS [`walkthrough-20261229-resume2-ielts-check.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-ielts-check.xml).
 
 ### 3.4. Ngữ pháp
 
@@ -80,7 +80,7 @@ Trạng thái **PARTIAL**. Bằng chứng: phản hồi câu đầu IELTS (`scra
 - Nhãn đáp án bị lặp `A. A.`, `B. B.`. Mục Nouns yêu cầu gần 50 câu trước lời giải; đây là vấn đề trải nghiệm cần xem xét.
 - Không suy rộng các gate trên thành mọi Grammar đều hỏng; không coi nộp một mục Nouns là hoàn tất cả bài Grammar.
 
-Bằng chứng: kết quả Nouns (`scratch/walkthrough-20261229-grammar-result.png`, cục bộ), nhóm `continue-grammar-*`.
+Bằng chứng: kết quả Nouns [`walkthrough-20261229-grammar-result.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-grammar-result.xml), nhóm `continue-grammar-*`.
 
 ### 3.5. Listening
 
@@ -93,7 +93,7 @@ Bằng chứng: kết quả Nouns (`scratch/walkthrough-20261229-grammar-result.
 - **FAIL native:** chọn một đáp án → Đóng không hỏi xác nhận → mở lại Part 3 còn **0/40**, câu 21 trống.
 - Quay về danh mục sau khi từng focus ô tìm kiếm có thể tự mở lại bàn phím.
 
-Bằng chứng: đã chọn một câu (`scratch/walkthrough-20261229-resume2-listening-part3-choice-selected.png`, cục bộ), mở lại mất lựa chọn (`scratch/walkthrough-20261229-resume2-listening-part3-lost.png`, cục bộ).
+Bằng chứng: đã chọn một câu [`walkthrough-20261229-resume2-listening-part3-choice-selected.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-listening-part3-choice-selected.xml), mở lại mất lựa chọn [`walkthrough-20261229-resume2-listening-part3-lost.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-listening-part3-lost.xml).
 
 ### 3.6. Reading
 
@@ -110,7 +110,7 @@ Bằng chứng: đã chọn một câu (`scratch/walkthrough-20261229-resume2-li
 - Test 3 chỉ có Kiểm tra lại chấm điểm; một lần Retry chưa mở được bài chấm: **BLOCKED cho đề cụ thể**.
 - Nút chính ở tab câu hỏi bài thật là Nộp đề ngay cả phần đầu; cần làm rõ bước sang phần tiếp theo và nộp toàn đề.
 
-Bằng chứng: kết quả Reading (`scratch/walkthrough-20261229-reading-result.png`, cục bộ), preview (`scratch/walkthrough-20261229-resume2-reading-preview-review.png`, cục bộ), nhóm `reading-exit-unsaved`, `reading-reopen` và `resume2-reading-*`.
+Bằng chứng: kết quả Reading [`walkthrough-20261229-reading-result.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-reading-result.xml), preview [`walkthrough-20261229-resume2-reading-preview-review.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-reading-preview-review.xml), nhóm `reading-exit-unsaved`, `reading-reopen` và `resume2-reading-*`.
 
 ### 3.7. Writing
 
@@ -123,7 +123,7 @@ Bằng chứng: kết quả Reading (`scratch/walkthrough-20261229-reading-resul
 
 **Task 1:** lọc được hai đề; nhãn thiếu hình đã xác minh/chỉ xem. Mở preview Pie Chart; chưa có editor để thực hành bài đó. Search không có kết quả và clear hoạt động. **BLOCKED thực hành Task 1 trong mẫu**, không coi preview là bài đã làm.
 
-Bằng chứng: xác nhận Task 2 (`scratch/walkthrough-20261229-writing-confirm-loaded.png`, cục bộ), danh sách sau xác nhận (`scratch/walkthrough-20261229-writing-return-catalog.png`, cục bộ), nhóm `all-writing-*`.
+Bằng chứng: xác nhận Task 2 [`walkthrough-20261229-writing-confirm-loaded.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-writing-confirm-loaded.xml), danh sách sau xác nhận [`walkthrough-20261229-writing-return-catalog.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-writing-return-catalog.xml), nhóm `all-writing-*`.
 
 ### 3.8. Dịch Việt–Anh
 
@@ -135,7 +135,7 @@ Bằng chứng: xác nhận Task 2 (`scratch/walkthrough-20261229-writing-confir
 | 4 | Danh sách 10 chủ đề → Education 25 câu → mở input/gợi ý; chưa làm đủ 25 câu. |
 | 5 | Danh sách ba chủ đề → Environment → đủ 12 đoạn với văn bản thử → tổng kết 12/12 đã trả lời, 0/12 khớp → về danh sách. |
 
-Các nhãn đối chiếu bản dịch tham khảo không tự nhận là AI chấm chất lượng. Chưa bao phủ mọi câu/chủ đề. Bằng chứng: tổng kết bước 5 (`scratch/walkthrough-20261229-continue-translation5-summary.png`, cục bộ), nhóm `translation-full-*`, `continue-translation*`.
+Các nhãn đối chiếu bản dịch tham khảo không tự nhận là AI chấm chất lượng. Chưa bao phủ mọi câu/chủ đề. Bằng chứng: tổng kết bước 5 [`walkthrough-20261229-continue-translation5-summary.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-continue-translation5-summary.xml), nhóm `translation-full-*`, `continue-translation*`.
 
 ### 3.9. Speaking
 
@@ -153,7 +153,7 @@ Các nhãn đối chiếu bản dịch tham khảo không tự nhận là AI ch�
 - **FAIL refresh:** lần đầu về danh sách còn 0/1 và 0/6; ra hub rồi vào lại mới đúng 1/1 và 6/6. Dữ liệu không bị mất trong mẫu.
 - Nút playback nhỏ khoảng 32×32 dp và thiếu nhãn ngữ nghĩa trong cây giao diện; chưa chạy TalkBack thực tế.
 
-Bằng chứng: Part 1 (`scratch/walkthrough-20261229-speaking-summary.png`, cục bộ), Part 2–3 (`scratch/walkthrough-20261229-all-speaking-cue-summary.png`, cục bộ), badge trước refresh (`scratch/walkthrough-20261229-all-speaking-completion-readback.png`, cục bộ).
+Bằng chứng: Part 1 [`walkthrough-20261229-speaking-summary.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-speaking-summary.xml), Part 2–3 [`walkthrough-20261229-all-speaking-cue-summary.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-all-speaking-cue-summary.xml), badge trước refresh [`walkthrough-20261229-all-speaking-completion-readback.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-all-speaking-completion-readback.xml).
 
 ### 3.10. Chép chính tả — Dictation
 
@@ -169,7 +169,7 @@ Bằng chứng: Part 1 (`scratch/walkthrough-20261229-speaking-summary.png`, c�
 - Vùng chạm Câu 1 khoảng 28 dp; Nghe lại trong feedback cũng quá nhỏ theo bằng chứng trước đó.
 - Đã trả category/sort mặc định.
 
-Bằng chứng: kết quả Dictation (`scratch/walkthrough-20261229-dictation-result.png`, cục bộ), nhóm `resume2-dictation-*`.
+Bằng chứng: kết quả Dictation [`walkthrough-20261229-dictation-result.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-dictation-result.xml), nhóm `resume2-dictation-*`.
 
 ### 3.11. Phân biệt âm IPA
 
@@ -180,7 +180,7 @@ Bằng chứng: kết quả Dictation (`scratch/walkthrough-20261229-dictation-r
 - Lọc danh mục **43 cặp = 12 nguyên âm + 31 phụ âm**; mở chi tiết và menu ba lựa chọn nguồn giọng. Trả bộ lọc Tất cả.
 - Có một lần mở nhầm lượt /b/–/v/ trống do tọa độ trên màn cũ, đã thoát ngay không trả lời; không xóa lịch sử. Resume pointer hiện cặp này, không phải mất kết quả /b/–/p/.
 
-Bằng chứng: kết quả IPA (`scratch/walkthrough-20261229-ipa-result.png`, cục bộ), mở lại lịch sử (`scratch/walkthrough-20261229-resume2-ipa-existing-history.png`, cục bộ).
+Bằng chứng: kết quả IPA [`walkthrough-20261229-ipa-result.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-ipa-result.xml), mở lại lịch sử [`walkthrough-20261229-resume2-ipa-existing-history.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-ipa-existing-history.xml).
 
 ### 3.12. Bộ thẻ cá nhân
 
@@ -194,7 +194,7 @@ Bằng chứng: kết quả IPA (`scratch/walkthrough-20261229-ipa-result.png`, 
 - Lịch sử giữ 1/2 và 50.0/100. Chi tiết nói rõ chỉ lưu tổng kết, chưa lưu từng câu; không phải điểm IELTS.
 - Bộ thử và lịch sử được giữ theo owner. Chưa kiểm riêng độ bền bộ mới qua kill/restart hoặc thiết bị khác.
 
-Bằng chứng: kết quả Quiz (`scratch/walkthrough-20261229-resume2-deck-quiz-result.png`, cục bộ), chi tiết lịch sử (`scratch/walkthrough-20261229-resume2-quiz-history-detail.png`, cục bộ), danh sách giữ bộ thử (`scratch/walkthrough-20261229-resume2-deck-list-preserved.png`, cục bộ).
+Bằng chứng: kết quả Quiz [`walkthrough-20261229-resume2-deck-quiz-result.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-deck-quiz-result.xml), chi tiết lịch sử [`walkthrough-20261229-resume2-quiz-history-detail.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-quiz-history-detail.xml), danh sách giữ bộ thử [`walkthrough-20261229-resume2-deck-list-preserved.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-deck-list-preserved.xml).
 
 ## 4. AI, tiến độ và cài đặt
 
@@ -258,8 +258,8 @@ Không xác minh mọi dữ liệu trên đã đồng bộ Cloud. Văn bản/aud
 
 ## 7. Kiểm tra tự động đã có trong lượt review ban đầu
 
-- Bảy file test hiện có về navigation/layout/search/Reading/keyboard/AI: **120 PASS**, khoảng 43 giây, theo log thực thi (`scratch/ux-review-20261229-tests.log`, cục bộ).
-- Fixture tái hiện riêng Reading Back mất đáp án: **1 PASS xác nhận lỗi tồn tại**, không có nghĩa đã sửa, theo log tái hiện (`scratch/ux-review-20261229-repro.log`, cục bộ).
+- Bảy file test hiện có về navigation/layout/search/Reading/keyboard/AI: **120 PASS**, khoảng 43 giây, theo log thực thi [`ux-review-20261229-tests.log`](qa/walkthrough-20261229/logs/ux-review-20261229-tests.log).
+- Fixture tái hiện riêng Reading Back mất đáp án: **1 PASS xác nhận lỗi tồn tại**, không có nghĩa đã sửa, theo log tái hiện [`ux-review-20261229-repro.log`](qa/walkthrough-20261229/logs/ux-review-20261229-repro.log).
 - Các lần dựng harness sai encoding/helper Back đã được sửa ở scratch; không tính chúng là lỗi ứng dụng.
 - Không chạy full suite/analyzer/build mới trong các lượt walkthrough tiếp tục hoặc lúc tổng hợp báo cáo này. Không cộng test fixture và thao tác native thành một tỷ lệ pass tổng không có mẫu số xác định.
 
@@ -278,14 +278,14 @@ Không xác minh mọi dữ liệu trên đã đồng bộ Cloud. Văn bản/aud
 
 Ứng dụng cuối ở **Home**, bàn phím đóng; giữ phiên, giao diện Sáng/font 100%, Dictation category/sort mặc định, IPA lọc Tất cả. Không có tác vụ kiểm tra/build/UI còn chạy.
 
-Không sửa mã ứng dụng. Hai thay đổi đã có sẵn (`IELTS_CHO_GIANG_VIEN_DUYET.csv` bị xóa và `studydeck_demo_5m.srt` untracked) được giữ nguyên, không nhận vào phạm vi công việc. Chỉ bản tổng hợp tại `docs/UX_WALKTHROUGH_REPORT_20261229.md` được đưa vào Git theo yêu cầu owner; ảnh/XML, log và checkpoint gốc vẫn nằm trong `scratch/` ignored.
+Không sửa mã ứng dụng. Hai thay đổi đã có sẵn (`IELTS_CHO_GIANG_VIEN_DUYET.csv` bị xóa và `studydeck_demo_5m.srt` untracked) được giữ nguyên, không nhận vào phạm vi công việc. Bản tổng hợp và gói bằng chứng đã lọc trong `docs/qa/walkthrough-20261229/` được đưa vào Git; `scratch/` gốc vẫn ignored. Ảnh chưa xem, checkpoint/coordination riêng và file không liên quan không thuộc gói công bố.
 
 Nguồn để đối chiếu chi tiết:
 
-- Nhật ký walkthrough các lượt (`scratch/walkthrough-20261229-report.md`, cục bộ).
-- Review UX đầu tiên và kết quả test (`scratch/ux-review-20261229.md`, cục bộ).
+- Nhật ký walkthrough các lượt [`walkthrough-20261229-report.md`](qa/walkthrough-20261229/notes/walkthrough-20261229-report.md).
+- Review UX đầu tiên và kết quả test [`ux-review-20261229.md`](qa/walkthrough-20261229/notes/ux-review-20261229.md).
 - Checkpoint cũ với các luồng bổ sung (`scratch/walkthrough-20261229-CHECKPOINT.md`, cục bộ).
-- Lượt tiếp tục cuối, gồm bộ thẻ thử (`scratch/walkthrough-20261229-resume2-summary.md`, cục bộ).
-- Ảnh Home cuối (`scratch/walkthrough-20261229-resume2-finish-home.png`, cục bộ).
+- Lượt tiếp tục cuối, gồm bộ thẻ thử [`walkthrough-20261229-resume2-summary.md`](qa/walkthrough-20261229/notes/walkthrough-20261229-resume2-summary.md).
+- UI Home cuối, đã che tên tài khoản: [`walkthrough-20261229-resume2-finish-home.xml`](qa/walkthrough-20261229/ui/walkthrough-20261229-resume2-finish-home.xml). Ảnh gốc giữ cục bộ.
 
 Mỗi tên ảnh `walkthrough-20261229-*.png` có XML cùng tên khi ghi nhận được. Tên artifact thể hiện ý định thao tác có thể khác màn thực tế; ví dụ `ai-roadmap-task-timeout` thực ra là bộ ôn đến hạn, `review-reading-history` thực ra là sheet Dictation. Báo cáo dựa vào nội dung quan sát, không dựa riêng tên file. Các checkpoint trước là lịch sử, vị trí cuối áp dụng theo mục này.

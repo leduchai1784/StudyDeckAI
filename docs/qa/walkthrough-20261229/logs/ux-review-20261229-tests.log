@@ -1,0 +1,124 @@
+00:00 +0: loading <workspace>/test/features/navigation_consistency_test.dart
+00:00 +0: <workspace>/test/features/navigation_consistency_test.dart: navigation and badges false scale 1.0
+00:01 +1: <workspace>/test/features/navigation_completion_test.dart: (setUpAll)
+00:01 +1: <workspace>/test/features/navigation_consistency_test.dart: navigation and badges false scale 2.0
+00:01 +2: <workspace>/test/features/navigation_completion_test.dart: Favorite words opens saved data, removes only explicit selection and clears on switch
+00:01 +3: <workspace>/test/features/navigation_completion_test.dart: Favorite words opens saved data, removes only explicit selection and clears on switch
+00:01 +4: <workspace>/test/features/navigation_completion_test.dart: Favorite words opens saved data, removes only explicit selection and clears on switch
+00:01 +5: <workspace>/test/features/navigation_completion_test.dart: Favorite words opens saved data, removes only explicit selection and clears on switch
+00:02 +6: <workspace>/test/features/navigation_completion_test.dart: Removing the last favorite while searching restores the library link
+00:02 +7: <workspace>/test/features/home_layout_test.dart: capture production Home widget at 320 dp
+00:02 +8: <workspace>/test/features/home_layout_test.dart: capture production Home widget at 320 dp
+00:02 +9: <workspace>/test/features/home_layout_test.dart: capture production Home widget at 320 dp
+00:03 +10: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:04 +11: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:04 +12: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:04 +13: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:05 +14: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:05 +15: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:05 +16: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:05 +17: <workspace>/test/features/navigation_completion_test.dart: Profile favorite and history rows and settings audio/help have real destinations
+00:05 +18: <workspace>/test/features/home_layout_test.dart: Home activity launch is single-flight: entry twice at 390 dp
+00:05 +19: <workspace>/test/features/navigation_completion_test.dart: Speaking AI tile opens existing honest capability screen
+00:05 +20: <workspace>/test/features/home_layout_test.dart: Home activity launch is single-flight: entry then lesson at 390 dp
+00:05 +21: <workspace>/test/features/navigation_completion_test.dart: Audio choices use existing shared preference settings
+00:05 +22: <workspace>/test/features/home_layout_test.dart: Home activity launch is single-flight: lesson then entry at 390 dp
+00:06 +23: <workspace>/test/features/home_layout_test.dart: Home activity launch is single-flight: lesson then entry at 390 dp
+00:06 +24: <workspace>/test/features/home_layout_test.dart: Home activity launch is single-flight: lesson then entry at 390 dp
+00:06 +25: <workspace>/test/features/navigation_completion_test.dart: help fits 320dp 2x dark=false
+00:06 +26: <workspace>/test/features/home_layout_test.dart: Home retained Entry Check callback rejects stale owner at 390 dp
+00:06 +27: <workspace>/test/features/navigation_completion_test.dart: audio fits 320dp 2x dark=false
+00:06 +28: <workspace>/test/features/home_layout_test.dart: Home balanced shortcuts at 390 dp, scale 1.0
+00:06 +29: <workspace>/test/features/home_layout_test.dart: Home balanced shortcuts at 390 dp, scale 1.0
+00:06 +30: <workspace>/test/features/home_layout_test.dart: Home balanced shortcuts at 390 dp, scale 1.0
+00:06 +31: <workspace>/test/features/navigation_completion_test.dart: history fits 320dp 2x dark=true
+00:06 +32: <workspace>/test/features/home_layout_test.dart: Home balanced shortcuts at 390 dp, scale 1.5
+00:06 +33: <workspace>/test/features/home_layout_test.dart: Home balanced shortcuts at 390 dp, scale 1.5
+00:06 +34: <workspace>/test/features/navigation_completion_test.dart: audio fits 320dp 2x dark=true
+00:06 +35: <workspace>/test/features/navigation_completion_test.dart: documents fits 320dp 2x dark=true
+00:06 +36: <workspace>/test/features/navigation_completion_test.dart: (tearDownAll)
+00:07 +36: <workspace>/test/features/learning_overview_search_test.dart: Single filtered skill uses full row at 320.0 dp, scale 1.0
+00:08 +37: <workspace>/test/features/learning_overview_search_test.dart: Single filtered skill uses full row at 320.0 dp, scale 1.0
+00:08 +38: <workspace>/test/features/reading_full_exam_test.dart: full Reading stays view-only for denied
+00:08 +39: <workspace>/test/features/reading_full_exam_test.dart: full Reading stays view-only for denied
+00:09 +40: <workspace>/test/features/reading_full_exam_test.dart: full Reading stays view-only for denied
+00:09 +41: <workspace>/test/features/reading_full_exam_test.dart: full Reading stays view-only for partial
+00:09 +42: <workspace>/test/features/reading_full_exam_test.dart: full Reading stays view-only for leak
+00:09 +43: <workspace>/test/features/reading_full_exam_test.dart: full Reading stays view-only for paired
+00:10 +44: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (light)
+00:12 +45: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (light)
+00:12 +46: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (light)
+00:13 +47: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (light)
+00:13 +48: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (light)
+00:13 +49: <workspace>/test/features/keyboard_sizing_test.dart: Create card keyboard and safe area Size(360.0, 640.0) scale 1.0
+00:13 +50: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:14 +51: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:14 +52: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:14 +53: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:14 +54: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:15 +55: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:15 +56: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:15 +57: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 320.0 (dark)
+00:15 +58: <workspace>/test/features/keyboard_sizing_test.dart: Create card keyboard and safe area Size(375.0, 812.0) scale 1.0
+00:16 +59: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:16 +60: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:16 +61: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:16 +62: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:17 +63: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:17 +64: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:17 +65: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (light)
+00:17 +66: <workspace>/test/features/keyboard_sizing_test.dart: Create card keyboard and safe area Size(390.0, 844.0) scale 2.0
+00:17 +67: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:17 +68: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:18 +69: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:18 +70: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:18 +71: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:19 +72: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:19 +73: <workspace>/test/features/reading_full_exam_test.dart: 40-question Reading follows server grade, scope and review at 390.0 (dark)
+00:19 +74: <workspace>/test/features/keyboard_sizing_test.dart: Create card keyboard and safe area Size(430.0, 932.0) scale 1.5
+00:19 +75: <workspace>/test/features/reading_full_exam_test.dart: Reading rapid two-choice selection retains both at 320.0
+00:19 +76: <workspace>/test/features/reading_full_exam_test.dart: Reading rapid two-choice selection retains both at 320.0
+00:20 +77: <workspace>/test/features/reading_full_exam_test.dart: Reading rapid two-choice selection retains both at 320.0
+00:20 +78: <workspace>/test/features/keyboard_sizing_test.dart: Create card keyboard and safe area Size(800.0, 1280.0) scale 1.3
+00:20 +79: <workspace>/test/features/reading_full_exam_test.dart: Reading rapid two-choice selection retains both at 390.0
+00:20 +80: <workspace>/test/features/reading_full_exam_test.dart: Reading rapid two-choice selection retains both at 390.0
+00:20 +81: <workspace>/test/features/keyboard_sizing_test.dart: Create card keyboard and safe area Size(800.0, 1280.0) scale 2.0
+00:20 +82: <workspace>/test/features/reading_full_exam_test.dart: Reading large text, keyboard and stored tab/part scroll 320.0 dark=false
+00:22 +83: <workspace>/test/features/reading_full_exam_test.dart: Reading large text, keyboard and stored tab/part scroll 320.0 dark=true
+00:23 +84: <workspace>/test/features/reading_full_exam_test.dart: Reading large text, keyboard and stored tab/part scroll 390.0 dark=false
+00:24 +85: <workspace>/test/features/ai_tab_flow_test.dart: History follows the active account through logout and relogin
+00:24 +86: <workspace>/test/features/reading_full_exam_test.dart: Reading large text, keyboard and stored tab/part scroll 390.0 dark=true
+00:24 +87: <workspace>/test/features/reading_full_exam_test.dart: Reading large text, keyboard and stored tab/part scroll 390.0 dark=true
+00:24 +88: <workspace>/test/features/reading_full_exam_test.dart: Reading large text, keyboard and stored tab/part scroll 390.0 dark=true
+00:25 +89: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 320.0 opens tools, saved answer and source, then returns
+00:25 +90: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 320.0 opens tools, saved answer and source, then returns
+00:26 +91: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 320.0 opens tools, saved answer and source, then returns
+00:26 +92: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 320.0 opens tools, saved answer and source, then returns
+00:27 +93: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Làm tiếp at 320.0 dark=false text 150%
+00:27 +94: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 390.0 opens tools, saved answer and source, then returns
+00:27 +95: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 390.0 opens tools, saved answer and source, then returns
+00:28 +96: <workspace>/test/features/ai_tab_flow_test.dart: AI tab at 390.0 opens tools, saved answer and source, then returns
+00:28 +97: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Nộp đề at 320.0 dark=true text 150%
+00:28 +98: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Làm tiếp at 320.0 dark=true text 150%
+00:29 +99: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Làm tiếp then Làm tiếp at 390.0 dark=false text 150%
+00:29 +100: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Làm tiếp then Nộp đề at 390.0 dark=false text 150%
+00:30 +101: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Nộp đề at 390.0 dark=false text 150%
+00:30 +102: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Làm tiếp at 390.0 dark=false text 150%
+00:31 +103: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Làm tiếp then Làm tiếp at 390.0 dark=true text 150%
+00:31 +104: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Làm tiếp then Nộp đề at 390.0 dark=true text 150%
+00:31 +105: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Nộp đề at 390.0 dark=true text 150%
+00:32 +106: <workspace>/test/features/reading_full_exam_test.dart: Reading submit dialog ignores queued Nộp đề then Làm tiếp at 390.0 dark=true text 150%
+00:32 +107: <workspace>/test/features/reading_full_exam_test.dart: Review rapid next keeps last unanswered question at 320.0 dark=false
+00:33 +108: <workspace>/test/features/reading_full_exam_test.dart: Review rapid next keeps last unanswered question at 320.0 dark=true
+00:34 +109: <workspace>/test/features/reading_full_exam_test.dart: Review rapid next keeps last unanswered question at 390.0 dark=false
+00:35 +110: <workspace>/test/features/reading_full_exam_test.dart: Review rapid next keeps last unanswered question at 390.0 dark=true
+00:36 +111: <workspace>/test/features/reading_full_exam_test.dart: Back during server grading, switch owner: false
+00:36 +112: <workspace>/test/features/reading_full_exam_test.dart: Back during server grading, switch owner: true
+00:37 +113: <workspace>/test/features/reading_full_exam_test.dart: Late Reading receipt after UI timeout and Back, switch owner: false
+00:39 +114: <workspace>/test/features/reading_full_exam_test.dart: Late Reading receipt after UI timeout and Back, switch owner: true
+00:40 +115: <workspace>/test/features/reading_full_exam_test.dart: Retry after a late valid acknowledgement reuses the receipt
+00:41 +116: <workspace>/test/features/reading_full_exam_test.dart: Explicit pending retry preserves the same frozen attempt
+00:41 +117: <workspace>/test/features/reading_full_exam_test.dart: Late result with score beyond frozen answers is not retained
+00:42 +118: <workspace>/test/features/reading_full_exam_test.dart: retry local save without resubmit, throw: false
+00:43 +119: <workspace>/test/features/reading_full_exam_test.dart: retry local save without resubmit, throw: true
+00:43 +120: All tests passed!
