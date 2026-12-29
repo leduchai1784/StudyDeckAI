@@ -394,7 +394,10 @@ Deno.test("separately reviewed exact Word Atlas English example never certifies 
   const digest=await sha256Utf8(JSON.stringify(["studydeck.shared.vocabulary.extract.v1",
     data.namespace,data.courseId,data.lessonId,data.vocabularyId,data.sourceId,data.sourceRevision,
     data.releaseSha256,term,"example",example]));
-  const entry={...f.entry,rightsScope:"shared_learning_single_field_v1",payloadSha256:digest};
+  const entry={...f.entry,rightsScope:"shared_learning_single_field_v1",payloadSha256:digest,
+    sourceUrl:"https://github.com/designfuchen/word-atlas",licenseId:"CC-BY-4.0",
+    licenseUrl:"https://creativecommons.org/licenses/by/4.0/",
+    attribution:"Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0]."};
   const row={...identity,chunkId:entry.chunkId,term,locator:"example",excerpt:example,
     fieldReviewStatus:"approved",releaseState:"ready",active:true,withdrawn:false,
     checkedForRequest:true,accessAllowed:true};
