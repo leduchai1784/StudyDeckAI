@@ -6,4 +6,7 @@ analyzer:
     - web/**
     - windows/**
     - scratch/**
+    # Historical redacted proof, deliberately not a current application/test-suite file.
+    # Active regression tests live under test/ and remain analyzed and executed.
+    - docs/qa/walkthrough-20261229/tools/ux-review-20261229-repro_test.dart
 include: package:flutter_lints/flutter.yaml
