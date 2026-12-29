@@ -1,0 +1,210 @@
+[
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "algebra symbols",
+    "expected": [
+      [
+        "Trang 1",
+        "Algebra uses symbols to represent numbers."
+      ]
+    ]
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "represent numbers",
+    "expected": [
+      [
+        "Trang 1",
+        "Algebra uses symbols to represent numbers."
+      ]
+    ]
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "ecology organisms",
+    "expected": [
+      [
+        "Trang 3",
+        "Ecology studies relationships among living organisms."
+      ]
+    ]
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "relationships living",
+    "expected": [
+      [
+        "Trang 3",
+        "Ecology studies relationships among living organisms."
+      ]
+    ]
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "algebra ecology",
+    "expected": []
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "ecology ocean",
+    "expected": []
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "photosynthesis",
+    "expected": []
+  },
+  {
+    "file": "learning.pdf",
+    "format": "PDF",
+    "query": "what is the",
+    "expected": []
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "photosynthesis chemical",
+    "expected": [
+      [
+        "Dòng 1",
+        "Photosynthesis converts light into chemical energy."
+      ]
+    ]
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "mitochondria energy",
+    "expected": [
+      [
+        "Dòng 3",
+        "Mitochondria release usable energy."
+      ]
+    ]
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "roots water soil",
+    "expected": [
+      [
+        "Dòng 5",
+        "Roots absorb water from soil."
+      ]
+    ]
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "energy",
+    "expected": [
+      [
+        "Dòng 3",
+        "Mitochondria release usable energy."
+      ],
+      [
+        "Dòng 1",
+        "Photosynthesis converts light into chemical energy."
+      ]
+    ]
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "photosynthesis roots",
+    "expected": []
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "mitochondria chloroplast",
+    "expected": []
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "algebra symbols",
+    "expected": []
+  },
+  {
+    "file": "science.txt",
+    "format": "TXT",
+    "query": "what is the",
+    "expected": []
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "completed events",
+    "expected": [
+      [
+        "Đoạn 1",
+        "Past Simple describes completed events."
+      ]
+    ]
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "present perfect earlier",
+    "expected": [
+      [
+        "Đoạn 3",
+        "Present Perfect links earlier actions to now."
+      ]
+    ]
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "modal possibility",
+    "expected": [
+      [
+        "Đoạn 4",
+        "Modal verbs express possibility."
+      ]
+    ]
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "past simple",
+    "expected": [
+      [
+        "Đoạn 1",
+        "Past Simple describes completed events."
+      ]
+    ]
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "past modal",
+    "expected": []
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "perfect future",
+    "expected": []
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "roots soil",
+    "expected": []
+  },
+  {
+    "file": "grammar.docx",
+    "format": "DOCX",
+    "query": "what is the",
+    "expected": []
+  }
+]
