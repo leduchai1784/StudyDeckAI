@@ -267,6 +267,180 @@ void main() {
     expect(exam.questions, hasLength(40));
   });
 
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Reading primary CTA advances passage by one, with explicit early submit $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        await open(tester, dark: dark, scale: 1.5);
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.tap(target.hitTestable());
+          await tester.pumpAndSettle();
+        }
+        final entry = find.text('Làm đề 40 câu');
+        await waitFor(tester, entry);
+        await tap(entry);
+        await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+        expect(find.text('Public practice passage 1.'), findsOneWidget);
+        await tap(find.text('Sang câu hỏi'));
+        await tap(find.byKey(const ValueKey('reading-full-answer-1-TRUE')));
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Phần tiếp theo'), findsOneWidget);
+        expect(find.widgetWithText(TextButton, 'Nộp đề'), findsOneWidget);
+        final advance = tester.widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Phần tiếp theo')).onPressed!;
+        advance();
+        advance(); // a stale, queued callback cannot skip Part 2
+        await tester.pumpAndSettle();
+        expect(find.text('Public practice passage 2.'), findsOneWidget);
+        expect(find.text('Public practice passage 3.'), findsNothing);
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        await tap(find.text('Sang câu hỏi'));
+        // Submission confirmation deliberately keeps the busy indicator
+        // animating behind its modal. Advance only the dialog transition.
+        await tester.tap(find.widgetWithText(TextButton, 'Nộp đề').hitTestable());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Nộp đề Reading?'), findsOneWidget);
+        expect(find.text('Còn 39 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
+        await tap(find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.widgetWithText(TextButton, 'Làm tiếp')));
+        await tap(find.widgetWithText(FilledButton, 'Phần tiếp theo'));
+        expect(find.text('Public practice passage 3.'), findsOneWidget);
+        await tap(find.text('Sang câu hỏi'));
+        expect(find.widgetWithText(FilledButton, 'Nộp đề'), findsOneWidget);
+        expect(find.text('Phần tiếp theo'), findsNothing);
+        expect(server.calls.where((name) => name == 'begin_reading_full_exam'), hasLength(1));
+        expect(server.calls.where((name) => name == 'submit_reading_full_exam'), isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    for (final dark in [false, true]) {
+      testWidgets('Reading unsaved answer: Back confirms discard, cancel keeps work $width dark=$dark',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 844);
+        addTearDown(tester.view.reset);
+        await open(tester, dark: dark, scale: 1.5);
+        Future<void> tap(Finder target) async {
+          await tester.ensureVisible(target);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+        final entry = find.text('Làm đề 40 câu');
+        await waitFor(tester, entry);
+        await tap(entry);
+        await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+        await tap(find.text('Câu hỏi'));
+        await tap(find.byKey(const ValueKey('reading-full-answer-1-TRUE')));
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        final back = tester.widget<IconButton>(find.byWidgetPredicate((widget) => widget is IconButton && widget.tooltip == 'Quay lại')).onPressed!;
+        back();
+        back();
+        await tester.pumpAndSettle();
+        final dialog = find.byType(AlertDialog);
+        expect(dialog, findsOneWidget);
+        expect(find.text('Rời đề Reading?'), findsOneWidget);
+        final keep = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Làm tiếp')).onPressed!;
+        keep();
+        keep();
+        await tester.pumpAndSettle();
+        expect(dialog, findsNothing);
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        // The platform Back gesture must request the same decision.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Rời đề Reading?'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tap(find.widgetWithText(TextButton, 'Rời đề'));
+        expect(find.byType(ReadingFullExamScreen), findsNothing);
+        expect(entry, findsOneWidget);
+        expect(server.calls.where((name) => name == 'submit_reading_full_exam'), isEmpty);
+        expect(await tester.runAsync(() => ReadingFullScoreRepository().readReceipts()), isEmpty);
+        await tap(entry);
+        await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('Reading typed answer survives cancelled discard while keyboard closes',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await open(tester, dark: true, scale: 1.5);
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    await tester.tap(find.text('Làm đề 40 câu'));
+    await tester.pumpAndSettle();
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tester.tap(find.text('Câu hỏi'));
+    await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('reading-full-answer-2'));
+    await tester.scrollUntilVisible(input, 100,
+        scrollable: find.descendant(of: find.byType(ListView),
+            matching: find.byType(Scrollable)).first);
+    await tester.enterText(input, 'river');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Rời đề Reading?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Làm tiếp'));
+    await tester.pumpAndSettle();
+    expect(find.text('river'), findsOneWidget);
+    expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Reading partial multi-choice is unsaved and account changes never submit it',
+      (tester) async {
+    server.mode = 'multi';
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await open(tester, dark: true, scale: 1.5);
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    await waitFor(tester, find.text('Làm đề 40 câu'));
+    await tap(find.text('Làm đề 40 câu'));
+    await waitFor(tester, find.text('Đã trả lời 0/40 câu'));
+    await tap(find.text('Câu hỏi'));
+    await tap(find.byKey(const ValueKey('reading-full-part-3')));
+    final partial = find.byKey(const ValueKey('reading-full-answer-27-D'));
+    await tap(partial);
+    expect(tester.widget<FilterChip>(partial).selected, isTrue);
+    expect(find.text('Đã trả lời 0/40 câu'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Rời đề Reading?'), findsOneWidget);
+    UserScope.instance.selectForTesting('other-reader');
+    await tester.pumpAndSettle();
+    await tap(find.widgetWithText(TextButton, 'Làm tiếp'));
+    expect(find.text('Phiên học đã thay đổi. Hãy quay lại.'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReadingFullExamScreen), findsNothing);
+    expect(server.calls.where((name) => name == 'submit_reading_full_exam'), isEmpty);
+    expect(await tester.runAsync(() => ReadingFullScoreRepository().readReceipts()), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final mode in ['denied', 'partial', 'leak', 'paired']) {
     testWidgets('full Reading stays view-only for $mode', (tester) async {
       server.mode = mode;
