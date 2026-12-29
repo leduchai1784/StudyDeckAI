@@ -140,4 +140,33 @@ void main() {
     expect(service.revokePending, isFalse);
   });
 
+
+  test('public v2 requires distinct policy and independent persisted revoke', () async {
+    final pilot = LearningChoiceService(lease, enabled:true, publicLane:false,
+        transport: (_) async => throw StateError('offline'));
+    expect(await pilot.setConsent(false), isNull);
+    final messages = <Map<String,Object?>>[];
+    final pub = LearningChoiceService(lease, enabled:true,publicLane:true,
+        transport:(request) async {
+          messages.add(request);
+          if (request['operation']=='availability') {
+            return {'available':true,'consent':false};
+          }
+          if (request['operation']=='consent') {
+            return {'consent':request['allowed'],'policy_version':'learning-selector-v2-public'};
+          }
+          return {'slot':'s1'};
+        });
+    expect(await pub.availability(), (available:true,consent:false));
+    expect(pub.revokePending,isFalse);
+    expect(await pub.select(purpose:LearningChoicePurpose.recommendation,
+        candidates:candidates,consent:false),isNull);
+    expect(await pub.setConsent(true),true);
+    expect(messages.last, {'operation':'consent','allowed':true,
+        'policy_version':'learning-selector-v2-public'});
+    expect(await pub.select(purpose:LearningChoicePurpose.recommendation,
+        candidates:candidates,consent:true),1);
+    expect(pilot.revokePending,isTrue);
+  });
+
 }
