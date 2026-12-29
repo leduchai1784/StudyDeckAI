@@ -11,6 +11,7 @@ import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../services/vocabulary_review_recommendation.dart';
 import '../../../services/hybrid_review_ranker.dart';
+import '../../../services/hybrid_next_action_recommendation.dart';
 
 /// An explicit, read-only lookup through the same deterministic policy as Home.
 /// A result never grants permission, creates a plan, or invokes an AI model.
@@ -80,8 +81,34 @@ Future<AiRuleSuggestion> loadAiRuleSuggestion(
   lease.validate();
   final rankPreferences = HybridReviewPreferences(
       goal: preferences.goal, skills: preferences.skills);
+  Future<bool> validateNewActionContext() async {
+    if (!lease.isCurrent) return false;
+    final fresh = await preferencesService.load();
+    if (!rankPreferences.sameContent(HybridReviewPreferences(
+        goal: fresh.goal, skills: fresh.skills))) {
+      return false;
+    }
+    final currentDecks = await progress.getAllDeckProgress(strict: true);
+    if (currentDecks.values.any((deck) =>
+        !const {'PERSONAL', 'SM2_REVIEW', 'SAMPLE_LIBRARY'}
+            .contains(deck.deckId.toUpperCase()) &&
+        deck.status == DeckStatus.inProgress)) {
+      return false;
+    }
+    final currentPersonal = await progress.getPersonalHomeResume();
+    if (currentPersonal.latest != null || currentPersonal.needsSelection) {
+      return false;
+    }
+    final due = await progress.getGlobalDueFlashcardsSummary(
+      strict: true, excludeRetiredSampleDeck: true);
+    return lease.isCurrent && due.totalDueCount == 0;
+  }
   final service = recommendationForDecks?.call(decks) ??
       RecommendationService(
+        rankNewAction: dueCount == null ? null : (deadline) =>
+            HybridNextActionRecommendation(lease,
+                validateContext: validateNewActionContext)
+                .suggest(rankPreferences, deadline),
         practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) {
           lease.validate();
           return VocabularyReviewRecommendation(decks: decks).suggest(

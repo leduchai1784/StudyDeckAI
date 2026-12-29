@@ -15,6 +15,7 @@ import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dar
 import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart';
 import 'package:studydeck_ai/features/learning/vocabulary_topic_launch.dart';
+import 'package:studydeck_ai/features/skills/writing/models/writing_model.dart';
 import 'package:studydeck_ai/models/user_deck_progress.dart';
 import 'package:studydeck_ai/models/vocabulary_catalog.dart';
 import 'package:studydeck_ai/services/entry_check_recommendation.dart';
@@ -473,6 +474,46 @@ void main() {
     expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final width in [320.0, 390.0]) {
+    for (final drift in [false, true]) {
+      testWidgets('ranked new Writing exact reconstruction $width drift=$drift',
+          (tester) async {
+        var reads = 0, checks = 0, opens = 0;
+        await render(tester, width: width, dark: width == 390,
+            loader: (lease) async {
+          reads++;
+          final prompt = WritingPrompt(
+              id: 'task2-new-fixture', taskType: WritingTaskType.task2,
+              category: WritingCategory.opinion, categoryLabel: 'Opinion',
+              title: 'Task2 fixture', promptText: drift && reads > 1
+                  ? 'Changed same-ID fixture.' : 'Exact current fixture.',
+              minWords: 250, timeMinutes: 40, sampleEssayBand8: '');
+          return AiRuleSuggestion(recommendation: EntryCheckRecommendation(
+            FirstLessonSuggestion(id: prompt.id, title: prompt.title,
+                route: '/writing/practice', extra: {'prompt': prompt}),
+            'Hybrid theo tiến độ xác nhận.',
+            revalidateHybrid: () async { checks++; return lease.isCurrent; },
+          ));
+        }, onOpen: (extra) {
+          opens++;
+          final payload = extra as Map<String, dynamic>;
+          expect((payload['prompt'] as WritingPrompt).id, 'task2-new-fixture');
+          expect((payload['launchLease'] as UserLease).isCurrent, isTrue);
+        });
+        await tap(tester, 'Tìm bài gợi ý');
+        await tap(tester, 'Mở bài gợi ý');
+        expect(reads, 2);
+        expect(checks, drift ? 0 : 2);
+        expect(opens, drift ? 0 : 1);
+        if (drift) {
+          expect(find.textContaining('Gợi ý đã thay đổi'), findsOneWidget);
+        } else {
+          expect(find.text('Writing fixture'), findsOneWidget);
+        }
+      });
+    }
+  }
 
   testWidgets('source-backed Writing recommendation keeps launch owner', (tester) async {
     final owner = UserScope.instance.capture();

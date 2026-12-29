@@ -10,6 +10,10 @@ import '../../../models/vocabulary_catalog.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
+import '../../../services/reference_practice_timebox_service.dart';
+import '../../skills/speaking/models/speaking_model.dart';
+import '../../skills/writing/models/writing_model.dart';
+import '../../skills/writing/data/writing_task2_completion.dart';
 import '../../../services/current_dictation_review_recommendation.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../learning/vocabulary_topic_launch.dart';
@@ -151,6 +155,24 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
       return extraA.sameIdentity(extraB);
     }
     if (extraA is Map && extraB is Map) {
+      // Ranked reference targets are reconstructed from current catalogue.
+      // Both callbacks still revalidate the original owner/source/receipt.
+      if (shown.revalidateHybrid != null && fresh.revalidateHybrid != null &&
+          extraA.length == 1 && extraB.length == 1) {
+        if (a.route == '/writing/practice') {
+          final first = extraA['prompt'], second = extraB['prompt'];
+          if (first is WritingPrompt && second is WritingPrompt) {
+            final fingerprint = writingTask2PromptFingerprint(first);
+            return fingerprint != null &&
+                fingerprint == writingTask2PromptFingerprint(second);
+          }
+        } else if (a.route == '/speaking/practice') {
+          final first = extraA['topic'], second = extraB['topic'];
+          if (first is SpeakingTopic && second is SpeakingTopic) {
+            return ReferencePracticeTimeboxService.sameSpeakingTopic(first, second);
+          }
+        }
+      }
       return mapEquals(extraA, extraB);
     }
     if (extraA is VocabularyTopicSummary && extraB is VocabularyTopicSummary) {
