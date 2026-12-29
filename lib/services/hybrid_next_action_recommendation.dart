@@ -19,6 +19,7 @@ typedef NextActionEvidence = ({
   String fingerprint,
   int? completed,
   int? total,
+  ReferencePracticeTimeboxTarget? reference,
 });
 
 /// Source-ready starter rank, including cold start when exact progress is
@@ -69,7 +70,7 @@ class HybridNextActionRecommendation {
       // The previous sampled quiz and mutable deck checkpoint cannot prove
       // full current source completion. Keep membership evidence at null.
       return [(lesson: lesson, lease: lease, skill: skill,
-          fingerprint: fingerprint!, completed: null, total: null)];
+          fingerprint: fingerprint!, completed: null, total: null, reference: null)];
     } catch (_) {
       return const [];
     }
@@ -127,7 +128,7 @@ class HybridNextActionRecommendation {
           extra: {if (target.topic != null) 'topic': target.topic!,
             if (target.prompt != null) 'prompt': target.prompt!}),
           lease: target.lease, skill: target.kind.name,
-          fingerprint: target.fingerprint, completed: completed, total: total));
+          fingerprint: target.fingerprint, completed: completed, total: total, reference: target));
     }
     return result;
   }
@@ -165,6 +166,8 @@ class HybridNextActionRecommendation {
       HybridReviewPreferences preferences, PracticeReviewDeadline deadline, {
     LearningChoiceService? selector, bool modelConsent = false,
     String? pinnedModelChoice,
+    LearningChoicePurpose purpose = LearningChoicePurpose.recommendation,
+    int? remainingMinutes,
   }) async {
     if (!_current || deadline.expired) return null;
     final selected = HybridNextActionRanker.eligibleSkills(preferences);
@@ -234,7 +237,7 @@ class HybridNextActionRecommendation {
         final modelBudget = deadline.remaining - const Duration(seconds: 2);
         if (modelBudget > Duration.zero) {
           final selected = await selector.select(
-              purpose: LearningChoicePurpose.recommendation,
+              purpose: purpose, remainingMinutes: remainingMinutes,
               consent: modelConsent, budget: modelBudget,
               candidates: [
                 for (final row in pool)
@@ -339,4 +342,48 @@ class HybridNextActionRecommendation {
       return null;
     }
   }
+
+  /// Online arbitration only for an otherwise-unused Agent reference
+  /// timebox. The caller already reserves all mandatory actions and retains
+  /// the existing rule target when this optional call cannot choose.
+  Future<({ReferencePracticeTimeboxTarget target,
+      Future<bool> Function() revalidate})?> suggestAgentReference({
+    required Set<String> explicitSkills,
+    required String? goal,
+    required int remainingMinutes,
+    required LearningChoiceService selector,
+    required bool modelConsent,
+  }) async {
+    if (!_current || !selector.enabled || !modelConsent ||
+        remainingMinutes <= 0 || remainingMinutes > 30) return null;
+    final selected = explicitSkills.intersection({'speaking', 'writing'});
+    if (selected.isEmpty) return null;
+    final preferences = HybridReviewPreferences(goal: goal, skills: selected);
+    try {
+      final choice = await _winner(preferences,
+          PracticeReviewDeadline(LearningChoiceService.maxWait),
+          selector: selector, modelConsent: modelConsent,
+          purpose: LearningChoicePurpose.agent,
+          remainingMinutes: remainingMinutes);
+      final target = choice?.row.reference;
+      if (!_current || choice == null || !choice.modelSelected ||
+          target == null) return null;
+      return (target: target, revalidate: () async {
+        try {
+          final fresh = await _winner(preferences,
+              PracticeReviewDeadline(maxWait),
+              pinnedModelChoice: _key(choice.row));
+          return _current && fresh != null &&
+              fresh.row.fingerprint == choice.row.fingerprint &&
+              fresh.row.completed == choice.row.completed &&
+              fresh.row.total == choice.row.total;
+        } catch (_) {
+          return false;
+        }
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
 }
