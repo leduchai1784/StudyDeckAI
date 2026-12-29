@@ -16,6 +16,7 @@ import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/practice_review_deadline.dart';
 import '../../../services/reading_review_recommendation.dart';
+import '../../../services/reference_practice_timebox_service.dart';
 import '../../../services/grammar_timebox_service.dart';
 import '../../../services/material_progress_repository.dart';
 import '../../../services/study_plan_service.dart';
@@ -87,6 +88,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
   ({GrammarTimeboxTarget target, int minutes})? _grammarTimebox;
   ({VocabularyTimeboxTarget target, int minutes})? _vocabularySession;
   ({EntryCheckRecommendation recommendation, int minutes})? _readingSession;
+  ({ReferencePracticeTimeboxTarget target, int minutes})? _referenceSession;
   bool _planning = false;
   bool _readingDue = false;
   bool _planCatalogUnavailable = false;
@@ -501,6 +503,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     _grammarTimebox = null;
     _vocabularySession = null;
     _readingSession = null;
+    _referenceSession = null;
     _planning = false;
     _planCatalogUnavailable = false;
   }
@@ -612,6 +615,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _grammarTimebox = null;
       _vocabularySession = null;
       _readingSession = null;
+      _referenceSession = null;
     });
     if (widget.agentFocused) {
       // A fresh explicit planning read supersedes prior display reads.
@@ -758,6 +762,18 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       }
     }
     if (!mounted || !_lease.isCurrent || version != _planVersion) return;
+    ReferencePracticeTimeboxTarget? reference;
+    // Only actual explicit Speaking/Writing preferences (not a goal-derived
+    // fallback) may allocate otherwise unused Agent minutes. A suggestion is
+    // optional, never an estimate to finish a topic or a graded essay.
+    if (widget.agentFocused && data.dueCards != null &&
+        checkpoint == null && timebox == null && vocabulary == null &&
+        reading == null && plan.remainingMinutes > 0 &&
+        (_skills.contains('speaking') || _skills.contains('writing'))) {
+      reference = await ReferencePracticeTimeboxService(_lease)
+          .choose({..._skills});
+    }
+    if (!mounted || !_lease.isCurrent || version != _planVersion) return;
     final resumed = checkpoint;
     setState(() {
       _studyPlan = plan;
@@ -772,6 +788,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       _readingSession = reading == null
           ? null
           : (recommendation: reading, minutes: plan.remainingMinutes);
+      _referenceSession = reference == null
+          ? null
+          : (target: reference, minutes: plan.remainingMinutes);
       _planCatalogUnavailable = unavailable;
       _planning = false;
     });
@@ -937,6 +956,38 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     }
   }
 
+  Future<void> _startReferenceTimebox(ReferencePracticeTimeboxTarget shown) async {
+    if (_opening || !_lease.isCurrent ||
+        !identical(_referenceSession?.target, shown)) return;
+    final version = _planVersion;
+    setState(() => _opening = true);
+    try {
+      final fresh = await ReferencePracticeTimeboxService(_lease).revalidate(shown);
+      if (!mounted || !_lease.isCurrent || version != _planVersion ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !identical(_referenceSession?.target, shown)) return;
+      if (fresh == null) {
+        setState(() => _referenceSession = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Bài luyện hiện không khả dụng. Làm mới gợi ý để kiểm tra lại.'),
+        ));
+        return;
+      }
+      // The current route must receive the exact canonical source and the
+      // same captured owner. No timer, score or completion state is passed.
+      await _open(fresh.route, extra: fresh.routeExtra);
+    } catch (_) {
+      if (mounted && _lease.isCurrent && version == _planVersion) {
+        setState(() => _referenceSession = null);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Chưa mở được bài luyện. Hãy làm mới gợi ý.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
   // Plan tiles carry a rendered proposal. A minute/date refresh, new plan,
   // or changed preferences may invalidate that proposal before the callback
   // is invoked. Keep direct/self-selected learning navigation independent.
@@ -959,6 +1010,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final timebox = _grammarTimebox;
     final vocabulary = _vocabularySession;
     final reading = _readingSession;
+    final reference = _referenceSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
     return _panel([
@@ -985,9 +1037,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             session != null ||
             timebox != null ||
             vocabulary != null ||
-            reading != null)
+            reading != null ||
+            reference != null)
           Text(
-            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0)}/'
+            '${plan.usedMinutes + (session?.minutes ?? 0) + (timebox?.minutes ?? 0) + (vocabulary?.minutes ?? 0) + (reading?.minutes ?? 0) + (reference?.minutes ?? 0)}/'
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
@@ -1043,6 +1096,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             timebox == null &&
             vocabulary == null &&
             reading == null &&
+            reference == null &&
             !_planCatalogUnavailable)
           _text(
             plan.reviewMinutes == plan.budgetMinutes
@@ -1056,8 +1110,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                         : _skills.contains('reading')
                             ? 'Chưa xác minh được đề Reading có thể luyện lại từ kết quả gần đây. '
                                 'Bạn vẫn có thể chọn bài trong Học tập.'
-                            : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
-                                'Có thể học tiếp bộ từ vựng khi đã xác minh được bài đã lưu.',
+                            : widget.agentFocused &&
+                                (_skills.contains('speaking') || _skills.contains('writing'))
+                              ? 'Chưa xác minh được bài luyện nói hoặc viết phù hợp. '
+                                  'Bạn vẫn có thể chọn bài trong Học tập.'
+                              : 'Chưa có bài mới vừa thời lượng và kỹ năng đã chọn. '
+                                  'Có thể học tiếp bộ từ vựng khi đã xác minh được bài đã lưu.',
           ),
         if (vocabulary != null) ...[
           ListTile(
@@ -1092,6 +1150,24 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _text('Đây là quỹ phút gợi ý, không phải ước tính làm xong đề. '
                 'Bạn có thể đọc lại bản xem trước, không cần bắt đầu hay nộp đủ 40 câu trong thời gian này. '
                 'Bản xem trước không chấm điểm hoặc lưu lựa chọn. Thời gian học thực được ghi riêng.'),
+        ],
+        if (reference != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            key: const ValueKey('agent-reference-timebox'),
+            leading: const Icon(Icons.timer_outlined),
+            title: Text(reference.target.kind == ReferencePracticeKind.speaking
+                ? 'Dành ${reference.minutes} phút luyện nói'
+                : 'Dành ${reference.minutes} phút luyện viết'),
+            subtitle: Text(reference.target.kind == ReferencePracticeKind.speaking
+                ? 'Speaking · ${reference.target.title}'
+                : 'Writing · Task 2 · ${reference.target.title}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _opening ? null : _planAction(
+                planVersion, () => _startReferenceTimebox(reference.target)),
+          ),
+          _text('Quỹ phút gợi ý, không phải thời lượng làm xong bài. '
+              'Thời gian học thực được ghi riêng.'),
         ],
         if (timebox != null) ...[
           ListTile(
