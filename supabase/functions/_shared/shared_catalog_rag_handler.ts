@@ -13,7 +13,7 @@ const IDENT = /^[A-Za-z0-9._:-]{1,80}$/;
 const object = (x:unknown):x is Record<string,unknown> => !!x && typeof x==="object" && !Array.isArray(x);
 const exact = (x:Record<string,unknown>, keys:readonly string[]) =>
   Object.keys(x).length===keys.length && keys.every((key)=>Object.hasOwn(x,key));
-type Options = {fetcher?:typeof fetch;env?:(name:string)=>string|undefined;now?:()=>number};
+type Options = {fetcher?:typeof fetch;env?:(name:string)=>string|undefined;now?:()=>number;publicExamples?:boolean};
 class Failure extends Error {
   constructor(public status:number,public code:string){super(code);}
 }
@@ -64,7 +64,7 @@ function qaAudience(env:NonNullable<Options["env"]>,now:()=>number):string|null 
   return uid&&UUID.test(uid)&&start<=ts&&ts<end&&end-start<=DAY_MS?uid:null;
 }
 export function createSharedCatalogLookupHandler({
-  fetcher=fetch,env=name=>Deno.env.get(name),now=Date.now,
+  fetcher=fetch,env=name=>Deno.env.get(name),now=Date.now,publicExamples=false,
 }:Options={}){
  return async(request:Request):Promise<Response>=>{
   const origin=request.headers.get("Origin");
@@ -79,11 +79,11 @@ export function createSharedCatalogLookupHandler({
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(request.method!=="POST")return reply(405,{error:"method_not_allowed"});
   let audience:string|null;
-  try { audience=qaAudience(env,now); } catch { audience=null; }
+  try { audience=publicExamples ? (env("ENABLE_SHARED_RAG_PUBLIC_EXAMPLES")==="true" ? "authenticated" : null) : qaAudience(env,now); } catch { audience=null; }
   if(!audience)return reply(503,{error:"service_unavailable"});
   const auth=request.headers.get("Authorization")??"";
   if(auth.length>8192||!/^Bearer [A-Za-z0-9_.-]+$/.test(auth))return reply(401,{error:"invalid_session"});
-  const signal=AbortSignal.timeout(12000);
+  const signal=publicExamples?AbortSignal.any([request.signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000);
   try{
     const input=await readJson(request.body,4096,signal);
     if(!object(input))throw new Failure(422,"invalid_input");
@@ -108,9 +108,9 @@ export function createSharedCatalogLookupHandler({
     try { user=await readJson(session.body,65536,signal); }
     catch { throw new Failure(signal.aborted?504:503,signal.aborted?"timeout":"service_unavailable"); }
     if(!object(user)||typeof user.id!=="string"||!UUID.test(user.id)||
-      user.role!=="authenticated"||user.is_anonymous===true||user.id!==audience)throw new Failure(403,"forbidden");
+      user.role!=="authenticated"||user.is_anonymous===true||(!publicExamples&&user.id!==audience))throw new Failure(403,"forbidden");
     const assertAudience=()=>{
-      if(qaAudience(env,now)!==audience)throw new Failure(503,"service_unavailable");
+      if(publicExamples?env("ENABLE_SHARED_RAG_PUBLIC_EXAMPLES")!=="true":qaAudience(env,now)!==audience)throw new Failure(503,"service_unavailable");
     };
     assertAudience();
     const transport:SharedCatalogCallerRpc={
@@ -118,7 +118,8 @@ export function createSharedCatalogLookupHandler({
         assertAudience();
         // Fixed method names only; no provider or arbitrary RPC/table/query.
         if(name!=="shared_rag_manifest_v1"&&name!=="shared_rag_read_exact_v1")return {data:null,error:true};
-        const rsp=await fetcher(PROJECT+"/rest/v1/rpc/"+name,{
+        const rpcName=publicExamples ? (name==="shared_rag_manifest_v1" ? "shared_rag_public_examples_manifest_v2" : "shared_rag_public_examples_read_v2") : name;
+        const rsp=await fetcher(PROJECT+"/rest/v1/rpc/"+rpcName,{
           method:"POST",headers:{...callerHeaders,"Content-Type":"application/json"},
           body:JSON.stringify(args??{}),signal,redirect:"error",
         });
@@ -127,10 +128,27 @@ export function createSharedCatalogLookupHandler({
         catch{return {data:null,error:true};}
       },
     };
-    const retriever=createSupabaseSharedCatalogRetriever(transport);
+    const retriever=createSupabaseSharedCatalogRetriever(transport,publicExamples);
     const output=op==="availability"?{available:await retriever.isAvailable()}:
       op==="lookup"?await retriever.retrieve(input.query):{citation:await retriever.openCitation(input.reference)};
     assertAudience();
+    // Public mode independently revalidates the same authenticated account before output.
+    if(publicExamples){
+      const fresh=await fetcher(PROJECT+"/auth/v1/user",{headers:callerHeaders,signal,redirect:"error"});
+      if(!fresh.ok){await fresh.body?.cancel();throw new Failure(403,"forbidden");}
+      const current=await readJson(fresh.body,65536,signal);
+      if(!object(current)||current.id!==user.id||current.role!=="authenticated"||current.is_anonymous===true)throw new Failure(403,"forbidden");
+      assertAudience();
+      // No result can survive a late consent/grant/release change. Reopen every returned citation.
+      if(op==="availability" && "available" in output && output.available===true&&!await retriever.isAvailable())return reply(200,{output:{available:false}});
+      if(op==="lookup"&&"citations" in output&&Array.isArray(output.citations)&&output.citations.length){
+        for(const item of output.citations){
+          if(!object(item)||JSON.stringify(await retriever.openCitation({chunkId:item.chunkId,sourceId:item.sourceId,sourceRevision:item.sourceRevision,payloadSha256:item.payloadSha256,excerptSha256:item.excerptSha256}))!==JSON.stringify(item))return reply(200,{output:{grounding:"insufficient_evidence",text:"Chưa tìm thấy học liệu được phép truy xuất đủ liên quan đến câu hỏi.",citations:[]}});
+        }
+      }
+      if(op==="open_citation"&&"citation" in output&&output.citation&&JSON.stringify(await retriever.openCitation(input.reference))!==JSON.stringify(output.citation))return reply(200,{output:{citation:null}});
+      assertAudience();
+    }
     return reply(200,{output});
   }catch(error){
     // No raw request, source, upstream response, token or user id in errors.

@@ -57,7 +57,7 @@ export type ChunkBinding = VocabularyIdentity & {
 export type ApprovedSharedChunk = ChunkBinding & {
   reviewStatus: "approved";
   rightsStatus: "allowed";
-  rightsScope: "shared_learning_extract_v1" | "shared_learning_single_field_v1";
+  rightsScope: "shared_learning_extract_v1" | "shared_learning_single_field_v1" | "shared_learning_public_examples_v2";
   active: true;
   withdrawn: false;
   sourceUrl: string;
@@ -107,6 +107,8 @@ export type SharedCatalogOptions = {
   loadApproved?: () => Promise<unknown>;
   /** Must enforce exact identity, current authenticated caller RLS and scope. */
   readExact?: SharedCatalogReader;
+  /** Trusted server mode only, never supplied by HTTP callers. */
+  publicExamples?: boolean;
 };
 
 export type SharedCatalogCitationRef = Pick<
@@ -205,13 +207,17 @@ function identity(value: Record<string, unknown>): boolean {
     matches(value.releaseSha256, SHA256);
 }
 
-function isApproved(value: unknown): value is ApprovedSharedChunk {
+function isApproved(value: unknown, publicExamples: boolean): value is ApprovedSharedChunk {
   if (!record(value) || !exactKeys(value, APPROVED_KEYS)) return false;
   return identity(value) && matches(value.chunkId, UUID) &&
     LOCATORS.includes(value.locator as SharedVocabularyLocator) &&
     matches(value.payloadSha256, SHA256) && matches(value.excerptSha256, SHA256) &&
     value.reviewStatus === "approved" && value.rightsStatus === "allowed" &&
-    (value.rightsScope === "shared_learning_extract_v1" ||
+    (publicExamples ? value.rightsScope === "shared_learning_public_examples_v2" && exactSingleSource(value) &&
+      value.locator==="example" && value.sourceUrl==="https://github.com/designfuchen/word-atlas" &&
+      value.licenseId==="CC-BY-4.0" && value.licenseUrl==="https://creativecommons.org/licenses/by/4.0/" &&
+      value.attribution==="Word Atlas contributors — CC BY 4.0; English example unchanged." :
+      value.rightsScope === "shared_learning_extract_v1" ||
       value.rightsScope === "shared_learning_single_field_v1" && exactSingleSource(value) &&
       value.locator==="example" && value.excerptSha256===SINGLE_EXCERPT &&
       value.sourceUrl==="https://github.com/designfuchen/word-atlas" &&
@@ -242,9 +248,10 @@ function exactSingleSource(value:Record<string,unknown>):boolean {
     value.sourceId===SINGLE_SOURCE && value.sourceRevision===SINGLE_REVISION &&
     value.releaseSha256===SINGLE_RELEASE;
 }
-function isSingleCurrent(value:unknown):value is CurrentSingleField {
+function isSingleCurrent(value:unknown, publicExamples=false):value is CurrentSingleField {
   return record(value) && exactKeys(value,SINGLE_KEYS) && identity(value) &&
-    exactSingleSource(value) && matches(value.chunkId,UUID) && value.term==="multiply" &&
+    exactSingleSource(value) && matches(value.chunkId,UUID) &&
+    (publicExamples ? boundedText(value.term,120) : value.term==="multiply") &&
     value.locator==="example" && boundedText(value.excerpt,MAX_EXCERPT_LENGTH) &&
     value.fieldReviewStatus==="approved" && value.releaseState==="ready" &&
     value.active===true && value.withdrawn===false && value.checkedForRequest===true &&
@@ -322,12 +329,12 @@ function compareStrings(a: string, b: string): number {
 }
 
 async function currentManifest(
-  load: NonNullable<SharedCatalogOptions["loadApproved"]>,
+  load: NonNullable<SharedCatalogOptions["loadApproved"]>, publicExamples: boolean,
 ): Promise<ApprovedSharedChunk[] | undefined> {
   const raw = await load();
   // Refuse partial search or an unbounded candidate universe.
   if (!Array.isArray(raw) || raw.length > MAX_SHARED_APPROVED_CHUNKS) return undefined;
-  if (!raw.every(isApproved)) return undefined;
+  if (!raw.every(entry=>isApproved(entry,publicExamples))) return undefined;
   const entries = raw.map((entry) => ({ ...entry }));
   if(entries.filter(entry=>entry.rightsScope==="shared_learning_single_field_v1").length>1)return undefined;
   const chunkIds = new Set<string>(), fields = new Set<string>();
@@ -349,12 +356,12 @@ type MatchedChunk = { entry: ApprovedSharedChunk; current: CurrentSharedChunk | 
 
 async function readCurrent(
   entries: ApprovedSharedChunk[],
-  readExact: SharedCatalogReader,
+  readExact: SharedCatalogReader, publicExamples: boolean,
 ): Promise<MatchedChunk[] | undefined> {
   const raw = await readExact(entries.map(binding));
   // An incomplete or changed current catalog is not an eligible subset.
   if (!Array.isArray(raw) || raw.length !== entries.length ||
-    !raw.every((row)=>isCurrent(row)||isSingleCurrent(row))) return undefined;
+    !raw.every((row)=>publicExamples ? isSingleCurrent(row,true) : isCurrent(row)||isSingleCurrent(row))) return undefined;
   const byChunk = new Map<string, CurrentSharedChunk | CurrentSingleField>();
   for (const row of raw) {
     if (byChunk.has(row.chunkId)) return undefined;
@@ -370,8 +377,8 @@ async function readCurrent(
     }
     let quote:unknown;
     let digest:string;
-    if(entry.rightsScope==="shared_learning_single_field_v1"){
-      if(!isSingleCurrent(current)||current.locator!==entry.locator)return undefined;
+    if(entry.rightsScope==="shared_learning_single_field_v1"||entry.rightsScope==="shared_learning_public_examples_v2"){
+      if(!isSingleCurrent(current,publicExamples)||current.locator!==entry.locator)return undefined;
       quote=current.excerpt;
       digest=await singleFieldSha256(current);
     }else{
@@ -411,14 +418,14 @@ function isReference(value: unknown): value is SharedCatalogCitationRef {
 
 export function createSharedCatalogRetriever({
   loadApproved = async () => EMPTY_MANIFEST,
-  readExact = async () => [],
+  readExact = async () => [], publicExamples = false,
 }: SharedCatalogOptions = {}) {
   return {
     async isAvailable(): Promise<boolean> {
       try {
-        const manifest = await currentManifest(loadApproved);
-        if (!manifest?.length || !await readCurrent(manifest, readExact)) return false;
-        const fresh = await currentManifest(loadApproved);
+        const manifest = await currentManifest(loadApproved, publicExamples);
+        if (!manifest?.length || !await readCurrent(manifest, readExact, publicExamples)) return false;
+        const fresh = await currentManifest(loadApproved, publicExamples);
         return fresh !== undefined && sameManifest(manifest, fresh);
       } catch {
         return false;
@@ -429,14 +436,14 @@ export function createSharedCatalogRetriever({
       try {
         const normalized = queryTerms(query);
         if (!normalized) return missing();
-        const manifest = await currentManifest(loadApproved);
+        const manifest = await currentManifest(loadApproved, publicExamples);
         if (!manifest?.length) return missing();
-        const current = await readCurrent(manifest, readExact);
+        const current = await readCurrent(manifest, readExact, publicExamples);
         if (!current) return missing();
         const intent = LEARNING_INTENT.some((term) => hasPhrase(normalized, term));
         const matches = current.filter(({ current: item,entry }) => {
           const term = normalize(item.term);
-          if(entry.rightsScope==="shared_learning_single_field_v1"){
+          if(entry.rightsScope==="shared_learning_single_field_v1"||entry.rightsScope==="shared_learning_public_examples_v2"){
             const exampleIntent=["vi du","example"].some(v=>hasPhrase(normalized,v));
             const otherIntent=["nghia","mean","meaning","definition","dich","phat am","pronunciation","pronounce",
               "collocation","synonym","antonym","compare","so sanh"].some(v=>hasPhrase(normalized,v));
@@ -451,11 +458,11 @@ export function createSharedCatalogRetriever({
           LOCATORS.indexOf(a.entry.locator) - LOCATORS.indexOf(b.entry.locator) ||
           compareStrings(a.entry.chunkId, b.entry.chunkId)).slice(0, MAX_CITATIONS);
         // Fail closed if permission/version set changes during retrieval.
-        const fresh = await currentManifest(loadApproved);
+        const fresh = await currentManifest(loadApproved, publicExamples);
         if (!fresh || !sameManifest(manifest, fresh)) return missing();
-        const checked = await readCurrent(selected.map((m) => m.entry), readExact);
+        const checked = await readCurrent(selected.map((m) => m.entry), readExact, publicExamples);
         if (!checked) return missing();
-        const last = await currentManifest(loadApproved);
+        const last = await currentManifest(loadApproved, publicExamples);
         if (!last || !sameManifest(fresh, last)) return missing();
         return { grounding: "reference_used", text: RELATED, citations: checked.map(toCitation) };
       } catch {
@@ -467,13 +474,13 @@ export function createSharedCatalogRetriever({
     async openCitation(reference: unknown): Promise<SharedCatalogCitation | null> {
       try {
         if (!isReference(reference)) return null;
-        const manifest = await currentManifest(loadApproved);
+        const manifest = await currentManifest(loadApproved, publicExamples);
         const entry = manifest?.find((item) => REFERENCE_KEYS.every((key) =>
           item[key] === reference[key]));
         if (!manifest || !entry) return null;
-        const checked = await readCurrent([entry], readExact);
+        const checked = await readCurrent([entry], readExact, publicExamples);
         if (!checked || checked.length !== 1) return null;
-        const fresh = await currentManifest(loadApproved);
+        const fresh = await currentManifest(loadApproved, publicExamples);
         if (!fresh || !sameManifest(manifest, fresh)) return null;
         return toCitation(checked[0]);
       } catch {

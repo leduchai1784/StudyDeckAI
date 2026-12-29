@@ -245,27 +245,52 @@ bool sharedCatalogRouteEnabled({
   return platform == TargetPlatform.android;
 }
 
+/// Public source-only and temporary QA retrieval never share a runtime route.
+@visibleForTesting
+String? sharedCatalogEndpoint({
+  required bool qaOptedIn,
+  required bool publicExamplesOptedIn,
+  required bool web,
+  required TargetPlatform platform,
+  required Uri origin,
+}) {
+  if (!sharedCatalogRouteEnabled(
+    optedIn: qaOptedIn || publicExamplesOptedIn,
+    web: web,
+    platform: platform,
+    origin: origin,
+  )) {
+    return null;
+  }
+  // Preserve the existing QA lane when its explicit build opt-in is present.
+  return qaOptedIn ? 'shared-catalog-lookup' : 'shared-catalog-public-examples';
+}
+
 /// Only the separate retrieval endpoint; no Gemini/pilot routing, local notes,
 /// persistent history, or provider calls.
 class SharedCatalogLookupService {
-  SharedCatalogLookupService._(this._transport, this._scope);
+  SharedCatalogLookupService._(this._transport, this._scope,
+      {this.publicExamples = false});
+  final bool publicExamples;
   final SharedCatalogLookupTransport _transport;
   final UserScope _scope;
 
   @visibleForTesting
   SharedCatalogLookupService.forTesting(
-      SharedCatalogLookupTransport transport, UserScope scope)
-      : this._(transport, scope);
+      SharedCatalogLookupTransport transport, UserScope scope,
+      {bool publicExamples = false})
+      : this._(transport, scope, publicExamples: publicExamples);
 
   static SharedCatalogLookupService? maybeProduction() {
-    if (!sharedCatalogRouteEnabled(
-      optedIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL'),
+    final endpoint = sharedCatalogEndpoint(
+      qaOptedIn: const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL'),
+      publicExamplesOptedIn:
+          const bool.fromEnvironment('ENABLE_SHARED_RAG_PUBLIC_EXAMPLES'),
       web: kIsWeb,
       platform: defaultTargetPlatform,
       origin: Uri.base,
-    )) {
-      return null;
-    }
+    );
+    if (endpoint == null) return null;
     final scope = UserScope.instance;
     return SharedCatalogLookupService._((body) async {
       final lease = scope.capture();
@@ -279,14 +304,14 @@ class SharedCatalogLookupService {
       }
       lease.validate(writing: true);
       final response = await client.functions.invoke(
-          'shared-catalog-lookup',
+          endpoint,
           headers: {'Authorization': 'Bearer ${session.accessToken}'},
           body: body);
       if (!lease.isCurrent || response.status != 200) {
         throw const SharedCatalogLookupException();
       }
       return response.data;
-    }, scope);
+    }, scope, publicExamples: endpoint == 'shared-catalog-public-examples');
   }
 
   Future<Object?> _invoke(Map<String, Object?> body) async {
@@ -314,6 +339,38 @@ class SharedCatalogLookupService {
     }
   }
 
+  bool _publicCitationValid(SharedCatalogCitation citation) {
+    if (!publicExamples) return true;
+    const sourceRevision =
+        'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5';
+    const release =
+        '4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb';
+    return citation.namespace == 'studydeck.catalog.v1.ielts_open' &&
+        citation.locator == 'example' &&
+        citation.reference.sourceId == 'word_atlas_cc_by_4' &&
+        citation.reference.sourceRevision == sourceRevision &&
+        citation.sourceUrl.toString() ==
+            'https://github.com/designfuchen/word-atlas' &&
+        citation.licenseId == 'CC-BY-4.0' &&
+        citation.licenseUrl.toString() ==
+            'https://creativecommons.org/licenses/by/4.0/' &&
+        citation.attribution ==
+            'Word Atlas contributors — CC BY 4.0; English example unchanged.' &&
+        sha256.convert(utf8.encode(jsonEncode([
+          'studydeck.shared.vocabulary.extract.v1',
+          citation.namespace,
+          citation.courseId,
+          citation.lessonId,
+          citation.vocabularyId,
+          citation.reference.sourceId,
+          sourceRevision,
+          release,
+          citation.title,
+          citation.locator,
+          citation.excerpt,
+        ]))).toString() == citation.reference.payloadSha256;
+  }
+
   Future<SharedCatalogLookupReply> lookup(String query) async {
     final text = query.trim();
     if (text.isEmpty || text.length > 300) {
@@ -321,7 +378,9 @@ class SharedCatalogLookupService {
     }
     final result = SharedCatalogLookupReply.read(
         await _invoke({'operation': 'lookup', 'query': text}));
-    if (result == null) throw const SharedCatalogLookupException();
+    if (result == null || !result.citations.every(_publicCitationValid)) {
+      throw const SharedCatalogLookupException();
+    }
     return result;
   }
 
@@ -335,7 +394,8 @@ class SharedCatalogLookupService {
     final raw = map!['citation'];
     if (raw == null) return null;
     final citation = SharedCatalogCitation.read(raw);
-    if (citation == null || !citation.reference.sameAs(reference)) {
+    if (citation == null || !citation.reference.sameAs(reference) ||
+        !_publicCitationValid(citation)) {
       throw const SharedCatalogLookupException();
     }
     return citation;
