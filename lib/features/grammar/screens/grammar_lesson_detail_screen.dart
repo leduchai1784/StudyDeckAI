@@ -15,6 +15,7 @@ import '../../../services/assessment_service.dart';
 import '../../../services/cloud_learning_catalog.dart';
 import '../../../services/grammar_study_checkpoint_repository.dart';
 import '../../../services/grammar_score_repository.dart';
+import '../../../services/agent_grammar_review_service.dart';
 import '../../../services/grammar_nouns_assessment_service.dart';
 import '../../../services/grammar_remaining_assessment_service.dart';
 import '../../../services/grammar_timebox_service.dart';
@@ -32,6 +33,7 @@ import '../../../shared/widgets/app_back_button.dart';
 class GrammarLessonDetailScreen extends StatefulWidget {
   final String lessonId;
   final UserLease? launchLease;
+  final AgentGrammarReviewLaunch? agentReviewLaunch;
   final int initialSubtopicIndex;
   final String? initialSubtopicId;
   final String? resumeSubtopicId;
@@ -43,6 +45,7 @@ class GrammarLessonDetailScreen extends StatefulWidget {
     super.key,
     required this.lessonId,
     this.launchLease,
+    this.agentReviewLaunch,
     this.initialSubtopicIndex = 0,
     this.initialSubtopicId,
     this.resumeSubtopicId,
@@ -511,7 +514,29 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
       GrammarLessonModel? repoLesson;
       int? recommendedIndex;
       final recommendationId = widget.initialSubtopicId;
-      if (recommendationId != null) {
+      final review = widget.agentReviewLaunch;
+      if (review != null) {
+        if (!review.matchesLease(_lease) ||
+            review.lessonId != widget.lessonId ||
+            recommendationId != null ||
+            widget.startSubtopicId != null ||
+            widget.resumeSubtopicId != null ||
+            widget.sessionMinutes != null) {
+          throw const FormatException('Invalid exact Grammar review launch');
+        }
+        final target = await review.revalidate();
+        if (!mounted || !_lease.isCurrent) return;
+        if (target == null || target.lesson.id != widget.lessonId ||
+            target.lesson.subtopics[target.index].id != review.subtopicId) {
+          throw const FormatException('Exact Grammar review unavailable');
+        }
+        // The existing independently checked exact source permits the
+        // specific pending/reference practice route. Do not weaken the
+        // ordinary recommendation's publication guard or start an attempt.
+        repoLesson = target.lesson;
+        recommendedIndex = target.index;
+        _tabController.index = 0;
+      } else if (recommendationId != null) {
         if (!CloudLearningCatalog.enabled ||
             widget.startSubtopicId != null || widget.resumeSubtopicId != null) {
           throw const FormatException('Invalid recommended Grammar section');

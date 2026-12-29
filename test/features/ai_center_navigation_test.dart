@@ -62,12 +62,12 @@ void main() {
               .widget<AiToolDetailScreen>(find.byType(AiToolDetailScreen))
               .tool,
           tool);
-      expect(find.textContaining('chưa khả dụng', findRichText: true),
-          findsWidgets);
       if (tool == AiTool.agent) {
         expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
-        expect(find.textContaining('không phải kế hoạch do AI sinh'),
+        expect(
+            find.text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
             findsOneWidget);
+        expect(find.textContaining('AI Agent tự động chưa khả dụng'), findsNothing);
         expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
         expect(tester.widget<MaterialRoadmapScreen>(
             find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
@@ -77,6 +77,8 @@ void main() {
         expect(find.byType(AiCenterOverview), findsOneWidget);
         return;
       }
+      expect(find.textContaining('chưa khả dụng', findRichText: true),
+          findsWidgets);
       final cta = find.byType(FilledButton);
       await tester.ensureVisible(cta);
       await tester.tap(cta);
