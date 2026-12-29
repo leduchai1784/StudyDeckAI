@@ -52,12 +52,15 @@ class _Fixture {
   var speechCalls = 0;
   var recordingCalls = 0;
   Completer<Object?>? nextSpeech;
-  final _pendingSpeech = <Completer<Object?>>[];
+  Completer<Object?>? nextWebLanguage;
+  final _pendingPlatform = <Completer<Object?>>[];
   bool rejectNextSpeech = false;
+  bool webLanguageAvailable = true;
 
   void releaseOutstanding() {
     if (!metadataRelease.isCompleted) metadataRelease.complete();
-    for (final pending in [..._pendingSpeech, if (nextSpeech != null) nextSpeech!]) {
+    for (final pending in [..._pendingPlatform, if (nextSpeech != null) nextSpeech!,
+      if (nextWebLanguage != null) nextWebLanguage!]) {
       if (!pending.isCompleted) pending.complete(0);
     }
   }
@@ -108,6 +111,15 @@ class _Fixture {
     _activeFixture = this;
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(const MethodChannel('flutter_tts'), (call) async {
+      if (kIsWeb && call.method == 'isLanguageAvailable') {
+        final pending = nextWebLanguage;
+        if (pending != null) {
+          nextWebLanguage = null;
+          _pendingPlatform.add(pending);
+          return await pending.future;
+        }
+        return webLanguageAvailable;
+      }
       if (call.method == 'awaitSpeakCompletion') {
         completionRequests.add(call.arguments);
         return ack ? 1 : 0;
@@ -121,9 +133,10 @@ class _Fixture {
         final pending = nextSpeech;
         if (pending != null) {
           nextSpeech = null;
-          _pendingSpeech.add(pending);
+          _pendingPlatform.add(pending);
           return await pending.future;
         }
+        if (kIsWeb) return null; // pinned Web onEnd success contract
       }
       return 1;
     });
@@ -210,6 +223,13 @@ void _testWidgets(String description,
   testWidgets(description, (tester) async {
     try {
       await body(tester);
+    } catch (error, stack) {
+      if (kIsWeb) {
+        // Browser runner otherwise reports only the generic widget failure.
+        // ignore: avoid_print
+        print('DICTATION_BROWSER_FIXTURE_FAILURE: $error\n$stack');
+      }
+      rethrow;
     } finally {
       _activeFixture?.releaseOutstanding();
       await tester.pumpWidget(const SizedBox.shrink());
@@ -241,6 +261,86 @@ void main() {
     UserScope.instance.selectForTesting(null);
     await client.dispose();
   });
+
+  if (kIsWeb) {
+    _testWidgets('Browser Dictation TTS missing selected voice fails closed',
+        (tester) async {
+      final f = _Fixture()..webLanguageAvailable = false;
+      await f.mount(tester, 390);
+      await f.waitForSource(tester);
+      await f.enter(tester);
+      expect(f.speechCalls, 0);
+      expect(f.check(tester).enabled, isFalse);
+      expect(find.textContaining('Chưa chọn được giọng Anh–Anh'), findsOneWidget);
+      expect(await f.scores(tester), isEmpty);
+      expect(await f.companions(tester), isEmpty);
+      // Simulate the user installing the selected locale, not silently
+      // substituting a different browser voice.
+      f.webLanguageAvailable = true;
+      await f.tap(tester, find.text('Thử nghe lại'));
+      expect(f.speechCalls, 1);
+      expect(f.check(tester).enabled, isTrue);
+      expect(await f.scores(tester), isEmpty);
+      expect(await f.companions(tester), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    _testWidgets('Browser Dictation TTS pending voice setup times out safely',
+        (tester) async {
+      final pending = Completer<Object?>();
+      final f = _Fixture()..nextWebLanguage = pending;
+      await f.mount(tester, 390);
+      await f.waitForSource(tester);
+      await f.enter(tester);
+      expect(f.speechCalls, 0);
+      expect(f.check(tester).enabled, isFalse);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Bộ đọc trên trình duyệt không phản hồi'),
+          findsOneWidget);
+      expect(f.check(tester).enabled, isFalse);
+      pending.complete(true);
+      await tester.pumpAndSettle();
+      // A timed-out setup cannot dispatch speech after its late reply.
+      expect(f.speechCalls, 0);
+      expect(f.check(tester).enabled, isFalse);
+      await f.tap(tester, find.text('Thử nghe lại'));
+      expect(f.speechCalls, 1);
+      expect(f.check(tester).enabled, isTrue);
+      expect(await f.scores(tester), isEmpty);
+      expect(await f.companions(tester), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    _testWidgets('Browser Dictation TTS pending utterance times out without credit',
+        (tester) async {
+      final f = _Fixture(failFirstSpeech: true);
+      await f.mount(tester, 320, dark: true);
+      await f.waitForSource(tester);
+      await f.enter(tester);
+      expect(f.check(tester).enabled, isFalse);
+      final pending = Completer<Object?>();
+      f.nextSpeech = pending;
+      await f.tap(tester, find.byTooltip('Phát câu nghe'));
+      expect(f.check(tester).enabled, isFalse);
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Bộ đọc trên trình duyệt không phản hồi'),
+          findsOneWidget);
+      expect(f.check(tester).enabled, isFalse);
+      expect(await f.scores(tester), isEmpty);
+      expect(await f.companions(tester), isEmpty);
+      // A late onEnd from the timed-out request must not unlock checking.
+      pending.complete(null);
+      await tester.pumpAndSettle();
+      expect(f.check(tester).enabled, isFalse);
+      await f.tap(tester, find.text('Thử nghe lại'));
+      expect(f.check(tester).enabled, isTrue);
+      expect(await f.scores(tester), isEmpty);
+      expect(await f.companions(tester), isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('current failure after completion revokes only uncommitted modality proof', () {
     final evidence = DictationPracticeEvidence();
