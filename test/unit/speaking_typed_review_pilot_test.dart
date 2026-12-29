@@ -16,7 +16,7 @@ const question = SpeakingQuestion(
 const answer = 'The library is a useful place because it is quiet and welcoming.';
 
 Map<String, dynamic> valid(Map<String, dynamic> request) => {
-      for (final key in ['version', 'requestId', 'promptId', 'part', 'digest'])
+      for (final key in ['version', 'requestId', 'promptId', 'part', 'digest', 'sourceDigest'])
         key: request[key],
       'modality': 'typed_text',
       'kind': 'formative_content',
@@ -62,12 +62,14 @@ void main() {
     final fixture = SpeakingTypedReviewPilot.fixture((request) async {
       calls++;
       expect(request.keys, unorderedEquals([
-        'version', 'requestId', 'promptId', 'part', 'digest',
+        'version', 'requestId', 'promptId', 'part', 'digest', 'sourceDigest',
         'typedAnswer', 'consent', 'consentVersion',
       ]));
       expect(request['typedAnswer'], answer);
       expect(request['promptId'], question.id);
       expect(request['part'], 'part2');
+      expect(request['sourceDigest'],
+          'a090e8fb9ed54918acb49f9eeff97b7211335ada8574084374832307dca82396');
       expect(request['consent'], isTrue);
       return (status: 200, body: {'output': valid(request)});
     }, scope: scope);
@@ -93,6 +95,8 @@ void main() {
       {'requestId': 'wrong'},
       {'promptId': 'wrong'},
       {'digest': 'wrong'},
+      {'sourceDigest': 'wrong'},
+      {'version': 'speaking-typed-content-v1'},
       {'part': 'part3'},
       {'modality': 'audio'},
       {'kind': 'ielts_band'},
@@ -175,4 +179,56 @@ void main() {
         SpeakingTypedReviewStatus.unavailable);
     expect(calls, 1);
   });
+
+  test('immutable source binding changes with question or ordered cue and not hints',
+      () async {
+    final cue = <String>['Why?', 'How do you feel?'];
+    final fixture = SpeakingTypedReviewPilot.fixture((request) async {
+      expect(request['sourceDigest'],
+          '091f3e04b7e9b7324d710259d1af08734a84825242ff2c21a4b1120dec314018');
+      expect(request.containsKey('questionText'), isFalse);
+      expect(request.containsKey('cueCardPrompts'), isFalse);
+      return (status: 200, body: {'output': valid(request)});
+    }, scope: scope);
+    SpeakingQuestion source(String text, List<String> cue,
+            {List<String> hints = const []}) =>
+        SpeakingQuestion(
+            id: 'fixture', part: SpeakingPart.part2, questionText: text,
+            cueCardPrompts: cue, ideaHints: hints, usefulVocab: const [],
+            sampleAnswerBand8: 'Not part of the binding.');
+    final attempt = fixture.prepare(
+        question: source('A “café” / place', cue), typedAnswer: answer)!;
+    expect(attempt.sourceDigest,
+        '091f3e04b7e9b7324d710259d1af08734a84825242ff2c21a4b1120dec314018');
+    expect(fixture.prepare(
+        question: source('A “café” / place', cue, hints: ['Different hint']),
+        typedAnswer: answer)!.sourceDigest, attempt.sourceDigest);
+    expect(fixture.prepare(question: source('A different question', cue),
+        typedAnswer: answer)!.sourceDigest, isNot(attempt.sourceDigest));
+    // Changing the order must change the binding, and mutation of the
+    // caller's list must not mutate the previously prepared attempt.
+    expect(fixture.prepare(
+        question: source('A “café” / place', cue.reversed.toList()),
+        typedAnswer: answer)!.sourceDigest, isNot(attempt.sourceDigest));
+    cue[0] = 'Edited cue';
+    expect((await fixture.review(attempt, consented: true)).status,
+        SpeakingTypedReviewStatus.reviewed);
+    expect(fixture.prepare(question: source('A “café” / place', cue),
+        typedAnswer: answer), isNull);
+  });
+
+  test('empty cue card or noncanonical source cannot create a typed attempt', () {
+    final fixture = SpeakingTypedReviewPilot.fixture((_) async {
+      fail('unexpected transport');
+    }, scope: scope);
+    for (final cue in <List<String>>[[], [''], [' Leading whitespace']]) {
+      expect(fixture.prepare(
+          question: SpeakingQuestion(
+              id: question.id, part: SpeakingPart.part2,
+              questionText: question.questionText, cueCardPrompts: cue,
+              ideaHints: const [], usefulVocab: const [], sampleAnswerBand8: ''),
+          typedAnswer: answer), isNull);
+    }
+  });
+
 }

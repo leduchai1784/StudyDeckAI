@@ -43,10 +43,10 @@ class SpeakingTypedReviewResult {
 class SpeakingTypedAttempt {
   const SpeakingTypedAttempt._(
       this._pilot, this.requestId, this.promptId, this.part, this._answer,
-      this.digest);
+      this.digest, this.sourceDigest);
 
   final SpeakingTypedReviewPilot _pilot;
-  final String requestId, promptId, digest;
+  final String requestId, promptId, digest, sourceDigest;
   final SpeakingPart part;
   final String _answer;
 
@@ -58,9 +58,10 @@ class SpeakingTypedAttempt {
         'promptId': promptId,
         'part': part.name,
         'digest': digest,
+        'sourceDigest': sourceDigest,
         'typedAnswer': _answer,
         'consent': true,
-        'consentVersion': 'typed-review-local-fixture-v1',
+        'consentVersion': 'typed-review-local-fixture-v2',
       };
 }
 
@@ -81,7 +82,7 @@ class SpeakingTypedReviewPilot {
       : _lease = (scope ?? UserScope.instance).capture(),
         _send = kDebugMode ? send : null;
 
-  static const version = 'speaking-typed-content-v1';
+  static const version = 'speaking-typed-content-v2';
   static final _word = RegExp(r"[A-Za-z]+(?:['’][A-Za-z]+)*");
   static final _controls = RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f]');
 
@@ -102,6 +103,16 @@ class SpeakingTypedReviewPilot {
     required String typedAnswer,
   }) {
     if (!available || !_canonical(question.id, 1, 160)) return null;
+    final cue = List<String>.of(question.cueCardPrompts ?? const []);
+    if (!_canonical(question.questionText, 1, 2000) ||
+        cue.length > 12 ||
+        cue.any((point) => !_canonical(point, 1, 500)) ||
+        (question.part == SpeakingPart.part2 && cue.isEmpty)) {
+      return null;
+    }
+    final sourceDigest = sha256.convert(utf8.encode(jsonEncode([
+      question.id, question.part.name, question.questionText, cue,
+    ]))).toString();
     final answer = typedAnswer.trim();
     if (!_canonical(answer, 24, 4000) ||
         _word.allMatches(answer).length < 8) {
@@ -113,7 +124,7 @@ class SpeakingTypedReviewPilot {
     final requestId = List.generate(16,
         (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
     return SpeakingTypedAttempt._(
-        this, requestId, question.id, question.part, answer, digest);
+        this, requestId, question.id, question.part, answer, digest, sourceDigest);
   }
 
   Future<SpeakingTypedReviewResult> review(
@@ -152,7 +163,7 @@ class SpeakingTypedReviewPilot {
       final data = body['output'];
       if (!_keys(body, {'output'}) || data is! Map ||
           !_keys(data, {
-            'version', 'requestId', 'promptId', 'part', 'digest',
+            'version', 'requestId', 'promptId', 'part', 'digest', 'sourceDigest',
             'modality', 'kind', 'criteria',
           }) ||
           data['version'] != version ||
@@ -160,6 +171,7 @@ class SpeakingTypedReviewPilot {
           data['promptId'] != attempt.promptId ||
           data['part'] != attempt.part.name ||
           data['digest'] != attempt.digest ||
+          data['sourceDigest'] != attempt.sourceDigest ||
           data['modality'] != 'typed_text' ||
           data['kind'] != 'formative_content' ||
           data['criteria'] is! List) {
