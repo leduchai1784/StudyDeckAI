@@ -299,10 +299,16 @@ void main() {
         expect(find.text('Public practice passage 3.'), findsNothing);
         expect(find.text('Đã trả lời 1/40 câu'), findsOneWidget);
         await tap(find.text('Sang câu hỏi'));
-        await tap(find.widgetWithText(TextButton, 'Nộp đề'));
+        // Submission confirmation deliberately keeps the busy indicator
+        // animating behind its modal. Advance only the dialog transition.
+        await tester.tap(find.widgetWithText(TextButton, 'Nộp đề').hitTestable());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Nộp đề Reading?'), findsOneWidget);
         expect(find.text('Còn 39 câu bỏ trống hoặc chưa chọn đủ.'), findsOneWidget);
-        await tap(find.widgetWithText(TextButton, 'Làm tiếp'));
+        await tap(find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.widgetWithText(TextButton, 'Làm tiếp')));
         await tap(find.widgetWithText(FilledButton, 'Phần tiếp theo'));
         expect(find.text('Public practice passage 3.'), findsOneWidget);
         await tap(find.text('Sang câu hỏi'));
