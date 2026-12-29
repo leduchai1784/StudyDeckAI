@@ -1,0 +1,143 @@
+-- PROPOSAL ONLY, outside supabase/migrations. Do not apply to Cloud
+-- or call the operator function without explicit review of exact preflight
+-- fingerprint and approval for these two tables. Installation is inert:
+-- no grants, content, RLS policies, releases or learner rows are changed.
+begin;
+set local lock_timeout='5s';
+
+create function studydeck_private.listening_reference_acl_snapshot_v1()
+returns text language sql stable security invoker set search_path='' as $$
+  select encode(sha256(convert_to(jsonb_build_object(
+    'objects',(select jsonb_agg(jsonb_build_array(c.relname,
+        c.relacl::text,c.relrowsecurity,
+        (select jsonb_agg(jsonb_build_array(a.attname,a.attacl::text)
+             order by a.attnum)
+         from pg_catalog.pg_attribute a
+         where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped))
+      order by c.relname)
+      from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public'
+        and c.relname in ('listening_sections','listening_questions')),
+    'effective',(select jsonb_agg(jsonb_build_array(r.role_name,c.relname,a.attname,
+          has_column_privilege(r.role_name,c.oid,a.attnum,'SELECT'))
+          order by r.role_name,c.relname,a.attnum)
+      from unnest(array['anon','authenticated']) r(role_name)
+      cross join pg_catalog.pg_class c
+      join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+      join pg_catalog.pg_attribute a on a.attrelid=c.oid
+      where n.nspname='public' and c.relname in ('listening_sections','listening_questions')
+        and a.attnum>0 and not a.attisdropped),
+    'policies',(select jsonb_agg(jsonb_build_array(tablename,policyname,permissive,
+        roles::text,cmd,qual,with_check) order by tablename,policyname)
+        from pg_catalog.pg_policies where schemaname='public'
+        and tablename in ('listening_tests','listening_sections','listening_questions'))
+    )::text,'UTF8')),'hex')
+$$;
+
+-- Operator-only, security invoker. Exact fingerprint confirms what was
+-- reviewed; never auto-run, never widen learner rights beyond the existing
+-- documented reference projection. Only SELECT grants on two Listening
+-- tables are addressed; unrelated grants, policies, data and schema remain.
+create function studydeck_private.restore_listening_reference_acl_v1(p_expected_sha text)
+returns text language plpgsql security invoker set search_path='' as $$
+declare object_name text; app_role text; column_name text; all_columns text;
+begin
+  perform set_config('lock_timeout','5s',true);
+  if to_regclass('public.listening_tests') is null
+    or to_regclass('public.listening_sections') is null
+    or to_regclass('public.listening_questions') is null
+    or to_regclass('studydeck_private.listening_answer_keys') is null
+    or to_regclass('studydeck_private.listening_transcripts') is null
+    or to_regprocedure('public.question_payload_is_public(jsonb)') is null then
+    raise exception 'Listening reference prerequisites unavailable';
+  end if;
+  lock table public.listening_sections,public.listening_questions in share mode;
+  if p_expected_sha is null or p_expected_sha !~ '^[a-f0-9]{64}$'
+    or p_expected_sha is distinct from studydeck_private.listening_reference_acl_snapshot_v1() then
+    raise exception 'Listening reference ACL snapshot mismatch' using errcode='55000';
+  end if;
+  -- Do not replace/recreate parent policies or manufacture approval state.
+  foreach object_name in array array['listening_tests','listening_sections','listening_questions'] loop
+    if not exists(select 1 from pg_catalog.pg_class where
+        oid=to_regclass('public.'||object_name) and relrowsecurity)
+      or not exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+        and tablename=object_name and policyname='approved_catalog_required'
+        and permissive='RESTRICTIVE' and cmd='SELECT'
+        and roles @> array['anon','authenticated']::name[]) then
+      raise exception 'Listening parent reference policy requires independent review' using errcode='42501';
+    end if;
+  end loop;
+  if not exists(select 1 from pg_catalog.pg_policies where schemaname='public'
+      and tablename='listening_questions' and policyname='no_keys_in_listening_options'
+      and permissive='RESTRICTIVE' and cmd='SELECT'
+      and roles @> array['anon','authenticated']::name[]
+      and qual like '%question_payload_is_public(options)%') then
+    raise exception 'Listening option projection requires independent review' using errcode='42501';
+  end if;
+  foreach object_name in array array['listening_answer_keys','listening_transcripts'] loop
+    if not exists(select 1 from pg_catalog.pg_class where
+        oid=to_regclass('studydeck_private.'||object_name) and relrowsecurity) then
+      raise exception 'Listening private source RLS mismatch' using errcode='42501';
+    end if;
+    foreach app_role in array array['anon','authenticated'] loop
+      if has_table_privilege(app_role,'studydeck_private.'||object_name,
+          'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+        or has_any_column_privilege(app_role,'studydeck_private.'||object_name,
+          'SELECT, INSERT, UPDATE, REFERENCES') then
+        raise exception 'Listening private source ACL requires independent review' using errcode='42501';
+      end if;
+    end loop;
+  end loop;
+  foreach object_name in array array['listening_sections','listening_questions'] loop
+    select string_agg(quote_ident(a.attname),',' order by a.attnum) into all_columns
+      from pg_catalog.pg_attribute a where a.attrelid=to_regclass('public.'||object_name)
+        and a.attnum>0 and not a.attisdropped;
+    execute format('revoke select on public.%I from public,anon,authenticated',object_name);
+    execute format('revoke select (%s) on public.%I from public,anon,authenticated',all_columns,object_name);
+  end loop;
+  grant select(id,test_id,part_number,section_title,section_instruction,audio_url,
+    created_at,review_status) on public.listening_sections to anon,authenticated;
+  grant select(id,section_id,question_number,question_type,question_text,options,
+    audio_timestamp_seconds,review_status) on public.listening_questions to anon,authenticated;
+  foreach app_role in array array['anon','authenticated'] loop
+    foreach object_name in array array['listening_sections','listening_questions'] loop
+      if has_table_privilege(app_role,'public.'||object_name,'SELECT') then
+        raise exception 'Listening inherited table grant remains' using errcode='42501';
+      end if;
+      for column_name in select a.attname from pg_catalog.pg_attribute a
+        where a.attrelid=to_regclass('public.'||object_name)
+          and a.attnum>0 and not a.attisdropped loop
+        if has_column_privilege(app_role,'public.'||object_name,column_name,'SELECT')
+           is distinct from (case
+             when object_name='listening_sections' then column_name=any(array[
+               'id','test_id','part_number','section_title','section_instruction','audio_url',
+               'created_at','review_status'])
+             else column_name=any(array[
+               'id','section_id','question_number','question_type','question_text','options',
+               'audio_timestamp_seconds','review_status']) end) then
+          raise exception 'Listening effective column projection mismatch' using errcode='42501';
+        end if;
+      end loop;
+    end loop;
+  end loop;
+  return studydeck_private.listening_reference_acl_snapshot_v1();
+end
+$$;
+revoke all on function studydeck_private.listening_reference_acl_snapshot_v1(),
+  studydeck_private.restore_listening_reference_acl_v1(text)
+  from public,anon,authenticated;
+do $acl$
+declare app_role text; object_name text;
+begin
+  foreach app_role in array array['anon','authenticated'] loop
+    foreach object_name in array array[
+      'studydeck_private.listening_reference_acl_snapshot_v1()',
+      'studydeck_private.restore_listening_reference_acl_v1(text)'] loop
+      if has_function_privilege(app_role,object_name,'EXECUTE') then
+        raise exception 'Listening reference operator ACL mismatch' using errcode='42501';
+      end if;
+    end loop;
+  end loop;
+end
+$acl$;
+commit;
