@@ -117,14 +117,14 @@ void main() {
         } else {
           // The prior screen cache was empty. That must not turn a request
           // to clear corrupt storage into a silent deletion of the draft.
-          await tester.tap(find.byTooltip('Hội thoại mới'));
+          await tester.tap(find.byTooltip('Xóa lịch sử hội thoại'));
           await tester.pumpAndSettle();
-          expect(find.text('Bắt đầu lại hội thoại?'), findsOneWidget);
+          expect(find.text('Xóa toàn bộ lịch sử hội thoại?'), findsOneWidget);
           await tester.tap(find.text('Huỷ'));
           await tester.pumpAndSettle();
           expect(await read(), invalid);
           expect(draft(), 'Keep my draft');
-          await tester.tap(find.byTooltip('Hội thoại mới'));
+          await tester.tap(find.byTooltip('Xóa lịch sử hội thoại'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Xóa lịch sử'));
           await tester.pumpAndSettle();
@@ -144,6 +144,64 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Explicit healthy history deletion preserves draft and other owner at $width',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final owner = 'delete-history-$width';
+      final other = '$owner-other';
+      Future<void> seed(String id, String raw) async {
+        UserScope.instance.selectForTesting(id);
+        final storage = UserScopedStorage();
+        await storage.run(() async => (await storage.open()).setString(key, raw));
+      }
+      await seed(other, recovered);
+      final first = recovered.replaceAll('Recovered question', 'Original history');
+      await seed(owner, first);
+      final storage = UserScopedStorage();
+      Future<String?> read() =>
+          storage.run(() async => (await storage.open()).getString(key));
+      var calls = 0;
+      final gateway = AiGateway.forTesting(
+        userId: () => UserScope.instance.owner,
+        transport: (_, __) async {
+          calls++;
+          return const AiGatewayReply(500, {});
+        },
+      );
+      await render(tester, gateway, width);
+      final field = find.byType(TextField);
+      final delete = find.byTooltip('Xóa lịch sử hội thoại');
+      await tester.enterText(field, 'Preserve draft');
+      await tester.pumpAndSettle();
+      expect(find.text('Original history'), findsOneWidget);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(find.text('Xóa toàn bộ lịch sử hội thoại?'), findsOneWidget);
+      expect(find.textContaining('Không thể hoàn tác'), findsOneWidget);
+      await tester.tap(find.text('Huỷ'));
+      await tester.pumpAndSettle();
+      expect(await read(), first);
+      expect(tester.widget<TextField>(field).controller!.text, 'Preserve draft');
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xóa lịch sử'));
+      await tester.pumpAndSettle();
+      expect(await read(), isNull);
+      expect(tester.widget<IconButton>(delete).onPressed, isNull);
+      expect(tester.widget<TextField>(field).controller!.text, 'Preserve draft');
+      expect(find.text('Original history'), findsNothing);
+      expect(calls, 0);
+      UserScope.instance.selectForTesting(other);
+      await tester.pumpAndSettle();
+      final otherStorage = UserScopedStorage();
+      expect(await otherStorage.run(
+          () async => (await otherStorage.open()).getString(key)), recovered);
+      expect(find.text('Recovered question'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('History corruption between load and snapshot also blocks send',
