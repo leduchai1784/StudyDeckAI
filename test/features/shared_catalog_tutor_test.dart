@@ -84,6 +84,92 @@ Future<void> _mount(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('Public source-only endpoint independent; QA opt-in retains old route', () {
+    final site = Uri.parse('https://studydeck-ai-omega.vercel.app');
+    String? route(bool qa, bool publicExamples, Uri origin) => sharedCatalogEndpoint(
+      qaOptedIn: qa, publicExamplesOptedIn: publicExamples, web: true,
+      platform: TargetPlatform.android, origin: origin,
+    );
+    expect(route(false, false, site), isNull);
+    expect(route(true, false, site), 'shared-catalog-lookup');
+    expect(route(false, true, site), 'shared-catalog-public-examples');
+    expect(route(true, true, site), 'shared-catalog-lookup');
+    expect(route(false, true, Uri.parse('https://preview.vercel.app')), isNull);
+  });
+
+  test('Public lookup rejects pilot and forged field digest', () async {
+    final scope = UserScope.forTesting()..selectForTesting('A');
+    addTearDown(scope.dispose);
+    final citation = {
+      ..._citation(),
+      'namespace': 'studydeck.catalog.v1.ielts_open',
+      'sourceId': 'word_atlas_cc_by_4',
+      'sourceRevision': 'c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5',
+      'locator': 'example',
+      'sourceUrl': 'https://github.com/designfuchen/word-atlas',
+      'licenseId': 'CC-BY-4.0',
+      'licenseUrl': 'https://creativecommons.org/licenses/by/4.0/',
+      'attribution': 'Word Atlas contributors — CC BY 4.0; English example unchanged.',
+    };
+    citation['payloadSha256'] = _digest(jsonEncode([
+      'studydeck.shared.vocabulary.extract.v1', citation['namespace'],
+      citation['courseId'], citation['lessonId'], citation['vocabularyId'],
+      citation['sourceId'], citation['sourceRevision'],
+      '4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb',
+      citation['title'], citation['locator'], citation['excerpt'],
+    ]));
+    Map<String, Object?> current = citation;
+    final lookup = SharedCatalogLookupService.forTesting((body) async =>
+      {'output': {'grounding': 'reference_used', 'text': 'Related', 'citations': [current]}},
+      scope, publicExamples: true);
+    expect((await lookup.lookup('example')).hasEvidence, isTrue);
+    for (final mutation in [
+      {'locator': 'meaning'},
+      {'payloadSha256': List.filled(64, 'b').join()},
+      {'attribution': 'Word Atlas contributors — CC BY 4.0; English example unchanged, selected ex[0].'},
+    ]) {
+      current = {...citation, ...mutation};
+      await expectLater(lookup.lookup('example'), throwsA(isA<SharedCatalogLookupException>()));
+    }
+  });
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('Public examples pane never offers provider at $width', (tester) async {
+      final scope = UserScope.forTesting()..selectForTesting('A');
+      addTearDown(scope.dispose);
+      final calls = <Map<String, Object?>>[];
+      final lookup = SharedCatalogLookupService.forTesting((body) async {
+        calls.add(Map.of(body));
+        return _miss;
+      }, scope, publicExamples: true);
+      final synthesis = SharedCatalogSynthesisService.forTesting((_) async {
+        throw StateError('Provider never invoked');
+      }, scope);
+      final preflight = SharedCatalogModelPreflightService.forTesting((_) async {
+        throw StateError('Provider never invoked');
+      }, scope);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => Scaffold(
+          body: SharedCatalogLookupPane(
+            service: lookup, scope: scope, accessLease: scope.capture(),
+            checking: false, onRetryAccess: () {},
+            synthesisService: synthesis, modelPreflightService: preflight,
+          ),
+        )),
+      ]);
+      await _mount(tester, width, router);
+      expect(find.text('Tra cứu ví dụ có nguồn…'), findsOneWidget);
+      expect(find.byKey(const ValueKey('shared-model-preflight-check')), findsNothing);
+      expect(find.byKey(const ValueKey('shared-synthesis-entry')), findsNothing);
+      await tester.enterText(_query, 'example of fixture');
+      await tester.tap(_submit);
+      await tester.pumpAndSettle();
+      expect(calls, [{'operation': 'lookup', 'query': 'example of fixture'}]);
+      expect(find.text('Chưa tìm thấy học liệu phù hợp.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
 
   test('Metadata preflight route independently opts in and only canonical web', () {
     final site = Uri.parse('https://studydeck-ai-omega.vercel.app');
@@ -367,7 +453,8 @@ void main() {
   }
 
   test('default-off service and unauthenticated caller never invoke transport', () async {
-    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL')) {
+    if (!const bool.fromEnvironment('ENABLE_SHARED_RAG_RETRIEVAL') &&
+        !const bool.fromEnvironment('ENABLE_SHARED_RAG_PUBLIC_EXAMPLES')) {
       expect(SharedCatalogLookupService.maybeProduction(), isNull);
     }
     final canonical = Uri.parse('https://studydeck-ai-omega.vercel.app');
