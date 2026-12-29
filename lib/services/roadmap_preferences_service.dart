@@ -137,6 +137,8 @@ class RoadmapPreferencesService {
     String? goal,
     required int minutes,
     required Set<String> skills,
+    // A daily-time/goal-only edit must not materialize inherited priorities.
+    bool preserveSkills = false,
     // Optional scoped band write shares this commit and its notification.
     Future<void> Function()? saveTargetBand,
   }) async {
@@ -158,7 +160,9 @@ class RoadmapPreferencesService {
       // any existing override, or the original survey fallback.
       if (goal != null) await prefs.setString('roadmap.goal', goal);
       await prefs.setInt('roadmap.minutes', minutes);
-      await prefs.setStringList('roadmap.skills', checkedSkills.toList());
+      if (!preserveSkills) {
+        await prefs.setStringList('roadmap.skills', checkedSkills.toList());
+      }
       if (saveTargetBand != null) await saveTargetBand();
       if (before != null) {
         final after = (await load()).pathPreferenceKey(

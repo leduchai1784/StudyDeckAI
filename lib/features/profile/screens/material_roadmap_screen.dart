@@ -1570,8 +1570,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     String? goalOverride;
     var minutes = _duration;
     final skills = {..._skills};
+    var skillsEdited = false;
     var saving = false;
     var failed = false;
+    var replanAfterSave = false;
 
     Future<void> save(BuildContext sheet, StateSetter update) async {
       if (saving || !_lease.isCurrent ||
@@ -1582,18 +1584,21 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       try {
         final previousKey = _pathPreferenceKey;
         await _preferences.save(
-            goal: goalOverride, minutes: minutes, skills: skills);
+            goal: goalOverride, minutes: minutes, skills: skills,
+            preserveSkills: !skillsEdited);
         final saved = await _preferences.load();
         final nextKey = saved.pathPreferenceKey(targetBand: _data?.targetBand);
         if (mounted && _lease.isCurrent) {
           setState(() {
-            if (goalOverride != null) _goal = goalOverride;
-            _duration = minutes;
-            _durationSelected = true;
-            _skills = skills;
-            _skillsExplicitlySaved = true;
+            _goal = saved.profileGoal;
+            _duration = saved.minutes ?? minutes;
+            _durationSelected = saved.minutes != null;
+            _skills = saved.skills;
+            _skillsExplicitlySaved = saved.savedSkills != null;
             _pathPreferenceKey = nextKey;
             if (previousKey != nextKey) {
+              replanAfterSave = widget.agentFocused &&
+                  (_heldPath != null || _heldUnavailable);
               _heldPath = null;
               _heldUnavailable = false;
             }
@@ -1670,6 +1675,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                   skills: skills,
                   enabled: !saving,
                   onChanged: (next) => update(() {
+                    skillsEdited = true;
                     skills
                       ..clear()
                       ..addAll(next);
@@ -1695,6 +1701,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         },
       ),
     );
+    if (replanAfterSave && mounted && _lease.isCurrent && _data != null) {
+      await _refreshStudyPlan(_data!);
+    }
   }
 
   String _path(String key) => switch (key) {

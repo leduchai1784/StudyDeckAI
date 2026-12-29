@@ -54,6 +54,7 @@ class _GoalSheetState extends State<_GoalSheet> {
   double? band, originalBand;
   int? minutes;
   bool loading = true, failed = false, saving = false, readError = false;
+  bool skillsEdited = false;
 
   @override
   void initState() {
@@ -90,6 +91,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           ..clear()
           ..addAll(data.skills);
         originalBand = band = target;
+        skillsEdited = false;
         loading = false;
         readError = false;
       });
@@ -122,6 +124,7 @@ class _GoalSheetState extends State<_GoalSheet> {
       await roadmap.save(
           minutes: duration,
           skills: result.skills,
+          preserveSkills: !skillsEdited,
           saveTargetBand: originalBand == band
               ? null
               : () => result.band == null
@@ -195,6 +198,7 @@ class _GoalSheetState extends State<_GoalSheet> {
                         skills: skills,
                         enabled: !saving,
                         onChanged: (next) => setState(() {
+                          skillsEdited = true;
                           skills
                             ..clear()
                             ..addAll(next);

@@ -85,6 +85,23 @@ void main() {
     },
   );
 
+  test('time-only saved edit preserves inherited skill selection and path key',
+      () async {
+    final prefs=service();
+    final before=await prefs.load();
+    final key=before.pathPreferenceKey();
+    expect(before.savedSkills,isNull);
+    await prefs.save(minutes:15,skills:before.skills,preserveSkills:true);
+    final after=await prefs.load();
+    expect(after.minutes,15);
+    expect(after.savedSkills,isNull);
+    expect(after.pathPreferenceKey(),key);
+    await prefs.save(minutes:15,skills:{},preserveSkills:false);
+    final all=await prefs.load();
+    expect(all.savedSkills,isEmpty);
+    expect(all.pathPreferenceKey(),isNot(key));
+  });
+
   test('legacy larger selection reads unchanged; new invalid selection never writes', () async {
     final storage = UserScopedStorage();
     const old = ['cefr', 'grammar', 'reading', 'writing'];
