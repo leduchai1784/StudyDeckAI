@@ -257,6 +257,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
   void _showSortBottomSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.of(context).surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
@@ -271,7 +272,8 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
         ];
 
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
+            child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -320,6 +322,7 @@ class _DictationLibraryScreenState extends State<DictationLibraryScreen> {
                 }),
               ],
             ),
+          ),
           ),
         );
       },
