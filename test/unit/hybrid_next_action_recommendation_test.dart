@@ -14,6 +14,7 @@ import 'package:studydeck_ai/services/entry_check_recommendation.dart';
 import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/services/hybrid_next_action_ranker.dart';
 import 'package:studydeck_ai/services/hybrid_next_action_recommendation.dart';
+import 'package:studydeck_ai/services/learning_choice_service.dart';
 import 'package:studydeck_ai/services/hybrid_review_ranker.dart';
 import 'package:studydeck_ai/services/practice_review_deadline.dart';
 import 'package:studydeck_ai/services/recommendation_service.dart';
@@ -132,6 +133,76 @@ void main() {
     expect(await second.revalidateHybrid!(), isFalse);
     expect(await suggest({'writing'}), isNull);
     expect(await writing.read(), hasLength(2));
+  });
+
+  test('online alternative is source-bound, no provider on tap, completion changes pin', () async {
+    var calls = 0;
+    final selector = LearningChoiceService(scope.capture(), enabled: true,
+        transport: (input) async {
+          calls++;
+          expect(input['purpose'], 'recommendation');
+          expect(input['candidates'], hasLength(2));
+          expect(input.toString(), isNot(contains('task2-fixture')));
+          return {'slot': 's1'};
+        });
+    final prefs = HybridReviewPreferences(goal: 'Luyện thi IELTS', skills: {'writing'});
+    final alternate = await service.suggest(prefs,
+        PracticeReviewDeadline(const Duration(seconds: 12)),
+        selector: selector, modelConsent: true);
+    expect(alternate?.lesson.id, 'task2-fixture-1');
+    expect(alternate?.modelChoiceKey, 'writing:task2-fixture-1');
+    expect(calls, 1);
+    expect(await alternate!.revalidateHybrid!(), isTrue);
+    final pinned = await service.suggest(prefs,
+        PracticeReviewDeadline(const Duration(seconds: 12)),
+        pinnedModelChoice: alternate.modelChoiceKey);
+    expect(pinned?.lesson.id, alternate.lesson.id);
+    expect(calls, 1);
+    final prompts = await catalog.getPrompts();
+    await writing.confirm(prompts.last, essay: essay);
+    expect(await alternate.revalidateHybrid!(), isFalse);
+    expect((await suggest({'writing'}))?.lesson.id, 'task2-fixture-0');
+    expect(calls, 1);
+  });
+
+  test('invalid provider output preserves deterministic recommendation and one candidate bypasses', () async {
+    var calls = 0;
+    final selector = LearningChoiceService(scope.capture(), enabled: true,
+        transport: (_) async { calls++; return {'slot':'forged-id'}; });
+    final prefs = HybridReviewPreferences(goal: 'Luyện thi IELTS', skills: {'writing'});
+    Future<EntryCheckRecommendation?> online() => service.suggest(prefs,
+        PracticeReviewDeadline(const Duration(seconds: 12)),
+        selector: selector, modelConsent: true);
+    final fallback = await online();
+    expect(fallback?.lesson.id, 'task2-fixture-0');
+    expect(fallback?.modelChoiceKey, isNull);
+    expect(calls, 1);
+    final prompts = await catalog.getPrompts();
+    await writing.confirm(prompts.first, essay: essay);
+    expect((await online())?.lesson.id, 'task2-fixture-1');
+    expect(calls, 1);
+  });
+
+  test('Agent online optional timebox chooses exact second reference, no invented duration', () async {
+    var calls = 0;
+    final selector = LearningChoiceService(scope.capture(), enabled: true,
+        transport: (input) async {
+          calls++;
+          expect(input['purpose'], 'agent');
+          expect(input['remaining_minutes'], 7);
+          expect(input.toString(), isNot(contains('task2-fixture')));
+          return {'slot':'s1'};
+        });
+    final choice = await service.suggestAgentReference(
+        explicitSkills: {'writing'}, goal: 'Luyện thi IELTS',
+        remainingMinutes: 7, selector: selector, modelConsent: true);
+    expect(choice?.target.id, 'task2-fixture-1');
+    expect(choice?.target.route, '/writing/practice');
+    expect(await choice!.revalidate(), isTrue);
+    expect(calls, 1);
+    contextCurrent = false;
+    expect(await choice.revalidate(), isFalse);
+    expect(calls, 1);
   });
 
   test('current Speaking coverage comes from actual confirmed source prompts',
