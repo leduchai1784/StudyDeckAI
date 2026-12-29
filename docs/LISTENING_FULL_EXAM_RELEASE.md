@@ -89,11 +89,17 @@ exact-candidate proposal, not an automatic migration. Before any stage:
    transcript columns for anon/authenticated, including inherited roles. If
    any access remains, a separately authorized Listening-only remediation is needed.
    Actual reference query compatibility must be verified; do not revoke schema
-   usage or unrelated grants. This pending SQL never changes the shared ACL or existing learning data.
+   usage or unrelated grants. The separate pending ACL operator contract
+   described below restores only the documented safe SELECT column grants
+   after exact review; the full-exam proposal itself never changes the shared
+   ACL or existing learning data.
 3. Require all test/section/question review_status fields approved, 4 numbered
    sections with real media/transcripts, exact 1–40 question mapping and
-   complete validated keys/variants. Compute the private catalogue SHA without
-   exposing key material; stage only that exact hash plus the two review
+   complete validated keys/variants. Require the existing private key and transcript tables, their effective ACLs
+   and exact parity with the retained legacy source rows; the scorer reads
+   only independently quarantined private keys, never a legacy fallback.
+   Compute the private catalogue SHA without exposing key material; stage
+   only that exact hash plus the two review
    artifact hashes. Stage remains disabled and private by default.
 4. Verify object/function grants and RLS, exact staged release hash and absence
    of pre-submit key material, separately approve a named authorized QA
@@ -114,3 +120,127 @@ must use this source distinctly until it is explicitly integrated.
 The local tests validate the synthetic SQL contract and mocked actual catalog
 route. They do not demonstrate live source correctness, recording playback,
 Supabase activation, or a learner's proficiency.
+
+## Listening-only ACL compatibility proposal (29 December 2026)
+
+The current app already reads only explicit answer-free reference columns:
+
+- `ListeningService.fetchTests` keeps the existing published test metadata;
+  `fetchCatalogParts` reads test ID/Part number only.
+- `fetchTestDetail` selects section ID/test/part/title/instructions/audio URL
+  and question ID/section/number/type/prompt/options/timestamp only, and drops
+  unexpected fields even if a response contains them. It does not request
+  the legacy key/explanation/transcript columns. Machine-read material is
+  usable only through the existing explicitly approved caller; missing
+  transcript is not regenerated from the legacy fields. No client score
+  is enabled by reference projection.
+- The historical migration 20261213120638 defined private
+  `listening_answer_keys` and `listening_transcripts`, effective column-grant
+  quarantine, and a restrictive policy rejecting answer-bearing option JSON.
+  The reported live ACL/absence drift must not be treated as that local
+  migration having been deployed.
+
+`tool/listening_scoring_drafts/listening_reference_acl_v1.sql.pending` is
+outside automatic migrations. Installing its private security-invoker
+operator functions and inaccessible pure predicate is inert; it does not
+change table grants, RLS policies, or source rows.
+After separate authorization, inspect the exact ACL/policy/effective-column
+fingerprint using `studydeck_private.listening_reference_acl_snapshot_v1()`.
+An independently reviewed operator must pass that exact fingerprint to
+`restore_listening_reference_acl_v1(text)`. The action restores the documented
+safe reference SELECT columns on only `listening_sections` and
+`listening_questions`, removes independent table/column SELECT grants to the
+app roles/PUBLIC, verifies the effective allowlist, and rolls back on omitted
+or inherited access. It does not change write grants, review flags, parent
+RLS/policies, shared schema usage, other skills, or any content. It fails
+closed if the private source tables or prerequisite policies are absent,
+if learner grants still reach private source, or if the exact ACL fingerprint
+changed. No endpoint exposes the operator functions to learners.
+
+The pending full scorer now checks effective private source RLS/ACLs,
+reads key, variant, explanation/evidence and transcript from the existing
+private source tables, and compares exact mirrored legacy values solely to
+reject drift or missing source. Private-source fields enter the release
+fingerprint but not learner content DTOs. The scorer remains disabled on
+stage and never creates or repairs missing keys. An absent/mismatched
+private source requires a separately approved, exact source preparation;
+no auto-copy or release is performed by the full scorer.
+
+Disposable PGlite fixtures exercise inert installation, wrong fingerprint,
+inherited SELECT rollback, existing explicit answer-free query compatibility
+as each app role, blocked raw-column and private source reads, preserved
+parent visibility and option filtering, missing/drifted private source, and
+existing stage/owner/review/replay/evidence guards. They do not establish
+actual database ACL remediation, current source mapping, media availability,
+rights or scoring readiness. No production SQL or data operation authorized.
+
+### Separate private source preparation (proposal only, default off)
+
+`tool/listening_scoring_drafts/listening_private_source_v1.sql.pending`
+installs two private security-invoker operator functions without creating
+source tables or copying content. The read-only snapshot emits only
+question/section counts and a SHA-256 of a canonical sorted JSONB array
+versioned `studydeck.listening.private.source.v1`. It binds exact question IDs,
+section associations/numbers, legacy answer/alternative/explanation/evidence
+and section IDs, test associations/Part numbers, and entire existing transcript
+values, without revealing any raw value. SQL uses explicit C collation on IDs.
+
+When and only when separately authorized, an operator passes the precise
+current digest and both counts to `prepare_listening_private_source_v1`.
+It locks source tables, rejects drift, creates both private source tables
+atomically only when both are absent, verifies RLS and effective inherited/
+column grants before copying any values, copies the existing source exactly,
+and checks full ID/count/value parity. If both tables are already present,
+it is validation-only; any partial/differing source fails without repair.
+No public data/legacy ACL/approval/release/audience is modified. This step
+is quarantine/source preparation, not semantic review. The two app roles
+cannot execute these functions or read their private source. The separate
+ACL operator step still requires exact current fingerprint and approval.
+
+Tests use only generated synthetic fixture rows: inert install, bad digest
+and count, changed source, partial pre-existing table, inherited-default grant
+rollback, exact idempotent source quarantine, private drift refusal, and
+independent subsequent ACL work. No actual public answer is displayed in
+logs and no live source operation is performed.
+
+### Live metadata recheck at 18:07–18:12 VN, 29 December (AAA read-only)
+
+- `studydeck_private.listening_answer_keys`, `listening_transcripts`, and
+  `listening_full_releases` were all absent. Public Listening test, section,
+  and question tables each had RLS enabled. Anon/authenticated still had
+  sensitive column SELECT as well as safe prompt reads. No source key was
+  displayed and no write was made.
+- Exact legacy source snapshot: **1,637 question rows / 165 section rows**;
+  SHA-256 `bfb913a76d98ef6f293366278582496ec514d331e8ee4f43bc062a948513a00d`
+  using the above canonical operator version. This fingerprint is time-bound,
+  not review/approval; recheck immediately before any authorized operation.
+- Existing Listening question policy set: permissive `read_catalog` and
+  restrictive `approved_catalog_required`, both SELECT to anon/authenticated
+  with parent-section visibility. The generic public payload checker and
+  restrictive `no_keys_in_listening_options` were absent. Do not apply a
+  broad multi-skill migration merely to acquire them.
+- Exact proposed Listening-only shape heuristic: 1,637 options rows, 906
+  SQL/JSON-null, 731 string arrays, **0 unsafe** (no non-string elements,
+  structured payload, sentinel or labeled embedded scoring marker under
+  the predicate). Counts prove compatibility with this heuristic only,
+  not that every string semantically lacks answer material.
+
+The Listening-only pending helper is a pure predicate, initially inaccessible
+to app roles. `listening_reference_option_snapshot_v1()` emits only counts.
+After separate authorization, `install_listening_reference_option_guard_v1`
+requires the exact ACL snapshot and exact current question count, and zero
+unsafe options, before adding only the new Listening-specific restrictive
+SELECT policy and granting the pure predicate to the two app roles. It never
+replaces either parent policy or an existing generic guard. If any row would
+be newly excluded by this predicate, the operation refuses rather than
+silently reducing available reference content. The original generic guard
+path is still supported if already installed and independently reviewed.
+
+**Ordered future actions, each requiring separate approval:** verify the
+live source fingerprint/counts and private table absence; prepare exact
+private source (no review flags); verify count and compatibility; install
+Listening-only option guard (when historical guard absent); re-read exact
+ACL snapshot and restore safe SELECT columns; verify signed-in/guest reference
+catalog and denied sensitive-column access before requesting a dedicated
+Cambridge candidate release. No stage or release may be based on the
+reference metadata alone. No production action has happened.
