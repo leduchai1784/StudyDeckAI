@@ -1,4 +1,5 @@
 import { createSharedCatalogSynthesisHandler } from "./shared_catalog_rag_synthesis_handler.ts";
+import { DEEPSEEK_PREFLIGHT_MODEL, DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION } from "./shared_catalog_rag_deepseek.ts";
 import { sha256Utf8 } from "./shared_catalog_rag.ts";
 import { REQUESTED_SHARED_SYNTHESIS_MODEL as MODEL } from "./shared_catalog_rag_synthesis.ts";
 function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("unexpected result "+JSON.stringify(a));}
@@ -9,7 +10,7 @@ const epoch=Date.parse("2026-12-29T12:00:00Z");
 const fixtureProviderKey="fixture-provider-key";
 const sourceId="word_atlas_cc_by_4",sourceRevision="c892cccac179b3812693282b84f9f0c4653b224f302a111cd2f980e091c91ca5",releaseSha256="4800220c8f0d293bab804ebc02eca3f77ac40c5c288226298c813950690dc7fb";
 const excerpt="Multiply the price by three to find the total.";
-async function harness({badOwner=false,disabled=false,deny="",model=MODEL,preflight=false,expired=false,missingKey=false,brokenMetadata=false,wrongConfig=false}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string;preflight?:boolean;expired?:boolean;missingKey?:boolean;brokenMetadata?:boolean;wrongConfig?:boolean}={}){
+async function harness({badOwner=false,disabled=false,deny="",model,preflight=false,expired=false,missingKey=false,brokenMetadata=false,wrongConfig=false,preflightConfig=DEEPSEEK_PREFLIGHT_MODEL}:{badOwner?:boolean;disabled?:boolean;deny?:string;model?:string;preflight?:boolean;expired?:boolean;missingKey?:boolean;brokenMetadata?:boolean;wrongConfig?:boolean;preflightConfig?:string}={}){
  const identity={namespace:"studydeck.catalog.v1.ielts_open",courseId:"a2000000-0000-4000-8000-000000000002",
  lessonId:"a3000000-0000-4000-8000-000000000002",vocabularyId:"a4000000-0000-4000-8000-000000000002",
  sourceId,sourceRevision,releaseSha256,chunkId:"a5000000-0000-4000-8000-000000000002"};
@@ -22,7 +23,8 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL,prefli
  const env=(name:string)=>({
   SUPABASE_URL:PROJECT,SUPABASE_ANON_KEY:"fixture-anon",ENABLE_SHARED_RAG_RETRIEVAL:disabled?"false":"true",
   ENABLE_SHARED_RAG_MODEL_PREFLIGHT:preflight?"true":"false",
-  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:wrongConfig?"deepseek-flash":MODEL,
+  SHARED_RAG_PREFLIGHT_MODEL:wrongConfig?MODEL:preflightConfig,
+  ENABLE_SHARED_RAG_SYNTHESIS:disabled?"false":"true",SHARED_RAG_SYNTHESIS_MODEL:disabled?"":wrongConfig?"deepseek-flash":MODEL,
   SHARED_RAG_QA_USER_ID:OWNER,SHARED_RAG_QA_ISSUED_AT:"2026-12-29T00:00:00Z",SHARED_RAG_QA_EXPIRES_AT:expired?"2026-12-29T11:00:00Z":"2026-12-30T00:00:00Z",
   API_TUTOR:missingKey?"":fixtureProviderKey,
  } as Record<string,string>)[name];
@@ -33,7 +35,7 @@ async function harness({badOwner=false,disabled=false,deny="",model=MODEL,prefli
   if(url==="https://api.deepseek.com/models"){
    events.push("GET");eq(init?.method,"GET");eq(init?.body,undefined);eq(init?.redirect,"error");
    eq([...new Headers(init?.headers).entries()],[["authorization","Bearer "+fixtureProviderKey]]);
-   return brokenMetadata?new Response("secret-provider-error",{status:503}):json({object:"list",data:[{id:model,object:"model"}]});
+   return brokenMetadata?new Response("secret-provider-error",{status:503}):json({object:"list",data:[{id:model??(preflight?DEEPSEEK_PREFLIGHT_MODEL:MODEL),object:"model"}]});
   }
   if(url==="https://api.deepseek.com/chat/completions"){events.push("POST");providerBody=String(init?.body);return json({model:MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"selected":[1]}'}}]});}
   if(url.endsWith("/shared_rag_manifest_v1")){events.push("manifest");return json([manifest]);}
@@ -111,21 +113,21 @@ Deno.test("own consent status/revocation works after pilot off without provider 
 const preflightRequest={operation:"metadata_preflight"};
 Deno.test("metadata preflight is independent of stopped synthesis/retrieval and consent, redacted, no source or charge",async()=>{
  const h=await harness({disabled:true,preflight:true});
- eq((await h.invoke(preflightRequest)).body,{output:{model:MODEL,status:"listed"}});
+ eq((await h.invoke(preflightRequest)).body,{output:{model:DEEPSEEK_PREFLIGHT_MODEL,documentedServedVersion:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION,status:"listed"}});
  eq(h.events,["auth","preflight_authorized","GET","auth","preflight_authorized"]);
  eq(h.count,0);eq(h.providerBody,undefined);
  eq((await h.invoke({operation:"availability"})).status,503);
 });
 Deno.test("metadata preflight distinguishes exact absent vs provider unavailable and never exposes list/key",async()=>{
- for(const [options,status] of [[{model:"deepseek-flash"},"not_listed"],[{missingKey:true},"unavailable"],[{brokenMetadata:true},"unavailable"]] as const){
+ for(const [options,status] of [[{model:MODEL},"not_listed"],[{model:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION},"not_listed"],[{model:"deepseek-v4-pro"},"not_listed"],[{missingKey:true},"unavailable"],[{brokenMetadata:true},"unavailable"]] as const){
   const h=await harness({disabled:true,preflight:true,...options});const result=await h.invoke(preflightRequest);
-  eq(result.status,200);eq(result.body,{output:{model:MODEL,status}});
+  eq(result.status,200);eq(result.body,{output:{model:DEEPSEEK_PREFLIGHT_MODEL,documentedServedVersion:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION,status}});
   eq(h.count,0);eq(h.providerBody,undefined);
   eq(h.events.includes("GET"),!("missingKey" in options));
  }
 });
 Deno.test("metadata preflight disabled, wrong model config, expired QA, nonpilot, denied DB session, malformed input prevent GET",async()=>{
- for(const opts of [{disabled:true},{preflight:true,expired:true},{preflight:true,badOwner:true},{preflight:true,wrongConfig:true},{preflight:true,deny:"preflight_authorized"}]){
+ for(const opts of [{disabled:true},{preflight:true,expired:true},{preflight:true,badOwner:true},{preflight:true,wrongConfig:true},{preflight:true,preflightConfig:""},{preflight:true,preflightConfig:DEEPSEEK_PREFLIGHT_DOCUMENTED_VERSION},{preflight:true,preflightConfig:"deepseek-v4-pro"},{preflight:true,deny:"preflight_authorized"}]){
   const h=await harness(opts);const result=await h.invoke(preflightRequest);eq(result.status>=400,true);eq(h.events.includes("GET"),false);eq(h.count,0);
  }
  const h=await harness({preflight:true});eq((await h.invoke({...preflightRequest,query:"private"})).status,422);eq(h.events,[]);
