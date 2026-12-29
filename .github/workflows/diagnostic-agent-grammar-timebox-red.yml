@@ -1,0 +1,25 @@
+name: Agent Grammar blocked exercise baseline RED diagnostic
+on:
+  push:
+    branches: [dot/diagnostic-agent-grammar-timebox-red]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Reproduce blocked Agent route on unmodified application
+        run: flutter test --no-pub test/features/grammar_exercise_flow_test.dart --plain-name 'Agent Word Forms timebox opens real theory when score check fails'
