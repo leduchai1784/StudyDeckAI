@@ -660,7 +660,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
                   ],
                 ),
                 const SizedBox(height: AppSpace.s12),
-                if (hasContinuing || hasReview || personalChoice || firstLesson != null)
+                if (hasContinuing ||
+                    hasReview ||
+                    personalChoice ||
+                    firstLesson != null ||
+                    !data.suggestionLoading)
                   Text(
                     hasContinuing
                         ? data.personalResume?.title ?? 'Bộ ${data.continuingDeck}'
@@ -668,9 +672,11 @@ class _HomeFoundationState extends State<HomeFoundation> {
                             ? 'Kiểm tra thẻ đến hạn'
                             : personalChoice
                                 ? 'Tiếp tục một bộ thẻ cá nhân'
-                                : data.warmup && readingReview == null
-                                    ? 'Thử một bài khởi động'
-                                    : firstLesson!.title,
+                                : firstLesson == null
+                                    ? 'Chưa có đề xuất'
+                                    : data.warmup && readingReview == null
+                                        ? 'Thử một bài khởi động'
+                                        : firstLesson.title,
                     style: type.headlineSmall!.copyWith(color: colors.onSurface),
                   ),
                 if (!hasContinuing && (hasReview || data.suggestionLoading ||
