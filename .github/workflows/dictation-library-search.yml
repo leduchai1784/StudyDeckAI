@@ -82,7 +82,7 @@ jobs:
           flutter test --no-pub test/features/dictation_system_tts_screen_test.dart
 
       - name: Exercise browser TTS failure and deadline fixtures
-        run: flutter test --no-pub --platform chrome test/features/dictation_system_tts_screen_test.dart --plain-name 'Browser Dictation TTS'
+        run: flutter test --no-pub --platform chrome --reporter expanded test/features/dictation_system_tts_screen_test.dart --plain-name 'Browser Dictation TTS'
 
       - name: Verify source-bound recent Dictation retry signal
         run: |
