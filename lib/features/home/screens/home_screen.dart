@@ -24,6 +24,7 @@ import '../../../services/hybrid_review_ranker.dart';
 import '../../../services/hybrid_next_action_recommendation.dart';
 import '../../../services/grammar_review_recommendation.dart';
 import '../../../services/current_dictation_review_recommendation.dart';
+import '../../../services/ipa_exact_review_recommendation.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/utils/avatar_helper.dart';
 import '../../../models/user_deck_progress.dart';
@@ -274,7 +275,7 @@ class _HomeScreenState extends State<HomeScreen> {
               HybridNextActionRecommendation(_lease,
                   validateContext: validateRankContext)
                   .suggest(rankPreferences, deadline),
-          practiceReviewWithDictation: (allowed, allowGrammar, allowReading, allowDictation) async {
+          practiceReviewWithIpa: (allowed, allowGrammar, allowReading, allowDictation, _, allowIpa) async {
             if (!mounted || !_lease.isCurrent || version != _version) return null;
             final candidate = await VocabularyReviewRecommendation(decks: decks)
                 .suggest(
@@ -283,6 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
               reading: allowReading ? ReadingReviewRecommendation() : null,
               currentDictation: allowDictation
                   ? CurrentDictationReviewRecommendation() : null,
+              ipa: allowIpa ? IpaExactReviewRecommendation() : null,
               hybrid: dueCount == null ? null : rankPreferences,
               readFreshDecks: () => _progress.getAllDeckProgress(strict: true),
               validateHybridContext: validateRankContext,

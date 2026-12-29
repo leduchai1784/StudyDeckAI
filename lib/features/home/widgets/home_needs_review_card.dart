@@ -8,6 +8,7 @@ import '../../skills/speaking/models/speaking_model.dart';
 import '../../skills/writing/models/writing_model.dart';
 import '../../../services/entry_check_recommendation.dart';
 import '../../../services/current_dictation_review_recommendation.dart';
+import '../../../services/ipa_exact_review_recommendation.dart';
 import '../../../services/first_lesson_service.dart';
 import '../../../services/reading_review_recommendation.dart';
 import '../../../shared/widgets/learn_hub.dart';
@@ -20,6 +21,10 @@ bool isHomeCloudLesson(FirstLessonSuggestion? lesson) {
   }
   final route = lesson.route;
   final extra = lesson.extra;
+  if (route == '/listening/ipa') {
+    return extra is IpaExactReviewLaunch && extra.isCurrent &&
+        extra.pairId == lesson.id;
+  }
   if (route == '/dictation/practice') {
     return extra is CurrentDictationReviewLaunch && extra.isCurrent &&
         extra.exerciseId == lesson.id;
@@ -131,6 +136,11 @@ class _HomeNeedsReviewCardState extends State<HomeNeedsReviewCard> {
     if (!isHomeCloudLesson(lesson)) return false;
     final route = lesson.route;
     final extra = lesson.extra;
+    if (route == '/listening/ipa') {
+      final owner = widget.ownerLease;
+      return extra is IpaExactReviewLaunch && owner != null &&
+          extra.belongsTo(owner);
+    }
     if (route == '/dictation/practice') {
       final owner = widget.ownerLease;
       return extra is CurrentDictationReviewLaunch && owner != null &&
