@@ -23,12 +23,15 @@ class RecommendationService {
             Set<VocabularyPracticeKind>, bool, bool, bool)? practiceReviewWithDictation,
     Future<EntryCheckRecommendation?> Function(
             Set<VocabularyPracticeKind>, bool, bool, bool, bool)? practiceReviewWithListening,
+    Future<EntryCheckRecommendation?> Function(PracticeReviewDeadline)?
+        rankNewAction,
   })  : _recommender = recommender ?? EntryCheckRecommender(),
         _ieltsStarter = ieltsStarter ?? IeltsStarterResolver(),
         _vocabularyReview = vocabularyReview,
         _practiceReview = practiceReview,
         _practiceReviewWithDictation = practiceReviewWithDictation,
-        _practiceReviewWithListening = practiceReviewWithListening;
+        _practiceReviewWithListening = practiceReviewWithListening,
+        _rankNewAction = rankNewAction;
 
   final EntryCheckRecommender _recommender;
   final IeltsStarterResolver _ieltsStarter;
@@ -43,6 +46,9 @@ class RecommendationService {
   // New opt-in callback keeps the older three/four-argument contracts intact.
   final Future<EntryCheckRecommendation?> Function(
       Set<VocabularyPracticeKind>, bool, bool, bool, bool)? _practiceReviewWithListening;
+
+  final Future<EntryCheckRecommendation?> Function(PracticeReviewDeadline)?
+      _rankNewAction;
 
   Future<EntryCheckRecommendation?> suggest({
     EntryCheckState? entryCheck,
@@ -162,6 +168,7 @@ class RecommendationService {
           goal: goal,
           studyMinutes: durationHint,
           allowOtherPriorities: true,
+          rankNewAction: _rankNewAction,
         );
     if (!wantsIelts) return existing();
 

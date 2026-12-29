@@ -46,6 +46,8 @@ class EntryCheckRecommender {
     int? studyMinutes,
     bool allowOtherPriorities = false,
     Set<PracticePriority>? restrictedPriorities,
+    Future<EntryCheckRecommendation?> Function(PracticeReviewDeadline)?
+        rankNewAction,
   }) async {
     // One budget for all missed questions and fallback modules. Home can
     // still render its normal catalog CTA if these optional reads stall.
@@ -80,6 +82,14 @@ class EntryCheckRecommender {
         final match = await _match(question, deadline, currentGrammar);
         if (deadline.expired) return null;
         if (match != null) return match;
+      }
+    }
+    if (rankNewAction != null && !deadline.expired) {
+      try {
+        final ranked = await deadline.run(() => rankNewAction(deadline));
+        if (!deadline.expired && ranked != null) return ranked;
+      } catch (_) {
+        // Optional next-action evidence cannot replace the existing fallback.
       }
     }
     if (restrictedPriorities != null) {

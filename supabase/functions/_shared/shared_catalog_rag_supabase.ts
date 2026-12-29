@@ -16,7 +16,7 @@ const keys: readonly (keyof ChunkBinding)[] = [
   "excerptSha256",
 ];
 
-export function createSupabaseSharedCatalogRetriever(caller: SharedCatalogCallerRpc) {
+export function createSupabaseSharedCatalogRetriever(caller: SharedCatalogCallerRpc, publicExamples=false) {
   async function loadApproved() {
     const response = await caller.rpc("shared_rag_manifest_v1");
     if (response.error || !Array.isArray(response.data) ||
@@ -36,5 +36,5 @@ export function createSupabaseSharedCatalogRetriever(caller: SharedCatalogCaller
       response.data.length !== bindings.length) return [];
     return response.data;
   }
-  return createSharedCatalogRetriever({ loadApproved, readExact });
+  return createSharedCatalogRetriever({ loadApproved, readExact, publicExamples });
 }
