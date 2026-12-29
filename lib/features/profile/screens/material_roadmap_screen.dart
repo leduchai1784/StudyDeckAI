@@ -51,7 +51,12 @@ class MaterialRoadmapScreen extends StatefulWidget {
 }
 
 class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
-  late final _repo = widget.repository ?? MaterialProgressRepository(currentCatalogOnly: true);
+  late final _repo = widget.repository ?? MaterialProgressRepository(
+      currentCatalogOnly: true,
+      // Only the explicit Roadmap overview requests the same bounded, fresh
+      // Forecast source verification as Profile. Agent and details do not.
+      freshSpeakingCoverage: !widget.agentFocused && widget.module == null,
+      );
   late final _lease = widget.launchLease ?? UserScope.instance.capture();
   MaterialProgressSnapshot? _data;
   MaterialActivity? _detailActivity;
@@ -1261,31 +1266,63 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       };
 
   Widget _progress(String key) {
-    final counts = _counts?[RoadmapSection.values.byName(key)] ??
+    final translation = key == 'translation';
+    final section = RoadmapSection.values.byName(translation ? 'writing' : key);
+    final counts = _counts?[section] ??
         const RoadmapSectionProgress.readFailed();
-    final done = counts.completed;
-    final total = counts.total;
-    final value = counts.fraction;
-    final unit = switch (counts.unit) {
-      RoadmapProgressUnit.deckCards => 'thẻ',
-      RoadmapProgressUnit.lessons => key == 'dictation'
-          ? 'bài đã kiểm đủ câu trong tối đa 20 lượt còn lưu'
-          : 'bài',
-      RoadmapProgressUnit.submittedTests => 'bài đã nộp',
-      RoadmapProgressUnit.sentences => 'câu',
-      RoadmapProgressUnit.soundPairs => total == null
-          ? 'cặp âm từng hoàn thành trong lượt còn lưu'
-          : 'cặp âm',
-      null => '',
+    final completion = _counts?.completion;
+    // Current-only snapshots use speaking for the verified Forecast cohort.
+    // For a retained/legacy snapshot, only a separately identified Forecast
+    // cohort is eligible; a combined archived Speaking count is not.
+    final evidence = switch (key) {
+      'speaking' => _counts == null
+          ? const ProfileCoverageEvidence.readFailed()
+          : completion?.forecast ??
+              (_repo.currentCatalogOnly ? completion?.speaking : null) ??
+              const ProfileCoverageEvidence.notTracked(),
+      'writing' => _counts == null
+          ? const ProfileCoverageEvidence.readFailed()
+          : completion?.currentTask2 ??
+              const ProfileCoverageEvidence.notTracked(),
+      _ => null,
+    };
+    final done = evidence == null ? counts.completed : evidence.completed;
+    final total = evidence == null ? counts.total : evidence.total;
+    final value = evidence == null ? counts.fraction : evidence.fraction;
+    final state = evidence?.state ?? counts.state;
+    final unit = switch (key) {
+      'speaking' => state == RoadmapProgressState.countOnly
+          ? 'câu Forecast đã xác nhận trong lịch sử còn lưu'
+          : 'câu Forecast hiện hành đã xác nhận',
+      'writing' => 'đề Task 2 đã xác nhận hoàn thành',
+      _ => switch (counts.unit) {
+          RoadmapProgressUnit.deckCards => 'thẻ',
+          RoadmapProgressUnit.lessons => key == 'dictation'
+              ? 'bài đã kiểm đủ câu trong tối đa 20 lượt còn lưu'
+              : 'bài',
+          RoadmapProgressUnit.submittedTests => 'bài đã nộp',
+          RoadmapProgressUnit.sentences => 'câu dịch',
+          RoadmapProgressUnit.soundPairs => total == null
+              ? 'cặp âm từng hoàn thành trong lượt còn lưu'
+              : 'cặp âm',
+          null => '',
+        },
     };
     final module = key == 'ipa' || key == 'dictation'
         ? null
-        : MaterialModule.values.byName(key);
+        : MaterialModule.values.byName(translation ? 'writing' : key);
+    final title = switch (key) {
+      'speaking' => 'Nói · Forecast',
+      'writing' => 'Viết · Task 2',
+      'translation' => 'Luyện dịch câu',
+      'dictation' => 'Chép chính tả',
+      _ => _labels[key]!,
+    };
     final area = materialArea(module ?? MaterialModule.listening);
     final color = area.foregroundFor(context);
     return InkWell(
       key: ValueKey('progress-$key'),
-      onTap: () => _open(_path(key)),
+      onTap: () => _open(translation ? '/writing/translation' : _path(key)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
@@ -1294,9 +1331,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               radius: 18,
               backgroundColor: area.backgroundFor(context),
               child: Icon(
-                module == null
-                    ? (key == 'dictation' ? Icons.edit_outlined : Icons.graphic_eq)
-                    : materialIcon(module),
+                translation
+                    ? Icons.translate_outlined
+                    : module == null
+                        ? (key == 'dictation' ? Icons.edit_outlined : Icons.graphic_eq)
+                        : materialIcon(module),
                 size: 20,
                 color: color,
               ),
@@ -1307,7 +1346,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    key == 'dictation' ? 'Chép chính tả' : _labels[key]!,
+                    title,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
@@ -1316,14 +1355,16 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                       [
                         '$done${total == null ? '' : '/$total'}',
                         unit,
-                        if (value != null) '· ${(value * 100).round()}%',
+                        if (value != null)
+                          value > 0 && value < .01
+                              ? '· <1%'
+                              : '· ${(value * 100).round()}%',
                       ].join(' '),
                     ),
                   if (value != null) ...[
                     const SizedBox(height: 6),
                     LearningProgressBar(value: value, color: color),
-                  ] else if (counts.state ==
-                      RoadmapProgressState.readFailed) ...[
+                  ] else if (state == RoadmapProgressState.readFailed) ...[
                     _text('Chưa đọc được tiến độ'),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -1334,7 +1375,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                       ),
                     ),
                   ] else
-                    _text(counts.state == RoadmapProgressState.notTracked
+                    _text(state == RoadmapProgressState.notTracked
                         ? 'Chưa theo dõi'
                         : 'Chưa xác định tổng'),
                 ],
@@ -1520,6 +1561,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
         ),
         _panel([
           for (final key in _labels.keys) _progress(key),
+          _progress('translation'),
         ]),
         _section('Lịch sử học liệu'),
         for (final module in data.modules)

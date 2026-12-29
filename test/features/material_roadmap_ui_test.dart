@@ -468,6 +468,7 @@ void main() {
         'ielts',
         'ipa',
         'dictation',
+        'translation',
       ]) {
         expect(find.byKey(ValueKey('progress-$key')), findsOneWidget);
       }
@@ -477,7 +478,15 @@ void main() {
       expect(find.descendant(
           of: find.byKey(const ValueKey('progress-dictation')),
           matching: find.byType(LearningProgressBar)), findsNothing);
-      expect(find.text('Chưa theo dõi'), findsNWidgets(3));
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('progress-writing')),
+          matching: find.text('Chưa theo dõi')), findsOneWidget);
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('progress-speaking')),
+          matching: find.text('Chưa theo dõi')), findsOneWidget);
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('progress-listening')),
+          matching: find.text('Chưa theo dõi')), findsOneWidget);
       expect(find.text('3 bài đã nộp'), findsOneWidget);
       expect(find.text('0/5 bài · 0%'), findsOneWidget);
       expect(
@@ -498,7 +507,9 @@ void main() {
       final before = repo.reads;
       await tap(find.text('Thử lại'));
       expect(repo.reads, before + 1);
-      expect(find.text('2 câu'), findsOneWidget);
+      expect(find.descendant(
+          of: find.byKey(const ValueKey('progress-translation')),
+          matching: find.text('2 câu dịch')), findsOneWidget);
       expect(find.text('1 cặp âm từng hoàn thành trong lượt còn lưu'), findsOneWidget);
       expect(find.text('1/2 cặp âm · 50%'), findsNothing);
       expect(find.descendant(
