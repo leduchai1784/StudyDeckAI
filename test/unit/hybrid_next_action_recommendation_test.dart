@@ -146,13 +146,13 @@ void main() {
           return {'slot': 's1'};
         });
     final prefs = HybridReviewPreferences(goal: 'Luyện thi IELTS', skills: {'writing'});
-    final alternate = await service.suggest(prefs,
+    final alternate = (await service.suggest(prefs,
         PracticeReviewDeadline(const Duration(seconds: 12)),
-        selector: selector, modelConsent: true);
-    expect(alternate?.lesson.id, 'task2-fixture-1');
-    expect(alternate?.modelChoiceKey, 'writing:task2-fixture-1');
+        selector: selector, modelConsent: true))!;
+    expect(alternate.lesson.id, 'task2-fixture-1');
+    expect(alternate.modelChoiceKey, 'writing:task2-fixture-1');
     expect(calls, 1);
-    expect(await alternate!.revalidateHybrid!(), isTrue);
+    expect(await alternate.revalidateHybrid!(), isTrue);
     final pinned = await service.suggest(prefs,
         PracticeReviewDeadline(const Duration(seconds: 12)),
         pinnedModelChoice: alternate.modelChoiceKey);
@@ -193,12 +193,12 @@ void main() {
           expect(input.toString(), isNot(contains('task2-fixture')));
           return {'slot':'s1'};
         });
-    final choice = await service.suggestAgentReference(
+    final choice = (await service.suggestAgentReference(
         explicitSkills: {'writing'}, goal: 'Luyện thi IELTS',
-        remainingMinutes: 7, selector: selector, modelConsent: true);
-    expect(choice?.target.id, 'task2-fixture-1');
-    expect(choice?.target.route, '/writing/practice');
-    expect(await choice!.revalidate(), isTrue);
+        remainingMinutes: 7, selector: selector, modelConsent: true))!;
+    expect(choice.target.id, 'task2-fixture-1');
+    expect(choice.target.route, '/writing/practice');
+    expect(await choice.revalidate(), isTrue);
     expect(calls, 1);
     contextCurrent = false;
     expect(await choice.revalidate(), isFalse);
