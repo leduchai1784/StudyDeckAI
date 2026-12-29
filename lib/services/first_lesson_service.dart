@@ -10,6 +10,7 @@ import 'cloud_learning_catalog.dart';
 import 'grammar_recommendation_source.dart';
 import 'practice_review_deadline.dart';
 import 'reading_review_recommendation.dart';
+import 'vocabulary_starter_source.dart';
 
 class FirstLessonSuggestion {
   const FirstLessonSuggestion(
@@ -191,7 +192,10 @@ class CefrStarterResolver {
   final UserScope _scope;
   static const maxWait = Duration(seconds: 6);
 
-  Future<FirstLessonSuggestion?> resolve({String? matchingWord}) async {
+  Future<FirstLessonSuggestion?> resolve({
+    String? matchingWord,
+    void Function(String fingerprint)? onVerifiedSource,
+  }) async {
     if (!CloudLearningCatalog.enabled) return null;
     final needle = matchingWord?.trim().toLowerCase();
     if (needle == '') return null;
@@ -258,6 +262,9 @@ class CefrStarterResolver {
           if (needle != null && !words.any((word) =>
               (word['title'] as String).trim().toLowerCase() == needle)) {
             continue;
+          }
+          if (onVerifiedSource != null) {
+            onVerifiedSource(vocabularyStarterSourceFingerprint(summary, topic));
           }
           return FirstLessonSuggestion(
               id: summary.cefrLevel!, title: topic['title'] as String,

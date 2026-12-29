@@ -169,6 +169,19 @@ class ReferencePracticeTimeboxService {
     return fingerprint != null && fingerprint == _speakingFingerprint(second);
   }
 
+  /// Compute the current full catalogue digest once, not for every topic.
+  static Map<String, String> currentSpeakingFingerprints(
+      List<SpeakingTopic> current) {
+    final catalogue = _speakingCatalogueFingerprint(current);
+    if (catalogue == null) return const {};
+    return {
+      for (final topic in current)
+        topic.id: sha256.convert(utf8.encode(jsonEncode([
+          catalogue, _speakingFingerprint(topic),
+        ]))).toString(),
+    };
+  }
+
   /// Verified completion coverage belongs to the full current source.
   static bool sameSpeakingSnapshot(ReferencePracticeTimeboxTarget target,
       List<SpeakingTopic> current) {
