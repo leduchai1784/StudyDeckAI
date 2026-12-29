@@ -265,9 +265,11 @@ void main() {
       );
       final repo = _ProjectionRepository(result)
         ..delayed = Completer<RoadmapProgressSnapshot>();
+      final launchLease = UserScope.instance.capture();
       await tester.pumpWidget(MaterialApp(
         theme: AppTheme.lightTheme,
-        home: MaterialRoadmapScreen(repository: repo),
+        home: MaterialRoadmapScreen(
+            repository: repo, launchLease: launchLease),
       ));
       for (var i = 0; i < 20 && repo.reads == 0; i++) {
         await tester.pump(const Duration(milliseconds: 20));
