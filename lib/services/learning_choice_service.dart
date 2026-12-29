@@ -29,12 +29,21 @@ class LearningChoiceService {
   LearningChoiceService(this.lease, {
     LearningChoiceTransport? transport,
     bool? enabled,
-  }) : _transport = transport ?? ((input) => _invoke(lease, input)),
-       enabled = enabled ?? releaseEnabled;
+    bool? publicLane,
+  }) : publicLane = publicLane ?? publicEnabled,
+       _transport = transport ?? ((input) => _invoke(lease, input,
+           publicLane ?? publicEnabled)),
+       enabled = enabled ?? ((publicLane ?? publicEnabled) ? publicEnabled : pilotEnabled);
 
-  static const releaseEnabled =
+  static const pilotEnabled =
       bool.fromEnvironment('ENABLE_LEARNING_ACTION_SELECTOR');
+  static const publicEnabled =
+      bool.fromEnvironment('ENABLE_LEARNING_ACTION_SELECTOR_PUBLIC');
+  static const releaseEnabled = pilotEnabled || publicEnabled;
   static const policyVersion = 'learning-selector-v1';
+  static const publicPolicyVersion = 'learning-selector-v2-public';
+  final bool publicLane;
+  String get policy => publicLane ? publicPolicyVersion : policyVersion;
   static const _skills = {
     'cefr', 'ielts', 'speaking', 'writing', 'grammar',
     'reading', 'listening', 'ipa',
@@ -46,10 +55,11 @@ class LearningChoiceService {
   final bool enabled;
 
   bool get _current => lease.owner != null && lease.isCurrent;
-  static const _denyKey = 'learning-selector-v1-pending-revoke';
+  String get _denyKey => '$policy-pending-revoke';
+  String get _ownerLaneKey => '${lease.owner}:$policy';
   static final _sessionDeny = Expando<Set<String>>();
   bool get revokePending => lease.owner != null &&
-      (_sessionDeny[lease.scope]?.contains(lease.owner) ?? false);
+      (_sessionDeny[lease.scope]?.contains(_ownerLaneKey) ?? false);
 
   Future<bool> _readDeny() async {
     if (!_current || revokePending) return true;
@@ -59,7 +69,7 @@ class LearningChoiceService {
           (await storage.open()).getBool(_denyKey) ?? false)
           .timeout(const Duration(milliseconds: 500));
       if (!_current) return true;
-      if (denied) (_sessionDeny[lease.scope] ??= {}).add(lease.owner!);
+      if (denied) (_sessionDeny[lease.scope] ??= {}).add(_ownerLaneKey);
       return denied;
     } catch (_) {
       // Unreadable local revoke intent is not permission to call a model.
@@ -69,7 +79,7 @@ class LearningChoiceService {
 
   Future<bool> _writeDeny(bool denied) async {
     if (!_current) return false;
-    final owner = lease.owner!;
+    final owner = _ownerLaneKey;
     if (denied) (_sessionDeny[lease.scope] ??= {}).add(owner);
     final storage = UserScopedStorage(scope: lease.scope);
     try {
@@ -89,7 +99,8 @@ class LearningChoiceService {
     }
   }
 
-  static Future<Object?> _invoke(UserLease lease, Map<String, Object?> input) async {
+  static Future<Object?> _invoke(UserLease lease, Map<String, Object?> input,
+      bool publicLane) async {
     final client = Supabase.instance.client;
     final session = client.auth.currentSession;
     if (!lease.isCurrent || lease.owner == null || session == null ||
@@ -99,7 +110,8 @@ class LearningChoiceService {
     // Bind the captured bearer before the async transport. SDK refresh or a
     // different login must not adopt these old candidate features.
     final reply = await client.functions.invoke(
-      'learning-action-selector', body: input,
+      publicLane ? 'learning-action-selector-public' : 'learning-action-selector',
+      body: input,
       headers: {'Authorization': 'Bearer ${session.accessToken}'},
     );
     return reply.status == 200 ? reply.data : null;
@@ -131,10 +143,10 @@ class LearningChoiceService {
       if (!_current) return null;
       final raw = await _transport({
         'operation': 'consent', 'allowed': allowed,
-        'policy_version': policyVersion,
+        'policy_version': policy,
       }).timeout(maxWait);
       if (!_current || raw is! Map || raw.length != 2 ||
-          raw['policy_version'] != policyVersion ||
+          raw['policy_version'] != policy ||
           raw['consent'] != allowed) {
         return null;
       }
