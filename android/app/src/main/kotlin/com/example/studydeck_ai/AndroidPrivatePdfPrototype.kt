@@ -102,10 +102,14 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
     private val handler = Handler(Looper.getMainLooper())
     private var active: Task? = null
 
-    private class Task(var base64: String, val done: (String, Int) -> Unit) {
+    private class Task(var base64: String, val done: (String, Int, Map<String, Any>) -> Unit) {
         var web: WebView? = null
         lateinit var timeout: Runnable
         val blocked = AtomicInteger(0)
+        val seen = AtomicInteger(0)
+        var phase = "page"
+        var loadError = 0
+        var consoleErrors = 0
         var loading = true
         var started = false
     }
@@ -113,17 +117,21 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
     fun probe(result: MethodChannel.Result) {
         ready = false
         if (!available(activity)) {
-            result.success(false)
+            result.success(mapOf("ready" to false, "reason" to "assets_unavailable"))
             return
         }
-        execute(probePdf()) { raw, blocked ->
+        execute(probePdf()) { raw, blocked, diagnostic ->
             ready = try {
                 val obj = JSONObject(raw)
                 val pages = obj.optJSONArray("pages")
                 !closed && blocked == 0 && obj.length() == 2 && obj.optString("status") == "ok" &&
                     pages != null && pages.length() == 1 && pages.optString(0) == PROBE_TEXT
             } catch (_: Exception) { false }
-            result.success(ready)
+            val probeStatus = try { JSONObject(raw).optString("status").takeIf {
+                it in setOf("ok", "invalid", "too_large", "too_complex", "encrypted", "unsupported", "no_text", "timeout", "unavailable")
+            } ?: "invalid" } catch (_: Exception) { "invalid" }
+            result.success(diagnostic + mapOf("ready" to ready, "status" to probeStatus,
+                "blockedRequests" to blocked))
         }
     }
 
@@ -132,23 +140,23 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
             result.error("UNAVAILABLE", null, null)
             return
         }
-        execute(bytes) { raw, blocked ->
+        execute(bytes) { raw, blocked, _ ->
             // No raw exception, filename, URL, or identity exposed.
             result.success(mapOf("reply" to raw, "blockedRequests" to blocked))
         }
     }
 
-    private fun execute(bytes: ByteArray, done: (String, Int) -> Unit) {
+    private fun execute(bytes: ByteArray, done: (String, Int, Map<String, Any>) -> Unit) {
         if (closed || active != null) {
-            done(status("unavailable"), 0)
+            done(status("unavailable"), 0, mapOf("stage" to "early"))
             return
         }
         if (bytes.size > MAX_BYTES) {
-            done(status("too_large"), 0)
+            done(status("too_large"), 0, mapOf("stage" to "early"))
             return
         }
         if (bytes.isEmpty()) {
-            done(status("invalid"), 0)
+            done(status("invalid"), 0, mapOf("stage" to "early"))
             return
         }
         val task = Task(Base64.encodeToString(bytes, Base64.NO_WRAP), done)
@@ -180,7 +188,10 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
             web.setNetworkAvailable(false)
             web.setDownloadListener { _, _, _, _, _ -> task.blocked.incrementAndGet() }
             web.webChromeClient = object : WebChromeClient() {
-                override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean = true
+                override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                    if (consoleMessage?.messageLevel() == ConsoleMessage.MessageLevel.ERROR) task.consoleErrors++
+                    return true
+                }
                 override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
                 override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
                     callback?.invoke(origin, false, false)
@@ -198,6 +209,8 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
                     // Exact URL allowlist: no queries, fragments, redirects or external resources.
                     if (method == "GET" && mime != null && url == ORIGIN + path) {
                         try {
+                            val flag = 1 shl assets.keys.indexOf(path)
+                            task.seen.getAndUpdate { it or flag }
                             return WebResourceResponse(mime, "UTF-8", 200, "OK",
                                 responseHeaders, activity.assets.open(ROOT + path))
                         } catch (_: Exception) {
@@ -223,16 +236,20 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
                 override fun onPageFinished(view: WebView, url: String) {
                     if (active === task && url == ENTRY && task.loading) {
                         task.loading = false
+                        task.phase = "controller"
                         waitForController(task)
                     }
                 }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    task.loadError = error.errorCode
                     finish(task, status("unavailable"))
                 }
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+                    task.loadError = errorResponse.statusCode
                     finish(task, status("unavailable"))
                 }
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    task.phase = "renderer_gone"
                     finish(task, status("unavailable"))
                     return true
                 }
@@ -268,6 +285,7 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
     private fun waitForController(task: Task) {
         eval(task, "typeof globalThis.studyDeckNativePdfAppend === 'function' && typeof globalThis.studyDeckNativePdfStart === 'function'") { raw ->
             if (raw == "true") {
+                task.phase = "input"
                 writeInput(task, 0)
             } else {
                 handler.postDelayed({ if (active === task) waitForController(task) }, 50)
@@ -279,6 +297,7 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
         if (offset == task.base64.length) {
             task.base64 = ""
             task.started = true
+            task.phase = "parser"
             eval(task, "globalThis.studyDeckNativePdfStart()") { raw ->
                 if (raw == "true") poll(task) else finish(task, status("invalid"))
             }
@@ -299,7 +318,7 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
             when {
                 count == -1 -> handler.postDelayed({ if (active === task) poll(task) }, 50)
                 count == null || count <= 0 || count > MAX_REPLY -> finish(task, status("too_complex"))
-                else -> readReply(task, count, StringBuilder())
+                else -> { task.phase = "reply"; readReply(task, count, StringBuilder()) }
             }
         }
     }
@@ -335,7 +354,14 @@ internal class AndroidPrivatePdfPrototype(private val activity: Activity) {
             // Engine is no longer available; never retain a view for retry.
         }
         val blocked = task.blocked.get()
-        task.done(if (blocked != 0) status("unavailable") else reply, blocked)
+        val version = try {
+            WebView.getCurrentWebViewPackage()?.versionName?.takeIf { it.matches(Regex("[0-9.]{1,40}")) }
+                ?: "unknown"
+        } catch (_: Exception) { "unknown" }
+        task.done(if (blocked != 0) status("unavailable") else reply, blocked,
+            mapOf("stage" to task.phase, "seenMask" to task.seen.get(),
+                "loadError" to task.loadError, "consoleErrors" to task.consoleErrors,
+                "webViewVersion" to version))
     }
 
     fun close() {

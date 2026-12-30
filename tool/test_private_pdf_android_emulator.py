@@ -196,6 +196,13 @@ def ready(root, raw):
         save_observation("ready",raw)
         return True
     if matching(root,"Local engine unavailable",app):
+        logs = adb("logcat","-d","-s","flutter:I","*:S").decode(errors="replace")
+        for line in logs.splitlines():
+            if "ANDROID_PRIVATE_PDF_FIXTURE " in line:
+                print(line.split("ANDROID_PRIVATE_PDF_FIXTURE ",1)[1])
+        for line in (output/"webview-version.txt").read_text().splitlines():
+            if "Current WebView package" in line:
+                print(line)
         raise AssertionError("Actual Android WebView PDF readiness probe failed; PDF must remain unavailable")
 wait_for(ready,timeout=150)
 
@@ -214,7 +221,9 @@ for name, expected in cases:
 raw_logs=adb("logcat","-d","-s","flutter:I","*:S").decode(errors="replace")
 events=[json.loads(line.split("ANDROID_PRIVATE_PDF_FIXTURE ",1)[1])
         for line in raw_logs.splitlines() if "ANDROID_PRIVATE_PDF_FIXTURE " in line]
-assert [e for e in events if e.get("phase")=="probe"]==[{"phase":"probe","ready":True}]
+probes=[e for e in events if e.get("phase")=="probe"]
+assert len(probes)==1 and probes[0].get("ready") is True and probes[0].get("status")=="ok"
+assert probes[0].get("seenMask")==31 and probes[0].get("blockedRequests")==0
 results=[e for e in events if e.get("phase")=="result"]
 citations=[e for e in events if e.get("phase")=="citation"]
 assert len(results)==len(cases)

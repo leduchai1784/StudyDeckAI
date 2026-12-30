@@ -31,11 +31,23 @@ class _FixtureState extends State<_Fixture> {
   Future<void> _probe() async {
     var ready = false;
     try {
-      ready = await _native.invokeMethod<bool>('probe') == true;
+      final result = await _native.invokeMethod<Object?>('probe');
+      if (result is Map) {
+        ready = result['ready'] == true;
+        _report({
+          'phase':'probe','ready':ready,
+          'stage':result['stage'],'status':result['status'],
+          'seenMask':result['seenMask'],'loadError':result['loadError'],
+          'consoleErrors':result['consoleErrors'],'blockedRequests':result['blockedRequests'],
+          'webViewVersion':result['webViewVersion'],'reason':result['reason'],
+        });
+      } else {
+        _report({'phase':'probe','ready':false,'reason':'invalid_dto'});
+      }
     } catch (_) {
       // No alternate parser or remote fallback.
+      _report({'phase':'probe','ready':false,'reason':'channel_unavailable'});
     }
-    _report({'phase':'probe','ready':ready});
     if (mounted) {
       setState(() {
         _ready = ready;
