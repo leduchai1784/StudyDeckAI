@@ -1,5 +1,13 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30 TTS/audio repair: checkout CRLF corrupted pinned audio JSON;
+restored27 exact Git blobs and added LF checkout rule. APK rebuilt/installed;
+real bundled Journey plus Google US/UK output captured.123 tests PASS/1platform
+skip, analyzer clean. Other native routes/browser acceptance remain unverified.
+Pending document partial replies stay build-gated off for Cloud v2 compatibility.
+[Audit, evidence and limits](TTS_PLAYBACK_AUDIT.md). No phase advance.
+
+
 2026-12-30 real document failure diagnosed: v2 returned answer_truncated after
 23.803s; cleanupPending=false confirms cleanup for that invocation. Provider
 completion hit the existing1024-token cap, and the handler rejected it. Local

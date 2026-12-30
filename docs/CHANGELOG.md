@@ -1,5 +1,13 @@
 # Changelog
 
+## TTS and bundled pronunciation audio restored — 2026-12-30
+
+Preserve exact pinned audio JSON bytes across Windows checkouts with LF rules;
+restore reviewed asset bytes without changing pins/content. Native Journey bank
+and US/UK device synthesis now produce captured audio.123 PASS/1platform skip;
+analyzer/build/install PASS. Pending document partial requests build-gated off
+until separate rollout. [Evidence/limits](TTS_PLAYBACK_AUDIT.md).
+
 ## Private document truncation diagnosed and local repair — 2026-12-30
 
 Real retry identified answer_truncated with confirmed cleanup. Prepare opt-in

@@ -1,0 +1,2 @@
+# Audio JSON hashes bind exact reviewed bytes across platforms.
+assets/audio/*.json text eol=lf

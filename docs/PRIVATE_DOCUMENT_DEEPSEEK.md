@@ -318,3 +318,16 @@ SHA256 `7d42c1ee7bc188f9353ae4425af12c34606945c9ce1d674e3ba8b14e7d48cb9c`. It is
 Pending owner action: deploy only reviewed private-document-chat repair with JWT
 verification retained, then install this exact APK preserving app data. This
 approval does not need to include a paid replay; the agent will not auto-send.
+
+
+### Subsequent TTS repair compatibility note — 2026-12-30
+
+The TTS task restored exact LF audio JSON packaging and installed its APK.
+Partial-answer request opt-in now additionally requires build flag
+`ENABLE_PRIVATE_DOCUMENT_PARTIAL_REPLIES=true`; default false preserves the
+current deployed v2 request shape. The TTS APK has DeepSeek mode enabled but
+partial replies disabled. No document Cloud update/provider replay occurred.
+The prior partial review APK is superseded by the audio fix and must be rebuilt
+with both flags true after separately approved handler rollout. Do not install
+that older candidate and reintroduce broken audio packaging.
+[Audio evidence and installed build](TTS_PLAYBACK_AUDIT.md).

@@ -108,7 +108,9 @@ class PrivateDocumentAiService {
         headers: {'Authorization': 'Bearer ${session.accessToken}'},
         body: {
           'operation': 'document_chat',
-          'accept_partial': true,
+          if (const bool.fromEnvironment(
+              'ENABLE_PRIVATE_DOCUMENT_PARTIAL_REPLIES'))
+            'accept_partial': true,
           'request_id': requestId,
           'consent': 'private_file_to_deepseek_v1',
           'question': question,
