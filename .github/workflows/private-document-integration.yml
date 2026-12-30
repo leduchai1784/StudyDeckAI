@@ -8,6 +8,8 @@ on:
       - 'web/private_pdf/**'
       - 'web/index.html'
       - 'tool/install_private_pdf_release_assets.sh'
+      - 'tool/package_private_pdf_web.sh'
+      - 'tool/private_pdf_asset_integrity.mjs'
       - 'tool/private_document_web_fixture.dart'
       - 'tool/test_private_document_web_integration.mjs'
       - 'tool/vercel_build.sh'
@@ -38,7 +40,25 @@ jobs:
       - name: Build separately targeted fixture and install exact release assets
         run: |
           flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --target=tool/private_document_web_fixture.dart
-          bash tool/install_private_pdf_release_assets.sh build/web
+          # Simulate Vercel's restricted command set: these tools must not
+          # be invoked. Actual official npm bytes and integrity still checked.
+          shim="$RUNNER_TEMP/no-portable-utilities"
+          mkdir -p "$shim"
+          for missing in cmp openssl install sha256sum; do
+            printf '#!/usr/bin/env bash\nexit 127\n' > "$shim/$missing"
+            chmod +x "$shim/$missing"
+          done
+          PATH="$shim:$PATH" bash tool/install_private_pdf_release_assets.sh build/web
+          (cd build/web/private_pdf && sha256sum -c SHA256SUMS)
+          # Changed build bytes must fail before any package installation.
+          altered="$RUNNER_TEMP/altered-build"
+          mkdir -p "$altered/private_pdf"
+          cp web/private_pdf/bootstrap.js "$altered/private_pdf/bootstrap.js"
+          printf 'altered\n' > "$altered/private_pdf/bridge.mjs"
+          if PATH="$shim:$PATH" bash tool/install_private_pdf_release_assets.sh "$altered"; then
+            echo 'Changed bridge incorrectly accepted' >&2; exit 1
+          fi
+          test ! -e "$altered/private_pdf/vendor"
           bash -n tool/vercel_build.sh
       - name: Run genuine local file chooser (no provider, no remote documents)
         run: |

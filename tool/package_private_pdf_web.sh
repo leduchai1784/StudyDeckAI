@@ -15,15 +15,18 @@ test "$actual" = "$expected"
 npm pack "pdfjs-dist@$version" --ignore-scripts --registry="$registry" --pack-destination "$tmp" --silent >/dev/null
 archive="$tmp/pdfjs-dist-$version.tgz"
 test -s "$archive"
-actual="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
+actual="$(node tool/private_pdf_asset_integrity.mjs sha512 "$archive")"
 test "$actual" = "$expected"
 tar -xzf "$archive" --no-same-owner --no-same-permissions -C "$tmp" package/build/pdf.mjs package/build/pdf.worker.mjs package/LICENSE
 for f in package/build/pdf.mjs package/build/pdf.worker.mjs package/LICENSE; do
   test -f "$tmp/$f" && test ! -L "$tmp/$f" && test -s "$tmp/$f"
 done
 mkdir -p "$out/vendor"
-install -m 0644 web/private_pdf/bridge.mjs "$out/bridge.mjs"
-install -m 0644 "$tmp/package/build/pdf.mjs" "$tmp/package/build/pdf.worker.mjs" "$tmp/package/LICENSE" "$out/vendor/"
+node tool/private_pdf_asset_integrity.mjs copy web/private_pdf/bridge.mjs "$out/bridge.mjs"
+node tool/private_pdf_asset_integrity.mjs copy "$tmp/package/build/pdf.mjs" "$out/vendor/pdf.mjs"
+node tool/private_pdf_asset_integrity.mjs copy "$tmp/package/build/pdf.worker.mjs" "$out/vendor/pdf.worker.mjs"
+node tool/private_pdf_asset_integrity.mjs copy "$tmp/package/LICENSE" "$out/vendor/LICENSE"
 printf '%s\n' "$version" > "$out/vendor/VERSION"
-(cd "$out" && sha256sum bridge.mjs vendor/pdf.mjs vendor/pdf.worker.mjs vendor/LICENSE vendor/VERSION > SHA256SUMS && sha256sum -c SHA256SUMS)
+node tool/private_pdf_asset_integrity.mjs manifest-write "$out"
+node tool/private_pdf_asset_integrity.mjs manifest-verify "$out"
 echo 'PASS official PDF.js package version and integrity, same-origin assets only'
