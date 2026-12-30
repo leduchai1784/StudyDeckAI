@@ -229,7 +229,6 @@ class AppTheme {
               borderRadius: BorderRadius.circular(AppRadius.small))),
       appBarTheme: AppBarTheme(
           backgroundColor: background,
-          shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
           foregroundColor: onSurface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,

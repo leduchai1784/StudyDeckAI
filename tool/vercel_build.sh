@@ -15,6 +15,7 @@ preflight_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/shared_model_preflight_
 writing_rubric_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/writing_rubric_web_define.sh")"
 learning_selector_define="$(bash "$(dirname "${BASH_SOURCE[0]}")/learning_selector_web_define.sh")"
 flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run "$rag_define" "$shared_rag_define" "$public_examples_define" "$synthesis_define" "$preflight_define" "$writing_rubric_define" "$learning_selector_define"
+bash "$(dirname "${BASH_SOURCE[0]}")/install_private_pdf_release_assets.sh" build/web
 for asset in index.html flutter_bootstrap.js main.dart.js canvaskit/canvaskit.wasm assets/assets/images/app_logo_full.png; do
   test -s "build/web/$asset"
 done
