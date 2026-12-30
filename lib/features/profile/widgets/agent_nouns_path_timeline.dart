@@ -245,7 +245,7 @@ class AgentRoadmapCurrentCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(index == 1 ? 'HÔM NAY' : 'GỢI Ý',
                 style: type.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
-              content,
+              Material(type: MaterialType.transparency, child: content),
               const SizedBox(height: 6),
               AgentRoadmapStartButton(onPressed: onStart),
             ],
