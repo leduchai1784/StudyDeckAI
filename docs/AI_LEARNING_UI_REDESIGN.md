@@ -33,7 +33,7 @@ or scores. The distinctive element is the actual numbered, gated Nouns path;
 other sections stay quiet and use shared cards/buttons. Natural text heights and
 scrolling support narrow screens and enlarged text.
 
-## Verification
+## Local verification and original pause
 
 IMPLEMENTED / LOCAL_VERIFIED. Owner requested a temporary pause on 2026-12-30.
 
@@ -56,6 +56,54 @@ IMPLEMENTED / LOCAL_VERIFIED. Owner requested a temporary pause on 2026-12-30.
   Original trial run was interrupted after old-copy assertion failures;
   only the final 157 PASS run above is accepted evidence.
 
-Resume: inspect current device/profile state; verify both screens with the
-existing account when available, then record the bounded result. Do not reopen
-other phases or resume the older full-app walkthrough automatically.
+## Resumed device verification — 2026-12-30
+
+Status: IMPLEMENTED / LOCAL_VERIFIED, with DEVICE_VERIFIED limited to the flows
+below. Owner resumed work; the earlier pause/blocker above is historical.
+No general phase acceptance or full-app acceptance is claimed.
+
+The host could resolve the Supabase hostname and reach the unauthenticated health
+endpoint (401), while the emulator initially returned unknown host. Restarted
+Pixel_7_Pro through visible CMD with userdata preserved. DNS subsequently
+resolved on the emulator and the existing account reached Home through Start.
+An early held-path launch failed to verify metadata and displayed the existing
+safe retry state; a later launch completed after connectivity recovered. These
+observations do not establish a permanent network fix; no auth/Cloud bypass or
+network configuration change was made.
+
+Observed on Pixel_7_Pro, 1440×3120, density 560, font scale 1.0:
+
+- AI → Lộ trình opens the compact summary. Finding today's plan displays real
+  review/timebox choices. The held Nouns path also rendered with its existing
+  receipt; no learner score was created for this review.
+- Edit opens the existing goal sheet; dismissing its scrim returns to the path.
+- Tapping a locked future section leaves the same current path displayed.
+- Học ngay opens the matching Countable & Uncountable Nouns theory screen.
+  Back reloads and preserves the current path, previous receipt and locks.
+- AI → Gợi ý opens the initial find state. The explanation expands/collapses.
+  Find and refresh choose the expected resume/due priority for this account.
+- Về Trang chủ reaches the existing Home tab; reopening Gợi ý works. Tự chọn
+  học liệu reaches the existing Learning tab and AI can be reopened afterward.
+
+Native visual review found the priority Home action less prominent than the
+secondary controls. Changed only that card's TextButton.icon to
+FilledButton.icon, keeping the callback and centralized theme. Final checks:
+41 suggestion tests PASS (8 seconds); flutter analyze clean (99.7 seconds);
+debug APK PASS (32.5 seconds); install -r Success; cold start Status ok, 5685 ms.
+The final APK was opened through Welcome/Start, AI, Gợi ý, Find; the primary
+green Home action was visually inspected and tapped successfully. The previous
+157 PASS / 2 skips run remains prior broader evidence, not a rerun after this
+one-line follow-up. No additional code or Cloud deployment is required here.
+
+Local evidence is under ignored scratch/ai-redesign-native and
+scratch/walkthrough-20261229-redesign-*. Screenshots/XML contain local account
+state and are excluded from Git. Early snapshots included uncontrolled screen
+changes; successful action checks use a fresh expected-screen/target check and
+before/after captures. No AI/provider request was made.
+
+Remaining limits: native testing used one account in light mode. A new-lesson
+result card, empty-result state, account-switch isolation and completed
+assessment/unlock transitions remain fixture-test evidence rather than live
+device acceptance. Dark/320/390 dp/150% text coverage remains the earlier widget
+and raster evidence. Intermittent connectivity can still delay verification.
+The older full-app walkthrough remains separate and was not resumed.

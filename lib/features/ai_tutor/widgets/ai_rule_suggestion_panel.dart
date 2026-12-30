@@ -444,7 +444,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
                 children: [
                   Text('Ưu tiên học tiếp hoặc ôn đến hạn',
                       style: type.titleMedium),
-                  TextButton.icon(
+                  FilledButton.icon(
                     onPressed: widget.onHome,
                     icon: const Icon(Icons.home_outlined),
                     label: const Text('Về Trang chủ'),

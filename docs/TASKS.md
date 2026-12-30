@@ -1,8 +1,10 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
-2026-12-30 bounded UI request: Lộ trình/Gợi ý presentation updated; local checks
-PASS, native acceptance BLOCKED by profile loading. PAUSED by owner; preserve
-existing functionality. [Resume checklist](AI_LEARNING_UI_REDESIGN.md). No phase advance.
+2026-12-30 bounded UI request resumed: Lộ trình/Gợi ý local checks PASS; principal
+current-account device flows verified after connectivity recovery. Priority Home
+CTA refined; final 41 suggestion tests/analyzer/build/native Home action PASS.
+Live new-lesson/empty/account-switch/unlock transitions remain unverified; owner
+acceptance pending. [Evidence/limits](AI_LEARNING_UI_REDESIGN.md). No phase advance.
 
 2026-12-30 bounded owner request: AI file limit 5 MB IMPLEMENTED / LOCAL_VERIFIED.
 21 Flutter tests, Android unit tests and Node byte boundary PASS; device pick and

@@ -1,5 +1,13 @@
 # Changelog
 
+## Lộ trình / Gợi ý native follow-up — 2026-12-30
+
+Resumed Pixel 7 verification after connectivity recovery: held lesson open/Back,
+locked section, suggestion explanation/find/refresh/Home/catalog. Promoted the
+priority Home button using the existing filled style; callback unchanged.
+41 suggestion tests/analyzer/build PASS; final APK installed and Home action
+checked. [Bounded evidence and remaining limits](AI_LEARNING_UI_REDESIGN.md).
+
 ## Lộ trình / Gợi ý presentation — 2026-12-30
 
 Compact daily summary, current Nouns section emphasis, clearer lesson actions

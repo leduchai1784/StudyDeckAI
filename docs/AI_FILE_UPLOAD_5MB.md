@@ -16,5 +16,7 @@ PrivateDocumentBytesTest PASS via Gradle; flutter analyze --no-pub clean;
 Node tool/test_private_document_file_limit.mjs PASS; secret scan zero findings.
 The Node check verifies the PDF byte guard, not browser PDF extraction.
 Full browser extraction and real 5 MB native file selection remain unverified.
-App rebuild/install will accompany the following owner-requested UI batch.
+App rebuild/install completed with the owner-requested UI batch and its native
+follow-up. Actual 5 MB native selection and full browser extraction remain
+unverified; the UI follow-up did not expand attachment testing.
 No roadmap phase acceptance or new phase opening.
