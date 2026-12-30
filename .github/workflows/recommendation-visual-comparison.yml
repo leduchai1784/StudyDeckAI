@@ -11,6 +11,8 @@ on:
       - 'test/features/ai_planning_detail_approved_test.dart'
       - 'test/features/ai_center_navigation_test.dart'
       - 'test/features/ai_navigation_reservation_test.dart'
+      - 'test/unit/reading_review_recommendation_test.dart'
+      - 'test/features/cold_start_hybrid_flow_test.dart'
       - '.github/workflows/recommendation-visual-comparison.yml'
 
 permissions:
@@ -54,9 +56,9 @@ jobs:
         working-directory: after
         run: |
           flutter pub get --enforce-lockfile
-          flutter analyze --no-pub lib/features/ai_tutor/screens/ai_tool_detail_screen.dart lib/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart test/features/ai_rule_suggestion_test.dart test/features/ai_planning_detail_approved_test.dart test/features/ai_center_navigation_test.dart test/features/ai_navigation_reservation_test.dart
+          flutter analyze --no-pub lib/features/ai_tutor/screens/ai_tool_detail_screen.dart lib/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart test/features/ai_rule_suggestion_test.dart test/features/ai_planning_detail_approved_test.dart test/features/ai_center_navigation_test.dart test/features/ai_navigation_reservation_test.dart test/unit/reading_review_recommendation_test.dart test/features/cold_start_hybrid_flow_test.dart
           mkdir -p "$GITHUB_WORKSPACE/recommendation-evidence/after"
-          AI_RULE_CAPTURE_DIR="$GITHUB_WORKSPACE/recommendation-evidence/after" flutter test --no-pub test/features/ai_rule_suggestion_test.dart test/features/ai_planning_detail_approved_test.dart test/features/ai_center_navigation_test.dart test/features/ai_navigation_reservation_test.dart
+          AI_RULE_CAPTURE_DIR="$GITHUB_WORKSPACE/recommendation-evidence/after" flutter test --no-pub test/features/ai_rule_suggestion_test.dart test/features/ai_planning_detail_approved_test.dart test/features/ai_center_navigation_test.dart test/features/ai_navigation_reservation_test.dart test/unit/reading_review_recommendation_test.dart test/features/cold_start_hybrid_flow_test.dart
           test "$(find "$GITHUB_WORKSPACE/recommendation-evidence/after" -name '*.png' | wc -l)" -eq 10
       - name: Upload actual widget fixture captures
         if: always()

@@ -624,7 +624,7 @@ void main() {
       await tester.ensureVisible(findAction);
       await tester.tap(findAction);
       await tester.pumpAndSettle();
-      final open = find.text('Mở bài gợi ý');
+      final open = find.text('Học ngay');
       await tester.ensureVisible(open);
       await tester.tap(open);
       await tester.pump();
