@@ -1224,7 +1224,9 @@ class _GrammarLessonDetailScreenState extends State<GrammarLessonDetailScreen>
         leading: const AppBackButton(),
         toolbarHeight: max(kToolbarHeight, 2 * titleLineHeight.ceilToDouble()),
         title: Text(
-          lesson.titleVi,
+          widget.agentNounsPathLaunch != null && currentSub != null
+              ? _topicTitle(currentSub)
+              : lesson.titleVi,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
