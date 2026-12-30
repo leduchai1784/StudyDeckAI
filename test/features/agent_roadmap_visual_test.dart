@@ -94,6 +94,10 @@ void main() {
             UserScope.instance.selectForTesting('roadmap-visual-fixture');
             addTearDown(() => UserScope.instance.selectForTesting(null));
             CloudLearningCatalog.instance.clearCache();
+            // The real catalog loader uses asynchronous I/O; initialize its
+            // public projection outside the fake test clock, as timebox tests do.
+            final rows=await tester.runAsync(() => CloudLearningCatalog.instance.load('grammar'));
+            expect(rows?.single['id'],wordForms['id']);
             await RoadmapPreferencesService().save(
               goal:'Xây nền tảng', minutes:30, skills:{'grammar'});
             final ledger=StudyTimeLedger();
@@ -121,7 +125,8 @@ void main() {
               expect(find.text('Học trong 2 phút'), findsNothing);
               expect(find.text('Học ngay'), findsNothing);
             } else {
-              expect(find.text('Học trong 2 phút'), findsOneWidget);
+              expect(find.text('Học trong 2 phút'), findsOneWidget,
+                reason: 'Rendered fixture labels: ${tester.widgetList<Text>(find.byType(Text)).map((widget)=>widget.data ?? widget.textSpan?.toPlainText()).toList()}');
               expect(find.textContaining(wordForms['title'] as String), findsOneWidget);
               if (!baseline) expect(find.text('Học ngay'), findsOneWidget);
             }
