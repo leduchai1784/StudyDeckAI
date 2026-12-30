@@ -1,5 +1,12 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30: owner clarified private files should use DeepSeek. An isolated
+file-chat handler and consent-bound Flutter mode are IMPLEMENTED / LOCAL_VERIFIED
+(34 focused + 18 mode/retry Flutter tests, 10 server tests, clean analyzer,
+review APK built). Cloud deployment
+and real provider processing remain BLOCKED pending explicit approval; currently
+installed local mode is unchanged. [Scope/artifacts](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 2026-12-30 resumed: Lộ trình/Gợi ý IMPLEMENTED / LOCAL_VERIFIED; principal
 current-account native flows DEVICE_VERIFIED on Pixel 7. Network recovery allowed
 held-path open/Back/locks and suggestion Home/catalog navigation checks. Priority

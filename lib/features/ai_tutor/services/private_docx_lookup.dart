@@ -8,11 +8,15 @@ import 'private_document_limits.dart';
 
 /// Read only WordprocessingML body paragraphs. No file-system extraction,
 /// external entity resolution, relationship fetching or executable content.
+enum PrivateDocxError { invalidDocument, tooComplex }
+
 class PrivateDocxException implements Exception {
-  const PrivateDocxException();
+  const PrivateDocxException([this.kind = PrivateDocxError.invalidDocument]);
+  final PrivateDocxError kind;
 }
 
 Never _reject() => throw const PrivateDocxException();
+Never _tooComplex() => throw const PrivateDocxException(PrivateDocxError.tooComplex);
 const _xmlMax = 1024 * 1024;
 const _packageMax = privateDocumentMaxBytes;
 const _wordNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -148,16 +152,17 @@ class _Zip {
       final local = _u32(pos + 42);
       // Only stored/deflate, UTF-8/descriptor and deflate option bits.
       // Rejected encrypted, spanning, patched, huge or high-ratio entries.
+      if (size > _xmlMax) _tooComplex();
       if ((flags & ~0x080e) != 0 || !{0, 8}.contains(method) ||
           (method == 0 && (size != packed || (flags & 6) != 0)) ||
-          size > _xmlMax || (packed == 0 && size != 0) ||
+          (packed == 0 && size != 0) ||
           (packed > 0 && size > packed * 150) ||
           ((_u32(pos + 38) >> 16) & 0xf000) == 0xa000) {
         _reject();
       }
       declaredTotal += size;
       if (declaredTotal > 4 * _xmlMax) {
-        _reject();
+        _tooComplex();
       }
       _bounds(pos + 46, nameSize + extraSize + commentSize, eocd);
       final name = _name(pos + 46, nameSize);
@@ -234,9 +239,10 @@ class _Zip {
 
   String xml(String name, {int limit = _xmlMax}) {
     final entry = entries[name];
-    if (entry == null || entry.size == 0 || entry.size > limit) {
+    if (entry == null || entry.size == 0) {
         _reject();
       }
+    if (entry.size > limit) _tooComplex();
     final source = Uint8List.sublistView(bytes, entry.start, entry.end);
     Uint8List plain;
     if (entry.method == 0) {
@@ -249,7 +255,7 @@ class _Zip {
       var count = 0;
       while (decoder.inflateBlock()) {
         if (++count > 4096 || clock.elapsed > const Duration(seconds: 2)) {
-        _reject();
+        _tooComplex();
       }
       }
       if (!decoder.isFinished || input.position != source.length ||
@@ -276,13 +282,14 @@ Iterable<XmlEvent> _events(String text) sync* {
   var count = 0;
   for (final event in parseEvents(text, validateNesting: true,
       validateNamespace: true, validateDocument: true, withNamespace: true)) {
-    if (++count > 20000 || event is XmlDoctypeEvent ||
+    if (++count > 20000) _tooComplex();
+    if (event is XmlDoctypeEvent ||
         event is XmlProcessingEvent || event is XmlCDATAEvent) {
         _reject();
       }
     if (event is XmlStartElementEvent && !event.isSelfClosing) {
       if (++depth > 40) {
-        _reject();
+        _tooComplex();
       }
     } else if (event is XmlEndElementEvent) {
       if (--depth < 0) {
@@ -422,7 +429,8 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
         _reject();
       }
         if (bodyDepth > 0 && tag == (_wordNs,'p')) {
-          if (paragraph != null || paragraphs.length >= 2000) {
+          if (paragraphs.length >= 2000) _tooComplex();
+          if (paragraph != null) {
         _reject();
       }
           if (event.isSelfClosing) {
@@ -452,7 +460,7 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
           tags.isNotEmpty && tags.last == (_wordNs,'t')) {
         textUnits += event.value.length;
         if (textUnits > 256 * 1024) {
-        _reject();
+        _tooComplex();
       }
         paragraph.write(event.value);
       }
@@ -462,6 +470,8 @@ List<String> extractPrivateDocxParagraphs(Uint8List bytes) {
         _reject();
       }
     return List.unmodifiable(paragraphs);
+  } on PrivateDocxException {
+    rethrow;
   } catch (_) {
     // No filename, XML, entry payload, stack or external link in diagnostics.
     throw const PrivateDocxException();

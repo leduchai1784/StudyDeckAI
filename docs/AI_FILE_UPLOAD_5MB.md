@@ -1,5 +1,11 @@
 # AI attachment limit — 2026-12-30
 
+Owner follow-up: DeepSeek attachment reading is prepared separately, with the
+same 5 MB original limit and no local XML/paragraph gate in that mode. It is
+LOCAL_VERIFIED only; Cloud activation/live costs require approval. The currently
+installed local mode and its safeguards below remain unchanged.
+[Implementation, checks and pending activation](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 Owner requested a 5 MB original-file limit. IMPLEMENTED / LOCAL_VERIFIED:
 5 × 1024 × 1024 bytes accepted by the size guard; one byte above rejected.
 TXT/DOCX Android picking and Dart parsing, plus the Web PDF bridge, use this

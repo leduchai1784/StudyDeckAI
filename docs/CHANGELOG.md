@@ -1,5 +1,12 @@
 # Changelog
 
+## DeepSeek private document preparation — 2026-12-30
+
+Add isolated file-chat handler and consent-bound Flutter mode for original files
+up to 5 MB, bypassing local DOCX complexity gates in that mode. Preserve ordinary
+chat and disabled/local behavior; improve legacy error classification. Local
+checks PASS; no Cloud/provider activation. [Evidence](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## Lộ trình / Gợi ý native follow-up — 2026-12-30
 
 Resumed Pixel 7 verification after connectivity recovery: held lesson open/Back,

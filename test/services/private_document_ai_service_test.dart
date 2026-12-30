@@ -1,0 +1,79 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:studydeck_ai/core/storage/user_scope.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/private_document_ai_service.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/private_document_lookup.dart';
+
+void main() {
+  setUp(() => UserScope.instance.selectForTesting('document-owner'));
+  tearDown(() => UserScope.instance.selectForTesting(null));
+  test(
+      'forwards original 5 MB bytes only after consent without local DOCX parsing',
+      () async {
+    var calls = 0;
+    final bytes = Uint8List(5 * 1024 * 1024);
+    final input = PrivateDocumentInput('complex.docx', bytes);
+    final service = PrivateDocumentAiService.forTesting(
+        transport: (file, question, requestId) async {
+      calls++;
+      expect(identical(file.bytes, bytes), isTrue);
+      expect(question, 'Explain this file');
+      expect(requestId, matches(RegExp(r'^[0-9a-f-]{36}$')));
+      return {
+        'text': 'Synthetic document answer',
+        'model': 'deepseek-flash',
+        'cleanupPending': false
+      };
+    });
+    await expectLater(service.ask(input, 'Explain this file', consent: false),
+        throwsA(isA<PrivateDocumentAiException>()));
+    expect(calls, 0);
+    final reply = await service.ask(input, 'Explain this file', consent: true);
+    expect(reply.text, 'Synthetic document answer');
+    expect(calls, 1);
+  });
+  test('size, safe filename and nonempty input are checked before transport',
+      () async {
+    var calls = 0;
+    final service =
+        PrivateDocumentAiService.forTesting(transport: (_, __, ___) async {
+      calls++;
+      return {};
+    });
+    for (final file in [
+      PrivateDocumentInput('large.txt', Uint8List(5 * 1024 * 1024 + 1)),
+      PrivateDocumentInput('../private.txt', Uint8List(1)),
+      PrivateDocumentInput('empty.docx', Uint8List(0)),
+    ]) {
+      await expectLater(service.ask(file, 'Explain', consent: true),
+          throwsA(isA<Exception>()));
+    }
+    expect(calls, 0);
+  });
+  test('late answer is discarded after account switch', () async {
+    final completer = Completer<Map<String, dynamic>>();
+    final service = PrivateDocumentAiService.forTesting(
+        transport: (_, __, ___) => completer.future);
+    final pending = service.ask(
+        PrivateDocumentInput('notes.txt', Uint8List.fromList([65])), 'Explain',
+        consent: true);
+    UserScope.instance.selectForTesting('another-owner');
+    completer.complete({
+      'text': 'Private old answer',
+      'model': 'deepseek-flash',
+      'cleanupPending': false
+    });
+    await expectLater(pending, throwsA(isA<Exception>()));
+  });
+  test('invalid provider result is not represented as an answer', () async {
+    final service = PrivateDocumentAiService.forTesting(
+        transport: (_, __, ___) async =>
+            {'text': '', 'model': 'deepseek-flash', 'cleanupPending': false});
+    await expectLater(
+        service.ask(
+            PrivateDocumentInput('a.txt', Uint8List.fromList([65])), 'Explain',
+            consent: true),
+        throwsA(isA<PrivateDocumentAiException>()));
+  });
+}

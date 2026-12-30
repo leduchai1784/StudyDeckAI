@@ -1,5 +1,11 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+2026-12-30 bounded AI attachment follow-up: original 5 MB admission with DeepSeek
+layout parsing/answering is IMPLEMENTED / LOCAL_VERIFIED behind a build/server
+flag. Consent, quota, expiry/cleanup and account isolation tested locally.
+Activation and one real file test need explicit Cloud/quota approval.
+[Review package and limits](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
+
 2026-12-30 bounded UI request resumed: Lộ trình/Gợi ý local checks PASS; principal
 current-account device flows verified after connectivity recovery. Priority Home
 CTA refined; final 41 suggestion tests/analyzer/build/native Home action PASS.

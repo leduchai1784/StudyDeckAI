@@ -31,6 +31,17 @@ class PrivateDocumentInput {
 
 typedef PrivateDocumentPicker = Future<PrivateDocumentInput?> Function();
 
+/// Original-file admission shared by local extraction and provider file mode.
+void validatePrivateDocumentFile(PrivateDocumentInput input) {
+  if (input.filename.length > 180 ||
+      input.filename.contains(RegExp(r'[/\\\x00-\x1f\x7f]'))) {
+    throw const PrivateDocumentException(PrivateDocumentError.unsupported);
+  }
+  if (input.bytes.length > privateDocumentMaxBytes) {
+    throw const PrivateDocumentException(PrivateDocumentError.oversized);
+  }
+}
+
 /// Direct native Android SAF or a browser-selected local file. No cache,
 /// API, local persistence, or request logging.
 bool get supportsPrivateDocumentPicker =>
@@ -175,13 +186,7 @@ class PrivateDocument {
   }
 
   static void _validateNameAndSize(PrivateDocumentInput input) {
-    final name = input.filename;
-    if (name.length > 180 || name.contains(RegExp(r'[/\\\x00-\x1f\x7f]'))) {
-      throw const PrivateDocumentException(PrivateDocumentError.unsupported);
-    }
-    if (input.bytes.length > privateDocumentMaxBytes) {
-      throw const PrivateDocumentException(PrivateDocumentError.oversized);
-    }
+    validatePrivateDocumentFile(input);
   }
 
   static PrivateDocument parse(PrivateDocumentInput input) {
@@ -196,8 +201,9 @@ class PrivateDocument {
     if (isDocx) {
       try {
         lines = extractPrivateDocxParagraphs(input.bytes);
-      } on PrivateDocxException {
-        throw const PrivateDocumentException(PrivateDocumentError.invalidDocument);
+      } on PrivateDocxException catch (error) {
+        throw PrivateDocumentException(error.kind == PrivateDocxError.tooComplex
+            ? PrivateDocumentError.tooComplex : PrivateDocumentError.invalidDocument);
       }
     } else {
       String text;

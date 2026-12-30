@@ -48,15 +48,21 @@ void main() {
     expect(boundary.search('needle').single.excerpt.startsWith('needle '), true);
   });
 
-  testWidgets('5 MB rejection explains the limit and keeps the existing draft', (tester) async {
+  for (final (name, bytes, message) in [
+    ('too-large.txt', Uint8List(5 * 1024 * 1024 + 1), 'Tệp vượt quá 5 MB.'),
+    ('not-utf8.txt', Uint8List.fromList([0xff, 0xfe]),
+        'TXT không phải văn bản UTF-8 hợp lệ. Hãy lưu lại tệp dưới dạng UTF-8.'),
+    ('invalid.docx', Uint8List.fromList([1, 2, 3]),
+        'Tài liệu không hợp lệ hoặc có thành phần chưa được hỗ trợ. Với DOCX, hãy thử xuất thành .txt UTF-8.'),
+  ]) {
+  testWidgets('$name rejection explains the cause and keeps the existing draft', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final scope = UserScope.instance..selectForTesting('file-limit-owner');
     addTearDown(() => scope.selectForTesting(null));
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
         unifiedComposer: true,
-        privateDocumentPicker: () async => PrivateDocumentInput(
-            'too-large.txt', Uint8List(5 * 1024 * 1024 + 1)),
+        privateDocumentPicker: () async => PrivateDocumentInput(name, bytes),
       )),
     ]);
     addTearDown(router.dispose);
@@ -65,10 +71,11 @@ void main() {
     await tester.enterText(_query, 'Keep this draft');
     await tester.tap(_pick);
     await tester.pumpAndSettle();
-    expect(find.text('Tệp vượt quá 5 MB.'), findsOneWidget);
+    expect(find.text(message), findsOneWidget);
     expect(tester.widget<TextField>(_query).controller!.text, 'Keep this draft');
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  }
 
   test('exact citations, all meaningful terms, stable max3, no common words', () {
     final doc = PrivateDocument.parse(_input('notes.txt',

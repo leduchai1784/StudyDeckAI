@@ -33,6 +33,14 @@ Uint8List _docx(String xml, {String relations = _rels, bool stored = false,
 }
 
 void main() {
+  test('oversized expanded DOCX reports complexity despite a small original file', () {
+    final bytes = _docx(_word('<w:p><w:r><w:t>${'x' * (1024 * 1024)}</w:t></w:r></w:p>'));
+    expect(bytes.length, lessThan(privateDocumentMaxBytes));
+    expect(() => PrivateDocument.parse(PrivateDocumentInput('expanded.docx', bytes)),
+        throwsA(isA<PrivateDocumentException>().having(
+            (error) => error.kind, 'kind', PrivateDocumentError.tooComplex)));
+  });
+
   for (final stored in [false, true]) {
     test('real synthetic DOCX exact paragraph text and cited index stored=$stored', () {
       final bytes = _docx(_word('<w:p><w:r><w:t>Acid &amp; base.</w:t></w:r></w:p>'

@@ -14,6 +14,7 @@ import '../../../core/storage/user_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../services/private_document_lookup.dart';
+import '../services/private_document_ai_service.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../models/chat_message_model.dart';
@@ -28,6 +29,8 @@ class AiTutorChatScreen extends StatefulWidget {
   final bool unifiedComposer;
   @visibleForTesting
   final PrivateDocumentPicker? privateDocumentPicker;
+  @visibleForTesting
+  final PrivateDocumentAiService? documentAiService;
   @visibleForTesting
   final Future<PrivateDocument> Function(PrivateDocumentInput)? privateDocumentParser;
   @visibleForTesting
@@ -51,6 +54,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.centerOverview = false,
     this.unifiedComposer = false,
     this.privateDocumentPicker,
+    this.documentAiService,
     this.privateDocumentParser,
     this.ragAccessCheck,
     this.testGateway,
@@ -70,6 +74,7 @@ class _InlineSourceExchange {
     required this.local,
     required this.message,
     this.filename,
+    this.aiText,
     this.localCitations = const [],
     this.catalogCitations = const [],
   });
@@ -78,6 +83,7 @@ class _InlineSourceExchange {
   final bool local;
   final String message;
   final String? filename;
+  final String? aiText;
   final List<PrivateDocumentCitation> localCitations;
   final List<SharedCatalogCitation> catalogCitations;
 }
@@ -87,6 +93,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       ? GeminiAiTutorService()
       : GeminiAiTutorService.forTesting(widget.testGateway!);
   late GeminiAiTutorService _aiService = _createService();
+  late final _documentAi = widget.documentAiService ?? PrivateDocumentAiService.supabase();
   late final SharedCatalogLookupService? _sharedLookup =
       widget.sharedLookup ?? SharedCatalogLookupService.maybeProduction();
   bool get _sharedMaterials =>
@@ -117,6 +124,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   bool get _hasOwner => _draftLease.isCurrent && _draftLease.owner != null;
   bool get _canCompose => _hasOwner && _aiService.isAvailable;
   PrivateDocument? _privateDocument;
+  PrivateDocumentInput? _providerDocument;
+  bool _confirmingDocumentAi = false;
+  bool get _hasAttachedDocument => _privateDocument != null || _providerDocument != null;
   final _inlineSources = <_InlineSourceExchange>[];
   final _unavailableCitations = <String>{};
   bool _sourceBusy = false, _pickingDocument = false, _forcedSource = false;
@@ -125,10 +135,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   String? _sourceNotice;
   bool get _canPickDocument => supportsPrivateDocumentPicker || widget.privateDocumentPicker != null;
   bool get _unified => widget.unifiedComposer;
-  bool get _inlineBusy => _sourceBusy || _pickingDocument;
+  bool get _inlineBusy => _sourceBusy || _pickingDocument || _confirmingDocumentAi;
   bool _catalogIntent(String text) => _forcedSource || RegExp(
       r'\bhọc liệu StudyDeck\b', caseSensitive: false).hasMatch(text);
-  bool _sourceIntent(String text) => _privateDocument != null || _catalogIntent(text);
+  bool _sourceIntent(String text) => _hasAttachedDocument || _catalogIntent(text);
 
   // Danh sách câu hỏi gợi ý chuẩn theo 4 kỹ năng IELTS (Listening, Speaking, Reading, Writing)
   @override
@@ -375,6 +385,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _inactiveDraft = '';
     ++_sourceEpoch;
     _privateDocument = null;
+    _providerDocument = null;
+    _confirmingDocumentAi = false;
     _inlineSources.clear();
     _unavailableCitations.clear();
     _sourceBusy = _pickingDocument = _forcedSource = false;
@@ -392,7 +404,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       _onUserChanged();
       return;
     }
-    if (!_hasOwner || (_unified && (_privateDocument != null || _inlineBusy || _forcedSource))) return;
+    if (!_hasOwner || (_unified && (_hasAttachedDocument || _inlineBusy || _forcedSource))) return;
     const materials = 'studydeck_materials';
     // Suggestions already open before an account switch may outlive access.
     if (mode == materials && !_ragAvailable) return;
@@ -551,13 +563,21 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     try {
       final input = await (widget.privateDocumentPicker ?? pickPrivateDocument)();
       if (!mounted || !lease.isCurrent || epoch != _sourceEpoch || input == null) return;
-      final parsed = await (widget.privateDocumentParser ?? PrivateDocument.parseAsync)(input);
+      final PrivateDocument? parsed;
+      if (_documentAi.enabled) {
+        validatePrivateDocumentFile(input);
+        if (input.bytes.isEmpty) throw const PrivateDocumentException(PrivateDocumentError.empty);
+        parsed = null;
+      } else {
+        parsed = await (widget.privateDocumentParser ?? PrivateDocument.parseAsync)(input);
+      }
       if (!mounted || !lease.isCurrent || epoch != _sourceEpoch) return;
       setState(() {
-        if (_privateDocument == null) {
+        if (!_hasAttachedDocument) {
           _ordinaryDraft = _forcedSource ? '' : _textController.text;
         }
         _privateDocument = parsed;
+        _providerDocument = _documentAi.enabled ? input : null;
         _forcedSource = false;
         _inlineSources.removeWhere((entry) => entry.local);
         _textController.clear();
@@ -573,6 +593,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           PrivateDocumentError.encrypted => 'Không đọc được PDF có mật khẩu.',
           PrivateDocumentError.oversized => 'Tệp vượt quá $privateDocumentMaxSizeLabel.',
           PrivateDocumentError.tooComplex => 'Nội dung quá dài hoặc phức tạp. Hãy chia nhỏ tài liệu.',
+          PrivateDocumentError.invalidText => 'TXT không phải văn bản UTF-8 hợp lệ. Hãy lưu lại tệp dưới dạng UTF-8.',
+          PrivateDocumentError.invalidDocument => 'Tài liệu không hợp lệ hoặc có thành phần chưa được hỗ trợ. Với DOCX, hãy thử xuất thành .txt UTF-8.',
+          PrivateDocumentError.empty => 'Tệp không có nội dung văn bản để tra cứu.',
           _ => kIsWeb
               ? 'Không đọc được tệp. Chọn .txt UTF-8, .docx hoặc PDF có văn bản, tối đa $privateDocumentMaxSizeLabel.'
               : 'Không đọc được tệp. Chọn .txt UTF-8 hoặc .docx, tối đa $privateDocumentMaxSizeLabel.',
@@ -590,6 +613,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     ++_sourceEpoch;
     setState(() {
       _privateDocument = null;
+      _providerDocument = null;
       _inlineSources.removeWhere((entry) => entry.local);
       _sourceNotice = null;
       _textController.text = _ordinaryDraft;
@@ -615,6 +639,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if (question.isEmpty) return;
     if (!_sourceIntent(question)) {
       await _sendMessage(question);
+      return;
+    }
+    final providerFile = _providerDocument;
+    if (providerFile != null) {
+      await _askPrivateDocumentAi(lease, providerFile, question);
       return;
     }
     if (question.length > privateDocumentMaxQuery) {
@@ -693,6 +722,58 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     _scrollToBottom();
   }
 
+  Future<void> _askPrivateDocumentAi(
+      UserLease lease, PrivateDocumentInput file, String question) async {
+    if (_inlineBusy || !lease.isCurrent || !identical(file, _providerDocument)) return;
+    if (question.length > 2000) {
+      setState(() => _sourceNotice = 'Câu hỏi tối đa 2.000 ký tự.');
+      return;
+    }
+    final epoch = ++_sourceEpoch;
+    bool owns() => mounted && lease.isCurrent && epoch == _sourceEpoch &&
+        identical(file, _providerDocument);
+    setState(() { _confirmingDocumentAi = true; _sourceNotice = null; });
+    try {
+      final confirmed = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
+        title: const Text('Gửi tài liệu đến DeepSeek?'),
+        content: const SingleChildScrollView(child: Text(
+          'Tệp và câu hỏi này sẽ được gửi đến DeepSeek để đọc chữ, bảng và hình mà dịch vụ nhận diện được. '
+          'Không gửi lịch sử hội thoại.\n\n'
+          'Mỗi lượt hỏi tải và xử lý tệp lại, có thể tính phí theo trang và token. '
+          'Ứng dụng yêu cầu xóa bản sao sau lượt hỏi; nếu chưa xóa được, tệp tự hết hạn sau tối đa 1 giờ.',
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Hủy')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Gửi đến DeepSeek')),
+        ],
+      ));
+      if (!owns()) return;
+      setState(() => _confirmingDocumentAi = false);
+      if (confirmed != true) return;
+      setState(() => _sourceBusy = true);
+      final answer = await _documentAi.ask(file, question, consent: true);
+      if (!owns()) return;
+      setState(() {
+        _inlineSources.add(_InlineSourceExchange(question: question, timestamp: DateTime.now(),
+            local: true, filename: file.filename, message: 'DeepSeek · Trả lời theo tài liệu',
+            aiText: answer.text));
+        if (_inlineSources.length > 30) _inlineSources.removeAt(0);
+        if (_textController.text.trim() == question) _textController.clear();
+        if (answer.cleanupPending) {
+          _sourceNotice = 'Bản sao trên DeepSeek sẽ tự hết hạn trong tối đa 1 giờ.';
+        }
+      });
+      _scrollToBottom();
+    } catch (error) {
+      if (owns()) {
+        setState(() => _sourceNotice = error is PrivateDocumentAiException
+          ? error.message : 'Chưa đọc được tài liệu bằng DeepSeek. Câu hỏi vẫn được giữ.');
+      }
+    } finally {
+      if (owns()) setState(() { _sourceBusy = false; _confirmingDocumentAi = false; });
+    }
+  }
+
   Future<void> _recheckInlineCitation(_InlineSourceExchange entry,
       SharedCatalogCitation citation, UserLease lease) async {
     final service = _sharedLookup;
@@ -759,6 +840,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(entry.message, style: type.titleSmall),
+                  if (entry.aiText != null) ...[
+                    const SizedBox(height: AppSpace.s8),
+                    Text(entry.aiText!, style: type.bodyMedium),
+                  ],
                   for (final citation in entry.localCitations) ...[
                     const SizedBox(height: AppSpace.s8),
                     SelectableText(citation.excerpt, style: type.bodyMedium),
@@ -1157,8 +1242,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         (!materials || _ragAvailable);
     final type = Theme.of(context).textTheme;
     final colors = AppColors.of(context);
-    if (_unified && (_privateDocument != null || _forcedSource)) {
-      return Center(child: Text(_privateDocument != null
+    if (_unified && (_hasAttachedDocument || _forcedSource)) {
+      return Center(child: Text(_hasAttachedDocument
           ? 'Nhập câu hỏi về tệp đã chọn.'
           : 'Nhập câu hỏi cần tra học liệu StudyDeck.'));
     }
@@ -1401,17 +1486,17 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                         : null,
                     child: const Text('Thử lại')),
               ]),
-            if (_unified && (_privateDocument != null || _forcedSource))
+            if (_unified && (_hasAttachedDocument || _forcedSource))
               Row(children: [
                 Expanded(child: Text(
-                  _privateDocument?.filename ?? 'Học liệu StudyDeck',
+                  _providerDocument?.filename ?? _privateDocument?.filename ?? 'Học liệu StudyDeck',
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelLarge,
                 )),
                 IconButton(
                   tooltip: 'Bỏ học liệu',
                   onPressed: _inlineBusy ? null : () {
-                    if (_privateDocument != null) {
+                    if (_hasAttachedDocument) {
                       _detachDocument(lease);
                     } else {
                       _clearSourceContext(lease);
@@ -1424,6 +1509,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               Text(_sourceNotice!, style: Theme.of(context).textTheme.bodySmall),
             if (_unified && _privateDocument != null)
               Text('Chỉ tra cứu trong tệp · Không gửi đến AI',
+                  style: Theme.of(context).textTheme.labelSmall),
+            if (_unified && _providerDocument != null)
+              Text('DeepSeek đọc tài liệu · Chỉ gửi khi bạn xác nhận',
                   style: Theme.of(context).textTheme.labelSmall),
             TextField(
               controller: _textController,
