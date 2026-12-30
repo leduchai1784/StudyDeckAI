@@ -26,12 +26,19 @@ void main() {
     for (final result in [
       {'filename': '../x.txt', 'bytes': Uint8List.fromList([1])},
       {'filename': 'x.pdf', 'bytes': Uint8List.fromList([1])},
-      {'filename': 'x.txt', 'bytes': Uint8List(256 * 1024 + 1)},
+      {'filename': 'x.txt', 'bytes': Uint8List(5 * 1024 * 1024 + 1)},
       {'filename': 'x.txt', 'bytes': Uint8List(0)},
       {'filename': 'x.txt', 'bytes': Uint8List(1), 'uri': 'unexpected'},
     ]) {
       messenger.setMockMethodCallHandler(channel, (_) async => result);
       await expectLater(pickAndroidPrivateDocument(), throwsFormatException);
     }
+  });
+
+  test('accepts the exact 5 MB native payload boundary', () async {
+    final bytes = Uint8List(5 * 1024 * 1024);
+    messenger.setMockMethodCallHandler(channel,
+        (_) async => {'filename': 'boundary.txt', 'bytes': bytes});
+    expect((await pickAndroidPrivateDocument())!.bytes.length, bytes.length);
   });
 }

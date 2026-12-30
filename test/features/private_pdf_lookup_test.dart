@@ -23,7 +23,8 @@ void main() {
     expect(()=>decodePrivatePdfReply(jsonEncode({'status':'ok','pages':List.filled(9,List.filled(32768,'x').join())})), error(PrivatePdfError.tooComplex));
   });
   test('nonweb deliberately unavailable and size checked before parser', () async {
-    await expectLater(extractPrivatePdfPages(Uint8List(300*1024)), error(PrivatePdfError.tooLarge));
+    await expectLater(extractPrivatePdfPages(Uint8List(5*1024*1024+1)), error(PrivatePdfError.tooLarge));
+    await expectLater(extractPrivatePdfPages(Uint8List(5*1024*1024)), error(PrivatePdfError.unavailable));
     await expectLater(extractPrivatePdfPages(Uint8List(4)), error(PrivatePdfError.unavailable));
   });
 }

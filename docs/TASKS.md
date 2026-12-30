@@ -1,5 +1,9 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+2026-12-30 bounded owner request: AI file limit 5 MB IMPLEMENTED / LOCAL_VERIFIED.
+21 Flutter tests, Android unit tests and Node byte boundary PASS; device pick and
+browser extraction unverified. [Evidence](AI_FILE_UPLOAD_5MB.md). No phase advance.
+
 UI-01 four main tab priority: extend neutral Home presentation to Learning, AI,
 Profile and bottom navigation; keep data/actions and unavailable labels intact.
 [Bounded verification](MAIN_TABS_UI_REFINEMENT.md). No phase advance.

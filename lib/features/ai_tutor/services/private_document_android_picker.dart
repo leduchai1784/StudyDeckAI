@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'private_document_limits.dart';
+
 /// Native result, with no URI or file path crossing the platform channel.
 /// The caller must recheck the current owner/generation after awaiting.
 class AndroidPrivateDocument {
@@ -28,7 +30,7 @@ Future<AndroidPrivateDocument?> pickAndroidPrivateDocument() async {
           filename.toLowerCase().endsWith('.docx'))) {
     throw const FormatException('UNSUPPORTED');
   }
-  if (bytes.length > 256 * 1024) {
+  if (bytes.length > privateDocumentMaxBytes) {
     throw const FormatException('OVERSIZED');
   }
   if (bytes.isEmpty) {

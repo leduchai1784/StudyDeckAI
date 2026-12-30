@@ -1,5 +1,10 @@
 # Changelog
 
+## AI attachment 5 MB — 2026-12-30
+
+Raise original-file limit consistently across Dart, Android and Web PDF, retain
+content safety caps, distinguish complexity errors. [Checks](AI_FILE_UPLOAD_5MB.md).
+
 ## Four main tabs — 2026-12-18
 
 Aligned Learning, AI and Profile with Home's lighter neutral palette, shared

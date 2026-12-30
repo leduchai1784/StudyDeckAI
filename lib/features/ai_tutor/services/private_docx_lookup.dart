@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:xml/xml_events.dart';
 
+import 'private_document_limits.dart';
+
 /// Read only WordprocessingML body paragraphs. No file-system extraction,
 /// external entity resolution, relationship fetching or executable content.
 class PrivateDocxException implements Exception {
@@ -12,7 +14,7 @@ class PrivateDocxException implements Exception {
 
 Never _reject() => throw const PrivateDocxException();
 const _xmlMax = 1024 * 1024;
-const _packageMax = 256 * 1024;
+const _packageMax = privateDocumentMaxBytes;
 const _wordNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const _relsNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const _typesNs = 'http://schemas.openxmlformats.org/package/2006/content-types';

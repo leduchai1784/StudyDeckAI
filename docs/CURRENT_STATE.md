@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30: AI attachment original-file limit raised to 5 MB; content safety
+limits retained. LOCAL_VERIFIED; device/browser limits in
+[report](AI_FILE_UPLOAD_5MB.md). No Cloud/provider change.
+
 Four main tabs now share the neutral Home direction: Learning/AI/Profile surfaces,
 section headings, card alignment and bottom-tab selection refined. Existing data,
 routes and AI availability retained. [Checks/limits](MAIN_TABS_UI_REFINEMENT.md).

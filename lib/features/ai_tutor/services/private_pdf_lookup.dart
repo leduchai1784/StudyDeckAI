@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'private_document_limits.dart';
+
 import 'private_pdf_platform_stub.dart'
     if (dart.library.js_interop) 'private_pdf_platform_web.dart' as platform;
 
@@ -16,7 +18,7 @@ class PrivatePdfException implements Exception {
 /// Standalone, inactive prototype. A future Web build must package and load
 /// the same-origin verified script. No UI or remote fallback here.
 Future<List<String>> extractPrivatePdfPages(Uint8List bytes) async {
-  if (bytes.length > 256 * 1024) {
+  if (bytes.length > privateDocumentMaxBytes) {
     throw const PrivatePdfException(PrivatePdfError.tooLarge);
   }
   final String raw;

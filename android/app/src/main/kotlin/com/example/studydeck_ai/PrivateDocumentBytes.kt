@@ -5,7 +5,7 @@ import java.io.InputStream
 import java.util.Locale
 
 internal object PrivateDocumentBytes {
-    const val MAX_BYTES = 256 * 1024
+    const val MAX_BYTES = 5 * 1024 * 1024
     class Rejected(val code: String) : Exception(code)
 
     fun validateName(name: String?): String {

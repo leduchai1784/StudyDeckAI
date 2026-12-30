@@ -89,7 +89,7 @@ try{
   // correctly clipped by PDF.js and would not exercise the extraction cap.
   const longPage={lines:Array.from({length:350},(_,i)=>String(i).padStart(3,"0")+" "+"word ".repeat(20))};
   assert.deepEqual(await run(pdf([longPage])),{status:"too_complex"});
-  assert.deepEqual(await run(Buffer.alloc(256*1024+1)),{status:"too_large"});
+  assert.deepEqual(await run(Buffer.alloc(5*1024*1024+1)),{status:"too_large"});
   assert.deepEqual(await run(Buffer.from("not a PDF at all")),{status:"invalid"});
   assert.deepEqual(await run(Buffer.from("%PDF-1.7\nmalformed non-document\n%%EOF")),{status:"invalid"});
   // Script action is never executed, and active document is outside subset.

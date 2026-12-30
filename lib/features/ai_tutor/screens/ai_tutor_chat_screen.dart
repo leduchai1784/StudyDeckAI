@@ -571,10 +571,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         setState(() => _sourceNotice = switch (kind) {
           PrivateDocumentError.noText => 'PDF không có văn bản đọc được.',
           PrivateDocumentError.encrypted => 'Không đọc được PDF có mật khẩu.',
-          PrivateDocumentError.oversized => 'Tệp vượt quá 256 KB.',
+          PrivateDocumentError.oversized => 'Tệp vượt quá $privateDocumentMaxSizeLabel.',
+          PrivateDocumentError.tooComplex => 'Nội dung quá dài hoặc phức tạp. Hãy chia nhỏ tài liệu.',
           _ => kIsWeb
-              ? 'Không đọc được tệp. Chọn .txt UTF-8, .docx hoặc PDF có văn bản, tối đa 256 KB.'
-              : 'Không đọc được tệp. Chọn .txt UTF-8 hoặc .docx, tối đa 256 KB.',
+              ? 'Không đọc được tệp. Chọn .txt UTF-8, .docx hoặc PDF có văn bản, tối đa $privateDocumentMaxSizeLabel.'
+              : 'Không đọc được tệp. Chọn .txt UTF-8 hoặc .docx, tối đa $privateDocumentMaxSizeLabel.',
         });
       }
     } finally {

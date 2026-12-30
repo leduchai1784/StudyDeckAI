@@ -42,9 +42,32 @@ void main() {
     expect(() => PrivateDocument.parse(_input('size.txt',
         List.filled(privateDocumentMaxBytes + 1,'x').join())),
         error(PrivateDocumentError.oversized));
+    // File bytes and extracted-content complexity are independent limits.
     final boundary = PrivateDocument.parse(_input('boundary.txt',
-        'needle ${List.filled((privateDocumentMaxBytes - 8) ~/ 2, 'x ').join()}x'));
+        'needle${' ' * (5 * 1024 * 1024 - 6)}'));
     expect(boundary.search('needle').single.excerpt.startsWith('needle '), true);
+  });
+
+  testWidgets('5 MB rejection explains the limit and keeps the existing draft', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final scope = UserScope.instance..selectForTesting('file-limit-owner');
+    addTearDown(() => scope.selectForTesting(null));
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => AiTutorChatScreen(
+        unifiedComposer: true,
+        privateDocumentPicker: () async => PrivateDocumentInput(
+            'too-large.txt', Uint8List(5 * 1024 * 1024 + 1)),
+      )),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await tester.enterText(_query, 'Keep this draft');
+    await tester.tap(_pick);
+    await tester.pumpAndSettle();
+    expect(find.text('Tệp vượt quá 5 MB.'), findsOneWidget);
+    expect(tester.widget<TextField>(_query).controller!.text, 'Keep this draft');
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   test('exact citations, all meaningful terms, stable max3, no common words', () {

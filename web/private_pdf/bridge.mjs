@@ -1,6 +1,6 @@
 // Standalone same-origin extraction prototype. No viewer, forms, links, OCR,
 // provider, server upload, persistence or user-derived URLs.
-const MAX_BYTES=256*1024;
+const MAX_BYTES=5*1024*1024;
 const MAX_PAGES=24;
 const MAX_PAGE_UNITS=32*1024;
 const MAX_TOTAL_UNITS=256*1024;

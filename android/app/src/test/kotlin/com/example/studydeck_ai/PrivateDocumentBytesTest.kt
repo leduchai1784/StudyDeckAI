@@ -25,7 +25,7 @@ class PrivateDocumentBytesTest {
     }
 
     @Test fun exactBoundaryWithoutReportedSize() {
-        val bytes = ByteArray(PrivateDocumentBytes.MAX_BYTES) { (it % 251).toByte() }
+        val bytes = ByteArray(5 * 1024 * 1024) { (it % 251).toByte() }
         assertArrayEquals(bytes, PrivateDocumentBytes.read(ByteArrayInputStream(bytes), null) { false })
     }
 

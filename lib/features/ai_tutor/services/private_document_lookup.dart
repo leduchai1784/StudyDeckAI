@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart' show PlatformException;
 
 import 'private_document_android_picker.dart';
+import 'private_document_limits.dart';
 import 'private_docx_lookup.dart';
 import 'private_pdf_lookup.dart';
 
-const privateDocumentMaxBytes = 256 * 1024;
+export 'private_document_limits.dart';
+
 const privateDocumentMaxQuery = 300;
 
 enum PrivateDocumentError { unsupported, oversized, empty, invalidText, invalidDocument, tooComplex, unreadable, encrypted, noText }
