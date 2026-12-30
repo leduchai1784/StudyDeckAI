@@ -1,5 +1,12 @@
 # Changelog
 
+## Private document diagnostics deployed — 2026-12-30
+
+Owner approved isolated diagnostic replacement: private-document-chat v2 ACTIVE,
+JWT on; availability401/200 verified. Secrets, other five functions' captured
+metadata and quota definition/EXECUTE unchanged. No provider replay or claim that
+the file-answering issue is fixed. [Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## Direct document Send and failure investigation — 2026-12-30
 
 Removed second DeepSeek confirmation at owner request; Send directly authorizes

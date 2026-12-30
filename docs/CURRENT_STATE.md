@@ -1,5 +1,13 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30 owner-approved diagnostic deployment: private-document-chat v2
+ACTIVE with JWT verification. No-session availability401/current-session200;
+quota definition/EXECUTE, secret fingerprints and all other five functions'
+captured metadata unchanged. Fresh server11PASS. No document/provider replay
+performed; original file-answering failure remains BLOCKED pending a new error
+code from a subsequent explicit send. [Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
+
 2026-12-30 owner refinement: document Send now directly submits without a
 second confirmation; composer names DeepSeek. Flutter10 PASS/analyzer clean;
 updated APK built, installed and launched. Local server diagnostics distinguish

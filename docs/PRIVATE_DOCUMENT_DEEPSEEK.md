@@ -4,12 +4,11 @@ Owner clarified that attachments should be read by DeepSeek, with a 5 MB
 original-file app limit. This is a bounded attachment workflow; it does not
 open a general ingestion/RAG/Agent phase or replace ordinary Gemini chat.
 
-Status: IMPLEMENTED / LOCAL_VERIFIED; isolated function v1 DEPLOYED and direct-Send
-APK INSTALLED. A real document invocation returned HTTP 502 during response
-validation. Exact branch, successful answering and cleanup remain BLOCKED /
-UNVERIFIED. Local diagnostic changes are prepared but NOT DEPLOYED. Earlier
-unused-allowance/no-live-request notes below describe historical checkpoints.
-See the latest follow-up evidence and Cloud approval gate at the end.
+Status: IMPLEMENTED / LOCAL_VERIFIED; owner-approved isolated diagnostic function
+v2 is DEPLOYED and direct-Send APK INSTALLED. Availability is verified with and
+without a session. The earlier real file invocation returned HTTP 502; its exact
+branch, successful answering and cleanup remain BLOCKED / UNVERIFIED. No document
+was replayed after diagnostic rollout. Historical states below are dated receipts.
 
 ## Behavior prepared
 
@@ -235,3 +234,36 @@ approval under root AGENTS.md. No automatic replay of the observed real request:
 confirm a specific file/question and bounded provider allowance before a new
 charged attempt. The previous unused-allowance notes above are historical;
 actual live file answering and cleanup are currently BLOCKED/UNVERIFIED.
+
+
+## Diagnostic rollout completed — 2026-12-30
+
+Owner approved the prepared diagnostic-only deployment with “làm đi”. Uploaded
+only index.ts and handler.ts from reviewed commit `7914cee0` through the Supabase
+connector, targeting the existing project and function with verify_jwt=true.
+No secret update, migration, app install or provider document request was made.
+
+- Function ID remains `f0f49e0e-017b-41ba-ba95-b106299a34e5`; version 1→2,
+  status ACTIVE, JWT verification true.
+- Normalized SHA256: index.ts
+  `452055e225bad40c6a715fe00fa4f88ff9ac3cd861564c91d32795c9d38da3ae`;
+  handler.ts `fc03ae7d69bfdb77b3b1b799031ccd7fbffa896a835779966dde5fc5e19da4fb`.
+  Both matched the reviewed Git source before deployment. Connector returned
+  bundle SHA256 `3e6ab8a55bd9eb082b0a236ab78fde65d6a3b9bda0b10dea7d390a192f051404`.
+- Fresh typed Deno 2.6.3 server tests: 11 PASS / 0 FAIL (926 ms).
+- Before/after sanitized snapshots: all secret fingerprints equal; all captured
+  metadata of the five other functions equal; total function count remains six.
+- Read-only quota checks before/after: definition fingerprint
+  `6d7abca754ffabe310cbdae6e3ed6517`, authenticated EXECUTE true.
+- Post-deployment availability: without session HTTP 401 invalid_session;
+  current valid intended-project session HTTP 200 / output.available=true.
+  These probes do not reserve quota or call DeepSeek.
+- No diagnostic failure was deliberately generated with a real document. Exact
+  cause of the earlier 502 remains unknown. A subsequent explicit user send can
+  now distinguish malformed upload/answer metadata, truncation and refusal in
+  bounded server logs. No automatic retry or charged replay was initiated.
+
+Ignored operator artifacts: diagnostic-before.json, diagnostic-after.json and
+bounded preflight/postflight scripts under scratch/document-read-investigation/.
+No credentials, session values, private files or answers are included in Git.
+No phase acceptance or full live file-answering acceptance is implied.
