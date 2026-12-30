@@ -63,10 +63,11 @@ void main() {
               .tool,
           tool);
       if (tool == AiTool.agent) {
-        expect(find.text('Gợi ý theo quy tắc'), findsOneWidget);
+        expect(find.text('Gợi ý hôm nay'), findsOneWidget);
+        expect(find.text('Theo quy tắc'), findsOneWidget);
         expect(
             find.text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
-            findsOneWidget);
+            findsNothing);
         expect(find.textContaining('AI Agent tự động chưa khả dụng'), findsNothing);
         expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
         expect(tester.widget<MaterialRoadmapScreen>(
