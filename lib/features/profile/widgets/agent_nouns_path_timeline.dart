@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme.dart';
 import '../../../services/grammar_nouns_path_service.dart';
 import '../../../services/study_time_service.dart';
 import '../../../shared/widgets/learn_hub.dart';
