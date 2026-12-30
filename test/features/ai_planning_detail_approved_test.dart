@@ -65,12 +65,14 @@ void main() {
         final agent = tool == AiTool.agent;
         expect(find.byType(AiToolDetailScreen), findsOneWidget);
         expect(find.text(agent ? 'Lộ trình học' : 'Gợi ý bài học'), findsOneWidget);
-        expect(find.text(agent ? 'Gợi ý theo quy tắc' : 'Gợi ý theo tiến độ'),
+        expect(find.text(agent ? 'Gợi ý hôm nay' : 'Gợi ý theo tiến độ'),
             agent ? findsOneWidget : findsNothing);
         if (agent) {
           expect(
               find.text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
-              findsOneWidget);
+              findsNothing);
+          expect(find.text('Theo quy tắc'), findsOneWidget);
+          expect(find.text('Tự chọn học liệu'), findsNothing);
           expect(find.textContaining('AI Agent tự động chưa khả dụng'), findsNothing);
         } else {
           expect(find.textContaining('chưa khả dụng'), findsOneWidget);
@@ -79,8 +81,17 @@ void main() {
         if (agent) {
           expect(tester.widget<MaterialRoadmapScreen>(
               find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
-          expect(find.text('Giao tiếp'), findsOneWidget);
-          expect(find.textContaining('15 phút/ngày'), findsOneWidget);
+          // The approved compact header shows measured time. Verify saved goal
+          // and daily target in the existing editor, not a duplicate summary.
+          expect(find.text('0/15 phút'), findsOneWidget);
+          final edit=find.byTooltip('Chỉnh kế hoạch');
+          await tester.ensureVisible(edit);
+          await tester.tap(edit);
+          await tester.pumpAndSettle();
+          expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip,'Giao tiếp')).selected,isTrue);
+          expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip,'15')).selected,isTrue);
+          Navigator.of(tester.element(find.text('Lưu kế hoạch'))).pop();
+          await tester.pumpAndSettle();
           expect(find.text('Xem gợi ý hôm nay'), findsOneWidget);
           expect(find.text('Tiến độ từng phần'), findsNothing);
           expect(find.text('Lịch sử học liệu'), findsNothing);

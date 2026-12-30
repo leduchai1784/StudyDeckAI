@@ -250,7 +250,7 @@ void main() {
     }
   }
 
-  testWidgets('Agent no-fit remaining time still opens the learning catalog',
+  testWidgets('Agent no-fit keeps ordinary Learning independent without duplicate navigation',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('agent-no-fit-fixture');
@@ -280,9 +280,12 @@ void main() {
     await tester.tap(propose);
     await tester.pumpAndSettle();
     expect(find.textContaining('Còn 2 phút. Bài Ngữ pháp mới'), findsOneWidget);
-    final catalog = find.text('Tự chọn học liệu');
-    await tester.ensureVisible(catalog);
-    await tester.tap(catalog);
+    // Approved Agent layout has no duplicate sibling-tab CTA.
+    expect(find.text('Tự chọn học liệu'), findsNothing);
+    expect(find.text('Học ngay'), findsNothing);
+    expect(find.text('Gợi ý hôm nay'), findsOneWidget);
+    // The normal Learning tab remains an independent route.
+    router.go('/learning');
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/learning');
     expect(find.text('Học tập fixture'), findsOneWidget);

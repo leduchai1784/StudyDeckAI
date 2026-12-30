@@ -32,7 +32,6 @@ import '../../../services/roadmap_preferences_service.dart';
 import '../../../services/roadmap_progress_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../../shared/widgets/material_progress_widgets.dart';
-import '../../../shared/widgets/study_time_goal_progress.dart';
 import '../../../shared/widgets/preferred_skills_picker.dart';
 import '../widgets/agent_nouns_path_timeline.dart';
 
@@ -190,19 +189,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       milliseconds: measured.milliseconds,
       goalMinutes: _durationSelected ? _duration : null,
     );
-  }
-
-  void _openAgentCatalog() {
-    if (!mounted || !_lease.isCurrent || _opening || _focusedRouteOpening ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      return;
-    }
-    // Học tập is an existing sibling tab, not a second shell route. Release
-    // the AI detail reservation; this action carries no old plan parameters.
-    _focusedRouteOpening = true;
-    final router = GoRouter.of(context);
-    if (router.canPop()) router.pop();
-    router.go('/learning');
   }
 
   Future<DailyStudyTime?> _readAgentTime() async {
@@ -1356,11 +1342,30 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final reference = _referenceSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
-    return _panel([
-      _text(
-        'Ưu tiên ôn thẻ đến hạn, học tiếp bài đang dở. Chưa lưu thành lịch.'
-        '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
-      ),
+    var step = 0;
+    Widget planTile({Key? key, required Widget leading,
+      required Widget title, required Widget subtitle, VoidCallback? onTap}) {
+      if (!widget.agentFocused) {
+        return ListTile(key: key, contentPadding: EdgeInsets.zero,
+          leading: leading, title: title, subtitle: subtitle,
+          trailing: const Icon(Icons.chevron_right), onTap: onTap);
+      }
+      // Actual independently eligible actions keep their existing callbacks.
+      // This is not a fabricated ordered curriculum or a future lock.
+      return AgentRoadmapCurrentCard(index: ++step, onStart: onTap,
+        content: ListTile(key: key, contentPadding: EdgeInsets.zero,
+          title: subtitle, subtitle: title, onTap: onTap,
+          titleTextStyle: Theme.of(context).textTheme.titleMedium,
+          subtitleTextStyle: Theme.of(context).textTheme.bodySmall));
+    }
+    final children = <Widget>[
+      if (!widget.agentFocused)
+        _text(
+          'Ưu tiên ôn thẻ đến hạn, học tiếp bài đang dở. Chưa lưu thành lịch.'
+          '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
+        )
+      else if (!_durationSelected)
+        _text('Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'),
       if (widget.agentFocused && _durationSelected && _agentMeasuredTime == null)
         _text('Chưa đọc được thời gian đã học. Gợi ý tạm tính theo mục tiêu ngày.'),
       if (allowance == 0)
@@ -1397,14 +1402,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             '${plan.budgetMinutes} phút đề xuất',
           ),
         if ((data.dueCards ?? 0) > 0 && plan.reviewMinutes > 0)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             leading: const Icon(Icons.refresh_rounded),
             title: const Text('Ôn thẻ đến hạn'),
             subtitle: Text(
               'Dành ${plan.reviewMinutes} phút · ${data.dueCards} thẻ đến hạn đã lưu. Kiểm tra thẻ có thể ôn khi mở.',
             ),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _planAction(
                 planVersion,
                 () => _open(
@@ -1417,23 +1420,19 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                     )),
           ),
         if (session != null)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             leading: const Icon(Icons.timer_outlined),
             title: Text('Dành ${session.minutes} phút học tiếp'),
             subtitle: Text('Ngữ pháp · ${session.checkpoint.title}'),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _planAction(
                 planVersion,
                 () => _startGrammarResume(session.checkpoint, session.minutes)),
           ),
         for (final lesson in plan.lessons)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             leading: const Icon(Icons.menu_book_outlined),
             title: Text(lesson.title),
             subtitle: Text('Ngữ pháp · Khoảng ${lesson.minutes} phút'),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _planAction(
                 planVersion,
                 () => _open('/grammar/lesson',
@@ -1472,14 +1471,12 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                                   'Có thể học tiếp bộ từ vựng khi đã xác minh được bài đã lưu.',
           ),
         if (vocabulary != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             leading: const Icon(Icons.timer_outlined),
             title: Text('Gợi ý học trong ${vocabulary.minutes} phút'),
             subtitle: Text(
               '${vocabulary.target.module.label} · Bộ đã lưu: ${vocabulary.target.title}',
             ),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _opening
                 ? null
                 : _planAction(planVersion,
@@ -1489,12 +1486,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               'hay thời lượng hoàn thành bộ thẻ. Thời gian học thực được ghi riêng.'),
         ],
         if (reading != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             leading: const Icon(Icons.timer_outlined),
             title: Text('Dành ${reading.minutes} phút đọc/luyện lại'),
             subtitle: Text('Reading · ${reading.recommendation.lesson.title}'),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _opening
                 ? null
                 : _planAction(planVersion,
@@ -1506,8 +1501,7 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                 'Bản xem trước không chấm điểm hoặc lưu lựa chọn. Thời gian học thực được ghi riêng.'),
         ],
         if (reference != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             key: const ValueKey('agent-reference-timebox'),
             leading: const Icon(Icons.timer_outlined),
             title: Text(reference.target.kind == ReferencePracticeKind.speaking
@@ -1516,7 +1510,6 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
             subtitle: Text(reference.target.kind == ReferencePracticeKind.speaking
                 ? 'Speaking · ${reference.target.title}'
                 : 'Writing · Task 2 · ${reference.target.title}'),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _opening ? null : _planAction(
                 planVersion, () => _startReferenceTimebox(reference.target)),
           ),
@@ -1526,13 +1519,11 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               'Thời gian học thực được ghi riêng.'),
         ],
         if (grammarReview != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             key: const ValueKey('agent-exact-grammar-review'),
             leading: const Icon(Icons.refresh_rounded),
             title: Text('Dành ${grammarReview.minutes} phút ôn Ngữ pháp'),
             subtitle: Text(grammarReview.target.title),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _opening ? null : _planAction(
                 planVersion, () => _startGrammarReview(grammarReview.target)),
           ),
@@ -1540,12 +1531,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
           _text('Quỹ phút gợi ý, không phải thời lượng hoàn thành bài.'),
         ],
         if (timebox != null) ...[
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          planTile(
             leading: const Icon(Icons.timer_outlined),
             title: Text('Học trong ${timebox.minutes} phút'),
             subtitle: Text('Ngữ pháp · ${timebox.target.isTheory ? 'Lý thuyết' : 'Bài tập'} · ${timebox.target.title}'),
-            trailing: const Icon(Icons.chevron_right),
             onTap: _opening
                 ? null
                 : _planAction(planVersion,
@@ -1570,7 +1559,10 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
                   : 'Làm mới gợi ý',
         ),
       ),
-    ]);
+    ];
+    return widget.agentFocused
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)
+        : _panel(children);
   }
 
   Future<void> _editPlan() async {
@@ -1902,41 +1894,35 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final held = _heldPath;
     if (held != null) {
       return [
-      AgentNounsPathTimeline(path: held, time: _agentDailyTime,
-          onEdit: _opening ? null : _editPlan,
-          onStart: _opening ? null : () => _startHeldPath(held),
-          onNext: _opening ? null : _nextHeldPath,
-          onRetryTime: _opening ? null : _onAgentTimeChanged),
+        AgentNounsPathTimeline(path: held, time: _agentDailyTime,
+            onEdit: _opening ? null : _editPlan,
+            onStart: _opening ? null : () => _startHeldPath(held),
+            onNext: _opening ? null : _nextHeldPath,
+            onRetryTime: _opening ? null : _onAgentTimeChanged),
       ];
     }
+    final header = AgentRoadmapHeader(time: _agentDailyTime,
+      onEdit: _opening ? null : _editPlan, onRetry: _load);
     if (_heldUnavailable) {
       return [
-      TextButton(onPressed: _editPlan, child: const Text('Chỉnh kế hoạch')),
-      LearningStatePanel(kind: LearningStateKind.error,
-          message: 'Chưa xác minh được lộ trình đang học.', onRetry: _load),
+        header,
+        const SizedBox(height: 20),
+        LearningStatePanel(kind: LearningStateKind.error,
+            message: 'Chưa xác minh được lộ trình đang học.', onRetry: _load),
       ];
     }
     return [
-      _goalPanel(data),
-      _panel([
-        if (_agentDailyTime case final measured?)
-          StudyTimeGoalProgress(time: measured)
-        else ...[
-          _text('Chưa đọc được thời gian học hôm nay.'),
-          TextButton(onPressed: _load, child: const Text('Thử lại thời gian học')),
-        ],
+      header,
+      const SizedBox(height: 20),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Text('Gợi ý hôm nay',
+          style: Theme.of(context).textTheme.titleLarge)),
+        if (_referenceModelValidator == null)
+          Flexible(child: Text('Theo quy tắc', textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.bodySmall)),
       ]),
-      _section('Gợi ý theo quy tắc'),
-      _studyPlanPanel(data),
-      const SizedBox(height: AppSpace.s8),
-      _text('Quỹ phút chỉ là gợi ý. Bạn có thể chọn bài học dài hơn hoặc tiếp tục học sau khi đạt mục tiêu.'),
-      OutlinedButton.icon(
-        onPressed: _opening ? null : _openAgentCatalog,
-        icon: const Icon(Icons.arrow_forward_rounded),
-        label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
-      ),
       const SizedBox(height: 12),
-      _text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
+      _studyPlanPanel(data),
     ];
   }
 
