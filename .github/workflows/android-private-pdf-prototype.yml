@@ -1,0 +1,81 @@
+name: Android local PDF prototype
+on:
+  pull_request:
+    paths:
+      - 'android/app/src/main/kotlin/com/example/studydeck_ai/AndroidPrivatePdfPrototype.kt'
+      - 'tool/private_pdf_android_fixture.dart'
+      - 'tool/android_private_pdf_*'
+      - 'tool/package_private_pdf_android_prototype.sh'
+      - 'tool/test_private_pdf_android_emulator.py'
+      - '.github/workflows/android-private-pdf-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    name: Android API34 real SAF and sealed local PDF.js
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up JDK17 and exact Flutter SDK
+        run: |
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Stage exact local PDF assets and fixture tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qpdf
+          bash -n tool/package_private_pdf_android_prototype.sh
+          node --check tool/android_private_pdf_controller.mjs
+          bash tool/package_private_pdf_android_prototype.sh
+      - name: Compile separately targeted fixture APK
+        run: |
+          java -version
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub tool/private_pdf_android_fixture.dart
+          flutter build apk --debug --no-pub --target=tool/private_pdf_android_fixture.dart
+          mkdir -p android-pdf-evidence
+          printf '%s\n' "$(git rev-parse HEAD)" > android-pdf-evidence/source-revision.txt
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk > android-pdf-evidence/apk-sha256.txt
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$signer" verify build/app/outputs/flutter-apk/app-debug.apk
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from zipfile import ZipFile
+          root=Path("android/app/src/debug/assets/studydeck_private_pdf")
+          names=["index.html","controller.mjs","bridge.mjs","vendor/pdf.mjs","vendor/pdf.worker.mjs",
+                 "vendor/LICENSE","vendor/VERSION","SHA256SUMS"]
+          evidence=[]
+          with ZipFile("build/app/outputs/flutter-apk/app-debug.apk") as apk:
+              for name in names:
+                  original=(root/name).read_bytes()
+                  packed=apk.read("assets/studydeck_private_pdf/"+name)
+                  assert packed==original,name
+                  evidence.append({"name":name,"bytes":len(packed),"sha256":hashlib.sha256(packed).hexdigest()})
+          Path("android-pdf-evidence/asset-integrity.json").write_text(json.dumps(evidence,indent=2)+"\n")
+          print("PASS exact pinned APK assets",sum(entry["bytes"] for entry in evidence))
+          PY
+      - name: Real isolated Android emulator chooser and PDF extraction
+        run: |
+          bash -n tool/android_private_pdf_emulator.sh
+          python3 -m py_compile tool/test_private_pdf_android_emulator.py
+          bash tool/android_private_pdf_emulator.sh build/app/outputs/flutter-apk/app-debug.apk android-pdf-evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-private-pdf-prototype-${{ github.sha }}
+          path: android-pdf-evidence/
+          if-no-files-found: warn
+          retention-days: 14
