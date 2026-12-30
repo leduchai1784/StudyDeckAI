@@ -4,11 +4,11 @@ Owner clarified that attachments should be read by DeepSeek, with a 5 MB
 original-file app limit. This is a bounded attachment workflow; it does not
 open a general ingestion/RAG/Agent phase or replace ordinary Gemini chat.
 
-Status: IMPLEMENTED / LOCAL_VERIFIED; owner-approved isolated diagnostic function
-v2 is DEPLOYED and direct-Send APK INSTALLED. Availability is verified with and
-without a session. The earlier real file invocation returned HTTP 502; its exact
-branch, successful answering and cleanup remain BLOCKED / UNVERIFIED. No document
-was replayed after diagnostic rollout. Historical states below are dated receipts.
+Status: IMPLEMENTED / LOCAL_VERIFIED; diagnostic v2 remains DEPLOYED and the
+previous direct-Send APK remains installed. The latest real request established
+`answer_truncated`: provider processing reached a length-limited completion,
+and cleanup was confirmed. A local partial-answer display fix is prepared;
+its Cloud rollout and matching APK install have NOT been performed.
 
 ## Behavior prepared
 
@@ -267,3 +267,54 @@ Ignored operator artifacts: diagnostic-before.json, diagnostic-after.json and
 bounded preflight/postflight scripts under scratch/document-read-investigation/.
 No credentials, session values, private files or answers are included in Git.
 No phase acceptance or full live file-answering acceptance is implied.
+
+
+## Confirmed root cause and local fix — 2026-12-30
+
+Owner reported the requested retry had already been sent. Read-only logs for
+11:22–11:28 Asia/Saigon show v2 document request 964,687 bytes at 11:26:15,
+HTTP 502 after 23,803 ms. The bounded server event is exactly:
+`private_document_failure / answer_truncated / status502 / cleanupPending=false`.
+Thus this invocation passed the upload-response stage and reached the completion
+length limit. The 1024-token output cap caused a truncated completion, and the
+handler deliberately rejected that finish reason. This explains the displayed
+failure; the original file-size/local-parser gate is not the failing branch.
+The cleanup response was checked successfully for this invocation. Private
+answer text was neither logged nor retained, so the earlier answer cannot be
+recovered from these logs. The agent made no provider request or automatic retry.
+
+Small bounded repair prepared locally:
+
+- A new client sends `accept_partial:true`. Only this exact boolean opt-in permits
+  a nonempty length-limited answer with `truncated:true` in the response.
+- Flutter displays that received text with “Câu trả lời chưa đầy đủ do đạt giới
+  hạn độ dài.” The flag is typed/validated; no continuation is fabricated.
+- Clients without the opt-in still receive the previous truncation error, so an
+  older UI cannot silently show a partial answer as complete. The matching APK
+  must be installed only after the new server contract is deployed.
+- The original 1024-token cap, quota, identity/consent, 5 MB checks and cleanup stay.
+  Refused, empty, oversized or wrong-provider answers remain rejected. No provider
+  retry, second completion or quota increase is added.
+- Tests first reproduced old behavior: server 11 PASS / 2 FAIL, Flutter lacked the
+  required reply flag and the incomplete label. Final checks are recorded below.
+
+This is a local repair within the existing attachment scope, not phase expansion.
+A new replacement of private-document-chat needs owner action-specific deployment
+approval under AGENTS.md; approval for diagnostic v2 did not authorize this
+behavior change. Until rollout, the installed/deployed behavior remains v2.
+
+
+Local verification: final focused Flutter 13 PASS / 0 FAIL (6 s), including the
+partial label, single-send, failure draft retention, account isolation, legacy
+unflagged replies and malformed flag rejection. Typed Deno 2.6.3 server 13 PASS /
+0 FAIL (666 ms), formatter/lint PASS; opted-in partial responses preserve the
+1024-token cap and cleanup, while legacy clients/refusals/empty/wrong-model
+responses retain rejection. Analyzer clean (70.1 s). No paid/live request was
+made by the agent, and logs contain only the previously bounded metadata.
+
+DeepSeek-enabled debug APK build PASS (39.0 s). Reviewed candidate is ignored
+`scratch/document-read-investigation/studydeck-private-partial-review.apk`,
+SHA256 `7d42c1ee7bc188f9353ae4425af12c34606945c9ce1d674e3ba8b14e7d48cb9c`. It is NOT installed; Cloud remains v2.
+Pending owner action: deploy only reviewed private-document-chat repair with JWT
+verification retained, then install this exact APK preserving app data. This
+approval does not need to include a paid replay; the agent will not auto-send.

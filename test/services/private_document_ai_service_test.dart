@@ -31,6 +31,7 @@ void main() {
     expect(calls, 0);
     final reply = await service.ask(input, 'Explain this file', consent: true);
     expect(reply.text, 'Synthetic document answer');
+    expect(reply.truncated, isFalse);
     expect(calls, 1);
   });
   test('size, safe filename and nonempty input are checked before transport',
@@ -75,5 +76,44 @@ void main() {
             PrivateDocumentInput('a.txt', Uint8List.fromList([65])), 'Explain',
             consent: true),
         throwsA(isA<PrivateDocumentAiException>()));
+  });
+  test(
+      'partial reply preserves text and marks incompleteness without a second request',
+      () async {
+    var calls = 0;
+    final service =
+        PrivateDocumentAiService.forTesting(transport: (_, __, ___) async {
+      calls++;
+      return {
+        'text': 'Partial fixture answer',
+        'model': 'deepseek-flash',
+        'cleanupPending': false,
+        'truncated': true
+      };
+    });
+    final reply = await service.ask(
+        PrivateDocumentInput('a.txt', Uint8List.fromList([65])), 'Explain',
+        consent: true);
+    expect(reply.text, 'Partial fixture answer');
+    expect(reply.truncated, isTrue);
+    expect(calls, 1);
+  });
+  test(
+      'malformed incomplete flag is rejected rather than silently treated as complete',
+      () async {
+    for (final flag in ['true', null, 1]) {
+      final service = PrivateDocumentAiService.forTesting(
+          transport: (_, __, ___) async => {
+                'text': 'Fixture response',
+                'model': 'deepseek-flash',
+                'cleanupPending': false,
+                'truncated': flag,
+              });
+      await expectLater(
+          service.ask(PrivateDocumentInput('a.txt', Uint8List.fromList([65])),
+              'Explain',
+              consent: true),
+          throwsA(isA<PrivateDocumentAiException>()));
+    }
   });
 }

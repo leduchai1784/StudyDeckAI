@@ -75,6 +75,7 @@ class _InlineSourceExchange {
     required this.message,
     this.filename,
     this.aiText,
+    this.aiTruncated = false,
     this.localCitations = const [],
     this.catalogCitations = const [],
   });
@@ -84,6 +85,7 @@ class _InlineSourceExchange {
   final String message;
   final String? filename;
   final String? aiText;
+  final bool aiTruncated;
   final List<PrivateDocumentCitation> localCitations;
   final List<SharedCatalogCitation> catalogCitations;
 }
@@ -738,7 +740,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       setState(() {
         _inlineSources.add(_InlineSourceExchange(question: question, timestamp: DateTime.now(),
             local: true, filename: file.filename, message: 'DeepSeek · Trả lời theo tài liệu',
-            aiText: answer.text));
+            aiText: answer.text, aiTruncated: answer.truncated));
         if (_inlineSources.length > 30) _inlineSources.removeAt(0);
         if (_textController.text.trim() == question) _textController.clear();
         if (answer.cleanupPending) {
@@ -825,6 +827,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                   if (entry.aiText != null) ...[
                     const SizedBox(height: AppSpace.s8),
                     Text(entry.aiText!, style: type.bodyMedium),
+                    if (entry.aiTruncated) ...[
+                      const SizedBox(height: AppSpace.s8),
+                      Text('Câu trả lời chưa đầy đủ do đạt giới hạn độ dài.',
+                          style: type.labelSmall),
+                    ],
                   ],
                   for (final citation in entry.localCitations) ...[
                     const SizedBox(height: AppSpace.s8),

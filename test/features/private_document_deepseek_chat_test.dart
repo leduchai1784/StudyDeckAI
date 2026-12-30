@@ -128,4 +128,27 @@ void main() {
     expect(find.text('large-layout.docx'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets(
+      'truncated answer is shown with an explicit incomplete label and no retry',
+      (tester) async {
+    var calls = 0;
+    final service =
+        PrivateDocumentAiService.forTesting(transport: (_, __, ___) async {
+      calls++;
+      return {
+        'text': 'Partial fixture answer',
+        'model': 'deepseek-flash',
+        'cleanupPending': false,
+        'truncated': true
+      };
+    });
+    await render(tester, service);
+    expect(find.text('Partial fixture answer'), findsOneWidget);
+    expect(find.text('Câu trả lời chưa đầy đủ do đạt giới hạn độ dài.'),
+        findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(calls, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

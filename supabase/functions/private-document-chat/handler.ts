@@ -84,6 +84,7 @@ function fileInput(input: RecordValue) {
       "question",
       "filename",
       "file_base64",
+      ...(input.accept_partial === true ? ["accept_partial"] : []),
     ]) ||
     !UUID.test(String(input.request_id)) ||
     input.consent !== "private_file_to_deepseek_v1" ||
@@ -114,7 +115,12 @@ function fileInput(input: RecordValue) {
   if (!binary.length) throw new Failure(422, "invalid_file");
   if (binary.length > MAX_BYTES) throw new Failure(413, "file_too_large");
   const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-  return { bytes, extension, question: input.question.trim() };
+  return {
+    bytes,
+    extension,
+    question: input.question.trim(),
+    acceptPartial: input.accept_partial === true,
+  };
 }
 export function createPrivateDocumentHandler(
   { fetcher = fetch, env = (name) => Deno.env.get(name) }: Options = {},
@@ -281,18 +287,23 @@ export function createPrivateDocumentHandler(
         !/^deepseek-[A-Za-z0-9_.-]{1,80}$/.test(result.model) ||
         !object(choice) || !object(message)
       ) throw new Failure(502, "invalid_answer_response");
-      if (choice.finish_reason === "length") {
+      const truncated = choice.finish_reason === "length";
+      if (
+        truncated &&
+        (!file.acceptPartial || typeof message.content !== "string" ||
+          !message.content.trim())
+      ) {
         throw new Failure(502, "answer_truncated");
       }
       if (message.refusal || choice.finish_reason === "content_filter") {
         throw new Failure(502, "answer_refused");
       }
       if (
-        choice.finish_reason !== "stop" ||
+        (choice.finish_reason !== "stop" && !truncated) ||
         typeof message.content !== "string" ||
         !message.content.trim() || message.content.length > 16000
       ) throw new Failure(502, "invalid_answer_response");
-      output = { text: message.content.trim(), model: result.model };
+      output = { text: message.content.trim(), model: result.model, truncated };
     } catch (failure) {
       status = signal.aborted
         ? 504

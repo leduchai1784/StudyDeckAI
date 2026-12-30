@@ -271,3 +271,57 @@ Deno.test("malformed upload metadata has its own safe error and never invokes ch
   eq(await response.json(), { error: "invalid_upload_response" });
   eq(h.calls.length, 3);
 });
+
+Deno.test("opted-in client receives nonempty truncated text honestly, without retry and with cleanup", async () => {
+  const h = harness({
+    completion: {
+      model: "deepseek-flash",
+      choices: [{
+        finish_reason: "length",
+        message: { content: "An incomplete fixture answer." },
+      }],
+    },
+  });
+  const response = await h.handler(request({ accept_partial: true }));
+  eq(response.status, 200);
+  const output = (await response.json()).output;
+  eq(output.text, "An incomplete fixture answer.");
+  eq(output.truncated, true);
+  eq(output.cleanupPending, false);
+  eq(h.calls.filter((c) => c.url.endsWith("/chat/completions")).length, 1);
+  eq(h.calls.at(-1)!.init!.method, "DELETE");
+  eq(JSON.parse(h.calls[3].init!.body as string).max_tokens, 1024);
+});
+Deno.test("partial opt-in is boolean true only and does not admit empty, refused or wrong-provider answers", async () => {
+  for (const accept_partial of [false, "true", 1]) {
+    const h = harness();
+    eq((await h.handler(request({ accept_partial }))).status, 422);
+    eq(h.calls.length, 1);
+  }
+  for (
+    const completion of [
+      {
+        model: "deepseek-flash",
+        choices: [{ finish_reason: "length", message: { content: "" } }],
+      },
+      {
+        model: "deepseek-flash",
+        choices: [{
+          finish_reason: "length",
+          message: { content: "Refused fixture", refusal: "refused" },
+        }],
+      },
+      {
+        model: "untrusted",
+        choices: [{
+          finish_reason: "length",
+          message: { content: "Wrong model" },
+        }],
+      },
+    ]
+  ) {
+    const h = harness({ completion });
+    eq((await h.handler(request({ accept_partial: true }))).status, 502);
+    eq(h.calls.at(-1)!.init!.method, "DELETE");
+  }
+});

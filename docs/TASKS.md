@@ -1,5 +1,14 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+2026-12-30 real document failure diagnosed: v2 returned answer_truncated after
+23.803s; cleanupPending=false confirms cleanup for that invocation. Provider
+completion hit the existing1024-token cap, and the handler rejected it. Local
+repair displays nonempty partial text with an explicit incomplete label; strict
+client opt-in protects older clients. Flutter13PASS/server13PASS/analyzer clean.
+Cloud rollout and matching APK install are pending separate approval; no provider
+replay or token/quota increase. [Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
+
 2026-12-30 owner-approved diagnostic deployment: private-document-chat v2
 ACTIVE with JWT verification. No-session availability401/current-session200;
 quota definition/EXECUTE, secret fingerprints and all other five functions'

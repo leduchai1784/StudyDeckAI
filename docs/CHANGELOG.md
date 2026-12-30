@@ -1,5 +1,12 @@
 # Changelog
 
+## Private document truncation diagnosed and local repair — 2026-12-30
+
+Real retry identified answer_truncated with confirmed cleanup. Prepare opt-in
+partial-answer contract and explicit incomplete label, preserving1024token cap,
+quota, safety validation and old-client behavior. Flutter13PASS/server13PASS/
+analyzer clean. No Cloud rollout or provider replay. [Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## Private document diagnostics deployed — 2026-12-30
 
 Owner approved isolated diagnostic replacement: private-document-chat v2 ACTIVE,

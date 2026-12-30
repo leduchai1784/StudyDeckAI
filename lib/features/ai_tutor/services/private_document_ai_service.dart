@@ -15,9 +15,11 @@ class PrivateDocumentAiException implements Exception {
 }
 
 class PrivateDocumentAiReply {
-  const PrivateDocumentAiReply(this.text, this.cleanupPending);
+  const PrivateDocumentAiReply(this.text, this.cleanupPending,
+      {this.truncated = false});
   final String text;
   final bool cleanupPending;
+  final bool truncated;
 }
 
 class PrivateDocumentAiService {
@@ -63,12 +65,14 @@ class PrivateDocumentAiService {
           text.length > 16000 ||
           model is! String ||
           !RegExp(r'^deepseek-[A-Za-z0-9_.-]{1,80}$').hasMatch(model) ||
-          result['cleanupPending'] is! bool) {
+          result['cleanupPending'] is! bool ||
+          (result.containsKey('truncated') && result['truncated'] is! bool)) {
         throw const PrivateDocumentAiException(
             'Chưa nhận được câu trả lời hợp lệ từ DeepSeek.');
       }
       return PrivateDocumentAiReply(
-          text.trim(), result['cleanupPending'] as bool);
+          text.trim(), result['cleanupPending'] as bool,
+          truncated: result['truncated'] == true);
     } on TimeoutException {
       lease.validate();
       throw const PrivateDocumentAiException(
@@ -104,6 +108,7 @@ class PrivateDocumentAiService {
         headers: {'Authorization': 'Bearer ${session.accessToken}'},
         body: {
           'operation': 'document_chat',
+          'accept_partial': true,
           'request_id': requestId,
           'consent': 'private_file_to_deepseek_v1',
           'question': question,
