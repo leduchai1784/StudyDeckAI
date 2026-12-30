@@ -152,3 +152,28 @@ limits. No further authorization is needed for this already approved scope.
 Sanitized deployment snapshots/operator code are in ignored
 `scratch/document-read-investigation/activation-before.json`,
 `activation-after.json`, `activation-quota-before.json`, `activation_operator.py`.
+
+
+## Resume verification — 2026-12-30
+
+Owner requested continuation. Fresh bounded checks against the existing function:
+
+- POST availability without a session: HTTP 401 / invalid_session.
+- POST availability with the current, unexpired session for the intended project:
+  HTTP 200 / output.available=true. No document or question was sent by these
+  checks; the availability branch returns before quota/provider calls.
+- Read-only SQL: quota definition fingerprint remains
+  `6d7abca754ffabe310cbdae6e3ed6517`; authenticated EXECUTE remains true.
+- Native Pixel 7: explicit Start reached Home with the retained account; opened
+  AI Tutor and Android SAF, then the existing Drive document list. No logout,
+  storage reset, redeployment, secret update or migration was performed.
+- A first local availability probe selected a stale token belonging to the old
+  project and returned 401. The probe was corrected to select only the exact
+  current-project preference key; the current token is unexpired and succeeds.
+  Tokens were read only in process memory and never printed or saved.
+
+The Drive list contains two original grammar DOCX candidates (approximately
+723 kB and 2.02 MB). The saved handoff does not identify which is the authorized
+source. A filename clarification is pending before selecting/uploading either.
+The one-file/one-question provider allowance remains UNUSED. Native DeepSeek
+attachment/consent, real parsing/answer and cleanup remain UNVERIFIED.

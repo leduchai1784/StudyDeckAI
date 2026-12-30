@@ -1,5 +1,13 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+2026-12-30 continuation: live private-document availability verified (401
+without session; 200 with the current-project session); quota definition and
+EXECUTE unchanged. Native retained-account Start/Home/Tutor/Drive picker reached.
+Awaiting identification of the original DOCX among two Drive candidates before
+using the approved one-file/one-question allowance; no provider call yet.
+[Evidence and limits](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
+
+
 2026-12-30 bounded AI attachment follow-up: DeepSeek mode IMPLEMENTED /
 LOCAL_VERIFIED, new function v1 deployed with JWT verification and APK installed
 after owner approval. Progress saved at owner request before live availability

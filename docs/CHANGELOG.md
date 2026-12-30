@@ -1,5 +1,12 @@
 # Changelog
 
+## DeepSeek availability follow-up — 2026-12-30
+
+Verified unauthenticated rejection, authenticated availability and unchanged
+quota definition/EXECUTE. Reached native Drive picker with retained session.
+Original DOCX selection awaits filename clarification; provider allowance unused.
+[Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## DeepSeek activation checkpoint — 2026-12-30
 
 Owner-approved isolated function v1 deployed with gateway JWT on; only new server
