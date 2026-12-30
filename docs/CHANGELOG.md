@@ -1,5 +1,13 @@
 # Changelog
 
+## Combined document and background-request rollout — 2026-12-30
+
+Owner approved handler replacement + exact reviewed APK install. Function v3
+ACTIVE/JWT on; authenticated availability200/no-session401. Secrets, other
+functions' captured metadata and quota definition/EXECUTE unchanged. Native
+small-file/draft Back/reopen verified without provider send; partial-answer
+live acceptance remains pending. [Receipt](TUTOR_BACKGROUND_REQUESTS.md).
+
 ## Tutor navigation and file preparation — 2026-12-30
 
 Keep account-scoped picker/questions/results alive across route changes, while

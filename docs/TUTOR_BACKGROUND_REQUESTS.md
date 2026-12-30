@@ -2,8 +2,10 @@
 
 Owner requested faster file handling and continued question processing after
 leaving the chat screen, then reiterated that file answering still failed.
-Bounded client changes are IMPLEMENTED; final local checks and candidate build
-are recorded below. Installed app/Cloud are not yet updated by this batch.
+Bounded client changes are IMPLEMENTED / LOCAL_VERIFIED. Owner-approved function
+v3 and reviewed APK are now deployed/installed. Availability is verified; native
+file/draft route retention is DEVICE_VERIFIED. Real post-repair provider answering
+and latency remain UNVERIFIED. Earlier candidate/approval notes are historical.
 
 ## Confirmed behavior and repair
 
@@ -100,3 +102,44 @@ to the existing private-document-chat with JWT on, then install this exact APK
 preserving app data. No migration, secret/quota/token-cap change or automatic
 paid retry is included. This new Cloud replacement requires explicit approval
 under AGENTS.md; earlier diagnostic-only approval remains historical.
+
+
+## Owner-approved rollout completed — 2026-12-30
+
+Owner replied “go” to the concrete function replacement and matching APK install.
+Only index.ts and handler.ts from reviewed commit `a4ca6b72` were deployed to the
+existing private-document-chat on project sxrbxlsuuqidjrpgzxwb, verify_jwt=true.
+No migration, secret update, token/quota increase or provider request was made.
+
+- Function ID unchanged: f0f49e0e-017b-41ba-ba95-b106299a34e5; v2→v3 ACTIVE.
+- Normalized source SHA256: index.ts
+  452055e225bad40c6a715fe00fa4f88ff9ac3cd861564c91d32795c9d38da3ae;
+  handler.ts 8468faa6aaa37daad3b57ce18440cfc5be223c96ff4cf1231694a645f95ec01d.
+  Both matched the reviewed Git source before upload. Connector bundle SHA256:
+  8176419c20ea92ceffc0e184a86a7edc6fd0b4f22dd2eb254d64c9ac474af730.
+- Fresh typed Deno server tests: 13 PASS / 0 FAIL (866 ms).
+- Pre/post snapshots: all secret fingerprints equal; all captured metadata for
+  the other five functions equal; total function count remains six.
+- Read-only quota definition fingerprint before/after:
+  6d7abca754ffabe310cbdae6e3ed6517; authenticated EXECUTE remains true.
+- Availability without session:401 invalid_session; current intended-project
+  session: 200 / output.available=true. Neither path contacts DeepSeek/reserves
+  quota. Session values were used in memory only, not printed/saved.
+- Exact approved APK hash rechecked before replacement install:
+  a7adaebfec8e694426173b150acd998fdcf3897a4abaad63115d4b98ac477741.
+  adb install -r returned Success; COLD foreground launch Status ok / 7024 ms.
+  Welcome→explicit Start→Home→AI Tutor reached using the retained account.
+- Native Android SAF selected the existing synthetic 79 B TXT fixture, attached
+  it and entered an unsent test draft. Header Back returned to AI center;
+  reopening chat restored both filename and exact draft. Then removed the test
+  attachment and verified both test filename/draft absent. No Send, history
+  deletion, logout, storage clear or deliberately generated learner answer.
+- The native check covers file/draft restoration. Offscreen request completion,
+  failures, duplicates and owner isolation are locally verified with controlled
+  transports; no real provider question was sent by the agent in this rollout.
+  Successful real partial-answer handling and provider latency remain unverified.
+
+Sanitized snapshots/scripts and native captures are ignored under
+scratch/document-read-investigation/background-rollout-* and rollout-native-*.
+No private files, session tokens, answer text or backups are included in Git.
+No phase DONE/owner acceptance is inferred from deployment.

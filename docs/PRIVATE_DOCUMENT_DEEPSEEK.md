@@ -4,11 +4,11 @@ Owner clarified that attachments should be read by DeepSeek, with a 5 MB
 original-file app limit. This is a bounded attachment workflow; it does not
 open a general ingestion/RAG/Agent phase or replace ordinary Gemini chat.
 
-Status: IMPLEMENTED / LOCAL_VERIFIED; diagnostic v2 remains DEPLOYED and the
-previous direct-Send APK remains installed. The latest real request established
-`answer_truncated`: provider processing reached a length-limited completion,
-and cleanup was confirmed. A local partial-answer display fix is prepared;
-its Cloud rollout and matching APK install have NOT been performed.
+Status: IMPLEMENTED / LOCAL_VERIFIED; owner-approved partial-answer function v3
+is DEPLOYED and the combined reviewed APK is INSTALLED. Session availability and
+native file/draft Back/reopen are verified. No real provider question was sent by
+the agent after rollout; successful partial answering and latency remain
+UNVERIFIED. Historical diagnostic/candidate notes below are dated receipts.
 
 ## Behavior prepared
 
@@ -346,3 +346,16 @@ reviewed partial-answer handler and both build flags true. The candidate from
 the navigation report supersedes older partial APKs. No live provider request
 or new deployment has been performed, and successful real answering after the
 truncation repair remains unverified.
+
+
+### Combined repair activated with owner approval — 2026-12-30
+
+Owner “go” authorized deploying the reviewed partial-answer handler and installing
+the exact combined background-request APK. Function v3 is ACTIVE with JWT on;
+APK a7adaebfec8e694426173b150acd998fdcf3897a4abaad63115d4b98ac477741 is installed
+with both document flags enabled and corrected audio packaging retained.
+Quota definition/EXECUTE, secret fingerprints and other-five-function captured
+metadata are unchanged; availability401/200 verified. Native synthetic-file and
+unsent draft restoration after Back/reopen passed and test state was cleared.
+No provider replay was performed; real file answering after the fix remains
+unverified. [Exact rollout receipt and limits](TUTOR_BACKGROUND_REQUESTS.md).

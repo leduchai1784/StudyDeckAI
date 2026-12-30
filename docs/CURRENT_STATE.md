@@ -1,5 +1,13 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30 owner-approved rollout: private-document-chat v3 ACTIVE/JWT on;
+reviewed combined APK installed (a7adaebf...). Availability401/200, unchanged
+quota/secrets/other-five-function metadata verified. Native small-file + draft
+survive Back/reopen; synthetic state cleared without Send. Regression97PASS includes offscreen completion; real provider answer/latency
+after repair remains UNVERIFIED.
+[Rollout receipt](TUTOR_BACKGROUND_REQUESTS.md). No phase advance.
+
+
 2026-12-30 owner-requested chat navigation: account-scoped in-memory requests
 continue after leaving the screen; file/draft/pending state and hidden results
 restore without duplicate sends. Large file serialization moved off Android UI
