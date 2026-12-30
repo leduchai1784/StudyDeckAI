@@ -1,5 +1,9 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30: owner-requested Lộ trình/Gợi ý redesign IMPLEMENTED / LOCAL_VERIFIED,
+157 tests PASS, 2 skipped, analyzer clean, APK installed on Pixel 7. Native screen
+review BLOCKED by profile load error; owner paused work. [Resume/evidence](AI_LEARNING_UI_REDESIGN.md).
+
 2026-12-30: AI attachment original-file limit raised to 5 MB; content safety
 limits retained. LOCAL_VERIFIED; device/browser limits in
 [report](AI_FILE_UPLOAD_5MB.md). No Cloud/provider change.

@@ -1356,9 +1356,17 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     final reference = _referenceSession;
     final shortestLessonMinutes = plan?.shortestEligibleLessonMinutes;
     final allowance = widget.agentFocused ? _agentDailyTime?.remainingMinutes : null;
+    final refreshPlan = _planning || _readingDue
+        ? null
+        : () => _refreshStudyPlan(data, extraPractice: allowance == 0);
+    final refreshLabel = _planning
+        ? 'Đang tìm bài…'
+        : allowance == 0
+            ? (plan == null ? 'Học thêm' : 'Làm mới gợi ý học thêm')
+            : plan == null ? 'Xem gợi ý hôm nay' : 'Làm mới gợi ý';
     return _panel([
       _text(
-        'Ưu tiên ôn thẻ đến hạn, học tiếp bài đang dở. Chưa lưu thành lịch.'
+        '${widget.agentFocused ? 'Gợi ý theo thời lượng và kỹ năng bạn chọn.' : 'Ưu tiên ôn thẻ đến hạn, học tiếp bài đang dở. Chưa lưu thành lịch.'}'
         '${_durationSelected ? '' : ' Thử với quỹ 10 phút; chưa đặt mục tiêu thời gian.'}',
       ),
       if (widget.agentFocused && _durationSelected && _agentMeasuredTime == null)
@@ -1556,20 +1564,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
               'Thời gian học thực được ghi riêng.'),
         ],
       ],
-      OutlinedButton(
-        onPressed: _planning || _readingDue
-            ? null
-            : () => _refreshStudyPlan(data, extraPractice: allowance == 0),
-        child: Text(
-          _planning
-              ? 'Đang tìm bài…'
-              : allowance == 0
-                  ? (plan == null ? 'Học thêm' : 'Làm mới gợi ý học thêm')
-                  : plan == null
-                  ? 'Xem gợi ý hôm nay'
-                  : 'Làm mới gợi ý',
-        ),
-      ),
+      const SizedBox(height: AppSpace.s12),
+      if (widget.agentFocused)
+        FilledButton.icon(onPressed: refreshPlan,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(refreshLabel, textAlign: TextAlign.center))
+      else
+        OutlinedButton(onPressed: refreshPlan, child: Text(refreshLabel)),
     ]);
   }
 
@@ -1917,16 +1918,9 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       ];
     }
     return [
-      _goalPanel(data),
-      _panel([
-        if (_agentDailyTime case final measured?)
-          StudyTimeGoalProgress(time: measured)
-        else ...[
-          _text('Chưa đọc được thời gian học hôm nay.'),
-          TextButton(onPressed: _load, child: const Text('Thử lại thời gian học')),
-        ],
-      ]),
-      _section('Gợi ý theo quy tắc'),
+      _agentGoalSummary(data),
+      const LearningSection('Bài học cho hôm nay',
+          description: 'Ưu tiên ôn đến hạn và học tiếp bài đang dở.'),
       _studyPlanPanel(data),
       const SizedBox(height: AppSpace.s8),
       _text('Quỹ phút chỉ là gợi ý. Bạn có thể chọn bài học dài hơn hoặc tiếp tục học sau khi đạt mục tiêu.'),
@@ -1938,6 +1932,31 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
       const SizedBox(height: 12),
       _text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
     ];
+  }
+
+  Widget _agentGoalSummary(MaterialProgressSnapshot data) {
+    final type = Theme.of(context).textTheme;
+    return _panel([
+      Row(children: [
+        Expanded(child: Text('Kế hoạch của bạn', style: type.labelLarge)),
+        IconButton(tooltip: 'Chỉnh kế hoạch',
+            onPressed: _opening ? null : _editPlan,
+            icon: const Icon(Icons.tune_rounded)),
+      ]),
+      Text(_goal ?? 'Chưa thiết lập mục tiêu', style: type.titleLarge),
+      const SizedBox(height: AppSpace.s4),
+      _text('${_durationSelected ? '$_duration phút/ngày' : 'Chưa chọn thời lượng'} · '
+          '${_skills.isEmpty ? 'Tất cả kỹ năng' : _skills.map((k) => _labels[k]).join(', ')}'),
+      if (data.targetBand != null)
+        _text('Mục tiêu IELTS ${data.targetBand!.toStringAsFixed(1)}'),
+      const Divider(height: AppSpace.s24),
+      if (_agentDailyTime case final measured?)
+        StudyTimeGoalProgress(time: measured)
+      else ...[
+        _text('Chưa đọc được thời gian học hôm nay.'),
+        TextButton(onPressed: _load, child: const Text('Thử lại thời gian học')),
+      ],
+    ]);
   }
 
   Widget _goalPanel(MaterialProgressSnapshot data) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Lộ trình / Gợi ý presentation — 2026-12-30
+
+Compact daily summary, current Nouns section emphasis, clearer lesson actions
+and reason, expandable selection explanation. Local checks PASS; installed APK;
+native review blocked by profile loading and paused. [Evidence](AI_LEARNING_UI_REDESIGN.md).
+
 ## AI attachment 5 MB — 2026-12-30
 
 Raise original-file limit consistently across Dart, Android and Web PDF, retain

@@ -146,34 +146,37 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
       title: 'Gợi ý bài học',
       showBackButton: true,
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AiTool.recommendation.icon, size: 28, color: colors.primary),
-                const SizedBox(height: AppSpace.s12),
-                Text(
-                    'Ưu tiên học tiếp hoặc ôn đến hạn; sau đó chọn bài theo thiết lập, bài đầu vào và tiến độ.',
-                    style: type.bodyMedium),
-                const SizedBox(height: AppSpace.s8),
-                Text(
-                    LearningChoiceService.releaseEnabled
-                        ? 'Nếu bạn bật AI, ứng dụng có thể chọn trong các bài cùng ưu tiên. Khi AI không khả dụng, thuật toán vẫn gợi ý.'
-                        : 'Xếp hạng do AI chưa khả dụng. Hybrid cục bộ chọn giữa các bài ôn hiện có khi đủ dữ liệu; nếu chưa đủ, ứng dụng dùng quy tắc.',
-                    style: type.bodySmall),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s16),
+        Text('Học gì tiếp theo?', style: type.headlineSmall),
+        const SizedBox(height: AppSpace.s8),
+        Text('Tìm một bài để tiếp tục, dựa trên thiết lập và tiến độ của bạn.',
+            style: type.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+        const SizedBox(height: AppSpace.s24),
         AiRuleSuggestionPanel(
           loader: widget.ruleSuggestionLoader,
           onCatalog: () => _switchToTab(context, '/learning'),
           onHome: () => _switchToTab(context, '/'),
         ),
+        const SizedBox(height: AppSpace.s24),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: AppSpace.s16),
+          title: Text('Cách chọn bài gợi ý', style: type.titleSmall),
+          leading: const Icon(Icons.info_outline_rounded),
+          children: [
+            Text(
+                'Ưu tiên học tiếp hoặc ôn đến hạn; sau đó chọn bài theo thiết lập, bài đầu vào và tiến độ.',
+                style: type.bodyMedium),
+            const SizedBox(height: AppSpace.s8),
+            Text(
+                LearningChoiceService.releaseEnabled
+                    ? 'Nếu bạn bật AI, ứng dụng có thể chọn trong các bài cùng ưu tiên. Khi AI không khả dụng, thuật toán vẫn gợi ý.'
+                    : 'Hybrid cục bộ chọn giữa các bài ôn hiện có khi đủ dữ liệu; nếu chưa đủ, ứng dụng dùng quy tắc.',
+                style: type.bodySmall),
+          ],
+        ),
+        if (!LearningChoiceService.releaseEnabled)
+          Text('Xếp hạng do AI chưa khả dụng.',
+              style: type.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
       ],
     );
   }

@@ -398,6 +398,7 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
     // Register the route-current dependency even before a launch is armed.
     _scheduleReturnLookup(ModalRoute.isCurrentOf(context) == true);
     final type = Theme.of(context).textTheme;
+    final colors = AppColors.of(context);
     final result = _result;
     final suggestion = result?.recommendation;
     if (!_lease.isCurrent) {
@@ -407,7 +408,8 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
           const LearningStatePanel(
             kind: LearningStateKind.sessionExpired,
             title: 'Phiên đăng nhập đã thay đổi',
-            message: 'Quay lại không gian AI rồi mở lại gợi ý để dùng dữ liệu hiện tại.',
+            message:
+                'Quay lại không gian AI rồi mở lại gợi ý để dùng dữ liệu hiện tại.',
           ),
           const SizedBox(height: AppSpace.s8),
           FilledButton.icon(
@@ -429,12 +431,8 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
           )
         else if (_busy)
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpace.s12),
-            child: Column(children: [
-              LinearProgressIndicator(),
-              SizedBox(height: AppSpace.s8),
-              Text('Đang kiểm tra học liệu…', textAlign: TextAlign.center),
-            ]),
+            padding: EdgeInsets.all(AppSpace.s24),
+            child: Center(child: CircularProgressIndicator()),
           )
         else if (result?.priorityAction == true)
           Card(
@@ -458,27 +456,69 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
         else if (suggestion != null)
           Card(
             margin: EdgeInsets.zero,
+            color: colors.primaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(AppSpace.s16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(suggestion.lesson.title, style: type.titleLarge),
+                  Row(children: [
+                    Icon(Icons.bookmark_outline_rounded,
+                        color: colors.onPrimaryContainer),
+                    const SizedBox(width: AppSpace.s8),
+                    Expanded(
+                        child: Text('Bài phù hợp lúc này',
+                            style: type.labelLarge
+                                ?.copyWith(color: colors.onPrimaryContainer))),
+                  ]),
+                  const SizedBox(height: AppSpace.s16),
+                  Text(suggestion.lesson.title,
+                      style: type.titleLarge
+                          ?.copyWith(color: colors.onPrimaryContainer)),
                   const SizedBox(height: AppSpace.s8),
-                  Text(suggestion.reason, style: type.bodyMedium),
+                  Text('Vì sao chọn bài này?',
+                      style: type.labelLarge
+                          ?.copyWith(color: colors.onPrimaryContainer)),
+                  const SizedBox(height: AppSpace.s4),
+                  Text(suggestion.reason,
+                      style: type.bodyMedium
+                          ?.copyWith(color: colors.onPrimaryContainer)),
                   const SizedBox(height: AppSpace.s12),
                   FilledButton.icon(
                     onPressed: () => _open(suggestion),
                     icon: const Icon(Icons.arrow_forward_rounded),
-                    label: const Text('Mở bài gợi ý',
-                        textAlign: TextAlign.center),
+                    label:
+                        const Text('Mở bài gợi ý', textAlign: TextAlign.center),
                   ),
                 ],
               ),
             ),
           )
         else if (result != null)
-          const Text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'),
+          const LearningStatePanel(
+            kind: LearningStateKind.empty,
+            title: 'Chưa có bài phù hợp',
+            message: 'Thử kiểm tra lại hoặc tự chọn từ học liệu hiện có.',
+          )
+        else
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s20),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.travel_explore_rounded,
+                        size: 32, color: colors.primary),
+                    const SizedBox(height: AppSpace.s16),
+                  Text('Học tiếp hoặc ôn tập', style: type.titleLarge),
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
+                        'Kiểm tra bài đang học và lịch ôn để tìm bước tiếp theo. Bạn sẽ xem gợi ý trước khi mở bài.',
+                        style: type.bodyMedium),
+                  ]),
+            ),
+          ),
         if (authorized && _message != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
@@ -488,28 +528,42 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
             ),
           ),
         if (authorized && _choice.enabled)
-          LearningChoiceConsentControl(service: _choice, busy: _busy,
+          LearningChoiceConsentControl(
+              service: _choice,
+              busy: _busy,
               onChanged: (allowed) {
-                if (!mounted || !_lease.isCurrent || allowed == _modelConsent) return;
+                if (!mounted || !_lease.isCurrent || allowed == _modelConsent) {
+                  return;
+                }
                 setState(() {
                   _modelConsent = allowed;
-                  if (!allowed && _result?.recommendation?.modelChoiceKey != null) {
+                  if (!allowed &&
+                      _result?.recommendation?.modelChoiceKey != null) {
                     _result = null;
                   }
                 });
               }),
-        if (authorized && !_busy)
-          OutlinedButton.icon(
-            onPressed: _find,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(result == null && _message == null
-                ? 'Tìm bài gợi ý'
-                : 'Kiểm tra gợi ý lại',
-                textAlign: TextAlign.center),
-          ),
+        if (authorized && !_busy) ...[
+          const SizedBox(height: AppSpace.s16),
+          if (result == null)
+            FilledButton.icon(
+              onPressed: _find,
+              icon: const Icon(Icons.travel_explore_rounded),
+              label: Text(
+                  _message == null ? 'Tìm bài gợi ý' : 'Kiểm tra gợi ý lại',
+                  textAlign: TextAlign.center),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: _find,
+              icon: const Icon(Icons.refresh_rounded),
+              label:
+                  const Text('Kiểm tra gợi ý lại', textAlign: TextAlign.center),
+            ),
+        ],
         const SizedBox(height: AppSpace.s8),
         if (suggestion == null)
-          FilledButton.icon(
+          OutlinedButton.icon(
             onPressed: _busy ? null : widget.onCatalog,
             icon: const Icon(Icons.arrow_forward_rounded),
             label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),

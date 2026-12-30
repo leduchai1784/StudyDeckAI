@@ -246,6 +246,7 @@ void main() {
         expect(reads, 1);
         expect(find.text('Bài verified'), findsOneWidget);
         expect(find.text('Gợi ý theo chủ điểm hiện có.'), findsOneWidget);
+        expect(find.text('Vì sao chọn bài này?'), findsOneWidget);
         final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
         await tester.ensureVisible(action);
         await tester.pumpAndSettle();
@@ -395,7 +396,7 @@ void main() {
     expect(opens, 1);
     expect(find.text('Bài old'), findsNothing);
     expect(find.text('Mở bài gợi ý'), findsNothing);
-    expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'),
+    expect(find.text('Chưa có bài phù hợp'),
         findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -565,7 +566,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Retired bundled lesson'), findsNothing);
     expect(find.text('Mở bài gợi ý'), findsNothing);
-    expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'), findsOneWidget);
+    expect(find.text('Chưa có bài phù hợp'), findsOneWidget);
     expect(opens, 0);
   });
 
@@ -612,7 +613,7 @@ void main() {
     await tester.ensureVisible(findButton);
     await tester.tap(findButton);
     await tester.pump();
-    expect(find.text('Đang kiểm tra học liệu…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     UserScope.instance.selectForTesting('different-owner');
     done.complete(_candidate('private'));
     await tester.pumpAndSettle();
@@ -776,14 +777,14 @@ void main() {
     await tester.pump();
     expect(reads, 1);
     expect(catalogReads, 0);
-    expect(find.text('Đang kiểm tra học liệu…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump(AiRuleSuggestionPanel.lookupTimeout -
         const Duration(seconds: 1));
-    expect(find.text('Đang kiểm tra học liệu…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Kiểm tra gợi ý quá lâu. Hãy thử lại.'), findsOneWidget);
-    expect(find.text('Đang kiểm tra học liệu…'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
 
     release.complete();
     await holding;
