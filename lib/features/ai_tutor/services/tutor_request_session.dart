@@ -6,18 +6,24 @@ import 'private_document_ai_service.dart';
 import 'private_document_lookup.dart';
 
 class TutorRequestJob {
-  TutorRequestJob(this.question, this.mode, {this.chat, this.file});
+  TutorRequestJob(this.question, this.mode,
+      {this.chat, this.file, this.documentHistory});
   final String question, mode;
   final GeminiAiTutorService? chat;
   final PrivateDocumentInput? file;
+  final GeminiAiTutorService? documentHistory;
   final DateTime timestamp = DateTime.now();
   bool running = true, historyFailed = false;
   Object? error;
   PrivateDocumentAiReply? reply;
+  int? historyRevision;
+  bool historySaved = false;
+  Object? historyError;
   late final Future<void> done;
 }
 
-/// Process memory only. Navigation detaches views; account revocation retires work.
+/// Files/drafts stay in process memory. Completed document text joins the
+/// account-scoped Tutor history. Account revocation retires pending work.
 class TutorRequestSession extends ChangeNotifier {
   static final shared = TutorRequestSession();
   TutorRequestSession() : _lease = UserScope.instance.capture() {
@@ -150,7 +156,8 @@ class TutorRequestSession extends ChangeNotifier {
     _admit();
     final selected = file;
     if (selected == null) throw StateError('No attached document.');
-    final job = TutorRequestJob(question, 'document', file: selected);
+    final job = TutorRequestJob(question, 'document',
+        file: selected, documentHistory: GeminiAiTutorService());
     _job = job;
     documentDraft = question;
     _pickError = null;
@@ -164,18 +171,62 @@ class TutorRequestSession extends ChangeNotifier {
   Future<void> _runDocument(TutorRequestJob job,
       PrivateDocumentAiService service, UserLease lease, int revision) async {
     try {
+      job.historyRevision = await job.documentHistory!.prepareDocumentHistory();
+      if (!_current(lease, revision)) return;
       final reply = await service.ask(job.file!, job.question, consent: true);
       if (!_current(lease, revision)) return;
       job.reply = reply;
       _documents.add(job);
       if (_documents.length > 30) _documents.removeAt(0);
       if (documentDraft.trim() == job.question) documentDraft = '';
+      await _saveDocumentHistory(job);
     } catch (error) {
       if (_current(lease, revision)) job.error = error;
     } finally {
       job.running = false;
       if (_current(lease, revision)) notifyListeners();
     }
+  }
+
+  Future<void> _saveDocumentHistory(TutorRequestJob job) async {
+    try {
+      await job.documentHistory!.saveDocumentExchange(
+          question: job.question,
+          answer: job.reply!.text,
+          filename: job.file!.filename,
+          incomplete: job.reply!.truncated,
+          timestamp: job.timestamp,
+          revision: job.historyRevision!);
+      job.historySaved = true;
+      job.historyError = null;
+    } catch (error) {
+      // Keep an already received reply visible. A save failure must never
+      // invite a paid resend or silently claim durable history.
+      job.historyError = error;
+    }
+  }
+
+  Future<void> retryDocumentHistory() async {
+    _admit();
+    final current = job;
+    if (current?.reply == null || current!.historySaved) return;
+    final lease = _lease;
+    final revision = _revision;
+    current.running = true;
+    notifyListeners();
+    try {
+      await _saveDocumentHistory(current);
+    } finally {
+      current.running = false;
+      if (_current(lease, revision)) notifyListeners();
+    }
+  }
+
+  void clearCompletedDocuments() {
+    _admit();
+    _documents.clear();
+    if (_job?.file != null) _job = null;
+    notifyListeners();
   }
 
   void cancelChat() {

@@ -166,10 +166,22 @@ class TutorHistoryMessageText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (message.modeTag == 'private_document') {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Tài liệu · ${message.documentName}',
+            style: Theme.of(context).textTheme.labelSmall),
+        const SizedBox(height: 4),
+        SelectableText(message.text, style: style),
+        if (!message.isUser && message.incomplete) ...[
+          const SizedBox(height: 4),
+          Text('Câu trả lời chưa đầy đủ do đạt giới hạn độ dài.',
+              style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ]);
+    }
     if (message.isUser || message.modeTag == 'studydeck_materials') {
       return SelectableText(message.text, style: style);
     }
-    return SelectionArea(
-        child: TutorFormattedText(message.text, style: style));
+    return SelectionArea(child: TutorFormattedText(message.text, style: style));
   }
 }

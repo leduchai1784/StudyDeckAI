@@ -48,8 +48,7 @@ class GeminiAiTutorService {
   }) _decodeHistory(String? raw) {
     if (raw == null) return (messages: [], storedRows: []);
     try {
-      final rows = (jsonDecode(raw) as List)
-          .cast<Map<String, dynamic>>();
+      final rows = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
       final messages = rows.map(ChatMessageModel.fromJson).toList();
       // Preserve saved materials rows byte-for-field on a later send. The
       // validated presentation is never a migration or a deletion of old
@@ -87,6 +86,77 @@ class GeminiAiTutorService {
     });
     _storage.lease.validate();
     _messages.clear();
+  }
+
+  /// Check readability before a paid document request. A cleared thread must
+  /// not be revived by a late response.
+  Future<int> prepareDocumentHistory() => _storage.run(() async {
+        _storage.lease.validate(writing: true);
+        final prefs = await _storage.open();
+        _decodeHistory(prefs.getString(_storageKey));
+        return prefs.getInt(_threadRevisionKey) ?? 0;
+      });
+
+  /// Only the completed exchange is retained, never document bytes or paths.
+  /// Reusing its timestamp makes a save retry idempotent without another send.
+  Future<void> saveDocumentExchange({
+    required String question,
+    required String answer,
+    required String filename,
+    required bool incomplete,
+    required DateTime timestamp,
+    required int revision,
+  }) async {
+    final messages = await _storage.run(() async {
+      _storage.lease.validate(writing: true);
+      final prefs = await _storage.open();
+      if ((prefs.getInt(_threadRevisionKey) ?? 0) != revision) {
+        throw const AiException(AiErrorCode.cancelled);
+      }
+      final history = _decodeHistory(prefs.getString(_storageKey));
+      final id = 'document_${timestamp.microsecondsSinceEpoch}';
+      final exchange = [
+        ChatMessageModel(
+            id: '${id}_user',
+            text: question,
+            isUser: true,
+            timestamp: timestamp,
+            modeTag: 'private_document',
+            documentName: filename),
+        ChatMessageModel(
+            id: '${id}_ai',
+            text: answer,
+            isUser: false,
+            timestamp: timestamp,
+            modeTag: 'private_document',
+            documentName: filename,
+            incomplete: incomplete),
+      ];
+      final retained = history.messages
+          .where((m) => m.id == exchange.first.id || m.id == exchange.last.id)
+          .toList();
+      if (retained.isNotEmpty) {
+        if (jsonEncode(retained.map((m) => m.toJson()).toList()) !=
+            jsonEncode(exchange.map((m) => m.toJson()).toList())) {
+          throw const AiHistoryReadException();
+        }
+        return history.messages;
+      }
+      // Validate metadata through the same reader used after app restart.
+      for (final message in exchange) {
+        ChatMessageModel.fromJson(message.toJson());
+      }
+      await prefs.setString(
+          _storageKey,
+          jsonEncode([
+            ...history.storedRows,
+            ...exchange.map((message) => message.toJson()),
+          ]));
+      return [...history.messages, ...exchange];
+    });
+    _storage.lease.validate();
+    _messages = messages;
+    _isLoaded = true;
   }
 
   Future<String> sendMessage(
@@ -128,9 +198,10 @@ class GeminiAiTutorService {
         'mode': modeTag,
         'history': grounded
             ? const <Map<String, String>>[]
-            : previous
-                .reversed
-                .where((m) => m.modeTag != materialsMode)
+            : previous.reversed
+                .where((m) =>
+                    m.modeTag != materialsMode &&
+                    m.modeTag != 'private_document')
                 .take(16)
                 .toList()
                 .reversed
@@ -139,7 +210,8 @@ class GeminiAiTutorService {
                 .toList(),
       });
       validateRequest();
-      final response = grounded ? TutorGroundedReply.fromResponse(output) : null;
+      final response =
+          grounded ? TutorGroundedReply.fromResponse(output) : null;
       final reply = response?.text ?? AiResponse.text(output, 'text');
 
       final result = await _storage.run(() async {
@@ -170,9 +242,11 @@ class GeminiAiTutorService {
               modeTag: modeTag),
         ];
         await prefs.setString(
-            _storageKey, jsonEncode([
+            _storageKey,
+            jsonEncode([
               ...history.storedRows,
-              for (final message in next.skip(previous.length)) message.toJson(),
+              for (final message in next.skip(previous.length))
+                message.toJson(),
             ]));
         return (reply: reply, messages: next);
       });

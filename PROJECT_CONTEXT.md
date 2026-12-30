@@ -1,5 +1,15 @@
 # StudyDeck AI — Project Context
 
+## Latest owner document history refinement — 2026-12-30
+
+Persist completed private-document questions and answers in the existing
+account-scoped, device-local Tutor history, including filename, timestamp and
+the incomplete-answer flag. Restore them after app restart and expose them in
+chat/history; history deletion applies to these exchanges too. File bytes,
+unsent drafts and pending jobs remain process-only. Do not forward saved private
+document text as ordinary chat context. Cloud/cross-device history is not part
+of this request. See docs/DOCUMENT_CHAT_HISTORY.md for evidence and limits.
+
 ## Latest owner Tutor navigation refinement — 2026-12-30
 
 File handling and ordinary/document questions should continue when leaving the

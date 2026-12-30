@@ -186,6 +186,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   void _restoreBackgroundState() {
     if (!_draftLease.isCurrent || widget.centerOverview) return;
     final job = _background.job;
+    if (job?.file != null && job!.historySaved) {
+      _aiService = job.documentHistory!;
+    }
     if (job?.chat != null && !_sharedMaterials) {
       final wasSending = _sendingService;
       _sendingService = job!.running ? job.chat : null;
@@ -216,6 +219,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       }
       _inlineSources.removeWhere((entry) => entry.aiText != null);
       for (final completed in _background.documents) {
+        if (completed.historySaved) continue;
         final answer = completed.reply!;
         _inlineSources.add(_InlineSourceExchange(question: completed.question,
           timestamp: completed.timestamp, local: true, filename: completed.file!.filename,
@@ -224,7 +228,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       }
       if (_inlineSources.length > 30) _inlineSources.removeRange(0, _inlineSources.length - 30);
       final error = _background.documentError;
-      _sourceNotice = error is PrivateDocumentAiException ? error.message
+      _sourceNotice = job?.historyError != null
+          ? 'Đã nhận câu trả lời nhưng chưa lưu được lịch sử trên thiết bị.'
+          : error is PrivateDocumentAiException ? error.message
+          : error is AiHistoryReadException ? error.message
           : error != null ? 'Không đọc được tệp. Chọn .txt UTF-8 hoặc .docx, tối đa 5 MB.'
           : _background.documents.any((entry) => entry.reply!.cleanupPending)
               ? 'Bản sao trên DeepSeek sẽ tự hết hạn trong tối đa 1 giờ.' : null;
@@ -540,7 +547,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   }
 
   void _confirmClearHistory() {
-    if (!_hasOwner || _historyLoading || _isLoading) return;
+    if (!_hasOwner || _historyLoading || _isLoading || _inlineBusy) return;
     final lease = _draftLease;
     final request = _requestId;
     final service = _aiService;
@@ -585,6 +592,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               try {
                 _background.cancelChat();
                 await service.clearHistory();
+                if (!lease.isCurrent || !mounted) return;
+                _background.clearCompletedDocuments();
               } catch (_) {
                 if (mounted && lease.isCurrent && request == _requestId) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -975,6 +984,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             IconButton(
                 tooltip: 'Xóa lịch sử hội thoại',
                 onPressed: !_hasOwner || _isLoading || _historyLoading ||
+                        _inlineBusy ||
                         (messages.isEmpty && !_historyLoadFailed)
                     ? null
                     : _confirmClearHistory,
@@ -1406,7 +1416,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
                                   .copyWith(
                                       color: AppColors.of(context).primary)),
                           const SizedBox(height: AppSpace.s4),
-                          SelectableText(message.text,
+                          TutorHistoryMessageText(message: message,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyLarge!
@@ -1433,7 +1443,8 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
-            child: Text('StudyDeck AI',
+            child: Text(message.modeTag == 'private_document'
+                ? 'DeepSeek · Trả lời theo tài liệu' : 'StudyDeck AI',
                 style: Theme.of(context).textTheme.titleSmall),
           ),
         ]),
@@ -1448,7 +1459,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
             boxShadow: const [AppColors.cardShadow],
           ),
           child: SelectionArea(
-              child: TutorFormattedText(message.text)),
+              child: message.modeTag == 'private_document'
+                  ? TutorHistoryMessageText(message: message,
+                      style: Theme.of(context).textTheme.bodyLarge)
+                  : TutorFormattedText(message.text)),
         ),
         ..._buildCitations(message),
       ]),
@@ -1553,6 +1567,13 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               ]),
             if (_unified && _sourceNotice != null)
               Text(_sourceNotice!, style: Theme.of(context).textTheme.bodySmall),
+            if (_unified && _background.job?.historyError != null)
+              TextButton(
+                  onPressed: _inlineBusy ? null : () async {
+                    if (!mounted || !lease.isCurrent) return;
+                    await _background.retryDocumentHistory();
+                  },
+                  child: const Text('Thử lưu lịch sử lại')),
             if (_unified && _privateDocument != null)
               Text('Chỉ tra cứu trong tệp · Không gửi đến AI',
                   style: Theme.of(context).textTheme.labelSmall),

@@ -75,7 +75,8 @@ class TutorGroundedReply {
     if (quote.isEmpty || quote.length > 1000) return missing;
     // Older pilot versions sometimes saved a full note. Open only the
     // quote when it is verbatim within the retained source (whitespace only).
-    String compact(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
+    String compact(String value) =>
+        value.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (!compact(source.excerpt).contains(compact(quote))) return missing;
     return TutorGroundedReply._(quotePrefix + quote, [
       TutorCitation(source.id, source.title, source.revision, quote),
@@ -90,6 +91,8 @@ class ChatMessageModel {
   final DateTime? timestamp;
   final List<TutorCitation> citations;
   final String? modeTag; // 'general', 'speaking', 'writing', 'grammar'
+  final String? documentName;
+  final bool incomplete;
 
   const ChatMessageModel({
     required this.id,
@@ -98,6 +101,8 @@ class ChatMessageModel {
     required this.timestamp,
     this.modeTag = 'general',
     this.citations = const [],
+    this.documentName,
+    this.incomplete = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -106,6 +111,8 @@ class ChatMessageModel {
         'isUser': isUser,
         'timestamp': timestamp?.toIso8601String(),
         'modeTag': modeTag,
+        if (documentName != null) 'documentName': documentName,
+        if (incomplete) 'incomplete': true,
         if (citations.isNotEmpty)
           'citations': citations.map((citation) => citation.toJson()).toList(),
       };
@@ -159,6 +166,15 @@ class ChatMessageModel {
     final isUser = json['isUser'] as bool;
     final modeTag = json['modeTag'] as String? ?? 'general';
     final savedText = json['text'];
+    final documentName = json['documentName'];
+    final incomplete = json['incomplete'] ?? false;
+    if (modeTag == 'private_document' &&
+        (documentName is! String ||
+            documentName.trim().isEmpty ||
+            documentName.length > 255 ||
+            incomplete is! bool)) {
+      throw const FormatException('Invalid document chat history');
+    }
     final materials = !isUser && modeTag == 'studydeck_materials'
         ? TutorGroundedReply.fromSaved(savedText, json['citations'])
         : null;
@@ -169,6 +185,9 @@ class ChatMessageModel {
       timestamp: _readTimestamp(json['timestamp']),
       modeTag: modeTag,
       citations: materials?.citations ?? const [],
+      documentName:
+          modeTag == 'private_document' ? documentName as String : null,
+      incomplete: modeTag == 'private_document' && incomplete == true,
     );
   }
 }

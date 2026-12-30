@@ -1,5 +1,15 @@
 # Changelog
 
+## Document chat history saved — 2026-12-30
+
+2026-12-30 owner-requested document/RAG history is IMPLEMENTED / LOCAL_VERIFIED:
+completed questions/answers now reuse account-scoped device-local Tutor history,
+with filename/time/incomplete flag and storage-only retry. Original file bytes
+remain process-only; private exchanges never enter ordinary chat context.
+Final 36 Flutter PASS/analyzer clean/APK installed; recovered real exchange
+restored after native cold launch and in history. No new provider send or Cloud
+change. [Evidence and limits](DOCUMENT_CHAT_HISTORY.md). No phase advance.
+
 ## Real document answer and navigation verified — 2026-12-30
 
 2026-12-30 explicit continuation consumed the approved ONE DOCX / ONE question
