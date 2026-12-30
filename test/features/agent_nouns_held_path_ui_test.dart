@@ -145,6 +145,11 @@ void main() {
         await tap(start);
         expect(find.byType(GrammarLessonDetailScreen),findsOneWidget);
         expect(find.textContaining('Mục 3/6'),findsOneWidget);
+        // The held route must not label section 3 with the first lesson title.
+        expect(find.descendant(of:find.byType(AppBar),
+            matching:find.textContaining('Danh từ tập hợp')),findsOneWidget);
+        expect(find.descendant(of:find.byType(AppBar),
+            matching:find.text(model.titleVi)),findsNothing);
         expect(find.byKey(const ValueKey('grammar-theory-scroll-grm-nouns_sub_3')),
             findsOneWidget);
         router.pop();
@@ -167,6 +172,15 @@ void main() {
         expect((await path.resolve(preferenceKey:key)).currentIndex,3);
         expect(find.byKey(const ValueKey('agent-nouns-locked-3')),findsNothing);
         expect(find.text('Sở hữu cách'),findsOneWidget);
+        await tap(start);
+        expect(find.byType(GrammarLessonDetailScreen),findsOneWidget);
+        expect(find.textContaining('Mục 4/6'),findsOneWidget);
+        expect(find.descendant(of:find.byType(AppBar),
+            matching:find.textContaining('Sở hữu cách')),findsOneWidget);
+        expect(find.descendant(of:find.byType(AppBar),
+            matching:find.text(model.titleVi)),findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
         await tap(find.text('Chỉnh kế hoạch'));
         await tap(find.widgetWithText(ChoiceChip,'Giao tiếp'));
         await tap(find.text('Lưu kế hoạch'));
