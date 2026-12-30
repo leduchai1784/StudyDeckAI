@@ -1,5 +1,15 @@
 # Changelog
 
+## Real document answer and navigation verified — 2026-12-30
+
+2026-12-30 explicit continuation consumed the approved ONE DOCX / ONE question
+allowance. Native v3 returned one document reply with three numbered items;
+pending request survived header Back, and the completed reply remained identical
+after another Back/reopen without Send. No incomplete/pending-cleanup notice.
+Bounded native flow DEVICE_VERIFIED; independent source faithfulness, live
+truncation, deletion inventory and broader account/device coverage remain
+UNVERIFIED. [Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
+
 ## Saved before real document send — 2026-12-30
 
 Owner authorized one real file/question test, then requested progress save during

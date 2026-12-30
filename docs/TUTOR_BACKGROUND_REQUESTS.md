@@ -172,3 +172,42 @@ On explicit resumption: read this receipt/current state and coordination first;
 inspect the live app/account/file/draft without sending, correct IME-altered
 wording, then at most one authorized Send. Verify offscreen continuation/result
 and cleanup if the run returns; do not replay after an uncertain timeout.
+
+
+## Resumed real document test — 2026-12-30
+
+Owner explicitly continued the paused task. Reused the installed combined APK,
+retained account and previously selected approximately 723 kB DOCX. Corrected
+the IME-altered draft using native Select all; verified the final short question
+before tapping Send exactly ONCE at 12:30:35 Asia/Saigon (05:30:35 UTC).
+The one-file/one-question allowance is now CONSUMED. No replay, second question,
+new deployment, migration, installation, key or quota change occurred.
+
+Native evidence on emulator-5554 / Pixel 7:
+
+- Loading observed after Send; header Back reached AI center while pending.
+- Reopening around 29 seconds still showed loading, with attachment/question
+  retained. Left again while pending; reopening by 12:31:45 showed one document
+  reply, three numbered items, 349 characters including its provider label.
+  Completion occurred between the pending observation and the approximately
+  70-second result observation; exact provider latency was not measured.
+- A second Back/reopen retained the exact same reply with no loading, additional
+  Send or duplicate document exchange. No incomplete-answer label was displayed.
+- No pending-cleanup/one-hour-expiry notice appeared. The typed successful reply
+  requires a boolean cleanupPending; current UI displays that notice when true.
+  Thus the received client state indicates cleanupPending=false (handler checked
+  the deletion response). Provider file inventory was not independently queried;
+  do not equate this with an independent deletion audit.
+
+The real upload/parse/answer path and navigation/result restoration are
+DEVICE_VERIFIED for this one invocation. Response structure was checked; factual
+faithfulness against the original document was not independently evaluated.
+Live truncated-response handling, exact latency, account switching, process
+death recovery, other files and other devices remain UNVERIFIED. No general
+phase completion or owner acceptance is inferred. No source changes or suite
+reruns were needed for this verification/documentation batch.
+
+Native XML, single-send marker and sanitized result metadata remain ignored in
+scratch/document-read-investigation/. Private document, reply, account/session
+data and captures are excluded from Git. Existing CSV deletion and untracked
+SRT are preserved and excluded from the checkpoint.

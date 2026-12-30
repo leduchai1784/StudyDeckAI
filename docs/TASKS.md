@@ -1,5 +1,13 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
+2026-12-30 explicit continuation consumed the approved ONE DOCX / ONE question
+allowance. Native v3 returned one document reply with three numbered items;
+pending request survived header Back, and the completed reply remained identical
+after another Back/reopen without Send. No incomplete/pending-cleanup notice.
+Bounded native flow DEVICE_VERIFIED; independent source faithfulness, live
+truncation, deletion inventory and broader account/device coverage remain
+UNVERIFIED. [Receipt](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
+
 2026-12-30 owner requested saving progress before the authorized real-provider
 test was sent. Prior723kB DOCX is selected and a draft entered; native IME changed
 some draft wording. Send was NOT pressed; no new DeepSeek upload/chat initiated.
