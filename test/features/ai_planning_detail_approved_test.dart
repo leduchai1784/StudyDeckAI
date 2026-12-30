@@ -73,7 +73,8 @@ void main() {
               findsOneWidget);
           expect(find.textContaining('AI Agent tự động chưa khả dụng'), findsNothing);
         } else {
-          expect(find.textContaining('chưa khả dụng'), findsOneWidget);
+          expect(find.textContaining('chưa khả dụng'), findsNothing);
+          expect(find.text('Gợi ý theo mục tiêu và tiến độ học của bạn.'), findsOneWidget);
         }
         expect(find.text('Hỏi AI Tutor'), findsNothing);
         if (agent) {
@@ -88,25 +89,47 @@ void main() {
           expect(find.text('Mở lộ trình gợi ý'), findsNothing);
         } else {
           expect(find.byType(FilledButton), findsOneWidget);
-          final action = find.widgetWithText(FilledButton, 'Tự chọn học liệu');
-          await tester.ensureVisible(action);
-          await tester.pumpAndSettle();
-          final callback = tester.widget<FilledButton>(action).onPressed!;
-          callback();
-          callback();
-          await tester.pumpAndSettle();
-          expect(router.state.uri.path, '/learning');
-          expect(find.byType(LearningRoadmapScreen), findsOneWidget);
-          // The catalog fallback is a tab switch, not another shell page.
-          router.go(origin);
-          await tester.pumpAndSettle();
+          expect(find.widgetWithText(FilledButton, 'Tìm bài gợi ý'), findsOneWidget);
+          expect(find.text('Tự chọn học liệu'), findsNothing);
           expect(router.state.uri.path, origin);
-          expect(find.byType(LearningRoadmapScreen), findsNothing);
-          expect(find.byType(AiToolDetailScreen), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final width in [320.0, 390.0]) {
+    testWidgets('guest Recommendation retains actual catalog tab switch at $width dp',
+        (tester) async {
+      UserScope.instance.selectForTesting(null);
+      tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const origin = '/ai/tools/recommendation';
+      final router = GoRouter(initialLocation: origin, routes: userRoutes);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        theme: AppTheme.lightTheme,
+        routerConfig: router,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Tìm bài gợi ý'), findsNothing);
+      final action = find.widgetWithText(FilledButton, 'Tự chọn học liệu');
+      await tester.ensureVisible(action);
+      final callback = tester.widget<FilledButton>(action).onPressed!;
+      callback();
+      callback();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/learning');
+      expect(find.byType(LearningRoadmapScreen), findsOneWidget);
+      router.go(origin);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, origin);
+      expect(find.byType(LearningRoadmapScreen), findsNothing);
+      expect(find.byType(AiToolDetailScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('Focused Agent runs canonical plan and opens its exact lesson',
