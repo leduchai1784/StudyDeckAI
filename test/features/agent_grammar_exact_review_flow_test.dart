@@ -203,7 +203,9 @@ void main() {
         expect(find.text('Dành 2 phút ôn Ngữ pháp'), findsOneWidget);
         expect(find.textContaining('40/43 câu'), findsOneWidget);
         expect(find.text('Gợi ý theo quy tắc, tự cập nhật sau khi học; chưa lưu thành lịch.'),
-            findsOneWidget);
+            findsNothing);
+        expect(find.text('Gợi ý hôm nay'), findsOneWidget);
+        expect(find.text('Học ngay'), findsOneWidget);
         expect(checks, 1);
         expect(writes, 0);
         expect((await store.readHistory()).single.toJson(), weak.toJson());
