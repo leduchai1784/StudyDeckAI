@@ -1,5 +1,12 @@
 # Changelog
 
+## Saved before real document send — 2026-12-30
+
+Owner authorized one real file/question test, then requested progress save during
+preparation. Existing DOCX selected and draft entered; Send not pressed, no
+DeepSeek request initiated. Pause device/Cloud/provider work. Installed app and
+v3 deployment remain unchanged. [Resume state](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## Combined document and background-request rollout — 2026-12-30
 
 Owner approved handler replacement + exact reviewed APK install. Function v3

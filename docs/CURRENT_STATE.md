@@ -1,5 +1,12 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30 owner requested saving progress before the authorized real-provider
+test was sent. Prior723kB DOCX is selected and a draft entered; native IME changed
+some draft wording. Send was NOT pressed; no new DeepSeek upload/chat initiated.
+One-file/one-question allowance remains unused, pending explicit continuation.
+App/process-only draft may be lost on restart. [Pause receipt](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
+
 2026-12-30 owner-approved rollout: private-document-chat v3 ACTIVE/JWT on;
 reviewed combined APK installed (a7adaebf...). Availability401/200, unchanged
 quota/secrets/other-five-function metadata verified. Native small-file + draft

@@ -143,3 +143,32 @@ Sanitized snapshots/scripts and native captures are ignored under
 scratch/document-read-investigation/background-rollout-* and rollout-native-*.
 No private files, session tokens, answer text or backups are included in Git.
 No phase DONE/owner acceptance is inferred from deployment.
+
+
+## Owner pause before real-provider send — 2026-12-30
+
+Owner explicitly authorized one real test of the previously used723kB grammar
+DOCX, one short question and cleanup. The agent selected that file through the
+existing Drive/Android SAF source and typed a short draft. The native keyboard's
+Vietnamese composition/autocorrection altered some English wording; inspect and
+correct the draft before any future send rather than assuming its text matches
+the intended question.
+
+Owner then requested saving progress. Send was NOT pressed. No DeepSeek upload,
+parse, chat or cleanup operation was initiated by the agent in this test. The
+new one-file/one-question authorization remains UNUSED and persists; work is
+PAUSED until the owner explicitly continues. No automatic send/retry is allowed
+from restoring this checkpoint. Earlier owner-initiated requests are separate
+historical evidence; post-v3 real answering/latency remain UNVERIFIED.
+
+Current app remains open with selected file/draft in account-scoped process
+memory only. Closing/restarting or account change can discard that state; the
+private file/answer/draft is not written into Git, assets or a durable job queue.
+Installed reviewed APK and deployed v3 stay as recorded in the rollout receipt.
+No code edit, deployment, migration, installation or credential change in this
+paused test preparation. Native XML evidence remains in ignored scratch.
+
+On explicit resumption: read this receipt/current state and coordination first;
+inspect the live app/account/file/draft without sending, correct IME-altered
+wording, then at most one authorized Send. Verify offscreen continuation/result
+and cleanup if the run returns; do not replay after an uncertain timeout.
