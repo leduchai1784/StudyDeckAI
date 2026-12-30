@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/storage/user_scope.dart';
-import '../../../services/learning_choice_service.dart';
 import '../../../shared/widgets/learning_ui.dart';
 import '../../profile/screens/material_roadmap_screen.dart';
 import '../widgets/ai_navigation_gate.dart';
@@ -139,42 +138,15 @@ class _AiToolDetailScreenState extends State<AiToolDetailScreen> {
     ]);
   }
 
-  Widget _recommendationDetail(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    final colors = AppColors.of(context);
-    return LearningPage(
-      title: 'Gợi ý bài học',
-      showBackButton: true,
-      children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpace.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AiTool.recommendation.icon, size: 28, color: colors.primary),
-                const SizedBox(height: AppSpace.s12),
-                Text(
-                    'Ưu tiên học tiếp hoặc ôn đến hạn; sau đó chọn bài theo thiết lập, bài đầu vào và tiến độ.',
-                    style: type.bodyMedium),
-                const SizedBox(height: AppSpace.s8),
-                Text(
-                    LearningChoiceService.releaseEnabled
-                        ? 'Nếu bạn bật AI, ứng dụng có thể chọn trong các bài cùng ưu tiên. Khi AI không khả dụng, thuật toán vẫn gợi ý.'
-                        : 'Xếp hạng do AI chưa khả dụng. Hybrid cục bộ chọn giữa các bài ôn hiện có khi đủ dữ liệu; nếu chưa đủ, ứng dụng dùng quy tắc.',
-                    style: type.bodySmall),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpace.s16),
-        AiRuleSuggestionPanel(
-          loader: widget.ruleSuggestionLoader,
-          onCatalog: () => _switchToTab(context, '/learning'),
-          onHome: () => _switchToTab(context, '/'),
-        ),
-      ],
-    );
-  }
+  Widget _recommendationDetail(BuildContext context) => LearningPage(
+    title: 'Gợi ý bài học',
+    showBackButton: true,
+    children: [
+      AiRuleSuggestionPanel(
+        loader: widget.ruleSuggestionLoader,
+        onCatalog: () => _switchToTab(context, '/learning'),
+        onHome: () => _switchToTab(context, '/'),
+      ),
+    ],
+  );
 }

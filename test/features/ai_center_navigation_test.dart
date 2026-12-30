@@ -9,6 +9,9 @@ import 'package:studydeck_ai/core/storage/user_scope.dart';
 import 'package:studydeck_ai/core/storage/user_scoped_storage.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_history_screen.dart';
 import 'package:studydeck_ai/features/ai_tutor/screens/ai_tool_detail_screen.dart';
+import 'package:studydeck_ai/features/ai_tutor/services/ai_rule_suggestion.dart';
+import 'package:studydeck_ai/services/entry_check_recommendation.dart';
+import 'package:studydeck_ai/services/first_lesson_service.dart';
 import 'package:studydeck_ai/features/ai_tutor/widgets/ai_center_overview.dart';
 import 'package:studydeck_ai/features/profile/screens/material_roadmap_screen.dart';
 
@@ -25,7 +28,25 @@ void main() {
         GoRoute(
             path: '/ai/tools/:tool',
             builder: (_, state) => AiToolDetailScreen(
-                tool: AiTool.fromPath(state.pathParameters['tool']))),
+                tool: AiTool.fromPath(state.pathParameters['tool']),
+                // Controlled route data: exercise the actual detail/open
+                // lifecycle without creating a provider request.
+                ruleSuggestionLoader: (_) async => const AiRuleSuggestion(
+                  recommendation: EntryCheckRecommendation(
+                    FirstLessonSuggestion(id: 'nav-grammar-fixture',
+                        title: 'Bài ngữ pháp đã xác minh',
+                        route: '/grammar/lesson',
+                        extra: {'lessonId': 'nav-grammar-fixture'}),
+                    'Gợi ý theo chủ điểm hiện có.',
+                  ),
+                ))),
+        GoRoute(
+            path: '/grammar/lesson', builder: (_, state) {
+          final arguments = state.extra! as Map;
+          expect(arguments['lessonId'], 'nav-grammar-fixture');
+          expect((arguments['launchLease'] as UserLease).isCurrent, isTrue);
+          return const Text('Destination /grammar/lesson');
+        }),
         for (final path in [
           '/ai-tutor/chat',
           '/writing',
@@ -72,6 +93,28 @@ void main() {
         expect(tester.widget<MaterialRoadmapScreen>(
             find.byType(MaterialRoadmapScreen)).agentFocused, isTrue);
         expect(find.text('Xem tính năng lộ trình AI'), findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(AiCenterOverview), findsOneWidget);
+        return;
+      }
+      if (tool == AiTool.recommendation) {
+        expect(find.textContaining('chưa khả dụng'), findsNothing);
+        expect(find.text('Tự chọn học liệu'), findsNothing);
+        final findAction = find.text('Tìm bài gợi ý');
+        await tester.ensureVisible(findAction);
+        await tester.tap(findAction);
+        await tester.pumpAndSettle();
+        expect(find.text('Bài phù hợp nhất'), findsOneWidget);
+        expect(find.text('Bài ngữ pháp đã xác minh'), findsOneWidget);
+        final open = find.text('Học ngay');
+        await tester.ensureVisible(open);
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        expect(find.text('Destination /grammar/lesson'), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(AiToolDetailScreen), findsOneWidget);
         router.pop();
         await tester.pumpAndSettle();
         expect(find.byType(AiCenterOverview), findsOneWidget);

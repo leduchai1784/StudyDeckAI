@@ -213,11 +213,11 @@ void main() {
       await tap(tester, 'Tìm bài gợi ý');
       expect(find.textContaining('khởi đầu'), findsOneWidget);
       ieltsMeaning = 'Updated same-ID fixture';
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(opens, 0);
       expect(find.textContaining('Gợi ý đã thay đổi'), findsOneWidget);
       await tap(tester, 'Kiểm tra gợi ý lại');
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(opens, 1);
       expect(find.text('Current vocabulary destination'), findsOneWidget);
     });

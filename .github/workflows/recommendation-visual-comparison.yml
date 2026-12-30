@@ -1,0 +1,70 @@
+name: Recommendation visual comparison
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'lib/features/ai_tutor/screens/ai_tool_detail_screen.dart'
+      - 'lib/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart'
+      - 'test/features/ai_rule_suggestion_test.dart'
+      - 'test/features/ai_planning_detail_approved_test.dart'
+      - 'test/features/ai_center_navigation_test.dart'
+      - 'test/features/ai_navigation_reservation_test.dart'
+      - 'test/unit/reading_review_recommendation_test.dart'
+      - 'test/features/cold_start_hybrid_flow_test.dart'
+      - '.github/workflows/recommendation-visual-comparison.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recommendation-visual-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  widget-comparison:
+    name: Actual Recommendation widget before/after (controlled fixture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '2b446f486e1c3ff3ea97c8c1366d51cce4f2794f'
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: after
+          persist-credentials: false
+      - name: Set up pinned Flutter
+        run: |
+          sdk="$RUNNER_TEMP/studydeck-flutter"
+          git clone --quiet --depth 1 --branch 3.47.0 https://github.com/flutter/flutter.git "$sdk"
+          test "$(git -C "$sdk" rev-parse HEAD)" = 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Capture exact previous implementation (320/390 light/dark)
+        working-directory: before
+        run: |
+          flutter pub get --enforce-lockfile
+          mkdir -p "$GITHUB_WORKSPACE/recommendation-evidence/before"
+          AI_RULE_CAPTURE_DIR="$GITHUB_WORKSPACE/recommendation-evidence/before" flutter test --no-pub --plain-name 'rule lookup and exact route' test/features/ai_rule_suggestion_test.dart
+          test "$(find "$GITHUB_WORKSPACE/recommendation-evidence/before" -name '*.png' | wc -l)" -eq 8
+      - name: Verify new UI, route ownership, retries and capture comparable layout
+        working-directory: after
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub lib/features/ai_tutor/screens/ai_tool_detail_screen.dart lib/features/ai_tutor/widgets/ai_rule_suggestion_panel.dart test/features/ai_rule_suggestion_test.dart test/features/ai_planning_detail_approved_test.dart test/features/ai_center_navigation_test.dart test/features/ai_navigation_reservation_test.dart test/unit/reading_review_recommendation_test.dart test/features/cold_start_hybrid_flow_test.dart
+          mkdir -p "$GITHUB_WORKSPACE/recommendation-evidence/after"
+          AI_RULE_CAPTURE_DIR="$GITHUB_WORKSPACE/recommendation-evidence/after" flutter test --no-pub test/features/ai_rule_suggestion_test.dart test/features/ai_planning_detail_approved_test.dart test/features/ai_center_navigation_test.dart test/features/ai_navigation_reservation_test.dart test/unit/reading_review_recommendation_test.dart test/features/cold_start_hybrid_flow_test.dart
+          test "$(find "$GITHUB_WORKSPACE/recommendation-evidence/after" -name '*.png' | wc -l)" -eq 10
+      - name: Upload actual widget fixture captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recommendation-ui-comparison
+          path: recommendation-evidence/
+          if-no-files-found: error
+          retention-days: 7

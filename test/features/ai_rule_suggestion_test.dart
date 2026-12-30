@@ -78,6 +78,7 @@ void main() {
     void Function(Object?)? onOpen,
     double width = 390,
     bool dark = false,
+    double textScale = 1.5,
     GlobalKey? shotKey,
     bool replaceVocabularyLoader = false,
     Future<void> Function()? onQuizReceipt,
@@ -181,7 +182,7 @@ void main() {
       routerConfig: router,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
-          textScaler: const TextScaler.linear(1.5),
+          textScaler: TextScaler.linear(textScale),
         ),
         child: RepaintBoundary(key: shotKey, child: child!),
       ),
@@ -238,17 +239,28 @@ void main() {
           extra = value;
         });
         expect(reads, 0); // No catalog lookup on simply viewing the detail.
-        expect(find.textContaining('Xếp hạng do AI chưa khả dụng'), findsOneWidget);
+        expect(find.textContaining('Xếp hạng do AI chưa khả dụng'), findsNothing);
+        expect(find.text('Gợi ý theo mục tiêu và tiến độ học của bạn.'), findsOneWidget);
+        expect(find.text('Tự chọn học liệu'), findsNothing);
         await tester.ensureVisible(find.text('Tìm bài gợi ý'));
         await tester.pumpAndSettle();
         await capture(tester, shotKey, '$prefix-lookup');
         await tap(tester, 'Tìm bài gợi ý');
         expect(reads, 1);
+        expect(find.text('Bài phù hợp nhất'), findsOneWidget);
+        expect(find.text('Ngữ pháp'), findsOneWidget);
         expect(find.text('Bài verified'), findsOneWidget);
         expect(find.text('Gợi ý theo chủ điểm hiện có.'), findsOneWidget);
-        final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
+        expect(find.text('Tự chọn học liệu'), findsNothing);
+        expect(find.byType(Card), findsNothing); // one themed hero, not an intro card
+        expect(find.text('Gợi ý theo mục tiêu và tiến độ học của bạn.'), findsNothing);
+        final action = find.widgetWithText(FilledButton, 'Học ngay');
         await tester.ensureVisible(action);
         await tester.pumpAndSettle();
+        final rect = tester.getRect(action);
+        expect(rect.height, greaterThanOrEqualTo(48));
+        expect(rect.left, greaterThanOrEqualTo(8));
+        expect(rect.right, lessThanOrEqualTo(width - 8));
         await capture(tester, shotKey, '$prefix-result');
         final callback = tester.widget<FilledButton>(action).onPressed!;
         callback();
@@ -271,6 +283,49 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final (width, dark, scale) in [
+    (320.0, false, 2.0), (320.0, true, 2.0),
+    (390.0, false, 1.0), (390.0, true, 1.0),
+  ]) {
+    testWidgets('Recommendation hero preserves exact score reason at $width dark=$dark scale=$scale',
+        (tester) async {
+      final shotKey = GlobalKey();
+      const reason = 'Lần làm bài Ngữ pháp gần đây, bạn đúng 43/45 câu '
+          'ở phần “Collective Nouns”. Ôn lại phần này.';
+      var opens = 0;
+      await render(tester, width: width, dark: dark, textScale: scale,
+          shotKey: shotKey,
+          loader: (_) async => const AiRuleSuggestion(
+            recommendation: EntryCheckRecommendation(
+              FirstLessonSuggestion(id: 'nouns-fixture',
+                  title: 'Collective Nouns', route: '/grammar/lesson',
+                  extra: {'lessonId': 'nouns-fixture'}),
+              reason,
+            ),
+          ),
+          onOpen: (_) => opens++);
+      await tap(tester, 'Tìm bài gợi ý');
+      expect(find.text('Bài phù hợp nhất'), findsOneWidget);
+      expect(find.text('Collective Nouns'), findsOneWidget);
+      expect(find.text(reason), findsOneWidget);
+      expect(find.textContaining('43/45'), findsOneWidget);
+      expect(find.text('Ngữ pháp'), findsOneWidget);
+      expect(find.text('Tự chọn học liệu'), findsNothing);
+      expect(find.text('Học ngay'), findsOneWidget);
+      expect(find.text('Kiểm tra gợi ý lại'), findsOneWidget);
+      expect(opens, 0);
+      expect(tester.takeException(), isNull);
+      if (width == 390) {
+        // Capture from the real widget; data itself is a controlled fixture.
+        await capture(tester, shotKey, '390-${dark ? 'dark' : 'light'}-score-reason');
+      }
+      await tap(tester, 'Học ngay');
+      expect(opens, 1);
+      expect(find.text('Bài học fixture'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final (width, dark) in [(320.0, false), (390.0, true)]) {
@@ -340,7 +395,7 @@ void main() {
       await tap(tester, 'Tìm bài gợi ý');
       expect(find.text('Current CEFR A1'), findsOneWidget);
       expect(find.textContaining('1/5'), findsOneWidget);
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(find.text('Bộ từ fixture'), findsOneWidget);
       expect(reads, 2);
       expect(opens, 1);
@@ -388,13 +443,13 @@ void main() {
       return reads <= 2 ? _candidate('old') : const AiRuleSuggestion();
     }, onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     router.pop();
     await tester.pumpAndSettle();
     expect(reads, 3);
     expect(opens, 1);
     expect(find.text('Bài old'), findsNothing);
-    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Học ngay'), findsNothing);
     expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'),
         findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -413,7 +468,7 @@ void main() {
       };
     }, onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     router.pop();
     await waitForReturnLookup(tester, () => reads == 3);
     expect(reads, 3);
@@ -440,7 +495,7 @@ void main() {
           return _candidate('old-owner');
         }, onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     UserScope.instance.selectForTesting('new-owner');
     UserScope.instance.selectForTesting('ai-rule-fixture');
     router.pop();
@@ -461,7 +516,7 @@ void main() {
       return reads <= 2 ? Future.value(_candidate('old-owner')) : pending.future;
     }, onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     router.pop();
     await waitForReturnLookup(tester, () => reads == 3);
     expect(reads, 3);
@@ -502,7 +557,7 @@ void main() {
           expect((payload['launchLease'] as UserLease).isCurrent, isTrue);
         });
         await tap(tester, 'Tìm bài gợi ý');
-        await tap(tester, 'Mở bài gợi ý');
+        await tap(tester, 'Học ngay');
         expect(reads, 2);
         expect(checks, drift ? 0 : 2);
         expect(opens, drift ? 0 : 1);
@@ -533,8 +588,8 @@ void main() {
     await tester.ensureVisible(find.text('Tìm bài gợi ý'));
     await tester.tap(find.text('Tìm bài gợi ý'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Mở bài gợi ý'));
-    await tester.tap(find.text('Mở bài gợi ý'));
+    await tester.ensureVisible(find.text('Học ngay'));
+    await tester.tap(find.text('Học ngay'));
     await tester.pumpAndSettle();
     expect(find.text('Writing fixture'), findsOneWidget);
     final payload = opened as Map<String, dynamic>;
@@ -564,8 +619,9 @@ void main() {
     await tester.tap(findButton);
     await tester.pumpAndSettle();
     expect(find.text('Retired bundled lesson'), findsNothing);
-    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Học ngay'), findsNothing);
     expect(find.text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'), findsOneWidget);
+    expect(find.text('Tự chọn học liệu'), findsNothing);
     expect(opens, 0);
   });
 
@@ -577,11 +633,11 @@ void main() {
       return _candidate(reads == 1 ? 'first' : 'second');
     }, onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     expect(opens, 0);
     expect(find.text('Bài second'), findsOneWidget);
     expect(find.textContaining('Gợi ý đã thay đổi'), findsOneWidget);
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     expect(opens, 1);
   });
 
@@ -597,7 +653,7 @@ void main() {
     expect(find.textContaining('Chưa đọc được dữ liệu'), findsOneWidget);
     await tap(tester, 'Kiểm tra gợi ý lại');
     expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsOneWidget);
-    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Học ngay'), findsNothing);
     await tap(tester, 'Về Trang chủ');
     expect(router.state.uri.path, '/');
     expect(find.text('Trang chủ fixture'), findsOneWidget);
@@ -617,7 +673,7 @@ void main() {
     done.complete(_candidate('private'));
     await tester.pumpAndSettle();
     expect(find.text('Bài private'), findsNothing);
-    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Học ngay'), findsNothing);
     expect(opens, 0);
     expect(tester.takeException(), isNull);
   });
@@ -655,14 +711,14 @@ void main() {
         ));
       }, onOpen: opened.add);
       await tap(tester, 'Tìm bài gợi ý');
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(validated, [2, 1]);
       expect(opened, isEmpty);
       expect(find.text('Bộ từ fixture'), findsNothing);
       expect(find.text('Gợi ý đã thay đổi. Hãy xem lại trước khi mở bài.'),
           findsOneWidget);
       await tap(tester, 'Kiểm tra gợi ý lại');
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(validated, [2, 1, 2, 2]);
       expect(opened.single, isA<VocabularyTopicLaunch>());
       expect((opened.single as VocabularyTopicLaunch).lease.owner,
@@ -691,7 +747,7 @@ void main() {
         ));
       }, onOpen: (_) => opens++);
       await tap(tester, 'Tìm bài gợi ý');
-      final target = find.text('Mở bài gợi ý');
+      final target = find.text('Học ngay');
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pump();
@@ -715,7 +771,7 @@ void main() {
         },
         onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
+    final action = find.widgetWithText(FilledButton, 'Học ngay');
     final stale = tester.widget<FilledButton>(action).onPressed!;
     UserScope.instance.selectForTesting('different-owner');
     stale();
@@ -791,7 +847,7 @@ void main() {
     expect(oldFinished.isCompleted, isTrue);
     expect(catalogReads, 1);
     expect(find.text('Bài cũ'), findsNothing);
-    expect(find.text('Mở bài gợi ý'), findsNothing);
+    expect(find.text('Học ngay'), findsNothing);
     await tap(tester, 'Kiểm tra gợi ý lại');
     expect(reads, 2);
     expect(catalogReads, 2);
@@ -813,7 +869,7 @@ void main() {
       };
     }, onOpen: (_) => opens++);
     await tap(tester, 'Tìm bài gợi ý');
-    final action = find.widgetWithText(FilledButton, 'Mở bài gợi ý');
+    final action = find.widgetWithText(FilledButton, 'Học ngay');
     final stale = tester.widget<FilledButton>(action).onPressed!;
     stale();
     stale();
@@ -837,7 +893,7 @@ void main() {
     expect(opens, 0);
     expect(find.text('Bài fresh'), findsOneWidget);
     expect(find.text('Bài first'), findsNothing);
-    await tap(tester, 'Mở bài gợi ý');
+    await tap(tester, 'Học ngay');
     expect(reads, 4);
     expect(opens, 1);
     expect(tester.takeException(), isNull);
@@ -856,13 +912,14 @@ void main() {
       await tap(tester, 'Tìm bài gợi ý');
       expect(owners, ['ai-rule-fixture']);
       expect(find.text('Bài ai-rule-fixture'), findsOneWidget);
-      final staleCatalog = tester.widget<TextButton>(
-          find.widgetWithText(TextButton, 'Tự chọn học liệu')).onPressed!;
+      expect(find.text('Tự chọn học liệu'), findsNothing);
+      final staleRefresh = tester.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, 'Kiểm tra gợi ý lại')).onPressed!;
       final staleOpen = tester.widget<FilledButton>(
-          find.widgetWithText(FilledButton, 'Mở bài gợi ý')).onPressed!;
+          find.widgetWithText(FilledButton, 'Học ngay')).onPressed!;
 
       scope.selectForTesting('different-owner');
-      staleCatalog();
+      staleRefresh();
       staleOpen();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/recommendation');
@@ -895,7 +952,7 @@ void main() {
       await tap(tester, 'Tìm bài gợi ý');
       expect(owners, ['ai-rule-fixture', 'different-owner']);
       expect(find.text('Bài different-owner'), findsOneWidget);
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(owners, ['ai-rule-fixture', 'different-owner', 'different-owner']);
       expect(opens, 1);
       expect(find.text('Bài học fixture'), findsOneWidget);
@@ -939,7 +996,7 @@ void main() {
         return owners.length == 2 ? pending.future : Future.value(candidate);
       }, onOpen: launches.add);
       await tap(tester, 'Tìm bài gợi ý');
-      final action = find.text('Mở bài gợi ý');
+      final action = find.text('Học ngay');
       await tester.ensureVisible(action);
       await tester.tap(action);
       await tester.pump();
@@ -952,7 +1009,7 @@ void main() {
       await tap(tester, 'Về không gian AI');
       await tap(tester, 'Mở lại gợi ý');
       await tap(tester, 'Tìm bài gợi ý');
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(owners, ['ai-rule-fixture', 'ai-rule-fixture',
         'new-vocabulary-owner', 'new-vocabulary-owner']);
       final launch = launches.single as VocabularyTopicLaunch;
@@ -984,6 +1041,27 @@ void main() {
     expect(find.text('Tìm bài gợi ý'), findsNothing);
     await tap(tester, 'Tự chọn học liệu');
     expect(router.state.uri.path, '/learning');
+    expect(reads, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('guest catalog callback cannot cross to a new account',
+      (tester) async {
+    final scope = UserScope.instance;
+    scope.selectForTesting(null);
+    var reads = 0;
+    final router = await render(tester, loader: (_) async {
+      reads++;
+      return _candidate('unexpected');
+    });
+    final staleCatalog = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Tự chọn học liệu')).onPressed!;
+    scope.selectForTesting('different-owner');
+    staleCatalog();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/recommendation');
+    expect(find.text('Phiên đăng nhập đã thay đổi'), findsOneWidget);
+    expect(find.text('Tự chọn học liệu'), findsNothing);
     expect(reads, 0);
     expect(tester.takeException(), isNull);
   });
@@ -1044,7 +1122,7 @@ void main() {
       expect(find.text('Grammar eligible'), findsOneWidget);
       expect(find.textContaining('Theo ưu tiên Ngữ pháp'), findsOneWidget);
       expect(catalogReads, 1);
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(catalogReads, 2);
       expect(find.text('Bài học fixture'), findsOneWidget);
       final args = payload! as Map;
@@ -1108,7 +1186,7 @@ void main() {
       expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsNothing);
       expect(find.text('Grammar eligible'), findsOneWidget);
       expect(catalogReads, 1);
-      await tap(tester, 'Mở bài gợi ý');
+      await tap(tester, 'Học ngay');
       expect(catalogReads, 2);
       expect(find.text('Bài học fixture'), findsOneWidget);
       expect((payload! as Map)['lessonId'], 'eligible-grammar');
@@ -1162,7 +1240,7 @@ void main() {
           ));
       await tap(tester, 'Tìm bài gợi ý');
       expect(find.text('Ưu tiên học tiếp hoặc ôn đến hạn'), findsOneWidget);
-      expect(find.text('Mở bài gợi ý'), findsNothing);
+      expect(find.text('Học ngay'), findsNothing);
       expect(catalogReads, 0);
       await tap(tester, 'Về Trang chủ');
       expect(find.text('Trang chủ fixture'), findsOneWidget);

@@ -19,6 +19,7 @@ import '../../skills/writing/data/writing_task2_completion.dart';
 import '../../../services/current_dictation_review_recommendation.dart';
 import '../../../services/ipa_exact_review_recommendation.dart';
 import '../../../shared/widgets/learning_ui.dart';
+import '../../../shared/widgets/learn_hub.dart';
 import '../../learning/vocabulary_topic_launch.dart';
 import '../services/ai_rule_suggestion.dart';
 
@@ -456,29 +457,18 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
             ),
           )
         else if (suggestion != null)
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpace.s16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(suggestion.lesson.title, style: type.titleLarge),
-                  const SizedBox(height: AppSpace.s8),
-                  Text(suggestion.reason, style: type.bodyMedium),
-                  const SizedBox(height: AppSpace.s12),
-                  FilledButton.icon(
-                    onPressed: () => _open(suggestion),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: const Text('Mở bài gợi ý',
-                        textAlign: TextAlign.center),
-                  ),
-                ],
-              ),
-            ),
+          _RecommendationCard(
+            suggestion: suggestion,
+            onOpen: () => _open(suggestion),
           )
         else if (result != null)
-          const Text('Chưa tìm được bài phù hợp từ học liệu đang khả dụng.'),
+          const LearningStatePanel(
+            kind: LearningStateKind.empty,
+            message: 'Chưa tìm được bài phù hợp từ học liệu đang khả dụng.',
+          )
+        else if (_message == null)
+          Text('Gợi ý theo mục tiêu và tiến độ học của bạn.',
+              style: type.bodyLarge),
         if (authorized && _message != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
@@ -498,27 +488,130 @@ class _AiRuleSuggestionPanelState extends State<AiRuleSuggestionPanel> {
                   }
                 });
               }),
-        if (authorized && !_busy)
-          OutlinedButton.icon(
-            onPressed: _find,
-            icon: const Icon(Icons.refresh_rounded),
-            label: Text(result == null && _message == null
-                ? 'Tìm bài gợi ý'
-                : 'Kiểm tra gợi ý lại',
-                textAlign: TextAlign.center),
-          ),
-        const SizedBox(height: AppSpace.s8),
-        if (suggestion == null)
+        if (authorized && !_busy) ...[
+          const SizedBox(height: AppSpace.s16),
+          if (result == null && _message == null)
+            FilledButton.icon(
+              onPressed: _find,
+              icon: const Icon(Icons.search_rounded),
+              label: const Text('Tìm bài gợi ý', textAlign: TextAlign.center),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: _find,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Kiểm tra gợi ý lại',
+                  textAlign: TextAlign.center),
+            ),
+        ],
+        // Signed-in learners already have the Học tập tab. Keep a direct
+        // public catalog exit only for guests, who cannot request a private
+        // recommendation.
+        if (!authorized) ...[
+          const SizedBox(height: AppSpace.s8),
           FilledButton.icon(
-            onPressed: _busy ? null : widget.onCatalog,
+            onPressed: widget.onCatalog,
             icon: const Icon(Icons.arrow_forward_rounded),
             label: const Text('Tự chọn học liệu', textAlign: TextAlign.center),
-          )
-        else
-          TextButton(
-            onPressed: _busy ? null : widget.onCatalog,
-            child: const Text('Tự chọn học liệu'),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+
+/// Presentation of the already resolved recommendation; the original title,
+/// reason, and action callback remain the authoritative data. A reason can
+/// include an observed score, but no score or remaining-question count is
+/// derived from arbitrary display text.
+class _RecommendationCard extends StatelessWidget {
+  const _RecommendationCard({
+    required this.suggestion,
+    required this.onOpen,
+  });
+
+  final EntryCheckRecommendation suggestion;
+  final VoidCallback onOpen;
+
+  (String, IconData) _skill(FirstLessonSuggestion lesson) {
+    final route = lesson.route;
+    final extra = lesson.extra;
+    if (route == '/ielts-topic' && extra is VocabularyTopicSummary) {
+      return (extra.collection.isCefr ? 'Từ vựng CEFR' : 'Từ vựng IELTS',
+          Icons.style_outlined);
+    }
+    if (route.startsWith('/grammar/')) {
+      return ('Ngữ pháp', Icons.menu_book_outlined);
+    }
+    if (route.startsWith('/reading')) {
+      return ('Đọc', Icons.article_outlined);
+    }
+    if (route == '/listening/ipa') {
+      return ('Luyện âm IPA', Icons.record_voice_over_outlined);
+    }
+    if (route.startsWith('/dictation')) {
+      return ('Chép chính tả', Icons.hearing_outlined);
+    }
+    if (route.startsWith('/listening')) {
+      return ('Nghe', Icons.headphones_outlined);
+    }
+    if (route.startsWith('/speaking')) {
+      return ('Nói', Icons.mic_none_rounded);
+    }
+    if (route.startsWith('/writing')) {
+      return ('Viết', Icons.edit_note_outlined);
+    }
+    return ('Học liệu', Icons.menu_book_outlined);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final (label, icon) = _skill(suggestion.lesson);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text('Bài phù hợp nhất', style: type.titleLarge),
+        ),
+        const SizedBox(height: AppSpace.s12),
+        DecoratedBox(
+          decoration: LearnHub.surface(context, radius: AppRadius.card),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: LearnHub.surface(context,
+                          color: LearnHub.sky, radius: 10, depth: 0),
+                      child: Icon(icon, color: LearnHub.ink, size: 24),
+                    ),
+                    const SizedBox(width: AppSpace.s12),
+                    Expanded(child: Text(label, style: type.titleMedium)),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s12),
+                Text(suggestion.lesson.title, style: type.titleLarge),
+                const SizedBox(height: AppSpace.s8),
+                Text(suggestion.reason, style: type.bodyMedium),
+                const SizedBox(height: AppSpace.s16),
+                FilledButton.icon(
+                  onPressed: onOpen,
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: const Text('Học ngay', textAlign: TextAlign.center),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

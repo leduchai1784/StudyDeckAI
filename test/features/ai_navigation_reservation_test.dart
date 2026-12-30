@@ -60,6 +60,12 @@ void main() {
     for (final scenario in ['tutor', 'tools', 'history', 'detail']) {
       testWidgets('AI $scenario accepts one route at ${width.toInt()}dp',
           (tester) async {
+        // The redundant signed-in catalog CTA was removed. Guests still
+        // have the real catalog exit, so retain the double-callback/tab
+        // reservation test against that permitted path.
+        if (scenario == 'detail') {
+          UserScope.instance.selectForTesting(null);
+        }
         final router = await render(tester, width);
         if (scenario == 'history') {
           unawaited(router.push<void>('/ai/history'));
@@ -97,7 +103,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(destination, findsOneWidget);
         if (scenario == 'detail') {
-          // Recommendation switches to Học tập, a sibling shell tab; it must
+          // Guest Recommendation switches to Học tập, a sibling shell tab; it must
           // not push a duplicate shell page. Re-enter AI as a learner would.
           expect(router.state.uri.path, '/learning');
           router.go('/ai');
