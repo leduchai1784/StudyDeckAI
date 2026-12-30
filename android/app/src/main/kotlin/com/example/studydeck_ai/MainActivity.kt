@@ -10,6 +10,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var privateDocumentPicker: PrivateDocumentPicker? = null
     private var privateDocumentChannel: MethodChannel? = null
+    private var privatePdfPrototype: AndroidPrivatePdfPrototype? = null
+    private var privatePdfPrototypeChannel: MethodChannel? = null
     private val reminderChannel = "studydeck/learning_reminder"
     private val notificationPermissionRequest = 7021
     private var pendingPermission: MethodChannel.Result? = null
@@ -24,6 +26,26 @@ class MainActivity : FlutterActivity() {
                     privateDocumentPicker?.start(result) ?: result.error("UNREADABLE", null, null)
                 } else {
                     result.notImplemented()
+                }
+            }
+        }
+        // The isolated fixture packages assets only for its separately targeted
+        // debug APK. Normal app builds never advertise or call this prototype.
+        if (AndroidPrivatePdfPrototype.available(this)) {
+            val prototype = AndroidPrivatePdfPrototype(this)
+            privatePdfPrototype = prototype
+            privatePdfPrototypeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+                "studydeck/private_pdf_prototype").apply {
+                setMethodCallHandler { call, result ->
+                    when {
+                        call.method == "probe" && call.arguments == null -> prototype.probe(result)
+                        call.method == "pickPdf" && call.arguments == null && prototype.ready ->
+                            privateDocumentPicker?.start(result, allowPdf = true)
+                                ?: result.error("UNREADABLE", null, null)
+                        call.method == "parse" && call.arguments is ByteArray && prototype.ready ->
+                            prototype.parse(call.arguments as ByteArray, result)
+                        else -> result.notImplemented()
+                    }
                 }
             }
         }
@@ -99,6 +121,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        privatePdfPrototypeChannel?.setMethodCallHandler(null)
+        privatePdfPrototypeChannel = null
+        privatePdfPrototype?.close()
+        privatePdfPrototype = null
         privateDocumentChannel?.setMethodCallHandler(null)
         privateDocumentChannel = null
         privateDocumentPicker?.close()
@@ -107,6 +133,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        privatePdfPrototype?.close()
+        privatePdfPrototype = null
         privateDocumentPicker?.close()
         privateDocumentPicker = null
         pendingPermission?.success(false)

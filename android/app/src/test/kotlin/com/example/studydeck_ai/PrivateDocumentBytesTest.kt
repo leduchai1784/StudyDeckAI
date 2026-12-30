@@ -24,6 +24,13 @@ class PrivateDocumentBytesTest {
         }
     }
 
+    @Test fun prototypePdfExtensionIsOptInOnly() {
+        reject("UNSUPPORTED") { PrivateDocumentBytes.validateName("lesson.pdf") }
+        assertEquals("lesson.PDF", PrivateDocumentBytes.validateName("lesson.PDF", true))
+        reject("UNSUPPORTED") { PrivateDocumentBytes.validateName("../lesson.pdf", true) }
+        reject("UNSUPPORTED") { PrivateDocumentBytes.validateName("lesson.pdf.exe", true) }
+    }
+
     @Test fun exactBoundaryWithoutReportedSize() {
         val bytes = ByteArray(PrivateDocumentBytes.MAX_BYTES) { (it % 251).toByte() }
         assertArrayEquals(bytes, PrivateDocumentBytes.read(ByteArrayInputStream(bytes), null) { false })

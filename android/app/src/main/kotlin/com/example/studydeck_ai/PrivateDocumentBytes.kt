@@ -8,13 +8,14 @@ internal object PrivateDocumentBytes {
     const val MAX_BYTES = 256 * 1024
     class Rejected(val code: String) : Exception(code)
 
-    fun validateName(name: String?): String {
+    fun validateName(name: String?, allowPdf: Boolean = false): String {
         if (name == null || name.length > 180 ||
             name.any { it == '/' || it == '\\' || it.code < 32 || it.code == 127 }) {
             throw Rejected("UNSUPPORTED")
         }
         val lower = name.lowercase(Locale.ROOT)
-        if (!lower.endsWith(".txt") && !lower.endsWith(".docx")) {
+        if (!lower.endsWith(".txt") && !lower.endsWith(".docx") &&
+            !(allowPdf && lower.endsWith(".pdf"))) {
             throw Rejected("UNSUPPORTED")
         }
         return name

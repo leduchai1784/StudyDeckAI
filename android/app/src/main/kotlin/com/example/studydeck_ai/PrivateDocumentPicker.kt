@@ -27,6 +27,7 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
     private var closed = false
     private var requestCode: Int? = null
     private var pending: MethodChannel.Result? = null
+    private var pdfAllowed = false
     private var read: Read? = null
 
     private class Read {
@@ -35,7 +36,7 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
         lateinit var timeout: Runnable
     }
 
-    fun start(result: MethodChannel.Result) {
+    fun start(result: MethodChannel.Result, allowPdf: Boolean = false) {
         if (closed || requestCode != null || read != null || pending != null) {
             result.error("BUSY", null, null)
             return
@@ -46,14 +47,16 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
             return
         }
         pending = result
+        pdfAllowed = allowPdf
         requestCode = chooserCode
         try {
             activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "*/*"
-                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
-                    "text/plain",
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                val types = mutableListOf("text/plain",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                if (allowPdf) types.add("application/pdf")
+                putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }, chooserCode)
         } catch (_: Exception) {
@@ -76,6 +79,8 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
             return
         }
         val task = Read()
+        val allowPdf = pdfAllowed
+        pdfAllowed = false
         read = task
         task.timeout = Runnable {
             if (read === task) {
@@ -92,7 +97,7 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
                 var payload: Map<String, Any>? = null
                 var error = "UNREADABLE"
                 try {
-                    payload = readUri(uri, task)
+                    payload = readUri(uri, task, allowPdf)
                 } catch (rejected: PrivateDocumentBytes.Rejected) {
                     error = rejected.code
                 } catch (_: Exception) {
@@ -115,7 +120,7 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
         }
     }
 
-    private fun readUri(uri: Uri, task: Read): Map<String, Any> {
+    private fun readUri(uri: Uri, task: Read, allowPdf: Boolean): Map<String, Any> {
         val resolver = activity.contentResolver
         var name: String? = null
         var size: Long? = null
@@ -128,7 +133,7 @@ internal class PrivateDocumentPicker(private val activity: Activity) {
                 if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) size = cursor.getLong(sizeColumn)
             }
         }
-        val filename = PrivateDocumentBytes.validateName(name)
+        val filename = PrivateDocumentBytes.validateName(name, allowPdf)
         if (size != null && size!! > PrivateDocumentBytes.MAX_BYTES)
             throw PrivateDocumentBytes.Rejected("OVERSIZED")
         if (task.expired.get()) throw PrivateDocumentBytes.Rejected("UNREADABLE")
