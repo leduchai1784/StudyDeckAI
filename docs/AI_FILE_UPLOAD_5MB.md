@@ -1,9 +1,10 @@
 # AI attachment limit — 2026-12-30
 
 Owner follow-up: DeepSeek attachment reading is prepared separately, with the
-same 5 MB original limit and no local XML/paragraph gate in that mode. It is
-LOCAL_VERIFIED only; Cloud activation/live costs require approval. The currently
-installed local mode and its safeguards below remain unchanged.
+same 5 MB original limit and no local XML/paragraph gate in that mode. After owner
+approval, its isolated function and server flag were activated and its APK was
+installed. The live file/question test remains unrun at the owner's save request.
+The local-only safeguards below describe the earlier/fallback mode.
 [Implementation, checks and pending activation](PRIVATE_DOCUMENT_DEEPSEEK.md).
 
 Owner requested a 5 MB original-file limit. IMPLEMENTED / LOCAL_VERIFIED:

@@ -4,10 +4,11 @@ Owner clarified that attachments should be read by DeepSeek, with a 5 MB
 original-file app limit. This is a bounded attachment workflow; it does not
 open a general ingestion/RAG/Agent phase or replace ordinary Gemini chat.
 
-Status: IMPLEMENTED / LOCAL_VERIFIED. Cloud deployment, provider configuration
-and actual DeepSeek file processing remain BLOCKED pending action-specific
-owner authorization. The review APK has not been installed; the existing Pixel
-app still uses local attachment lookup. No real provider request was made.
+Status: IMPLEMENTED / LOCAL_VERIFIED; isolated function DEPLOYED and review APK
+INSTALLED after owner authorization. Actual DeepSeek file processing remains
+UNVERIFIED. Owner requested saving progress before the live request was made.
+No real provider request was made; the approved one-file/one-question allowance
+has not been consumed. See activation checkpoint below.
 
 ## Behavior prepared
 
@@ -65,7 +66,9 @@ document messages now replace the misleading generic error where possible.
   installed local build. A private local probe confirmed the supplied complex
   DOCX exceeds the legacy XML budget; the source remains unmodified/private.
   Native DeepSeek-mode admission and real OCR/layout quality remain unverified.
-- No Cloud migration, deployment, live provider call or provider account change.
+- At the local-preparation checkpoint, no Cloud migration, deployment, live
+  provider call or provider account change had been made. Deployment/install
+  follow-up is recorded below; no live provider request has yet run.
 
 Ignored local artifacts:
 
@@ -77,9 +80,10 @@ Ignored local artifacts:
 - Private documents, extracted text, native XML/screenshots and logs remain
   under ignored scratch and are excluded from Git/assets.
 
-## Concrete pending activation
+## Original activation proposal
 
-Requires explicit approval before executing:
+Owner approved this bounded proposal with “làm đi”; the following scope is
+retained as the activation plan, with actual execution recorded separately:
 
 1. Use only project StudyDeckAI / `sxrbxlsuuqidjrpgzxwb`. Verify the existing
    `API_TUTOR` secret name and existing quota RPC availability without displaying
@@ -102,3 +106,49 @@ Requires explicit approval before executing:
    deployment compatibility fails, stop and report that exact blocker.
 
 No phase or owner acceptance is implied by local preparation.
+
+## Activation checkpoint — owner requested saving progress, 2026-12-30
+
+Source: main `d3b8c257`. Only the previously reviewed new handler/index were
+uploaded, using Supabase CLI 2.79.0 and `--use-api`; no prune or JWT-disable flag.
+The newer CLI 3.8.0 has changed targeting flags, so the known project CLI version
+was pinned for this operation.
+
+- Read-only preflight: target project matches, existing `API_TUTOR` secret name
+  present, new server flag absent, new function slug absent, five existing
+  functions. Secret values were not printed or saved.
+- Read-only database metadata confirmed `public.reserve_ai_chat_request(uuid)`
+  exists and authenticated callers can execute it. Definition fingerprint at
+  preflight: `6d7abca754ffabe310cbdae6e3ed6517`. No reservation was invoked;
+  postflight database comparison has not run.
+- Set only `ENABLE_PRIVATE_DOCUMENT_DEEPSEEK=true`. Existing secret fingerprints
+  remained unchanged; this flag was the only added secret name.
+- Deployed only `private-document-chat`: function ID
+  `f0f49e0e-017b-41ba-ba95-b106299a34e5`, version 1, ACTIVE, `verify_jwt=true`.
+  Its code still performs the additional online Auth check before quota/provider.
+- The secret update also increased each existing function's version by one:
+  public-examples 3→4, synthesis 34→35, action-selector 1→2, catalog-lookup 31→32,
+  ordinary ai-gateway 39→40. Their captured IDs, names, status, JWT settings and
+  created/updated timestamps remained unchanged. No existing function code was
+  uploaded. A strict full-metadata equality check failed on these version-only
+  changes; do not report all function metadata as unchanged or claim a before/
+  after source hash comparison, which was not captured.
+- Installed the hash-reviewed DeepSeek-mode APK using `adb install -r`: Success.
+  Brought MainActivity forward: Status ok / WARM / 8882 ms. No data reset or
+  logout was performed. No native screenshot/attachment/consent test of this
+  newly installed mode has yet run.
+- Work stopped for the owner's save request before unauthenticated/authenticated
+  availability checks, actual file upload, chat request or cleanup verification.
+  No DeepSeek parse/chat charge was initiated by this agent.
+
+Resume within existing authorization: first verify gateway rejection without a
+session and authenticated availability without contacting a provider; confirm
+the quota definition still matches preflight. Then select the owner-provided
+DOCX on Pixel 7, verify the new consent, and use at most the already approved one
+upload/layout parse plus one short question and cleanup. Do not repeat a costly
+request automatically after an uncertain timeout. Record the exact outcome and
+limits. No further authorization is needed for this already approved scope.
+
+Sanitized deployment snapshots/operator code are in ignored
+`scratch/document-read-investigation/activation-before.json`,
+`activation-after.json`, `activation-quota-before.json`, `activation_operator.py`.

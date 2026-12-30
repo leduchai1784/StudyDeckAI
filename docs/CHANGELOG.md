@@ -1,5 +1,13 @@
 # Changelog
 
+## DeepSeek activation checkpoint — 2026-12-30
+
+Owner-approved isolated function v1 deployed with gateway JWT on; only new server
+flag added and reviewed APK installed. Secret update increased existing function
+configuration versions once; other captured metadata stayed unchanged. Owner
+requested saving before the real provider test; no live parse/chat performed.
+[Exact state and authorized resume](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## DeepSeek private document preparation — 2026-12-30
 
 Add isolated file-chat handler and consent-bound Flutter mode for original files

@@ -1,10 +1,10 @@
 # StudyDeck AI — Backlog có tiêu chí nghiệm thu
 
-2026-12-30 bounded AI attachment follow-up: original 5 MB admission with DeepSeek
-layout parsing/answering is IMPLEMENTED / LOCAL_VERIFIED behind a build/server
-flag. Consent, quota, expiry/cleanup and account isolation tested locally.
-Activation and one real file test need explicit Cloud/quota approval.
-[Review package and limits](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
+2026-12-30 bounded AI attachment follow-up: DeepSeek mode IMPLEMENTED /
+LOCAL_VERIFIED, new function v1 deployed with JWT verification and APK installed
+after owner approval. Progress saved at owner request before live availability
+and the one approved file/question test. Allowance unused; resume without asking
+again for this scope. [Checkpoint/limits](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
 
 2026-12-30 bounded UI request resumed: Lộ trình/Gợi ý local checks PASS; principal
 current-account device flows verified after connectivity recovery. Priority Home
