@@ -1914,7 +1914,13 @@ class _MaterialRoadmapScreenState extends State<MaterialRoadmapScreen> {
     return [
       header,
       const SizedBox(height: 20),
-      Text('Gợi ý hôm nay', style: Theme.of(context).textTheme.titleLarge),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Text('Gợi ý hôm nay',
+          style: Theme.of(context).textTheme.titleLarge)),
+        if (_referenceModelValidator == null)
+          Flexible(child: Text('Theo quy tắc', textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.bodySmall)),
+      ]),
       const SizedBox(height: 12),
       _studyPlanPanel(data),
     ];
