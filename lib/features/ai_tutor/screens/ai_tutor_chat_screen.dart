@@ -125,7 +125,6 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   bool get _canCompose => _hasOwner && _aiService.isAvailable;
   PrivateDocument? _privateDocument;
   PrivateDocumentInput? _providerDocument;
-  bool _confirmingDocumentAi = false;
   bool get _hasAttachedDocument => _privateDocument != null || _providerDocument != null;
   final _inlineSources = <_InlineSourceExchange>[];
   final _unavailableCitations = <String>{};
@@ -135,7 +134,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   String? _sourceNotice;
   bool get _canPickDocument => supportsPrivateDocumentPicker || widget.privateDocumentPicker != null;
   bool get _unified => widget.unifiedComposer;
-  bool get _inlineBusy => _sourceBusy || _pickingDocument || _confirmingDocumentAi;
+  bool get _inlineBusy => _sourceBusy || _pickingDocument;
   bool _catalogIntent(String text) => _forcedSource || RegExp(
       r'\bhọc liệu StudyDeck\b', caseSensitive: false).hasMatch(text);
   bool _sourceIntent(String text) => _hasAttachedDocument || _catalogIntent(text);
@@ -386,7 +385,6 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     ++_sourceEpoch;
     _privateDocument = null;
     _providerDocument = null;
-    _confirmingDocumentAi = false;
     _inlineSources.clear();
     _unavailableCitations.clear();
     _sourceBusy = _pickingDocument = _forcedSource = false;
@@ -732,25 +730,9 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     final epoch = ++_sourceEpoch;
     bool owns() => mounted && lease.isCurrent && epoch == _sourceEpoch &&
         identical(file, _providerDocument);
-    setState(() { _confirmingDocumentAi = true; _sourceNotice = null; });
+    // Explicit Send authorizes this file/question; the composer names DeepSeek.
+    setState(() { _sourceBusy = true; _sourceNotice = null; });
     try {
-      final confirmed = await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(
-        title: const Text('Gửi tài liệu đến DeepSeek?'),
-        content: const SingleChildScrollView(child: Text(
-          'Tệp và câu hỏi này sẽ được gửi đến DeepSeek để đọc chữ, bảng và hình mà dịch vụ nhận diện được. '
-          'Không gửi lịch sử hội thoại.\n\n'
-          'Mỗi lượt hỏi tải và xử lý tệp lại, có thể tính phí theo trang và token. '
-          'Ứng dụng yêu cầu xóa bản sao sau lượt hỏi; nếu chưa xóa được, tệp tự hết hạn sau tối đa 1 giờ.',
-        )),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Gửi đến DeepSeek')),
-        ],
-      ));
-      if (!owns()) return;
-      setState(() => _confirmingDocumentAi = false);
-      if (confirmed != true) return;
-      setState(() => _sourceBusy = true);
       final answer = await _documentAi.ask(file, question, consent: true);
       if (!owns()) return;
       setState(() {
@@ -770,7 +752,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
           ? error.message : 'Chưa đọc được tài liệu bằng DeepSeek. Câu hỏi vẫn được giữ.');
       }
     } finally {
-      if (owns()) setState(() { _sourceBusy = false; _confirmingDocumentAi = false; });
+      if (owns()) setState(() => _sourceBusy = false);
     }
   }
 
@@ -1511,7 +1493,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               Text('Chỉ tra cứu trong tệp · Không gửi đến AI',
                   style: Theme.of(context).textTheme.labelSmall),
             if (_unified && _providerDocument != null)
-              Text('DeepSeek đọc tài liệu · Chỉ gửi khi bạn xác nhận',
+              Text('Bấm Gửi để gửi tệp và câu hỏi đến DeepSeek',
                   style: Theme.of(context).textTheme.labelSmall),
             TextField(
               controller: _textController,

@@ -1,5 +1,15 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30 owner refinement: document Send now directly submits without a
+second confirmation; composer names DeepSeek. Flutter10 PASS/analyzer clean;
+updated APK built, installed and launched. Local server diagnostics distinguish
+upload/answer schema, truncated/refused answers; Deno11 PASS. Diagnostics are
+NOT deployed. A real document invocation observed in Cloud returned502 after
+23.089s; the old generic error cannot identify which validation failed. Actual
+file answering remains BLOCKED; no automatic provider replay.
+[Evidence and Cloud approval gate](PRIVATE_DOCUMENT_DEEPSEEK.md). No phase advance.
+
+
 2026-12-30 continuation: live private-document availability verified (401
 without session; 200 with the current-project session); quota definition and
 EXECUTE unchanged. Native retained-account Start/Home/Tutor/Drive picker reached.

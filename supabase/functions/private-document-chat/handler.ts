@@ -234,7 +234,7 @@ export function createPrivateDocumentHandler(
       if (
         !object(metadata) || typeof metadata.id !== "string" ||
         !/^file-api-[A-Za-z0-9_-]{1,160}$/.test(metadata.id)
-      ) throw new Failure(502, "invalid_response");
+      ) throw new Failure(502, "invalid_upload_response");
       fileId = metadata.id;
       const completion = await fetcher(BASE + "/chat/completions", {
         method: "POST",
@@ -279,11 +279,19 @@ export function createPrivateDocumentHandler(
       if (
         !object(result) || typeof result.model !== "string" ||
         !/^deepseek-[A-Za-z0-9_.-]{1,80}$/.test(result.model) ||
-        !object(choice) || choice.finish_reason !== "stop" ||
-        !object(message) ||
-        message.refusal || typeof message.content !== "string" ||
+        !object(choice) || !object(message)
+      ) throw new Failure(502, "invalid_answer_response");
+      if (choice.finish_reason === "length") {
+        throw new Failure(502, "answer_truncated");
+      }
+      if (message.refusal || choice.finish_reason === "content_filter") {
+        throw new Failure(502, "answer_refused");
+      }
+      if (
+        choice.finish_reason !== "stop" ||
+        typeof message.content !== "string" ||
         !message.content.trim() || message.content.length > 16000
-      ) throw new Failure(502, "invalid_response");
+      ) throw new Failure(502, "invalid_answer_response");
       output = { text: message.content.trim(), model: result.model };
     } catch (failure) {
       status = signal.aborted
@@ -318,6 +326,17 @@ export function createPrivateDocumentHandler(
           cleanupPending = true;
         }
       }
+    }
+    // Bounded codes only: never log a filename, question, answer, ID or credential.
+    if (error && status >= 500) {
+      console.warn(
+        JSON.stringify({
+          event: "private_document_failure",
+          code: error,
+          status,
+          cleanupPending,
+        }),
+      );
     }
     return error
       ? reply(status, { error })

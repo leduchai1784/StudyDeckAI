@@ -1,5 +1,13 @@
 # StudyDeck AI — Project Context
 
+## Latest owner document-send refinement — 2026-12-30
+
+For DeepSeek document chat, pressing Send directly authorizes sending the selected
+file and question. Show the destination in the composer; no second confirmation
+dialog. Preserve authentication, account AI consent, quota and 5 MB validation.
+This supersedes the earlier per-question confirmation dialog requirement.
+
+
 ## Latest owner startup refinement — 2026-12-18
 
 Every cold launch returns to Welcome / Start, including a restored Google session.

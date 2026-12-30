@@ -10,6 +10,7 @@ function harness(
     quota?: number;
     chatFail?: boolean;
     uploadFail?: boolean;
+    uploadResponse?: unknown;
     enabled?: boolean;
     cleanupFail?: boolean;
     actor?: string;
@@ -43,13 +44,15 @@ function harness(
     }
     if (url === "https://api.deepseek.com/files") {
       if (options.uploadFail) return json({ secret: "not-for-client" }, 400);
-      return json({
-        id: "file-api-fixture",
-        object: "file",
-        bytes: 3,
-        created_at: 1,
-        purpose: "rich_layout_recognition",
-      });
+      return json(
+        options.uploadResponse ?? {
+          id: "file-api-fixture",
+          object: "file",
+          bytes: 3,
+          created_at: 1,
+          purpose: "rich_layout_recognition",
+        },
+      );
     }
     if (url.endsWith("/chat/completions")) {
       if (options.chatFail) return json({ secret: "not-for-client" }, 503);
@@ -248,7 +251,23 @@ Deno.test("invalid, refused, truncated or wrong-provider answers are rejected an
     const h = harness({ completion });
     const response = await h.handler(request());
     eq(response.status, 502);
-    eq((await response.json()).error, "invalid_response");
+    const expected =
+      !Object.keys(completion).length || completion.model === "gemini"
+        ? "invalid_answer_response"
+        : completion.choices?.[0]?.finish_reason === "length"
+        ? "answer_truncated"
+        : "answer_refused";
+    eq((await response.json()).error, expected);
     eq(h.calls.at(-1)!.init!.method, "DELETE");
   }
+});
+
+Deno.test("malformed upload metadata has its own safe error and never invokes chat", async () => {
+  const h = harness({
+    uploadResponse: { id: "unexpected-file", secret: "not-for-client" },
+  });
+  const response = await h.handler(request());
+  eq(response.status, 502);
+  eq(await response.json(), { error: "invalid_upload_response" });
+  eq(h.calls.length, 3);
 });

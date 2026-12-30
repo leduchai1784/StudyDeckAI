@@ -1,5 +1,15 @@
 # Changelog
 
+## Direct document Send and failure investigation — 2026-12-30
+
+Removed second DeepSeek confirmation at owner request; Send directly authorizes
+selected file/question. Composer disclosure, duplicate-submit, identity, AI
+consent and quota guards retained. Flutter10 PASS/analyzer clean/build/install/
+launch PASS. Investigated real Cloud502; prepared bounded server error codes
+and safe metadata-only failure logging, Deno11 PASS. Server update awaits
+separate Cloud deployment approval; file-answering issue remains BLOCKED.
+[Evidence](PRIVATE_DOCUMENT_DEEPSEEK.md).
+
 ## DeepSeek availability follow-up — 2026-12-30
 
 Verified unauthenticated rejection, authenticated availability and unchanged

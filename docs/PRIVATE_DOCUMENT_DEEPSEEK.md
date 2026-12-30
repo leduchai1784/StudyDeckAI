@@ -4,20 +4,22 @@ Owner clarified that attachments should be read by DeepSeek, with a 5 MB
 original-file app limit. This is a bounded attachment workflow; it does not
 open a general ingestion/RAG/Agent phase or replace ordinary Gemini chat.
 
-Status: IMPLEMENTED / LOCAL_VERIFIED; isolated function DEPLOYED and review APK
-INSTALLED after owner authorization. Actual DeepSeek file processing remains
-UNVERIFIED. Owner requested saving progress before the live request was made.
-No real provider request was made; the approved one-file/one-question allowance
-has not been consumed. See activation checkpoint below.
+Status: IMPLEMENTED / LOCAL_VERIFIED; isolated function v1 DEPLOYED and direct-Send
+APK INSTALLED. A real document invocation returned HTTP 502 during response
+validation. Exact branch, successful answering and cleanup remain BLOCKED /
+UNVERIFIED. Local diagnostic changes are prepared but NOT DEPLOYED. Earlier
+unused-allowance/no-live-request notes below describe historical checkpoints.
+See the latest follow-up evidence and Cloud approval gate at the end.
 
 ## Behavior prepared
 
 - With `ENABLE_PRIVATE_DOCUMENT_DEEPSEEK=true` in the Flutter build, selecting
   TXT/DOCX (and the existing Web PDF input) retains the original bytes after
   filename/5 MB checks. It skips the local DOCX XML/paragraph/chunk parser.
-- Sending asks for explicit consent to share that file and question with
-  DeepSeek. Cancel keeps both draft and attachment. Ordinary conversation
-  history is excluded. Responses are ephemeral and labeled as DeepSeek answers;
+- Pressing Send directly authorizes sharing that file and question with
+  DeepSeek; the composer names the destination. No second dialog appears.
+  Pending submission prevents duplicates; errors keep draft and attachment.
+  Ordinary conversation history is excluded. Responses are ephemeral and labeled as DeepSeek answers;
   no synthetic citations, scores, progress or persisted learning history.
 - A separate `private-document-chat` Edge handler validates the current actor
   online through the existing project's Auth endpoint, rejects anonymous users,
@@ -177,3 +179,59 @@ The Drive list contains two original grammar DOCX candidates (approximately
 source. A filename clarification is pending before selecting/uploading either.
 The one-file/one-question provider allowance remains UNUSED. Native DeepSeek
 attachment/consent, real parsing/answer and cleanup remain UNVERIFIED.
+
+
+## Owner refinement: direct Send — 2026-12-30
+
+Owner explicitly requested no second confirmation after pressing Send. Removed
+only the extra document confirmation dialog and its transient state. The
+attachment notice now says that Send shares the file/question with DeepSeek.
+The existing service consent value is supplied by this explicit action; server
+account consent, session/owner checks, quota and original 5 MB limit remain.
+No automatic send on attachment selection, retry or startup was added.
+
+Focused verification and installed-build results are recorded below. Real
+provider processing remains unverified and the source-file clarification from
+the earlier resume remains pending; this UI request does not pick a file or
+consume the approved provider allowance.
+
+
+### Actual follow-up evidence and pending deployment
+
+- Owner reported file reading still failing. Read-only Cloud function request
+  metadata shows a document-sized request (964,694 bytes) at 11:15:30 Asia/Saigon,
+  HTTP 502 after 23,089 ms. This was a real invocation beyond the earlier availability
+  probes; do not continue claiming no live invocation exists. The agent did not
+  initiate/replay it. Provider charge and cleanup outcome cannot be recovered
+  from the captured metadata.
+- Deployed v1 uses the same `invalid_response` code for malformed upload metadata
+  and invalid/refused/truncated answer results. Therefore the old logs do not
+  establish the exact failed branch. The observed 502 is not evidence of a 5 MB
+  rejection. Official Files API/parsing request structure was rechecked against
+  https://api-docs.deepseek.com/guides/document_parsing/ and
+  https://api-docs.deepseek.com/guides/files_api/ ; no schema mismatch established.
+- Local-only diagnostic update replaces that generic code with
+  `invalid_upload_response`, `invalid_answer_response`, `answer_truncated` and
+  `answer_refused`. Existing validation/rejection/cleanup and 1024-token cap stay.
+  Server failure logs contain only fixed event/code/status and cleanupPending;
+  no filename, question, answer, file/user identifier or credential. No upload,
+  chat retry, model substitution or provider-secret access is introduced.
+- Final Flutter tests: 10 PASS in 2 s, including 320/390 dp light/dark at 150% text,
+  direct single-send, pending duplicate protection, retained draft on error and
+  late-answer isolation. Analyzer clean, 113.4 s. Test file formatted; source kept
+  existing style to avoid unrelated whole-file reformatting.
+- DeepSeek-enabled debug APK built in 45.8 s, replacement install Success; foreground
+  launch Status ok / WARM / 7076 ms and Welcome observed. Account data/session retained.
+  Native direct-send provider interaction is UNVERIFIED; widget coverage uses
+  mocked transport. No provider replay performed.
+- Server diagnostic red checks: 9 PASS / 2 FAIL before implementation; final typed
+  Deno 2.6.3 run: 11 PASS / 0 FAIL, formatter/lint PASS. An intermediate test type error
+  was fixed before final typed run. Local tests do not certify provider behavior.
+
+Next concrete action: deploy only the reviewed diagnostic update to existing
+`private-document-chat`, preserving JWT/auth/secrets/quota and every other
+function. This is a new Cloud replacement action and needs separate owner
+approval under root AGENTS.md. No automatic replay of the observed real request:
+confirm a specific file/question and bounded provider allowance before a new
+charged attempt. The previous unused-allowance notes above are historical;
+actual live file answering and cleanup are currently BLOCKED/UNVERIFIED.

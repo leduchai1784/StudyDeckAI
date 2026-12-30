@@ -51,14 +51,15 @@ void main() {
         find.byType(TextField), 'Explain the attached document');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('ai-chat-submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Gửi tài liệu đến DeepSeek?'), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Gửi tài liệu đến DeepSeek?'), findsNothing);
   }
 
   for (final width in [320.0, 390.0]) {
     for (final dark in [false, true]) {
       testWidgets(
-          'raw attachment requires consent and displays provider answer $width dark=$dark',
+          'Send submits attachment once and displays provider answer $width dark=$dark',
           (tester) async {
         var calls = 0;
         final service = PrivateDocumentAiService.forTesting(
@@ -73,10 +74,6 @@ void main() {
           };
         });
         await render(tester, service, width: width, dark: dark);
-        expect(calls, 0);
-        await tester.ensureVisible(find.text('Gửi đến DeepSeek'));
-        await tester.tap(find.text('Gửi đến DeepSeek'));
-        await tester.pumpAndSettle();
         expect(calls, 1);
         expect(find.text('Synthetic DeepSeek file answer'), findsOneWidget);
         expect(find.text('DeepSeek · Trả lời theo tài liệu'), findsOneWidget);
@@ -85,18 +82,29 @@ void main() {
       });
     }
   }
-  testWidgets('cancel leaves draft and file intact without a provider request',
+  testWidgets(
+      'pending Send prevents duplicates and failure retains draft and file',
       (tester) async {
     var calls = 0;
+    final done = Completer<Map<String, dynamic>>();
     final service =
-        PrivateDocumentAiService.forTesting(transport: (_, __, ___) async {
+        PrivateDocumentAiService.forTesting(transport: (_, __, ___) {
       calls++;
-      return {};
+      return done.future;
     });
     await render(tester, service);
-    await tester.tap(find.text('Hủy'));
+    expect(calls, 1);
+    expect(find.text('Bấm Gửi để gửi tệp và câu hỏi đến DeepSeek'),
+        findsOneWidget);
+    final submit = find.byKey(const ValueKey('ai-chat-submit'));
+    expect(tester.widget<IconButton>(submit).onPressed, isNull);
+    await tester.tapAt(tester.getCenter(submit));
+    await tester.pump();
+    expect(calls, 1);
+    done.completeError(
+        const PrivateDocumentAiException('Test provider unavailable'));
     await tester.pumpAndSettle();
-    expect(calls, 0);
+    expect(find.text('Test provider unavailable'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'Explain the attached document');
     expect(find.text('large-layout.docx'), findsOneWidget);
@@ -109,8 +117,6 @@ void main() {
     final service = PrivateDocumentAiService.forTesting(
         transport: (_, __, ___) => done.future);
     await render(tester, service);
-    await tester.tap(find.text('Gửi đến DeepSeek'));
-    await tester.pump();
     UserScope.instance.selectForTesting('other-owner');
     done.complete({
       'text': 'Private old owner response',
