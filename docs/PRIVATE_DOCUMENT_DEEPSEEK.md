@@ -331,3 +331,18 @@ The prior partial review APK is superseded by the audio fix and must be rebuilt
 with both flags true after separately approved handler rollout. Do not install
 that older candidate and reintroduce broken audio packaging.
 [Audio evidence and installed build](TTS_PLAYBACK_AUDIT.md).
+
+
+### Navigation/preparation follow-up — 2026-12-30
+
+The new client session keeps the selected file and active question while leaving
+and returning to chat in the same process. Preparing large base64/JSON now uses
+an Android worker isolate, with identity rechecked before transmission. Each
+explicit question still uploads/parses once; navigation never retries it.
+[Checks, candidate and limits](TUTOR_BACKGROUND_REQUESTS.md).
+
+Cloud remains diagnostic v2. The combined candidate requires the already
+reviewed partial-answer handler and both build flags true. The candidate from
+the navigation report supersedes older partial APKs. No live provider request
+or new deployment has been performed, and successful real answering after the
+truncation repair remains unverified.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Tutor navigation and file preparation — 2026-12-30
+
+Keep account-scoped picker/questions/results alive across route changes, while
+explicit Stop, mode change and account invalidation still retire work. Prepare
+large document base64/JSON off Android UI isolate; validate lease before sending.
+Flutter97PASS/server13PASS/analyzer clean. Matching APK and prior truncation
+handler repair await Cloud approval; no paid calls. [Evidence](TUTOR_BACKGROUND_REQUESTS.md).
+
 ## TTS and bundled pronunciation audio restored — 2026-12-30
 
 Preserve exact pinned audio JSON bytes across Windows checkouts with LF rules;

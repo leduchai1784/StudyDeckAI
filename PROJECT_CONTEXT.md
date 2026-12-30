@@ -1,5 +1,14 @@
 # StudyDeck AI — Project Context
 
+## Latest owner Tutor navigation refinement — 2026-12-30
+
+File handling and ordinary/document questions should continue when leaving the
+chat screen within the app. Restore pending status and completed result on
+return without resending. Keep private documents in account-scoped process
+memory, clear on account change/logout and retain explicit Stop behavior.
+Process death/restart recovery is not established by this refinement.
+
+
 ## Latest owner document-send refinement — 2026-12-30
 
 For DeepSeek document chat, pressing Send directly authorizes sending the selected

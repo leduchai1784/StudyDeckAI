@@ -1,5 +1,13 @@
 # StudyDeck AI — Hiện trạng được xác minh
 
+2026-12-30 owner-requested chat navigation: account-scoped in-memory requests
+continue after leaving the screen; file/draft/pending state and hidden results
+restore without duplicate sends. Large file serialization moved off Android UI
+isolate. Final Flutter97PASS/server13PASS/analyzer clean; native/provider speed
+and route acceptance remain unverified. Candidate with partial-answer fix awaits
+Cloud rollout approval before install. [Scope/limits](TUTOR_BACKGROUND_REQUESTS.md).
+
+
 2026-12-30 TTS/audio repair: checkout CRLF corrupted pinned audio JSON;
 restored27 exact Git blobs and added LF checkout rule. APK rebuilt/installed;
 real bundled Journey plus Google US/UK output captured.123 tests PASS/1platform

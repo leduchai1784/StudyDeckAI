@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,5 +116,34 @@ void main() {
               consent: true),
           throwsA(isA<PrivateDocumentAiException>()));
     }
+  });
+  test(
+      'large original bytes serialize off-isolate with the exact current server contract',
+      () async {
+    final bytes = Uint8List(5 * 1024 * 1024)..[0] = 80;
+    final file = PrivateDocumentInput('original.docx', bytes);
+    var eventLoopYielded = false;
+    Timer.run(() => eventLoopYielded = true);
+    final encoded = await encodePrivateDocumentAiRequest(
+        file, 'Explain', 'request-fixture');
+    expect(eventLoopYielded, isTrue);
+    final body = jsonDecode(encoded) as Map;
+    expect(body.keys.toSet(), {
+      'operation',
+      'request_id',
+      'consent',
+      'question',
+      'filename',
+      'file_base64'
+    });
+    expect(base64Decode(body['file_base64'] as String), bytes);
+    expect(body['filename'], 'original.docx');
+    expect(body['question'], 'Explain');
+    final partial = jsonDecode(await encodePrivateDocumentAiRequest(
+        PrivateDocumentInput('small.txt', Uint8List.fromList([65])),
+        'Explain',
+        'request-fixture',
+        acceptPartial: true));
+    expect(partial['accept_partial'], isTrue);
   });
 }

@@ -23,6 +23,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     UserScope.instance.selectForTesting('chat-layout-fixture');
   });
+  tearDown(() => UserScope.instance.selectForTesting(null));
 
   Future<void> render(WidgetTester tester,
       {bool dark = false, double scale = 1, double? keyboard,

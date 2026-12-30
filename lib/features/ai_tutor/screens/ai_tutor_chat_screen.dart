@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../services/private_document_lookup.dart';
 import '../services/private_document_ai_service.dart';
+import '../services/tutor_request_session.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../models/chat_message_model.dart';
@@ -31,6 +32,8 @@ class AiTutorChatScreen extends StatefulWidget {
   final PrivateDocumentPicker? privateDocumentPicker;
   @visibleForTesting
   final PrivateDocumentAiService? documentAiService;
+  @visibleForTesting
+  final TutorRequestSession? requestSession;
   @visibleForTesting
   final Future<PrivateDocument> Function(PrivateDocumentInput)? privateDocumentParser;
   @visibleForTesting
@@ -55,6 +58,7 @@ class AiTutorChatScreen extends StatefulWidget {
     this.unifiedComposer = false,
     this.privateDocumentPicker,
     this.documentAiService,
+    this.requestSession,
     this.privateDocumentParser,
     this.ragAccessCheck,
     this.testGateway,
@@ -95,6 +99,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       ? GeminiAiTutorService()
       : GeminiAiTutorService.forTesting(widget.testGateway!);
   late GeminiAiTutorService _aiService = _createService();
+  late final _background = widget.requestSession ?? TutorRequestSession.shared;
   late final _documentAi = widget.documentAiService ?? PrivateDocumentAiService.supabase();
   late final SharedCatalogLookupService? _sharedLookup =
       widget.sharedLookup ?? SharedCatalogLookupService.maybeProduction();
@@ -162,12 +167,70 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         selection: TextSelection.collapsed(offset: initialPrompt.length),
       );
     }
+    _restoreBackgroundState();
+    _background.addListener(_onBackgroundChanged);
     if (!_sharedMaterials) {
       _ordinaryHistoryStarted = true;
       _initChat();
     }
     UserScope.instance.addListener(_onUserChanged);
     if (!_unified) _refreshRagAccess();
+  }
+
+  void _onBackgroundChanged() {
+    if (!mounted || !_draftLease.isCurrent) return;
+    setState(_restoreBackgroundState);
+    _scrollToBottom();
+  }
+
+  void _restoreBackgroundState() {
+    if (!_draftLease.isCurrent || widget.centerOverview) return;
+    final job = _background.job;
+    if (job?.chat != null && !_sharedMaterials) {
+      final wasSending = _sendingService;
+      _sendingService = job!.running ? job.chat : null;
+      _pendingMessage = job.running ? ChatMessageModel(
+        id: 'pending_background', text: job.question, isUser: true,
+        timestamp: job.timestamp, modeTag: job.mode) : null;
+      if (job.running) { _selectedMode = job.mode; _initialPromptApplied = true; }
+      if (job.question == widget.initialPrompt?.trim()) _initialPromptApplied = true;
+      if (!job.running && job.error == null && identical(wasSending, job.chat)) {
+        _aiService = job.chat!;
+      }
+      if (job.error != null) {
+        _historyLoadFailed = job.historyFailed;
+        _lastError = AiException.messageFor(job.error!);
+        _failedPrompt = job.question; _failedMode = job.mode;
+      }
+    }
+    if (_unified && (_background.file != null || _background.picking ||
+        _background.documentError != null || _providerDocument != null)) {
+      _providerDocument = _background.file;
+      _pickingDocument = _background.picking;
+      _sourceBusy = job?.file != null && job!.running;
+      _ordinaryDraft = _background.ordinaryDraft;
+      _initialPromptApplied = true;
+      if (_providerDocument != null) {
+        _forcedSource = false;
+        _textController.text = _background.documentDraft;
+      }
+      _inlineSources.removeWhere((entry) => entry.aiText != null);
+      for (final completed in _background.documents) {
+        final answer = completed.reply!;
+        _inlineSources.add(_InlineSourceExchange(question: completed.question,
+          timestamp: completed.timestamp, local: true, filename: completed.file!.filename,
+          message: 'DeepSeek · Trả lời theo tài liệu', aiText: answer.text,
+          aiTruncated: answer.truncated));
+      }
+      if (_inlineSources.length > 30) _inlineSources.removeRange(0, _inlineSources.length - 30);
+      final error = _background.documentError;
+      _sourceNotice = error is PrivateDocumentAiException ? error.message
+          : error != null ? 'Không đọc được tệp. Chọn .txt UTF-8 hoặc .docx, tối đa 5 MB.'
+          : _background.documents.any((entry) => entry.reply!.cleanupPending)
+              ? 'Bản sao trên DeepSeek sẽ tự hết hạn trong tối đa 1 giờ.' : null;
+    } else if (_textController.text.isEmpty && widget.initialPrompt == null) {
+      _textController.text = _background.chatDraft;
+    }
   }
 
   Future<void> _refreshRagAccess() async {
@@ -225,6 +288,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     if (mounted && lease.isCurrent) {
       setState(() {
         _historyLoading = false;
+        _restoreBackgroundState();
       });
       if (request != _requestId) return;
       _scrollToBottom();
@@ -254,6 +318,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     }
     // A cached service may already have a successful earlier load. Recovery
     // must read the current owner-scoped storage, not its old in-memory copy.
+    _background.cancelChat();
     _aiService = _createService();
     await _initChat();
   }
@@ -261,7 +326,14 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   @override
   void dispose() {
     UserScope.instance.removeListener(_onUserChanged);
-    _sendingService?.cancelCurrentRequest();
+    if (!widget.centerOverview) _background.removeListener(_onBackgroundChanged);
+    if (!widget.centerOverview && _draftLease.isCurrent) {
+      if (_providerDocument != null) {
+        _background.documentDraft = _textController.text;
+      } else {
+        _background.chatDraft = _textController.text;
+      }
+    }
     _textController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
@@ -328,17 +400,17 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
     });
     _scrollToBottom();
 
-    var readingHistory = true;
+    TutorRequestJob? job;
     try {
-      await service.loadHistory();
-      readingHistory = false;
-      if (!ownsRequest()) return;
-      await service.sendMessage(userText: messageText, modeTag: resolvedMode);
+      _background.chatDraft = _textController.text;
+      job = _background.sendChat(service, messageText, resolvedMode);
+      await job.done;
+      if (job.error != null) throw job.error!;
       if (ownsRequest()) _aiService = service;
     } catch (error) {
       if (!ownsRequest()) return;
       if (_textController.text.isEmpty) _textController.text = messageText;
-      final refreshMaterialsAccess = !readingHistory &&
+      final refreshMaterialsAccess = job != null && !job.historyFailed &&
           resolvedMode == 'studydeck_materials' &&
           error is AiException &&
           error.code == AiErrorCode.insufficientContext;
@@ -346,7 +418,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
         // A fresh send may discover history corruption after the visible
         // screen loaded successfully. Fail closed until explicit recovery,
         // including if the send snapshot (rather than the first read) fails.
-        _historyLoadFailed = readingHistory || error is AiHistoryReadException;
+        _historyLoadFailed = (job?.historyFailed ?? true) || error is AiHistoryReadException;
         _lastError = _historyLoadFailed
             ? const AiHistoryReadException().message
             : refreshMaterialsAccess
@@ -370,6 +442,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   void _invalidateRequest() {
     ++_requestId;
     _sendingService?.cancelCurrentRequest();
+    _background.cancelChat();
     _sendingService = null;
     _pendingMessage = null;
   }
@@ -510,6 +583,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               Navigator.pop(ctx);
               if (!lease.isCurrent || request != _requestId) return;
               try {
+                _background.cancelChat();
                 await service.clearHistory();
               } catch (_) {
                 if (mounted && lease.isCurrent && request == _requestId) {
@@ -556,6 +630,11 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   Future<void> _pickDocument(UserLease lease) async {
     if (!mounted || !lease.isCurrent || !_hasOwner || !_canPickDocument ||
         _isLoading || _inlineBusy) {
+      return;
+    }
+    if (_documentAi.enabled) {
+      if (!_hasAttachedDocument) _background.ordinaryDraft = _forcedSource ? '' : _textController.text;
+      await _background.pick(widget.privateDocumentPicker ?? pickPrivateDocument);
       return;
     }
     final epoch = ++_sourceEpoch;
@@ -611,6 +690,7 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
   void _detachDocument(UserLease lease) {
     if (!mounted || !lease.isCurrent || !_hasOwner || _inlineBusy) return;
     ++_sourceEpoch;
+    if (_providerDocument != null) _background.removeDocument();
     setState(() {
       _privateDocument = null;
       _providerDocument = null;
@@ -729,33 +809,10 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
       setState(() => _sourceNotice = 'Câu hỏi tối đa 2.000 ký tự.');
       return;
     }
-    final epoch = ++_sourceEpoch;
-    bool owns() => mounted && lease.isCurrent && epoch == _sourceEpoch &&
-        identical(file, _providerDocument);
-    // Explicit Send authorizes this file/question; the composer names DeepSeek.
-    setState(() { _sourceBusy = true; _sourceNotice = null; });
-    try {
-      final answer = await _documentAi.ask(file, question, consent: true);
-      if (!owns()) return;
-      setState(() {
-        _inlineSources.add(_InlineSourceExchange(question: question, timestamp: DateTime.now(),
-            local: true, filename: file.filename, message: 'DeepSeek · Trả lời theo tài liệu',
-            aiText: answer.text, aiTruncated: answer.truncated));
-        if (_inlineSources.length > 30) _inlineSources.removeAt(0);
-        if (_textController.text.trim() == question) _textController.clear();
-        if (answer.cleanupPending) {
-          _sourceNotice = 'Bản sao trên DeepSeek sẽ tự hết hạn trong tối đa 1 giờ.';
-        }
-      });
-      _scrollToBottom();
-    } catch (error) {
-      if (owns()) {
-        setState(() => _sourceNotice = error is PrivateDocumentAiException
-          ? error.message : 'Chưa đọc được tài liệu bằng DeepSeek. Câu hỏi vẫn được giữ.');
-      }
-    } finally {
-      if (owns()) setState(() => _sourceBusy = false);
-    }
+    ++_sourceEpoch;
+    _background.documentDraft = question;
+    final job = _background.sendDocument(_documentAi, question);
+    await job.done;
   }
 
   Future<void> _recheckInlineCitation(_InlineSourceExchange entry,
@@ -1506,7 +1563,14 @@ class _AiTutorChatScreenState extends State<AiTutorChatScreen> {
               controller: _textController,
               focusNode: _focusNode,
               enabled: _unified ? hasOwner && !_inlineBusy : available,
-              onChanged: (_) => _initialPromptApplied = true,
+              onChanged: (text) {
+                _initialPromptApplied = true;
+                if (_providerDocument != null) {
+                  _background.documentDraft = text;
+                } else {
+                  _background.chatDraft = text;
+                }
+              },
               minLines: 1,
               maxLines: compact ? 2 : 4,
               keyboardType: TextInputType.multiline,

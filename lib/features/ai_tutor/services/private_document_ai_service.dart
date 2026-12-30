@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart' show compute;
 import '../../../core/network/supabase_service.dart';
 import '../../../core/storage/user_scope.dart';
 import 'private_document_lookup.dart';
@@ -20,6 +21,29 @@ class PrivateDocumentAiReply {
   final String text;
   final bool cleanupPending;
   final bool truncated;
+}
+
+// Large document serialization runs outside Android's UI isolate.
+Future<String> encodePrivateDocumentAiRequest(
+    PrivateDocumentInput file, String question, String requestId,
+    {bool acceptPartial = false}) {
+  final input = <String, dynamic>{
+    'operation': 'document_chat',
+    if (acceptPartial) 'accept_partial': true,
+    'request_id': requestId,
+    'consent': 'private_file_to_deepseek_v1',
+    'question': question,
+    'filename': file.filename,
+    'bytes': file.bytes,
+  };
+  return file.bytes.length >= 128 * 1024
+      ? compute(_encodeDocumentJson, input)
+      : Future.value(_encodeDocumentJson(input));
+}
+
+String _encodeDocumentJson(Map<String, dynamic> input) {
+  final bytes = input.remove('bytes') as List<int>;
+  return jsonEncode({...input, 'file_base64': base64Encode(bytes)});
 }
 
 class PrivateDocumentAiService {
@@ -103,20 +127,19 @@ class PrivateDocumentAiService {
           'Đăng nhập lại để hỏi theo tài liệu.');
     }
     try {
+      final body = await encodePrivateDocumentAiRequest(
+          file, question, requestId,
+          acceptPartial: const bool.fromEnvironment(
+              'ENABLE_PRIVATE_DOCUMENT_PARTIAL_REPLIES'));
+      // Serialization may outlive an account change: validate before transmission.
+      lease.validate();
       final response = await client.functions.invoke(
         'private-document-chat',
-        headers: {'Authorization': 'Bearer ${session.accessToken}'},
-        body: {
-          'operation': 'document_chat',
-          if (const bool.fromEnvironment(
-              'ENABLE_PRIVATE_DOCUMENT_PARTIAL_REPLIES'))
-            'accept_partial': true,
-          'request_id': requestId,
-          'consent': 'private_file_to_deepseek_v1',
-          'question': question,
-          'filename': file.filename,
-          'file_base64': base64Encode(file.bytes)
+        headers: {
+          'Authorization': 'Bearer ${session.accessToken}',
+          'Content-Type': 'application/json'
         },
+        body: body,
       );
       lease.validate();
       final data = response.data;
